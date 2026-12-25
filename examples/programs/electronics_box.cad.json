@@ -882,7 +882,7 @@
       3.25,
       1.35
      ],
-     "minutes": 6.6577024860847205,
+     "minutes": 6.699335269368175,
      "changes": 7,
      "tools": [
       214,
@@ -1022,7 +1022,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 9.403449834848242,
+     "minutes": 9.445082618131696,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1032,7 +1032,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 6.6577024860847205,
+     "minutes": 6.699335269368175,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1072,7 +1072,7 @@
    "1/4-20 tap, sim tool, length 0"
   ]
  },
- "made_text": "9668eb17798d47e5cecb84dbfe88b954253c80e476dc6e2d2ecfdf8b34f474f1",
+ "made_text": "26bbe9eca75b77fcce853d57e0cac51fb668378df26d0942e428368704e49a8a",
  "title": "Small case for a circuit board: a deep pocket, four posts in its corners with threads for the lid",
  "example": true
 }

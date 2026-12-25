@@ -1371,7 +1371,7 @@
       1.5,
       1.3
      ],
-     "minutes": 7.64407130210096,
+     "minutes": 7.651361987471555,
      "changes": 8,
      "tools": [
       217,
@@ -1516,7 +1516,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 9.466632023908248,
+     "minutes": 9.473922709278844,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1526,7 +1526,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 7.64407130210096,
+     "minutes": 7.651361987471555,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1574,7 +1574,7 @@
    "3/4 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ]
  },
- "made_text": "700870ce368fccb9464f687f29bdee10b02d323bc40c8ac0d9fac93549ad0f39",
+ "made_text": "a5463f2e346417639bd117dc115d8fe6ce6547049c62f0df37b6edc1fdbd90cd",
  "title": "Finger for a robot's gripper: a V across its tip, two steps, a slot and two counterbored holes, a key slot underneath",
  "example": true
 }

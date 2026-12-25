@@ -1542,7 +1542,7 @@
       5.98819,
       0.11811
      ],
-     "minutes": 33.96257142845754,
+     "minutes": 33.96480728871855,
      "changes": 12,
      "tools": [
       3,
@@ -1570,7 +1570,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 33.96257142845754,
+     "minutes": 33.96480728871855,
      "why": "",
      "words": "Begun from its top, held once, all of it made"
     },
@@ -1645,7 +1645,7 @@
    "1/2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ]
  },
- "made_text": "7b7d43fbd0dacb57fac2d70a560325158b15d56d1c62421a2d31332a202a5e2a",
+ "made_text": "5975d923b9e408479591f45981f0672a3539f8381ee49b086005c808b491bf73",
  "title": "Front panel for instruments: 19 in rack or your own size, with openings for meters, buttons, plugs and fans, and engraved words",
  "example": true
 }

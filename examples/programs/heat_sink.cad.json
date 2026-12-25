@@ -431,7 +431,7 @@
       2.5,
       0.75
      ],
-     "minutes": 10.410926287972064,
+     "minutes": 10.595161433589649,
      "changes": 4,
      "tools": [
       154,
@@ -451,7 +451,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 10.410926287972064,
+     "minutes": 10.595161433589649,
      "why": "",
      "words": "Begun from its top, held once, all of it made"
     }
@@ -483,7 +483,7 @@
    "[DRILL 118] #7 drill (1/4-20 tap drill), sim tool, length 0"
   ]
  },
- "made_text": "5475a84b52c2651fa7b4169765600312a8f9433e7b036ec6c0a1e4d4fedaccd8",
+ "made_text": "5d035d1d807efb3fcd61bbd6585d119cb62ae65a204001d8d255d325e998231d",
  "title": "Heat sink: straight fins with slots between them, by its sizes or by the heat it has to carry off, with holes for usual parts",
  "example": true
 }

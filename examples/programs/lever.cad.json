@@ -1913,7 +1913,7 @@
       2.98125,
       0.85
      ],
-     "minutes": 9.061762645914053,
+     "minutes": 9.132650462315025,
      "changes": 11,
      "tools": [
       214,
@@ -2127,7 +2127,7 @@
       3.625,
       2
      ],
-     "minutes": 1.3860183026647799,
+     "minutes": 1.3861956837479816,
      "changes": 2,
      "tools": [
       214,
@@ -2217,7 +2217,7 @@
       2.98125,
       0.8
      ],
-     "minutes": 7.653298051223826,
+     "minutes": 7.727274063285985,
      "changes": 4,
      "tools": [
       214,
@@ -2237,7 +2237,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 18.10107899980266,
+     "minutes": 18.24612020934899,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -2258,7 +2258,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 9.061762645914053,
+     "minutes": 9.132650462315025,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2322,7 +2322,7 @@
    "16 mm end mill, carbide, sim tool"
   ]
  },
- "made_text": "bafccbdee6c5ddeaa6fef3a9cea5356f8d8729476bca1001958c63df409f93b2",
+ "made_text": "e2796d9d9bb93a043555b0a0f1c9700fbc984498f51da3ebb181a4a157d09a54",
  "title": "Lever, arm or link: two or three bores at any distance and angle, each with its fit, a keyway in the first, the arms pocketed to make it light",
  "example": true
 }

@@ -863,7 +863,7 @@
       1.5,
       1.75
      ],
-     "minutes": 7.128136135355198,
+     "minutes": 7.178391196190815,
      "changes": 2,
      "tools": [
       150,
@@ -982,7 +982,7 @@
       1.5,
       1.75
      ],
-     "minutes": 13.32305226028045,
+     "minutes": 13.376625112661825,
      "changes": 3,
      "tools": [
       19,
@@ -1124,7 +1124,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 24.75879781245843,
+     "minutes": 24.86262572567542,
      "why": "",
      "words": "Begun from its top, turned 2 times, all of it made"
     },
@@ -1134,7 +1134,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 7.128136135355198,
+     "minutes": 7.178391196190815,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1186,7 +1186,7 @@
    "1/4-20 tap, sim tool, length 0"
   ]
  },
- "made_text": "a8bfb73a507098c5883de8502763a7b20705543c37ca97f1ad712aa5fcae2933",
+ "made_text": "60667d4eff98f9556e75f991790e6da7f6d4e3767f9f8dd0cf4df4517b6674ab",
  "title": "Tool holder for a lathe's quick change post: four set screws, a dovetail behind",
  "example": true
 }

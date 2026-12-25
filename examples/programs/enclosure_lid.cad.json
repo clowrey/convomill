@@ -1454,7 +1454,7 @@
       3.25,
       0.7
      ],
-     "minutes": 6.751896051819804,
+     "minutes": 6.763189011885104,
      "changes": 9,
      "tools": [
       214,
@@ -1580,7 +1580,7 @@
       3.25,
       0.65
      ],
-     "minutes": 10.225236867090329,
+     "minutes": 10.246236848667104,
      "changes": 3,
      "tools": [
       214,
@@ -1599,7 +1599,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 16.977132918910133,
+     "minutes": 17.00942586055221,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1620,7 +1620,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 6.751896051819804,
+     "minutes": 6.763189011885104,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1680,7 +1680,7 @@
    "7/64 end mill, 2 flute, carbide, sim tool"
   ]
  },
- "made_text": "42459cf5d570c9086f9a647afd5573c0daa20242afda32f0985760cb40c8728b",
+ "made_text": "1f2562efb4b87192cd343037d1b6b27e47ca52cbf7617cc071350f058a66b2a1",
  "title": "Lid for the case electronics_box: a lip, sunk screws, openings for a plug and a cable",
  "example": true
 }

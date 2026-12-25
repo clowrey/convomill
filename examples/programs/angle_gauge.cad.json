@@ -1094,7 +1094,7 @@
       3.3,
       0.65
      ],
-     "minutes": 10.78042155005147,
+     "minutes": 10.787044501272847,
      "changes": 9,
      "tools": [
       214,
@@ -1233,7 +1233,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 16.079460372334957,
+     "minutes": 16.086083323556334,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1243,7 +1243,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 10.78042155005147,
+     "minutes": 10.787044501272847,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1291,7 +1291,7 @@
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ]
  },
- "made_text": "e404271b68bb7ba747c0b20d039cc4c50f22c6d258581b0284837c2c6ca2ae63",
+ "made_text": "fcf72c79747a611534e3c7440773c7083d548fb71a363d8833c0e21cedff4ac7",
  "title": "Angle gauge: a half disc with an engraved scale from 0 to 180 degrees and an arm's pivot, edges broken",
  "example": true
 }

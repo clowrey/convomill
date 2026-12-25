@@ -1377,7 +1377,7 @@
       2.12598,
       2.37402
      ],
-     "minutes": 19.437196283581216,
+     "minutes": 19.438524650492482,
      "changes": 8,
      "tools": [
       214,
@@ -1615,7 +1615,7 @@
       1.88976,
       5.62992
      ],
-     "minutes": 6.5484048582448615,
+     "minutes": 6.548498789696674,
      "changes": 5,
      "tools": [
       22,
@@ -1728,7 +1728,7 @@
       1.88976,
       5.62992
      ],
-     "minutes": 6.916529957456007,
+     "minutes": 6.916616447653281,
      "changes": 3,
      "tools": [
       17,
@@ -1747,7 +1747,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 37.133244353356396,
+     "minutes": 37.13475314191675,
      "why": "",
      "words": "Begun from its top, turned 3 times, all of it made"
     },
@@ -1757,7 +1757,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 19.437196283581216,
+     "minutes": 19.438524650492482,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1825,7 +1825,7 @@
    "[CHAMFER 90] 1/8 90-deg spot drill, sim tool"
   ]
  },
- "made_text": "5b8367995819408e3c05f791ffb307fc1a16ccec1aa42142875fc1a1ffe23c52",
+ "made_text": "d259f107a38296da124ba46133e07c97441d206942bba28d9d3906c9d36d7627",
  "title": "Manifold block for air or oil: a bore through it, with ports for pipe fittings on top and in front",
  "example": true
 }

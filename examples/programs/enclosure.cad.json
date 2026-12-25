@@ -1860,7 +1860,7 @@
       4.80315,
       2.09843
      ],
-     "minutes": 34.52437512864674,
+     "minutes": 34.52746581391149,
      "changes": 11,
      "tools": [
       214,
@@ -2109,7 +2109,7 @@
       1.65354,
       4.56693
      ],
-     "minutes": 2.8193225326062143,
+     "minutes": 2.8196448753059458,
      "changes": 5,
      "tools": [
       3,
@@ -2234,7 +2234,7 @@
       1.65354,
       4.56693
      ],
-     "minutes": 3.0512859332157802,
+     "minutes": 3.0513325445688992,
      "changes": 3,
      "tools": [
       148,
@@ -2253,7 +2253,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 47.24620173857834,
+     "minutes": 47.24966137789595,
      "why": "",
      "words": "Begun from its top, turned 3 times, all of it made"
     },
@@ -2263,7 +2263,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 34.52437512864674,
+     "minutes": 34.52746581391149,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2339,7 +2339,7 @@
    "[TSLOT H0.1 N0.34] 5/8 and up single-point thread mill, 3 flute, sim tool"
   ]
  },
- "made_text": "92b3253328e225000faf3244d8f566b63457381f937f6c53d4a1a09597ad577e",
+ "made_text": "6f2fd398c6eb60da305b80ff88f8f9f8e79a469fc2572f0789fd735c4fc609e1",
  "title": "Box with a lid for electronics: round a circuit board or inside sizes, with standoffs, a seal, and openings for plugs and glands",
  "example": true
 }

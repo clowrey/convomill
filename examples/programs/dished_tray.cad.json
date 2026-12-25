@@ -956,7 +956,7 @@
       3.75,
       0.975
      ],
-     "minutes": 7.592537726528263,
+     "minutes": 7.594850759587328,
      "changes": 4,
      "tools": [
       214,
@@ -1162,7 +1162,7 @@
       4.375,
       2
      ],
-     "minutes": 1.5596191486000783,
+     "minutes": 1.5609950386987137,
      "changes": 2,
      "tools": [
       214,
@@ -1269,7 +1269,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 11.807725514757179,
+     "minutes": 11.811414437914879,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1279,7 +1279,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 7.592537726528263,
+     "minutes": 7.594850759587328,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1311,7 +1311,7 @@
    "1 1/8 end mill, 4 flute, carbide, sim tool"
   ]
  },
- "made_text": "b53ae98b6be25a4da7cde70516c6de439261fd3d79118a94bbf72e88eab826f4",
+ "made_text": "3809005e7486eb08a24c9ba3308347c625a0edec8127b73fe63f53c039e275f0",
  "title": "Dished tray: a round hollow like the inside of a ball, a rounded rim, cut with a ball end mill",
  "example": true
 }

@@ -1405,7 +1405,7 @@
       2.79528,
       0.75984
      ],
-     "minutes": 11.642981780869292,
+     "minutes": 11.646021921910169,
      "changes": 7,
      "tools": [
       214,
@@ -1546,7 +1546,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 16.049101670691318,
+     "minutes": 16.052141811732195,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1567,7 +1567,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 11.642981780869292,
+     "minutes": 11.646021921910169,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1607,7 +1607,7 @@
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ]
  },
- "made_text": "88565544464dd463ea296a24089ef06df4ca194765d9b102b4985bdaae102ebd",
+ "made_text": "b91373c75e533661bdaef847ec35bc6e2bd61435dd6490c476457c883df69e9e",
  "title": "Motor plate or bracket for NEMA 17, 23, 34 and servo motors, with slots to tighten a belt",
  "example": true
 }

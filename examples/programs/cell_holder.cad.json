@@ -3531,7 +3531,7 @@
       3.0315,
       0.72047
      ],
-     "minutes": 7.799272236418005,
+     "minutes": 7.800075561211865,
      "changes": 6,
      "tools": [
       214,
@@ -3654,7 +3654,7 @@
       3.0315,
       0.66929
      ],
-     "minutes": 13.270469321342107,
+     "minutes": 13.270888024376012,
      "changes": 2,
      "tools": [
       214,
@@ -3672,7 +3672,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 21.06974155776011,
+     "minutes": 21.070963585587876,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -3693,7 +3693,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 7.799272236418005,
+     "minutes": 7.800075561211865,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -3737,7 +3737,7 @@
    "7/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ]
  },
- "made_text": "942df1235f249940d53ae24fa5f4e0536a86312b7a206f12c1799d23af94c1ff",
+ "made_text": "bff8a6af66b991ab52d5be3b20f9acbbd998ba47c208003c56a1153bb01bfe35",
  "title": "Holder for round cells or tubes: 18650, 21700 and others in rows or like honeycomb, with slots for the links and holes for its posts",
  "example": true
 }

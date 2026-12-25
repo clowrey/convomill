@@ -1278,7 +1278,7 @@
       1.73228,
       0.66929
      ],
-     "minutes": 3.50861776947761,
+     "minutes": 3.5093306714721586,
      "changes": 7,
      "tools": [
       218,
@@ -1420,7 +1420,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 8.746650713380712,
+     "minutes": 8.74736361537526,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1430,7 +1430,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 3.50861776947761,
+     "minutes": 3.5093306714721586,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }

@@ -1384,7 +1384,7 @@
       1.69718,
       0.81875
      ],
-     "minutes": 7.964723855802632,
+     "minutes": 7.968760301362111,
      "changes": 7,
      "tools": [
       218,
@@ -1591,7 +1591,7 @@
       2.375,
       2
      ],
-     "minutes": 0.9066620857694817,
+     "minutes": 0.9067356395305018,
      "changes": 2,
      "tools": [
       214,
@@ -1816,7 +1816,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 12.844096467391577,
+     "minutes": 12.848206466712076,
      "why": "",
      "words": "Begun from its top, turned 2 times, all of it made"
     },
@@ -1826,7 +1826,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 7.964723855802632,
+     "minutes": 7.968760301362111,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1898,7 +1898,7 @@
    "[CHAMFER 90] 1/8 90-deg spot drill, sim tool"
   ]
  },
- "made_text": "87edaacbcd749f2cbae31b585cba241e98e0bd5455635b34dc041213dcbf1f45",
+ "made_text": "eb60a891002a040b631db91e7684d1b28f4b6a37e128eea8572feef0fbeea92a",
  "title": "Shaft collar for any shaft from 1/4 to 2 in or 6 to 50 mm: clamping in one piece, in two halves, or with a set screw",
  "example": true
 }
