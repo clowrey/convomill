@@ -3,7 +3,7 @@
 // checked against its hash, and are kept in the browser, so the internet is needed the first time only. All that the first part needs is asked for at once,
 // while Python starts; what hardly any part needs comes later (LATER). When to begin with it, before anybody asks for a part: soon.js.
 import { ROOT, FILES, isLater, packageOf } from './part_files.js';
-import { keyFor, keptPart, keepPart } from './part_kept.js';
+import { keyFor, keptPart, keepPart, endOf, fitsEnd } from './part_kept.js';
 import { unasked, isPhone } from './soon.js';
 
 const HERE = import.meta.url;
@@ -61,6 +61,7 @@ async function keepCompiled(name, what, body) {
   } catch { /* a browser that keeps nothing, or has no room */ }
 }
 
+const textKey = (text) => keyFor([new TextEncoder().encode(text)]);
 const texts = new Map(), LETTERS = ['../../planner/python/sign_text.py', '../../planner/letters/sign_fonts.js', '../../planner/python/gear_teeth.py', '../../planner/python/machine_parts.py'];          // (what mill.py needs besides: carve_text(), spur_gear(), keyed_bore())
 /** one of this console's own files */
 function text1(u) {
@@ -74,7 +75,7 @@ function text1(u) {
   }
   return texts.get(u);
 }
-/** a name for what a script makes: it says all that this depends on */
+/** a name for what a script makes: it says all that this depends on. code: the script, or what of it the shape depends on (endOf()) */
 async function nameOf(code, step) {
   const enc = new TextEncoder();
   return keyFor([enc.encode(await text1('../../planner/python/mill.py')), enc.encode(await text1('../../planner/python/stick_font.py')), ...(await Promise.all(LETTERS.map(text1))).map((t) => enc.encode(t)), enc.encode(code), step ? new Uint8Array(step) : new Uint8Array(0)]);
@@ -91,9 +92,15 @@ export async function known() {
 export const mayStay = (heap, tris, { phone = isPhone(), memory = globalThis.navigator && navigator.deviceMemory } = {}) => !phone && !(memory <= 4) && !(heap > MOST_HEAP) && !(tris > MOST_TRIS);
 export const MOST_HEAP = 400e6, MOST_TRIS = 20000;
 const LEAVE_MS = 300;          // (a changed size makes the part twice, as it was and as it will be, one right after the other)
-/** onStatus(text, fraction 0..1 or null) while it loads. onStart(): Python begins, and will need its memory */
-export function createPartEngine({ onStatus = () => {}, restMs = REST_MS, stays = mayStay, leaveMs = LEAVE_MS, onStart = () => {} } = {}) {
+/** onStatus(text, fraction 0..1 or null) while it loads. onStart(): Python begins, and will need its memory. sheets(part) -> a promise of the text of sheet_metal.py, for a part that may be sheet metal: it is
+ *  looked at while Python still has it (sheetOf()), or null */
+export function createPartEngine({ onStatus = () => {}, restMs = REST_MS, stays = mayStay, leaveMs = LEAVE_MS, onStart = () => {}, sheets = () => null } = {}) {
   let live = null;       // {frame, port, ready, fail, run}
+  let used = false;      // it was started once
+  // the last two parts: one that is too big to be kept in the browser, or is not there yet, isn't built again right after it was
+  let latest = [];
+  const names = new WeakMap(), looks = new Map();          // a part -> its name; a name -> what sheet_metal.py says of it: a promise of {v: of which text of it, look}, or of null
+  const remember = (name, part) => { latest = [{ name, part }, ...latest.filter((q) => q.name !== name)].slice(0, 2); };
   let runs = 0;
 
   function stop(why = 'Stopped') {
@@ -105,12 +112,24 @@ export function createPartEngine({ onStatus = () => {}, restMs = REST_MS, stays 
     l.frame.remove();      // ends the worker, also one in an endless loop
     onStatus('', null);    // (nothing is on its way any more)
     l.fail(new Error(why));
+    if (l.look) l.look.ok(null);
     if (l.run) l.run.no(new Error(why));
   }
 
+  /** the part that was just made, looked at as sheet metal while the next thing is worked on: a promise of {v, look}, or of null; null: it is none */
+  function lookAt(me, part) {
+    const text = sheets(part);
+    if (!text) return null;
+    return text.then((source) => new Promise((ok) => {
+      if (live !== me || me.run) { ok(null); return; }
+      me.look = { id: ++runs, ok: (look) => ok(look && { v: textKey(source), look }) };
+      me.port.postMessage({ sheet: source, id: me.look.id });
+    })).catch(() => null);
+  }
   let distrust = false;  // what was kept of an earlier start did not work
   function start() {
     if (live) { clearTimeout(live.leaves); return live.ready; }
+    used = true;
     onStart();
     const frame = document.createElement('iframe');
     frame.setAttribute('sandbox', 'allow-scripts');
@@ -149,7 +168,15 @@ export function createPartEngine({ onStatus = () => {}, restMs = REST_MS, stays 
       else if (m.ready) { me.up = true; onStatus('', null); me.ok(); if (name && !compiled.library) setTimeout(() => { if (live === me && !me.ran) { me.asked = true; me.port.postMessage({ keep: true }); } }, 1500); }
       // (one comes before it is ready, the other when it was asked for before any script ran here: a script can't put another one in its place)
       else if (m.compiled) { const sure = m.compiled === 'library' ? me.asked : !me.up; me.asked = false; if (sure && name && m.body) keepCompiled(name, m.compiled === 'library' ? 'library' : 'mods', m.body); }
-      else if (m.result) { const r = me.run; me.run = null; onStatus('', null); if (!stays(m.heap || 0, ((m.result || {}).tris || []).length / 3)) me.leaves = setTimeout(() => { if (live === me && !me.run) stop(); }, leaveMs); if (r) r.ok(m.result); }
+      else if (m.result) {
+        const r = me.run, leave = () => { if (!stays(m.heap || 0, ((m.result || {}).tris || []).length / 3) && live === me) { clearTimeout(me.leaves); me.leaves = setTimeout(() => { if (live === me && !me.run) stop(); }, leaveMs); } };
+        me.run = null;
+        onStatus('', null);
+        const look = !m.result.error && r ? lookAt(me, m.result) : null;
+        if (look) look.then(leave); else leave();
+        if (r) r.ok(m.result, look);
+      }
+      else if ('sheet' in m) { if (me.look && me.look.id === m.id) { const { ok } = me.look; me.look = null; ok(m.sheet); } }
       else if (m.failed && !me.up && (compiled.mods || compiled.library)) {           // (that may be at fault: once more without it)
         distrust = true;
         caches.open(STORE).then((c) => Promise.all(['mods', 'library'].map((q) => c.delete(name + q)))).catch(() => {});
@@ -196,24 +223,43 @@ export function createPartEngine({ onStatus = () => {}, restMs = REST_MS, stays 
   });
 
   return {
+    /** what sheet_metal.py (its text) says of a part that was made here, where that is known without building it again; else null */
+    async sheetOf(part, source) { const got = await (looks.get(names.get(part)) || null); return got && got.v === textKey(source) ? got.look : null; },
     get running() { return !!(live && live.run); },
     get loaded() { return !!live; },
+    get used() { return used; },
     start,
     warm,
     stop,
     /** it gives its memory back, if it makes no part just now */
-    rest() { if (live && live.up && !live.run) { stop(); onStatus('', null); } },
+    rest() { if (live && live.look) { const me = live, { ok } = me.look; me.look.ok = (v) => { ok(v); if (live === me && !me.run) stop(); }; return; } if (live && live.up && !live.run) { stop(); onStatus('', null); } },
     /** The part a script makes: mill.collect()'s data plus {verts, tris, edges, out, ms}, or {error, line, out}.
-     *  step: the bytes of the STEP file that step() reads, if there is one. One that was built before comes at once, without Python. */
+     *  took: how long that was when it was built, where it was built before. step: the bytes of the STEP file that step() reads, if there is one. One that was built before comes at once, without Python. */
     async run(code, step = null) {
       if (live && live.run) throw new Error('A part is being made');
-      const key = await nameOf(code, step).catch(() => ''), kept = key && await keptPart(key, HERE);
-      if (kept) return { ...kept, ms: 0 };
+      // (the lines at its end that say how it is held make no other shape: end. One name for all of them; a script that is not read for certain goes by all of its text)
+      const end = endOf(code), key = await nameOf(code, step).catch(() => ''), short = key && end ? await nameOf(end.text, step) : '';
+      const there = async (name) => { const r = name && (latest.find((q) => q.name === name) || {}).part || await keptPart(name, HERE); if (r) remember(name, r); return r; };
+      const kept = short && await there(short), whole = !kept && key && await there(key);
+      const as = (part, name) => { const { sheet, ...r } = part; names.set(r, name); if (sheet && !looks.has(name)) looks.set(name, Promise.resolve(sheet)); return r; };
+      if (kept) return as({ ...kept, setups: end.setups, holding: end.holding, ms: 0, took: kept.took ?? kept.ms }, short);
+      if (whole) return as({ ...whole, ms: 0, took: whole.took ?? whole.ms }, key);
       await start();
       const me = live;
       if (!me) throw new Error('Stopped');
       return new Promise((ok, no) => {
-        me.run = { ok: (r) => { ok(r); if (key) keepPart(key, r); bringRest(); }, no };
+        me.run = { ok: (r, look) => {
+          const name = fitsEnd(r, end) ? short : key;
+          if (name && !r.error) {
+            names.set(r, name);
+            remember(name, r);
+            if (look) { looks.set(name, look); for (const k of [...looks.keys()].slice(0, -12)) looks.delete(k); }
+            // (with what was found out about it: once more a moment later)
+            keepPart(name, r).then(() => look).then((sheet) => { if (sheet) keepPart(name, { ...r, sheet }); });
+          }
+          ok(r);
+          bringRest();
+        }, no };
         me.ran = true;
         me.port.postMessage({ run: { code, id: ++runs, step } });
       });

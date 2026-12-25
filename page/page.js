@@ -17,6 +17,7 @@ import { createJog } from './get-ready/jog.js';
 import { createPart } from './part-engine/part.js';
 import { createProg2 } from './program/prog2.js';
 import { createGcodeText } from './program/gcode_text.js';
+import { madeJust } from './cuts/next_ways.js';
 import { needAway, makeAway, neededAway, cheapestAway, sidesAway, leftAway, whenLong, restNow } from '../planner/background/make_away.js';
 import { createSides } from './part/next_sides.js';
 import { createBodies } from './new-part/next_bodies.js';
@@ -84,7 +85,7 @@ import { holesSaid, edgesSaid, textSaid, sizesToCheck, forMaterial, otherTools }
 import { readDxf, dxfBehind, scriptOf, saidOf, lacking, askRows, readRows, waitBuild, pictureOf, newBuild, isBegun, buildBehind, buildBox, sendAlong, createDraft, pythonOf, plateSize, stopping, warnings, writtenAnew, createSheet, createSets, createSmall } from './next_later.js';
 import { bringAll } from './later.js';
 import { createBreath } from './breath.js';
-import { STILL, goodLine, unasked, whenStill } from './part-engine/soon.js';
+import { STILL, goodLine, isPhone, unasked, whenStill } from './part-engine/soon.js';
 import { known as builderKnown, mayStay } from './part-engine/part_engine.js';
 import { programOf } from './program/moves.js';
 import { toolUse, sheetHtml, sticksOut, needsCycles, warningsOf } from './program/setup_sheet.js';
@@ -486,7 +487,8 @@ const len = (inches, d = mm() ? 2 : 3) => (inches * (mm() ? 25.4 : 1)).toFixed(d
 function renderHud() {
   let t = '';
   $('main').classList.toggle('behind', behindNew());
-  if (firstOnly && drawing && drawing.busy && aside) t = 'The first holding. Its other sides follow';
+  if (firstOnly && ((drawing && drawing.busy) || newSizes) && aside) t = 'The first holding. Its other sides follow';
+  else if (newSizes && aside && !preview) t = 'The part with its new sizes. Its program follows';
   else if (preview) t = `Looking at ${preview.name}, not opened`;
   else if (behindNew()) t = `${nameless(program)} is still open`;
   else if (blank && aside) t = drawing && drawing.form && stopping(drawing) ? stopSaid(stopping(drawing)) : engineSays ? '' : unbuilt || 'Your part shows here in a moment';
@@ -579,9 +581,9 @@ async function loadProgram() {
   steps = sections.flatMap((s) => s.steps);
   shown = current = null;
   if (playing) play(false);
-  // (which holdings it has is known with its part. The first one comes into the view with them: else it would be drawn twice, and the first time not as it is)
+  // (which holdings it has is known with its part, and comes into the view with them: else it would be drawn twice, and the first time not as it is, or with the holdings from before it was made again. Where another program still stands in the view it isn't waited: that view and this program don't go together)
   const several = holdingsIn(program.gcode).length > 0, may = () => !preview && (!begun.on || !aside || (!drawing && !nest.open));
-  if (several && !had && !wholeNow()) { const of = program; await Promise.race([part.known().catch(() => {}), new Promise((r) => { setTimeout(r, 1500); })]); if (program !== of || no !== loadNo) return; }
+  if (several && (!had || aside)) { const of = program; await Promise.race([part.known().catch(() => {}), new Promise((r) => { setTimeout(r, 1500); })]); if (program !== of || no !== loadNo) return; }
   if (may()) useProgram();
   if (other && had) { const at = before1.take(program.file || program.title); if (at) { asThen = { ...at, of: program }; seeAgain(asThen); setTimeout(() => { asThen = null; }, 8000); } }
   if (several) { const of = program; part.known().catch(() => {}).then(() => { if (program === of && !preview && !aside && wholeNow() !== drawnWhole) { useProgram(); if (part.placed) showsPart(part.placed); if (view === 'ready') showSeat(); } }); }
@@ -614,6 +616,7 @@ async function loadProgram() {
 }
 function useProgram() {
   firstOnly = false;
+  newSizes = null;
   aside = blank = false;
   stage.askFace(null);
   stage.setSource(hasCuts() ? { ...program, turns: holdingsIn(program.gcode).length > 1, whole: (drawnWhole = wholeNow()), before: earlier.of === program ? earlier.cuts : null } : null, { home: true });
@@ -1081,8 +1084,9 @@ async function planFor(r, o, far, live) {
   if (o.piece || o.setup && o.setup !== r.setups[0].name || (old && (!drawing || drawing.name))) return makeAway(r, o, far, live);
   // (with choices for its cuts the same side stays first: they are named by it)
   const w = wholeNow(), taken = w && w.ways.find((q) => q.taken), begin = o.begin || (taken && Object.keys(o.over || {}).length && taken.id) || '';
-  const own = { ...o, ...(begin ? { begin } : {}) }, money = toolMoney.byCost && !o.way ? toolMoney.ways(o.material) : null, made = await neededAway(r, { ...own, show: true, ...(money ? { clock: true } : {}) }, far, live);
-  return money && made && made.ok ? cheapestAway(r, own, made, true, money, far, live) : made;
+  const own = { ...o, ...(begin ? { begin } : {}) }, money = toolMoney.byCost && !o.way ? toolMoney.ways(o.material) : null, made = await neededAway(r, { ...own, show: true, clock: true }, far, live), best = money && made && made.ok ? await cheapestAway(r, own, made, true, money, far, live) : made;
+  if (best) madeJust(r, own, best);
+  return best;
 }
 /** in the view the piece as it goes in for the next start: the raw block, or as the holding finds it at which that begins */
 function showSeat() { const q = turnNow(state, null, 'next'); stage.scrubTo(stage.stations.length ? stage.startOf(q ? q.k : 0) : 0, true); }          // (the block as it is clamped, nothing cut yet)
@@ -1415,6 +1419,29 @@ async function lookAt(d) {        // the part as drawn, once
     Object.assign(d, { raw: r, rawBy: by });
   }
   return d.raw;
+}
+/** The part of the open program with other sizes is in the view as soon as it is built: planning its program takes many times as long. {of: the program, was: where the view stood}; null: it is not there */
+let newSizes = null;
+function showNew(made, setup) {
+  if (!made) {                          // nothing came of it: the program is there again as it was
+    const n = newSizes;
+    newSizes = null;
+    if (!n || !aside || n.of !== program) return;
+    showsPart(part.placed);
+    useProgram();
+    seeAgain(n.was);
+    if (!verdict && !checking) checkCut();
+    return;
+  }
+  if (aside || preview || begun.on || view !== 'make' || playing || drawing || !hasCuts() || stage.busy) return;
+  newSizes = { of: program, was: where() };
+  if (checking) { checkNo += 1; checking = false; }
+  aside = true;
+  const placed = placePart(made, setup, 'inch'), b = placed.bounds;
+  stage.setSource({ title: program.title, preview: true, result: { segments: [], bounds: b }, workpiece: { min: b.min, max: b.max, edges: [] }, tool_table: {}, tool_changes: [] }, { fit: false });
+  stage.setPart(placed);
+  renderBands();
+  show('part');
 }
 /** the view shows a part that is not the loaded program's: nothing is checked against that */
 let aside = false;
@@ -1885,7 +1912,7 @@ const nest = createNest($('nest'), { el, keep, part, post, info, say, mm, block,
   mayReplace: (name) => ask(`${name} was changed by hand. Making it again loses those changes`, 'Replace it', 'Keep both'),
   made(r) { drawing = null; jobTools.made(); letGo(); begun.end(); show('stock'); info(r.message); } });
 // a part of sheet metal can go to a laser shop instead (next_sheet.js): the drawing on the card, else the loaded program's part
-const laser = createSheet($('card'), { el, part, keep, say, info, asks: () => !sizes.busy && mayStay(0, part.made ? part.made.tris.length / 3 : 0), save: (...x) => saveFile(...x), source() {
+const laser = createSheet($('card'), { el, part, keep, say, info, may: (r) => mayStay(0, r.tris.length / 3), asks: () => !sizes.busy && mayStay(0, part.made ? part.made.tris.length / 3 : 0), save: (...x) => saveFile(...x), source() {
   const d = onCard() ? drawing : null, script = d ? d.raw && (d.form || d.plate || d.python !== undefined ? d.rawBy : stepScript({ name: d.file, units: d.units, size: d.by, body: d.body || 1, origin: 'model' })) : part.script;
   if (nest.open || (begun.on && !d) || !script || (!d && (!program || part.title !== program.title || !part.made || part.made.laid || fromOf(program.origin).includes('gcode')))) return null;
   if (d) return { key: `${d.file} ${d.bytes ? d.bytes.byteLength : ''} ${script}`, name: d.name || nameFor(d.file, '', 'ngc'), from: d.file, script, bytes: async () => (d.form || d.plate ? null : d.bytes), res: d.raw, units: d.raw.units, material: d.material };
@@ -2140,11 +2167,14 @@ async function makeModel(m) {
 // ------------------------------------------------------------------ its sizes, to change by hand
 let travel = null;         // what the machine reaches, inches in X, Y, Z
 machineTravel().then((t) => { travel = t; });
+const AHEAD_MOST = 2000;          // ms: a part that takes longer to build is not begun before it is asked for
+/** this page runs on the machine's own computer */
+const ownComputer = () => !!state && state.backend === 'linuxcnc' && /^(localhost|127\.|\[?::1)/.test(location.hostname);
 const sizes = createSizes($('sizes'), {
   el, keep, post, part, block: rawBlock, whole: () => wholeNow(), plan: planFor, info, notesOn, said: $('made'), far: () => renderDock(state),
   program: () => program,
   idle: () => !!state && !isLive(state),
-  typing: () => builderSoon(),
+  typing: () => builderSoon(), ahead: (made) => !!made && !isPhone() && !ownComputer() && goodLine() !== false && (made.took ?? made.ms) < AHEAD_MOST,
   covered: () => !hasCuts() || onCard(), takes: () => runs.real(stage.line.total),
   fits: (b) => tooBig(b.max.map((v, i) => v - b.min[i]), travel),
   open: (name) => openProgram(name),
@@ -2157,6 +2187,7 @@ const sizes = createSizes($('sizes'), {
   job: () => jobLoaded(),
   plate: (choices, tools, more) => nest.again(choices, tools, more),
   anew: (script) => writtenAnew(script), checked: () => (checking ? { ok: null, text: 'Checking the cut against the part' } : verdict),
+  show: showNew, first: (what) => showFirst({ file: program.title }, what),
   made(r) { drawing = null; jobTools.made(); letGo(); show('stock'); info(r.message); },
 });
 const copies = createCopies($('copies'), { el, part, sizes, block: rawBlock, mm, program: () => program, changed: () => renderDock(state), idle: () => !!state && !isLive(state), minutes: () => runs.real(stage.line.total),
@@ -2171,7 +2202,7 @@ const holders = createHolders({ el, mm, len, stage, show, program: () => program
 loads = createLoad({ scale: $('load-scale'), band: $('tl-load'), button: $('b-load') }, { el, keep, stage, view: $('view3d'), program: () => (hasCuts() ? program : null), shown: () => !stage.previewing && !aside && !begun.on, known: () => part.known().catch(() => {}),
   inputs: () => { const material = cutsNow(), was = earlier.of === program ? earlier.cuts : null, toolsIn = (p) => Object.entries(p.tool_table || {}).map(([n, d]) => ({ tool: Number(n), diameter: Number(d) || 0, comment: (tools.tools.find((t) => t.tool === Number(n)) || {}).comment || '', profile: (p.tool_profiles || {})[n] || {} }));
     return { tools: inchTools(), material: material || 'aluminum', sure: !!material, spindle: part.spindle, maxRpm: part.maxRpm || tools.max_rpm || FALLBACK_RPM, force: (tools.machine || {}).force || 1, before: was ? { result: was.result, workpiece: was.workpiece, rows: was.rows, shift: was.shift, tools: toolsIn(was) } : null }; },
-  toolName: (n) => toolInfo(n), cutOf: (line) => { const c = cuts.cutAt(line); return c ? sentence(c.title) : ''; }, len, feed: (v) => (mm() ? `${Math.round(v * 25.4)} mm/min` : `${+v.toFixed(1)} in/min`), stock: () => show('stock'),
+  waits: () => checking || !!sizes.busy, toolName: (n) => toolInfo(n), cutOf: (line) => { const c = cuts.cutAt(line); return c ? sentence(c.title) : ''; }, len, feed: (v) => (mm() ? `${Math.round(v * 25.4)} mm/min` : `${+v.toFixed(1)} in/min`), stock: () => show('stock'),
   // (what is being typed in the list stays: it says the new words once that is done)
   changed() { const at = document.activeElement; if (at && at.tagName === 'INPUT' && $('cuts').contains(at)) at.addEventListener('blur', () => setTimeout(() => cuts.render(), 0), { once: true }); else cuts.render(); } });
 if (window.ResizeObserver) new ResizeObserver(() => loads.band()).observe($('tl'));
@@ -2225,11 +2256,12 @@ const cuts = createCuts($('cuts'), {
   tries: {
     // (a planner of its own begins: what the last one kept of a long planning goes first. And none beside Python: each of them can take some hundred megabytes)
     asked: async (changed, live) => { restNow(); const got = await sizes.asked(changed, live), w = got && wholeNow(); return w ? { ...got, o: { ...got.o, whole: (w.ways.find((q) => q.taken) || { id: 'own' }).id } } : got; },
-    waits: () => (sizes.busy || part.building || document.hidden || view !== 'make' || (level !== 'cuts' && !here.on()) || preview || !state || gtext.unsaved() ? '' : isLive(state) ? 'What each would change is worked out when the program has ended'
+    // (first the check of the cut: that is what somebody waits for)
+    waits: () => (sizes.busy || part.building || checking || document.hidden || view !== 'make' || (level !== 'cuts' && !here.on()) || preview || !state || gtext.unsaved() ? '' : isLive(state) ? 'What each would change is worked out when the program has ended'
       : sizes.typed ? 'What each would change is worked out when the new sizes are made' : part.cam.nest ? 'What each would change is not worked out for a plate with different parts' : null),
     // (whole ways to make it: also while another section is looked at, so that they are there when somebody comes to the list)
-    wholeWaits: () => (sizes.busy || part.building || document.hidden || preview || !state || gtext.unsaved() || isLive(state) || sizes.typed ? '' : null),
-    gentle: () => !!state && state.backend === 'linuxcnc' && /^(localhost|127\.|\[?::1)/.test(location.hostname),
+    wholeWaits: () => (sizes.busy || part.building || checking || document.hidden || preview || !state || gtext.unsaved() || isLive(state) || sizes.typed ? '' : null),
+    gentle: () => ownComputer(),
   },
   levels: () => (login.may() === 'run' ? tools.levels : undefined),
   short: (n) => sendLevels({ action: 'level', tools: [n], level: 'here' }).then(() => cuts.render()),
@@ -2468,10 +2500,11 @@ const history = createHistory($('hist'), { el, get, post, ask, say, info, title:
   planned: () => ({ minutes: stage.line.total || 0, tools: usedTools().map((n) => [n, toolInfo(n)]) }), picture: () => wholePicture(() => (preview || aside || stage.busy || playing || /^(programs|project)$/.test(view) ? '' : stage.picture())),
   look: (p, name) => (p ? lookAtState(p, name) : endPreview()), brief: () => false, open: (file) => openProgram(file), changed: () => { if (view === 'programs') loadCatalog(); } });
 /** a picture of the cut that is kept: with what every holding cuts in it, so it waits until the view can draw that; '' when another program is open by then */
-async function wholePicture(take) { const was = program; await stage.whole(); return program === was ? take() : ''; }
+// (never beside the check of the cut: for either the display has to be done with all it was given, and with a long program that takes seconds. Who wants a picture asks again)
+async function wholePicture(take) { const was = program; if (checking) return ''; await stage.whole(); if (checking) return ''; return program === was ? take() : ''; }
 /** the small picture of the finished part, in the button at the top and beside each program (small_pictures.py) */
 const small = createSmall($('prog-from'), { get, post, may: () => login.may() === 'run', open: () => (hasCuts() && !begun.on ? { name: program.file || program.title, version: program.version } : null),
-  part: () => (part.title === program.title || part.title === program.file ? part.small : null), cut: () => (preview || aside || playing || stage.busy ? null : stage.cutField(160)) });
+  part: () => (part.title === program.title || part.title === program.file ? part.small : null), cut: () => (preview || aside || playing || checking || stage.busy ? null : stage.cutField(160)) });
 const nameless = (p) => String(p.file || p.title || '').replace(/\.[^.]*$/, '');
 /** an earlier state in the view, as a program of the list is looked at */
 function lookAtState(p, name) {
@@ -4418,7 +4451,7 @@ const doing = createDoing($('doing'), { el }), coming = createDoing($('coming'),
 showView('make');
 connect();
 // what builds a part is loaded as soon as somebody is likely to need it (soon.js), and otherwise while nobody does anything, never before the first picture
-builderKnown().then((known) => whenStill({ shown: () => !!state && heldKey === progKey, ms: () => (state && !isLive(state) && unasked({ known }) ? (known ? STILL.known : STILL.fresh) : null), act: () => part.warm(true) }));
+builderKnown().then((known) => whenStill({ shown: () => !!state && heldKey === progKey, ms: () => (state && !isLive(state) && unasked({ known }) ? (known ? STILL.known : STILL.fresh) : null), act: () => { if (!part.used) part.warm(true); } }));          // (it has been here: then it was sent away for its memory, and comes again when a size is typed)
 setTimeout(() => bringAll().then(() => small.changed()), 1200);           // what was not needed for the first picture (later.js)
 // typed text that is not in the program: the browser asks before the page is left
 addEventListener('beforeunload', (e) => { if (unsavedText() || gtext.left() || (hasCuts() && !begun.on && typedHere().length && !waiting.safe) || (begun.on && ((drawing && !drawing.form && !drawing.model && drawing.python === undefined && !!(drawing.raw || drawing.plate)) || !!(nest.open && nest.filled) || (begun.kind === 'idea' && !!pic)))) e.preventDefault(); });

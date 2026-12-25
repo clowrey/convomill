@@ -173,8 +173,8 @@ else:
     gap = [((around, 0), seat, 180, 90 + A), (c1, work, 90 + A, 90 + A - B), (c2, top, A - B - 90, meets(c2, top, A - B - 90, 90, tip))]
 
 
-def rim():
-    """all round, as edges"""
+def rim(k=n):
+    """all round, or the first k gaps of it, as edges"""
     half, last = [], None
     for c, r, a, b in gap:
         p, m, q = at(c, r, a), at(c, r, (a + b) / 2), at(c, r, b)
@@ -185,22 +185,30 @@ def rim():
     flip = lambda p: (p[0], -p[1])          # noqa: E731
     one_gap = [tuple(flip(p) for p in reversed(e)) for e in reversed(half)] + half
     out, first = [], flip(last)
-    for i in range(n):
+    for i in range(k):
         t = 2 * pi * i / n
         out += [tuple(turn(p, t) for p in e) for e in one_gap]
         out.append((turn(last, t), turn((tip, 0), t + pi / n), turn(first, t + 2 * pi / n)))
     return [ThreePointArc(*e) if len(e) == 3 else Line(*e) for e in out]
 
 
-wheel = make_face(Wire(rim()))
-part = Pos(0, 0, -HL) * extrude(wheel, thick)
-if bevel:
+BOTTOM = (Align.CENTER, Align.CENTER, Align.MIN)
+if not bevel:
+    part = Pos(0, 0, -HL) * extrude(make_face(Wire(rim())), thick)
+else:
     # the sides of the teeth fall away to the tips, so that the chain's inner links slide on
     x0, x1, z0, z1 = tip - bevel_in, tip + 0.0, -HL, -high
     s = asin(bevel_in / bevel_round) / 2
     mid = lambda z, up: (x0 + bevel_round * sin(s), z + up * bevel_round * (1 - cos(s)))          # noqa: E731
     disc = Polyline((0, z0), (x0, z0)) + ThreePointArc((x0, z0), mid(z0, 1), (x1, z0 + bevel_down)) + Line((x1, z0 + bevel_down), (x1, z1 - bevel_down)) + ThreePointArc((x1, z1 - bevel_down), mid(z1, -1), (x0, z1)) + Polyline((x0, z1), (0, z1), (0, z0))
-    part = part & revolve(Plane.XZ * make_face(disc), Axis.Z)
+    # (one gap with half a tooth on either side, and that all round: the bevel cut on all teeth at once takes three times as long)
+    low, es, t = 0.7 * around - 0.35 * roller, rim(1), pi / n
+    first, last = es[0] @ 0, es[-1] @ 1
+    inner = lambda p: (low * p.X / hypot(p.X, p.Y), low * p.Y / hypot(p.X, p.Y))          # noqa: E731
+    way = atan2(first.Y, first.X) + t
+    piece = make_face(Wire([*es, Line(last, inner(last)), ThreePointArc(inner(last), (low * cos(way), low * sin(way)), inner(first)), Line(inner(first), first)]))
+    piece = Pos(0, 0, -HL) * extrude(piece, thick) & Rot(0, 0, 180) * revolve(Plane.XZ * make_face(disc), Axis.Z)
+    part = Pos(0, 0, -HL) * Cylinder(low, thick, align=BOTTOM) + [Rot(0, 0, 360 * i / n) * piece for i in range(n)]
 
 # ---------------------------------------------------------------- hub, bore, keyway, holes
 TOP = (Align.CENTER, Align.CENTER, Align.MAX)

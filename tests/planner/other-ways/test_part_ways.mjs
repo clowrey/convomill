@@ -150,3 +150,27 @@ test('a conversational program goes from one bored hole straight to the next: th
   }
   assert.ok(bores > 2, `${bores} bores`);
 });
+
+test('the program that the page has just made is not planned a second time to hold others against it, and any other one is', async () => {
+  const { madeJust, wasMade } = await import('../../../page/cuts/next_ways.js'), part = gauge(), wish = o(2, { name: 'GAUGE', over: {}, stock: null });
+  const made = makeProgram(part, { ...wish, clock: true });
+  assert.ok(made.ok && made.clock);
+  madeJust(part, { ...wish, show: true, clock: true, was: null }, made);
+  // (the part is another object by then, as it comes from what was kept)
+  assert.equal(wasMade(structuredClone(part), { ...wish, name: 'GAUGE_2', was: { cuts: [] }, stock: undefined }), made);
+  for (const other of [{ material: 'steel' }, { partial: false }, { over: { face: { skip: true } } }, { machine: { rapid: 100, accel: 10, change: 3, taps: true } }, { way: 'few' }, { tools: TOOLS.slice(1) }]) assert.equal(wasMade(part, { ...wish, ...other }), null, JSON.stringify(other).slice(0, 60));
+  assert.equal(wasMade({ ...part, volume: part.volume + 1e-6 }, wish), null);
+  // the worker says the same with it, and only then does without the first planning
+  const was = globalThis.self, said = [];
+  globalThis.self = { postMessage: (m) => said.push(m) };
+  try {
+    await import('../../../planner/background/ways_worker.js');
+    const ask = (more) => { said.length = 0; self.onmessage({ data: { id: 1, part, o: { ...wish, get material() { return 'aluminum'; } }, gentle: false, money: null, ...more } }); return said.at(-1); };
+    const alone = ask({}), given = ask({ made });
+    assert.ok(alone.done && given.done && alone.rows.length > 1);
+    assert.deepEqual(given.rows.map(({ made: m, ...r }) => ({ ...r, text: m.program })), alone.rows.map(({ made: m, ...r }) => ({ ...r, text: m.program })));
+    assert.equal(ask({ made: { ...made, program: `${made.program}\n(HERE)` } }).rows.find((r) => r.now).made.program.endsWith('(HERE)'), true);
+  } finally { globalThis.self = was; }
+  madeJust(part, wish, { ok: false });
+  assert.equal(wasMade(part, wish), null);
+});

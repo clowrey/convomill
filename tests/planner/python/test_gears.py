@@ -64,6 +64,26 @@ class Forms(unittest.TestCase):
                     far = max(far, hypot(p[0] - q[0], p[1] - q[1]))
             self.assertLess(far, 0.005, (z, m))
 
+    def test_what_is_one_circle_is_one_piece(self):
+        """at each tip and in each space two halves meet: the kernel takes minutes in a browser to put them together. The outline stays where it was"""
+        def area(points):
+            return sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(points, points[1:] + points[:1])) / 2
+        for t in (T(20, 4.2, 20, None, 0.05, 2), T(60, 1, 20, None, 0.02, 0.5), T(48, 2, 20, 0, 0, 0.8, inside=True)):
+            was = t.outline()
+            now = g._long_arcs(was)
+            self.assertLessEqual(len(now), len(was) - 2 * t.z)
+            self.assertLess(hypot(now[0][0] - now[-1][-2], now[0][1] - now[-1][-1]), 1e-9)
+            a, b = g.points_of(was, 0.002 * t.m), g.points_of(now, 0.002 * t.m)
+            self.assertAlmostEqual(area(a) / area(b), 1, delta=1e-7)
+            self.assertEqual(g._long_arcs(now), now)
+            # (every point of the one lies on the other)
+            pieces = [(p, g._middle(p, q[:2], q[-2:]) if len(q) == 4 else None, q[-2:]) for p, q in zip([now[0], *[q[-2:] for q in now[1:]]], now[1:])]
+            for p in a[::97]:
+                self.assertLess(min(abs(hypot(p[0] - m[0][0], p[1] - m[0][1]) - m[1]) for f, m, e in pieces if m and hypot(p[0] - f[0], p[1] - f[1]) < hypot(e[0] - f[0], e[1] - f[1]) * 1.2 + 1e-9), 1e-8)
+        # what only touches, or turns the other way, stays two pieces; straight ones that go on are one
+        self.assertEqual(g._long_arcs([(0, 0), (1, 0), (2, 0), (3, 1, 2, 2), (0, 2), (0, 0)]), [(0, 0), (2, 0), (3, 1, 2, 2), (0, 2), (0, 0)])
+        self.assertEqual(len(g._long_arcs([(0, 0), (1, -1, 2, 0), (3, 1, 4, 0), (4, 5), (0, 0)])), 5)
+
     def test_undercut_is_kept_away(self):
         for a, z in [(20, 8), (20, 12), (14.5, 20), (25, 9)]:
             t = T(z, 2, a, None, 0, 1)

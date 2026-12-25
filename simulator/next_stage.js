@@ -183,6 +183,7 @@ export function createStage(box, { onShare = () => {}, onCompare = () => {}, onF
     wider = false;
     here = turning = -1;
     stations = src ? stationsOf(src, src.whole) : [];
+    moves = { of: null, by: [] };
     vises = stations.length ? visesOf(stations, placesOf, (shopVise() || {}).kind) : null;
     vise = stations.length ? [] : oneVise(src, shopVise());
     show = showLine(line, stations);
@@ -245,7 +246,9 @@ export function createStage(box, { onShare = () => {}, onCompare = () => {}, onF
     options();
   }
   const partNow = () => (stations[here] && places ? partOf(stations[here].h) : placedNow);
-  const movesIn = (k) => movesOfHolding(stations[k], k, segs());
+  /** the moves of a holding. (Each is written anew for its holding, and with a third of a million of them that is 50 MB each time: the view, the metal and the check take the same ones) */
+  let moves = { of: null, by: [] };
+  const movesIn = (k) => { if (moves.of !== stations) moves = { of: stations, by: [] }; return (moves.by[k] ||= movesOfHolding(stations[k], k, segs())); };
   /** the view goes to one of the holdings: its moves, the piece as the ones before it left it, its vise. What stands still in the room stays where it is */
   function enter(k, fit = false, done = false) {
     const s = stations[k], was = here;

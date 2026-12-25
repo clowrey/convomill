@@ -34,6 +34,8 @@ const NAMES = [
   ['var GOT={};', 'var GOT={},GOTNEW=[];'],
   ['if(!rtn){rtn=GOT[symName]=new WebAssembly.Global({value:"i32",mutable:true},-1)}', 'if(!rtn){rtn=GOT[symName]=new WebAssembly.Global({value:"i32",mutable:true},-1);GOTNEW.push(symName)}'],
   ['for(var[symName,entry]of Object.entries(GOT)){if(entry.value==-1)', 'for(var symName of GOTNEW){var entry=GOT[symName];if(entry.value==-1)'],
+  // (a call from one library of the kernel into another went through JavaScript each time, though the other is there already: booleans and nets are full of such calls)
+  ['if(!(prop in stubs)){var resolved;', 'if(!(prop in stubs)){var there=localScope&&localScope[prop];if(typeof there=="function")return there;var resolved;'],
   ["throw new Error(`bad export type for '${symName}': ${typeof value} (${value})`)}}}};", "throw new Error(`bad export type for '${symName}': ${typeof value} (${value})`)}}}GOTNEW.length=0};"],
 ];
 function onlyNewNames(text) {
@@ -183,6 +185,13 @@ def _run(code):
     big = [np.asarray(res.pop(k), t) for k, t in (('verts', 'float64'), ('tris', 'uint32'), ('edges', 'float64'))]
     res['out'] = out.getvalue()[-4000:]
     return [json.dumps(res), *big]
+def _sheet_of(source):
+    '''what sheet_metal.py (its text) finds out about the part that was just made, so that nobody has to build it once more for that'''
+    import types
+    if mill._s.found is None: return 'null'
+    sheet = types.ModuleType('sheet_metal')
+    exec(compile(source, 'sheet_metal.py', 'exec'), sheet.__dict__)
+    return json.dumps(sheet.look(mill._s.found))
 `;
 
 const SITE = '/lib/python3.14/site-packages';
@@ -278,6 +287,7 @@ async function onPort(e) {
     if (m.boot) await boot(m.boot);
     else if (m.run) await run(m.run);
     else if (m.keep) keep('library');
+    else if (m.sheet) { let look = null; try { const fn = py.globals.get('_sheet_of'); look = JSON.parse(fn(m.sheet)); fn.destroy(); } catch (err) { say({ log: 'its sheet was not looked at: ' + err.message }); } say({ sheet: look, id: m.id }); }
   } catch (err) {
     say({ failed: String((err && err.message) || err).slice(-1500) });
   }

@@ -22,13 +22,14 @@ import { clampsAgain, scriptWith } from '../../planner/holding/part_clamps.js';
 import { apartNote, blockAgain, outOfPlate, placesOf, ofFirst } from '../../planner/several-parts/part_copies.js';
 
 const stemOf = (p) => String(p.file || p.title).replace(/\.[^.]*$/, '');
+const AHEAD_MS = 600;                 // so long after the last key what is typed is built
 const MATERIAL = '#material';          // the field for the material, among the sizes
 const isSame = (a, b) => stemOf(a).toLowerCase() === stemOf(b).toLowerCase();       // the control writes NAME.DP for NAME.dp
 
 /** ctx: {el, keep, post, part, program(), block(), idle(), covered(): something else is on the card, fits(block) -> '' or why not,
- *        choices(): what is changed in the list of its cuts, {cam, script(s), how: more that scripted() takes}, or null (next_cuts.js),
+ *        ahead(made): may what is typed be built before anybody asks for it: made: the part as it is now, choices(): what is changed in the list of its cuts, {cam, script(s), how: more that scripted() takes}, or null (next_cuts.js),
  *        anew(script): one of build_design.js's with other numbers, written anew, {script, wrong}, or null, piece('own' | 'first'): the piece as the loaded program leaves it, or as its first side did, before(face): how the programs before
- *        this side leave it, {maps, names} or null (next_sides.js), whole(): what is kept with a program for the whole part (part_whole.js), or null, plan(part, o, say, live): makes the program, for the whole part where it has to (makeAway() without it), job(): the tools somebody named for this program (next_levels.js), or null, notesOn(r, made), info, said: the element for what came of the last change, which is seen wherever one is, far(): how far it is has changed (working), changed(): the main button and the like may say something else now, made(), checked(): what the check of the cut says by now, {ok, text}, or null: it is seen where the sizes are, however far the card is scrolled away} */
+ *        this side leave it, {maps, names} or null (next_sides.js), whole(): what is kept with a program for the whole part (part_whole.js), or null, plan(part, o, say, live): makes the program, for the whole part where it has to (makeAway() without it), job(): the tools somebody named for this program (next_levels.js), or null, notesOn(r, made), info, said: the element for what came of the last change, which is seen wherever one is, far(): how far it is has changed (working), changed(): the main button and the like may say something else now, made(), show(made, setup): the part with its new sizes, as soon as it is built, long before its program is planned; null: nothing came of it, first(what): the first holding of it is planned, checked(): what the check of the cut says by now, {ok, text}, or null: it is seen where the sizes are, however far the card is scrolled away} */
 export function createSizes(box, ctx) {
   const { el, part } = ctx;
   let key = '';
@@ -94,7 +95,7 @@ export function createSizes(box, ctx) {
             q.append(...c.pick.map((v) => { const o = el('option', '', v); o.value = v; return o; }));
             q.value = c.text;
             q.setAttribute('aria-label', [g.title, r.label].filter(Boolean).join(', '));
-            q.oninput = q.onchange = () => { turnUnits(c, q.value); if (q.value === c.text) typed.delete(c.id); else { typed.set(c.id, q.value); if (ctx.typing) ctx.typing(); } errors = []; q.classList.remove('bad'); render(); };
+            q.oninput = q.onchange = () => { turnUnits(c, q.value); if (q.value === c.text) typed.delete(c.id); else { typed.set(c.id, q.value); if (ctx.typing) ctx.typing(); } ahead(); errors = []; q.classList.remove('bad'); render(); };
             fields.append(q);
             cells.push({ ...c, label: r.label, title: g.title, input: q });
             continue;
@@ -104,8 +105,8 @@ export function createSizes(box, ctx) {
           q.inputMode = c.words || c.text === 'through' ? 'text' : 'decimal';
           q.classList.toggle('words', !!c.words);
           q.setAttribute('aria-label', [g.title, r.label, c.name].filter(Boolean).join(', '));
-          q.oninput = () => { if (q.value.trim() === c.text) typed.delete(c.id); else { typed.set(c.id, q.value); if (ctx.typing) ctx.typing(); } errors = []; q.classList.remove('bad'); render(); };
-          q.onfocus = () => q.select();
+          q.oninput = () => { if (q.value.trim() === c.text) typed.delete(c.id); else { typed.set(c.id, q.value); if (ctx.typing) ctx.typing(); } ahead(); errors = []; q.classList.remove('bad'); render(); };
+          q.onfocus = () => { q.select(); if (ctx.typing) ctx.typing(); };          // (what builds the part takes some seconds to start: who goes into a field will change it)
           q.onkeydown = (e) => {
             if (e.key === 'Enter') { e.preventDefault(); make(); }
             if (e.key === 'Escape' && typed.has(c.id)) { e.stopPropagation(); q.value = c.text; q.oninput(); }
@@ -176,14 +177,38 @@ export function createSizes(box, ctx) {
   const staying = () => { const p = ctx.program(), script = part.script; return () => { const q = ctx.program(); return p === q || (!!p && !!q && p.title === q.title && p.version === q.version && part.script === script); }; };
   let planned = null;          // how far the planning is: {share, words}
   function say(now, wrong = []) { busy = now; errors = aside ? [] : wrong; planned = null; if (aside) aside(now, wrong, null); render(); }
-  const far = (share, words) => {
+  const far = (share, words, more) => {
     if (!busy) return;
+    if (more && more.first && ctx.first) ctx.first(more.first);
     planned = { share: Math.max(share, planned ? planned.share : 0), words };
     if (ctx.far) ctx.far();
   };
 
+  /** What is typed is built while somebody still looks at it, so that "Make it" finds the part there. The next number may follow at once: so not for a part that takes long, as the one that is begun has to end first */
+  let aheadTid = 0, begunAhead = '';
+  function ahead() {
+    clearTimeout(aheadTid);
+    if (!ctx.ahead) return;
+    aheadTid = setTimeout(async () => {
+      if (busy || !typed.size || !of || !of.script || part.script !== of.script || part.cam.nest || /\bstep\s*\(/.test(of.script) || changes() || !ctx.idle() || !ctx.ahead(part.made)) return;
+      const values = new Map();
+      for (const c of cells) {
+        if (!typed.has(c.id) || c.id === MATERIAL) continue;
+        const text = typed.get(c.id).trim(), v = c.words ? text || null : typedLength(text);
+        if (v === null) return;
+        values.set(c.id, v);
+      }
+      if (!values.size || oddSizes(cells, values, of.script).length) return;
+      const now = resizeScript(of.script, values), anew = ctx.anew ? await ctx.anew(now) : null, script = anew ? anew.script : now;
+      if ((anew && anew.wrong.length) || script === part.script || script === begunAhead || busy) return;
+      begunAhead = script;
+      part.apart(script, null, () => begunAhead === script && typed.size > 0).catch(() => {});          // (what is wrong with it is said when it is made. One that waits for its turn, and is not what is typed any more, is left out)
+    }, AHEAD_MS);
+  }
+
   async function make() {
     if (busy || !(typed.size || changes())) return;
+    clearTimeout(aheadTid);
     if (!ctx.idle()) { say('', ['A program is running: change the part when it has ended']); return; }
     const values = new Map(), material = typed.get(MATERIAL);
     for (const c of cells) {
@@ -200,6 +225,7 @@ export function createSizes(box, ctx) {
     if (odd.length) { for (const q of odd) cells.find((c) => c.id === q.id).input.classList.toggle('bad', true); say('', odd.map((q) => q.text)); return; }
     const script = was.spec ? '' : resizeScript(was.script, values), anew = script && ctx.anew ? await ctx.anew(script) : null;
     if (anew && anew.wrong.length) { say('', anew.wrong); return; }
+    if (script && begunAhead !== (anew ? anew.script : script)) begunAhead = '';
     await remake(was.spec ? { spec: resizeSpec(was.spec, values) } : { script: anew ? anew.script : script, how: { ...(changes() || {}).how, ...(material ? { material } : {}), ...(anew ? { notes: anew.notes } : {}) } });
   }
   /** the program as it was before, with all that belongs to it, and what somebody had changed in it by hand */
@@ -212,10 +238,12 @@ export function createSizes(box, ctx) {
     const p = ctx.program();
     const here = staying();
     say('Making it');
+    let made = false;
     try {
       const r = next.back ? await ctx.post('/api/part', { title: part.title, back: true })
         : next.spec ? await ctx.post('/api/part', { title: part.title, spec: next.spec }) : await fromScript(next.script, here, next.how);
       if (!r) { say(''); return; }                             // another program came
+      made = r.ok;
       if (!r.ok) { if (r.part && !tell) partly = () => remake({ ...next, how: { ...next.how, some: true } }); say('', r.errors || [r.message.charAt(0).toUpperCase() + r.message.slice(1)]); return; }
       typed.clear();
       const mine = isSame(r.part, p);
@@ -224,7 +252,7 @@ export function createSizes(box, ctx) {
       waitTid = setTimeout(() => say(''), 15000);
       ctx.made(r);
       if (!here()) load();                                     // it was here before the answer
-    } catch (e) { say('', [e.message]); }
+    } catch (e) { say('', [e.message]); } finally { if (!made && ctx.show) ctx.show(null); }
   }
   /** The part and the wishes that the program would be made with now, for whoever wants to know what comes of it: {part, o: as makeProgram() takes them, of: the script it is
    *  made from, fits(room): '' or why so much doesn't fit on the machine}, or null. changed: what is changed in the list of its cuts, as choices() has it; live(): somebody still waits for it */
@@ -329,6 +357,7 @@ export function createSizes(box, ctx) {
       for (const c of mine) mark(c.id);
       return { ok: false, errors: [mine.length ? `${mine.length < 3 ? mine.map((c) => `${c.label} ${typed.get(c.id).trim()}`).join(' and ') : 'With these sizes'}: with its block it is too big for this machine. ${big.replace(/ If its inches.*$/, '')}` : big] };
     }
+    if (ctx.show && !side && !jaws && !out && !known && plan === (ctx.plan || makeAway) && script !== part.script) ctx.show(r, at);
     // what an assistant or this page made is changed itself; somebody's own program stays, and gets one beside it
     // (a program that was only held against a STEP file is somebody's own as well; one made from a drawing is not)
     const stem = stemOf(p), family = o.other_side ? o.based : stem, end1 = side ? sideEnd(first, face) : '';

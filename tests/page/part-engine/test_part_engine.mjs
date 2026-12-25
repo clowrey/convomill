@@ -117,7 +117,8 @@ test('a file that does not come ends the wait: it is said, and no step stands th
 });
 
 test('the change to Pyodide: only names that are new are looked up, and each gets the value it got before', () => {
-  const linker = 'var GOT={};var GOTHandler={get(weakImports,symName){var rtn=GOT[symName];if(!rtn){rtn=GOT[symName]=new WebAssembly.Global({value:"i32",mutable:true},-1)}if(!weakImports.has(symName)){rtn.required=true}return rtn}};var reportUndefinedSymbols=()=>{for(var[symName,entry]of Object.entries(GOT)){if(entry.value==-1){var value=resolveGlobalSymbol(symName,true).sym;if(!value&&!entry.required){entry.value=0;continue}else if(!value){throw new Error(`Dynamic linking error: undefined symbol \'${symName}\'`)}if(typeof value=="function"){entry.value=addFunction(value,value.sig)}else if(typeof value=="number"){entry.value=value}else if(typeof value.value=="number"){entry.value=value}else{throw new Error(`bad export type for \'${symName}\': ${typeof value} (${value})`)}}}};';
+  const linker = 'var GOT={};var GOTHandler={get(weakImports,symName){var rtn=GOT[symName];if(!rtn){rtn=GOT[symName]=new WebAssembly.Global({value:"i32",mutable:true},-1)}if(!weakImports.has(symName)){rtn.required=true}return rtn}};var reportUndefinedSymbols=()=>{for(var[symName,entry]of Object.entries(GOT)){if(entry.value==-1){var value=resolveGlobalSymbol(symName,true).sym;if(!value&&!entry.required){entry.value=0;continue}else if(!value){throw new Error(`Dynamic linking error: undefined symbol \'${symName}\'`)}if(typeof value=="function"){entry.value=addFunction(value,value.sig)}else if(typeof value=="number"){entry.value=value}else if(typeof value.value=="number"){entry.value=value}else{throw new Error(`bad export type for \'${symName}\': ${typeof value} (${value})`)}}}};'
+    + 'var env=(wasmImports,localScope,own)=>{function resolveSymbol(sym){return wasmImports[sym]||localScope&&localScope[sym]||own[sym]}return new Proxy({},{get(stubs,prop){if(prop in wasmImports&&!wasmImports[prop].stub){var res=wasmImports[prop];return res}if(!(prop in stubs)){var resolved;stubs[prop]=(...args)=>{resolved||=resolveSymbol(prop);if(!resolved){throw new Error(`Dynamic linking error: cannot resolve symbol ${prop}`)}return resolved(...args)}}return stubs[prop]}})};';
   const own = /const NAMES = \[[\s\S]*?\n\];\nfunction onlyNewNames[\s\S]*?\n\}\n/.exec(WORKER)[0], logs = [], change = new Function('say', `${own} return onlyNewNames;`)((m) => logs.push(m.log));
   const quick = change(linker);
   assert.notEqual(quick, linker);
@@ -138,6 +139,13 @@ test('the change to Pyodide: only names that are new are looked up, and each get
     return [Object.fromEntries(Object.entries(GOT).map(([n, q]) => [n, q.value])), order.length, looked, oops];
   };
   assert.deepEqual(run(quick), run(linker));
+  // a call from one library into another that is loaded goes there straight, not through JavaScript; what isn't there yet is looked up at the first call, as ever
+  const env = (text) => new Function(`${text} return env;`)(), f = () => 'global', g = (v) => `other ${v}`, scope = { g, data: { value: 4 } }, mine = {}, [was, now] = [linker, quick].map((t) => env(t)({ f }, scope, mine));
+  assert.ok(now.g === g && was.g !== g && now.f === f && typeof now.data === 'function');
+  scope.late = (v) => `late ${v}`; mine.mine = () => 'mine';
+  for (const e of [was, now]) assert.deepEqual([e.f(), e.g(2), e.late(3), e.mine()], ['global', 'other 2', 'late 3', 'mine']);
+  assert.throws(() => now.nowhere(), /cannot resolve symbol nowhere/);
+  assert.equal(env(quick)({}, null, { g }).g(1), 'other 1', 'a library that is loaded by itself has no others');
   // another Pyodide that reads otherwise stays as it is
   assert.equal(change('var GOT={};'), 'var GOT={};');
   assert.equal(logs.length, 1);
@@ -168,5 +176,71 @@ test('Python gives its memory back where there is no room for it beside the plan
   assert.ok(e.loaded, 'a small one keeps it');
   e.rest();
   assert.ok(!e.loaded, 'a long planning asks for its memory');
+  g.port.close();
+});
+
+test('a part is built once: how it is held makes no other shape, and all else does', async () => {
+  const g = browser(), e = createPartEngine({ stays: () => true }), head = 'from build123d import *\nfrom mill import *\nunits("inch")\npart = Box(4, 3, 1)  # Block\n';
+  const ready = e.start();
+  await until(() => g.worker && g.worker.got.length, 'the start');
+  g.worker.say({ ready: true });
+  await ready;
+  const runs = () => g.worker.got.filter((m) => m.run).length;
+  /** the part of this script; made: what Python says of its setups and holding, when it is asked */
+  const get = async (code, made, step = null) => {
+    const n = runs(), p = e.run(code, step);
+    const first = await Promise.race([p.then(() => 'kept'), until(() => runs() > n, 'the script').then(() => 'built')]);
+    if (first === 'built') { assert.ok(made, `built again: ${code.slice(head.length)}`); g.worker.say({ result: { ms: 5, out: '', volume: n, verts: new Float64Array(3), tris: new Uint32Array(3), edges: new Float64Array(6), ...made } }); }
+    return [first, await p];
+  };
+  const top = { name: 'top', face: '+Z', origin: 'corner' }, vise = { kind: 'vise', jaws: 'Y', grip: 0.25, opening: null, setup: 'top' }, clamp = { kind: 'clamp', at: [1, 0.5, 0], size: [1, 1.5, 0.75], setup: 'top' };
+  const [a, p1] = await get(`${head}\nsetup("top", origin="corner")\nvise(jaws="Y", grip=0.25)\n`, { setups: [top], holding: [vise] });
+  assert.equal(a, 'built');
+  // the program was planned, and has written its clamps, or another zero, into the script
+  const [b, p2] = await get(`${head}\nsetup("top", origin="corner")\nclamp(at=(1, 0.5, 0), size=(1, 1.5, 0.75))      # X1 Y0.5\nclamp(at=(1, 0.5, 0), size=(1, 1.5, 0.75), moved=True)      # X1 Y0.5\n`);
+  assert.deepEqual([b, p2.volume, p2.ms, p2.setups, p2.holding], ['kept', p1.volume, 0, [top], [clamp, { kind: 'clamp', at: [1, 0.5, 0], size: [1, 1.5, 0.75], moved: true, setup: 'top' }]]);
+  assert.deepEqual(p1.holding, [vise], 'and the one before stays what it was');
+  const [c, p3] = await get(`# bracket\n${head.replace('  # Block', '')}setup("top", origin=(0.5, 0.5, 0))`);
+  assert.deepEqual([c, p3.setups, p3.holding], ['kept', [{ ...top, origin: [0.5, 0.5, 0] }], []]);
+  // another size, another side up, another STEP file: another part
+  for (const [code, setups, step] of [[head.replace('4, 3', '4, 3.5'), [{ name: 'top', face: '+Z', origin: 'model' }]], [`${head}setup("back", "-Z", origin="corner")\n`, [{ name: 'back', face: '-Z', origin: 'corner' }]], [`${head}setup("top", origin="corner")\n`, [top], new Uint8Array([1, 2]).buffer]]) assert.equal((await get(code, { setups, holding: [] }, step))[0], 'built');
+  // Python says otherwise than what was read here: the part goes by the whole script
+  const odd = `${head}part += 1\nsetup("top", origin="corner")\n`;
+  assert.equal((await get(odd, { setups: [{ ...top, origin: 'center' }], holding: [] }))[0], 'built');
+  assert.deepEqual((await get(odd))[1].setups, [{ ...top, origin: 'center' }]);
+  assert.equal((await get(`${odd}vise(jaws="Y", grip=0.25)\n`, { setups: [top], holding: [vise] }))[0], 'built');
+  e.stop(); g.port.close();
+});
+
+test('whether a part is sheet metal is asked while Python still has it, and it is not built a second time for that', async () => {
+  const g = browser(), like = [], e = createPartEngine({ stays: () => true, sheets: (r) => { like.push(r.volume); return r.volume < 5 ? Promise.resolve('LOOK 1') : null; } }), empty = { ms: 1, out: '', verts: new Float64Array(3), tris: new Uint32Array(3), edges: new Float64Array(6), setups: [{ name: 'top', face: '+Z', origin: 'model' }], holding: [] };
+  const ready = e.start();
+  await until(() => g.worker && g.worker.got.length, 'the start');
+  g.worker.say({ ready: true });
+  await ready;
+  const make = async (code, more) => { const p = e.run(code), n = g.worker.got.filter((m) => m.run).length; await until(() => g.worker.got.filter((m) => m.run).length > n || g.worker.got.at(-1).run?.code === code, 'the script'); g.worker.say({ result: { ...empty, ...more } }); return p; };
+  const thin = await make('part = Box(3, 2, 0.1)\n', { volume: 1 });
+  assert.ok(!('sheet' in thin), 'nothing is waited for');
+  await until(() => g.worker.got.at(-1).sheet, 'the question');
+  const said = e.sheetOf(thin, 'LOOK 1'), { sheet, id } = g.worker.got.at(-1);
+  assert.equal(sheet, 'LOOK 1');
+  g.worker.say({ sheet: { t: 9 }, id: id - 1 });           // (an answer to something else)
+  g.worker.say({ sheet: { t: 0.1, flats: [] }, id });
+  assert.deepEqual(await said, { t: 0.1, flats: [] });
+  // the program is there, its clamps in the script: the same part, and what is known of it
+  const again = await e.run('part = Box(3, 2, 0.1)\nsetup("top")\nclamp(at=(1, 0, 0), size=(1, 1, 1))\n');
+  assert.deepEqual([again.ms, again.holding.length, await e.sheetOf(again, 'LOOK 1'), await e.sheetOf(again, 'LOOK 2')], [0, 1, { t: 0.1, flats: [] }, null], 'and nothing by another sheet_metal.py');
+  // a block is not asked about
+  const thick = await make('part = Box(3, 2, 2)\n', { volume: 12 });
+  assert.equal(await e.sheetOf(thick, 'LOOK 1'), null);
+  assert.deepEqual([like, g.worker.got.filter((m) => m.sheet).length, g.worker.got.filter((m) => m.run).length], [[1, 12], 1, 2]);
+  // its memory is wanted back meanwhile: it goes as soon as it has answered; and one that ends in the middle knows nothing
+  const third = await make('part = Box(3, 2, 0.2)\n', { volume: 2 });
+  await until(() => g.worker.got.at(-1).sheet, 'the question');
+  e.rest();
+  assert.equal(e.loaded, true);
+  g.worker.say({ sheet: { t: 0.2 }, id: g.worker.got.at(-1).id });
+  assert.deepEqual(await e.sheetOf(third, 'LOOK 1'), { t: 0.2 });
+  await until(() => !e.loaded, 'the end');
   g.port.close();
 });

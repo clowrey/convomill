@@ -145,6 +145,7 @@ class _State:
         self.inside = False        # this script is one of those
         self.looks = None          # which side look_at() has turned up: (its X, its Y, outward, where its zero is on the part)
         self.sheet = None          # what sheet_metal.py found out about the part, when the page asked for it
+        self.found = None          # the part itself, as collect() had it: for who asks more about it (RUN in part_worker.js)
 
 
 _s = _State()
@@ -1418,24 +1419,41 @@ def _as_true(part, tol: float) -> float:
     return 5 * tol
 
 
+def _net(face, tol: float) -> tuple[list, list]:
+    """face.tessellate(tol, 0.2) with its points as plain (x, y, z): in the browser half of that call goes into making a Vector of each"""
+    from build123d.topology import shape_core as core
+    face.mesh(tol, 0.2)
+    loc = core.TopLoc_Location()
+    net = core.BRep_Tool.Triangulation_s(face.wrapped, loc)
+    if net is None:
+        return [], []
+    to = None if loc.IsIdentity() else loc.Transformation()
+    points = []
+    for i in range(1, net.NbNodes() + 1):
+        q = net.Node(i) if to is None else net.Node(i).Transformed(to)
+        points.append((q.X(), q.Y(), q.Z()))
+    a, b, c = (1, 3, 2) if face.wrapped.Orientation() == core.TopAbs_Orientation.TopAbs_REVERSED else (1, 2, 3)
+    return points, [(t.Value(a) - 1, t.Value(b) - 1, t.Value(c) - 1) for t in net.Triangles()]
+
+
 def collect(ns: dict) -> dict:
     """The part and everything declared with it, as plain data (lengths in the script's units)."""
     if _s.nest:
         return _several()
     from build123d import GeomType
-    part = _find_part(ns)
+    part = _s.found = _find_part(ns)
     k = _inch()
     if _s.cut_out and any(q.volume < 0.05 * part.volume for q in part.solids()):
         raise ValueError(f'"{_s.cut_out[0]}" goes right through the part, and what is inside its letters, as the middle of an O, would come loose: make its depth less')
     tol = 0.0002 * k
-    part.tessellate(tol, 0.2)          # the whole part first, so faces share their edges' points
+    part.mesh(tol, 0.2)          # the whole part first, so faces share their edges' points
     ask = _as_true(part, tol)
     faces, verts, tris, holes, round_ones, skins, turned = [], [], [], [], [], [], []
     for f in part.faces():
-        v, t = f.tessellate(ask, 0.2)
+        v, t = _net(f, ask)
         cyl = _cylinder(f)
         # (some programs save every face as a free-form one, the flat ones too: then a flat floor is a curve to the planner, and stays uncut)
-        flat = f.geom_type not in (GeomType.PLANE, GeomType.CYLINDER) and _is_flat([(q.X, q.Y, q.Z) for q in v], 1e-5 * k)
+        flat = f.geom_type not in (GeomType.PLANE, GeomType.CYLINDER) and _is_flat(v, 1e-5 * k)
         item = {"type": "PLANE" if flat else f.geom_type.name, "v": len(v), "t": len(t)}
         if cyl:
             r, p, d, hole = cyl
@@ -1444,14 +1462,14 @@ def collect(ns: dict) -> dict:
             if hole:
                 holes.append((r, p, d))
                 if _s.by_size:
-                    along = [sum((a - b) * c for a, b, c in zip((q.X, q.Y, q.Z), p, d)) for q in v]
-                    round_ones.append((r, p, d, (min(along), max(along)), [(q.X, q.Y, q.Z) for q in v]))
+                    along = [sum((a - b) * c for a, b, c in zip(q, p, d)) for q in v]
+                    round_ones.append((r, p, d, (min(along), max(along)), v))
         if _s.marks and f.geom_type == GeomType.PLANE and v:
             q = f.normal_at()
             skins.append(((q.X, q.Y, q.Z), len(verts) // 3, len(v), len(tris) // 3, len(t)))
         faces.append(item)
         for q in v:
-            verts += (q.X, q.Y, q.Z)
+            verts += q
         for a in t:
             tris += a
     edges = []

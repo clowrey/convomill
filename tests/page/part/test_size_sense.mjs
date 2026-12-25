@@ -69,11 +69,12 @@ test('the fields: another material, what is refused at once, what fell apart, an
   const { createSizes } = await import(`${S}page/part/next_sizes.js`), page = createPage('<html><body><div id="sizes"></div><div id="made"></div></body></html>'), { document } = page, box = document.getElementById('sizes'), said = document.getElementById('made');
   const el = (tag, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== '') e.textContent = text; return e; };
   const one = { units: 'mm', setups: [{ name: 'top', face: '+Z', origin: 'corner' }], holding: [], notes: [], bounds: { min: [0, 0, -1], max: [40, 30, 0] }, edges: [], ...boxes([[0, 0, -1], [40, 30, 0]]) }, two = { ...one, ...boxes([[0, 0, -1], [10, 30, 0]], [[20, 0, -1], [40, 30, 0]]) };
-  let program = { title: 'SINK.ngc', file: 'SINK.ngc', version: 1, origin: { from: ['python'], example: true }, result: { segments: [] } }, made = one, planned = [], verdict = null, posts = [], makes = false;
+  let program = { title: 'SINK.ngc', file: 'SINK.ngc', version: 1, origin: { from: ['python'], example: true }, result: { segments: [] } }, made = one, planned = [], verdict = null, posts = [], makes = false, seen = [];
   const cam = { ...cleanCam({ material: 'aluminum' }), name: 'SINK', over: { a: { rpm: 3000, feed: 20 }, b: { tool: 7, feed: 9 } } };
   const part = { title: 'SINK.ngc', script: SCRIPT, cam, camKnown: true, made: one, notes: [], own: { setup: 'top', bounds: { min: [0, 0, -0.1], max: [1, 1, 0] } }, known: async () => {}, ensure: async () => true, apart: async () => made, shop: async () => ({ tools: [], library: null }) };
   const sizes = createSizes(box, { el, keep: { get: (_k, v) => v, set() {} }, part, program: () => program, block: () => ({ min: [0, 0, -0.04], max: [1.6, 1.2, 0] }), idle: () => true, covered: () => false, fits: () => '', waits: () => false, notesOn: () => [], info() {}, said, changed() {}, open() {}, made() {}, checked: () => verdict,
-    plan: async (_r, o) => { planned.push(o); return makes ? { ok: true, program: 'M30', kind: 'dp', tools: [], cuts: [], warnings: [] } : { ok: false, errors: ['planned'] }; }, post: async (_u, b) => { posts.push(b); return { ok: true, part: { title: 'SINK_2.ngc' } }; } });
+    show: (r, at) => seen.push(r ? [r === made, at.name, planned.length] : null), first: (q) => seen.push(q),
+    plan: async (_r, o, far) => { planned.push(o); far(0.5, 'half', { first: 'its first holding' }); return makes ? { ok: true, program: 'M30', kind: 'dp', tools: [], cuts: [], warnings: [] } : { ok: false, errors: ['planned'] }; }, post: async (_u, b) => { posts.push(b); return { ok: true, part: { title: 'SINK_2.ngc' } }; } });
   await sizes.load();
   const field = (label) => box.querySelectorAll('input').find((q) => q.getAttribute('aria-label') === label), pick = box.querySelectorAll('select').at(-1);
   assert.equal(pick.value, 'aluminum');
@@ -105,6 +106,14 @@ test('the fields: another material, what is refused at once, what fell apart, an
   assert.equal(planned.length, 1, said.textContent);
   assert.deepEqual([planned[0].material, planned[0].over], ['steel', { b: { tool: 7 } }]);
   assert.match(said.textContent, /planned/);
+  assert.deepEqual(seen, [null, null, 'its first holding', null], 'the same part in steel looks as it did; and what came to nothing is taken back');
+  // a new size: the part is seen as soon as it is built, before anything is planned
+  seen = [];
+  sizes.drop();
+  field('Fins, Width').type('2.5');
+  await sizes.make();
+  assert.deepEqual(seen, [[true, 'top', 1], 'its first holding', null]);
+  sizes.drop();
   // beside an example goes one with its name, not with the first letters of it, whichever kind of program it is
   program = { ...program, title: 'bearing_block.dp', file: 'bearing_block.dp', is_dp: true };
   part.title = 'bearing_block.dp';
@@ -112,7 +121,9 @@ test('the fields: another material, what is refused at once, what fell apart, an
   box.querySelectorAll('select').at(-1).value = 'steel';
   box.querySelectorAll('select').at(-1).onchange({});
   makes = true;
+  seen = [];
   await sizes.make();
+  assert.deepEqual(seen, ['its first holding'], 'it stays until the program is there');
   assert.deepEqual([posts.at(-1).make.name, posts.at(-1).make.changed, posts.at(-1).make.kind], ['BEARING_BLOCK_2', true, 'dp']);
   assert.match(said.textContent, /Back to bearing_block|^$/);
   part.title = 'SINK.ngc';
@@ -170,4 +181,43 @@ test('a hole that is beside the part with a new size: said by its place, without
   assert.match(said, /the 0\.2505 reamed hole at X 2\.714 Y 1\.124 would be beside the part/);
   assert.doesNotMatch(said, /subtract|at=/);
   assert.match(whyNot('ValueError: The 1/4-20 hole at (1, 2, 0) is not in the part: subtract it (part -= tapped_hole(...)) and place it with at=, not by moving it'), /the 1\/4-20 hole at X 1 Y 2 would/);
+});
+
+test('what is typed is built before anybody asks for it, once, and only where that is quick', { skip: !can && 'needs a newer node' }, async () => {
+  const { createSizes } = await import(`${S}page/part/next_sizes.js`), page = createPage('<html><body><div id="sizes"></div><div id="made"></div></body></html>'), { document } = page, box = document.getElementById('sizes'), said = document.getElementById('made');
+  const el = (tag, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== '') e.textContent = text; return e; }, soon = (ms) => new Promise((r) => { setTimeout(r, ms); });
+  const one = { units: 'mm', setups: [{ name: 'top', face: '+Z', origin: 'corner' }], holding: [], notes: [], bounds: { min: [0, 0, -1], max: [40, 30, 0] }, edges: [], ...boxes([[0, 0, -1], [40, 30, 0]]) }, program = { title: 'SINK.ngc', file: 'SINK.ngc', version: 1, origin: { from: ['python'], example: true }, result: { segments: [] } }, built = [], wanted = [];
+  let quick = true;
+  const part = { title: 'SINK.ngc', script: SCRIPT, cam: { ...cleanCam({ material: 'aluminum' }), name: 'SINK' }, camKnown: true, made: one, notes: [], own: { setup: 'top', bounds: { min: [0, 0, -0.1], max: [1, 1, 0] } }, known: async () => {}, ensure: async () => true, apart: async (code, _step, still) => { built.push(code); wanted.push(still); return one; }, shop: async () => ({ tools: [], library: null }) };
+  const sizes = createSizes(box, { el, keep: { get: (_k, v) => v, set() {} }, part, program: () => program, block: () => null, idle: () => true, covered: () => false, fits: () => '', waits: () => false, notesOn: () => [], info() {}, said, changed() {}, open() {}, made() {}, ahead: (made) => made === one && quick, plan: async () => ({ ok: false, errors: ['planned'] }), post: async () => ({ ok: true }) });
+  await sizes.load();
+  const field = box.querySelectorAll('input').find((q) => q.getAttribute('aria-label') === 'Fins, Width');
+  field.type('2');
+  field.type('2.5');
+  await soon(750);
+  assert.equal(built.length, 1, 'one, when the last key was a moment ago');
+  assert.match(built[0], /2\.5/);
+  assert.equal(wanted[0](), true);
+  await sizes.make();
+  assert.deepEqual([built.length, built[1] === built[0]], [2, true], 'and that very script is what "Make it" asks for');
+  // half a number, a size that makes no sense, and a part that takes long: nothing
+  field.type('2.');  field.type('x');
+  await soon(700);
+  quick = false;
+  field.type('3.5');
+  await soon(700);
+  quick = true;
+  field.type('3.6');
+  sizes.drop();
+  await soon(700);
+  assert.equal(built.length, 2);
+  // one that waits for its turn while the next number is typed is not built any more: "Make it" waits for no more than the one that is begun
+  field.type('4');
+  await soon(700);
+  field.type('4.5');
+  await soon(700);
+  assert.deepEqual([built.length, wanted[2](), wanted[3]()], [4, false, true]);
+  field.type('5');
+  await sizes.make();
+  assert.deepEqual([built.length, wanted[3]()], [5, false]);
 });

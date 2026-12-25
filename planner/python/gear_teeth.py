@@ -16,7 +16,7 @@ The first half needs nothing but Python (test_gears.py holds it against makers' 
 from __future__ import annotations
 
 import math
-from math import acos, asin, atan2, cos, degrees, hypot, pi, radians, sin, sqrt, tan
+from math import acos, asin, atan2, cos, degrees, hypot, pi, radians, remainder, sin, sqrt, tan
 
 from machine_parts import KEYS_INCH, KEYS_MM
 
@@ -647,11 +647,43 @@ def _k() -> float:
     return mill._inch() / IN  # noqa: SLF001
 
 
+def _long_arcs(outline) -> list:
+    """The same outline, with pieces of one circle or one straight line that follow each other as one: at each tip and in each space two halves meet. The kernel puts them together, too, once there
+    is a body, but in the browser that takes it a minute with 60 teeth, and four times as long with twice as many"""
+    at, all1 = tuple(outline[0]), []
+    for p in outline[1:]:
+        all1.append((at, tuple(p[:2]) if len(p) == 4 else None, tuple(p[-2:])))
+        at = tuple(p[-2:])
+
+    def one(a, b):
+        u, v = (a[2][0] - a[0][0], a[2][1] - a[0][1]), (b[2][0] - b[0][0], b[2][1] - b[0][1])
+        if not a[1] and not b[1]:
+            return (a[0], None, b[2]) if u[0] * v[0] + u[1] * v[1] > 0 and abs(u[0] * v[1] - u[1] * v[0]) < 1e-10 * hypot(*u) * hypot(*v) else None
+        c = _middle(a[0], a[2], b[2]) if a[1] and b[1] else None
+        # (on one circle: the middles of both lie on it as well, to a millionth of a thousandth)
+        if not c or any(abs(hypot(q[0] - c[0][0], q[1] - c[0][1]) - c[1]) > 1e-9 for q in (a[1], b[1])):
+            return None
+        on = [atan2(q[1] - c[0][1], q[0] - c[0][0]) for q in (a[0], a[1], a[2], b[1], b[2])]
+        turn = [remainder(q - w, 2 * pi) for w, q in zip(on, on[1:])]
+        return (a[0], a[2], b[2]) if abs(sum(turn)) < 3 and (min(turn) > 0 or max(turn) < 0) else None
+    out = []
+    for q in all1:
+        both = out and one(out[-1], q)
+        if both:
+            out[-1] = both
+        else:
+            out.append(q)
+    both = len(out) > 3 and one(out[-1], out[0])
+    if both:
+        out = [both, *out[1:-1]]
+    return [out[0][0], *[(*over, *to) if over else to for _a, over, to in out]]
+
+
 def _face(outline, z=0):
     """an outline as a face. z: how many teeth it has all round: half of one further, so that there is one on the X axis and the outside is as wide as it measures"""
     import mill
     k, c, s = _k(), cos(pi / z) if z else 1.0, sin(pi / z) if z else 0.0
-    return mill.drawn_face([tuple(v for i in range(0, len(p), 2) for v in ((c * p[i] - s * p[i + 1]) * k, (s * p[i] + c * p[i + 1]) * k)) for p in outline])
+    return mill.drawn_face([tuple(v for i in range(0, len(p), 2) for v in ((c * p[i] - s * p[i + 1]) * k, (s * p[i] + c * p[i + 1]) * k)) for p in _long_arcs(outline)])
 
 
 def _says(v: float, mm: bool) -> str:

@@ -121,7 +121,8 @@ export function createPart(ctx) {
   let small = '';               // the mark of its small picture (small_pictures.py)
   let left = false;             // it is the second side of a piece whose first one leaves metal on
 
-  const engine = createPartEngine({ onStatus: (t, f) => { status = t ? [t, f] : null; renderStatus(); if (ctx.onStatus) ctx.onStatus(status); }, onStart: () => { if (ctx.onPython) ctx.onPython(); } });
+  let sheets = null;            // is a part that was just made to be looked at as sheet metal (next_sheet.js)
+  const engine = createPartEngine({ onStatus: (t, f) => { status = t ? [t, f] : null; renderStatus(); if (ctx.onStatus) ctx.onStatus(status); }, onStart: () => { if (ctx.onPython) ctx.onPython(); }, sheets: (r) => (sheets ? sheets(r) : null) });
   const text = () => ta.value;
   // the 3D view, and so ctx.stockBox and placed, are in inches whatever the program's units are
   const view = () => (units === 'mm' ? 25.4 : 1);
@@ -566,6 +567,11 @@ export function createPart(ctx) {
     run,
     warm: (sure) => engine.warm(sure),
     rest: () => engine.rest(),
+    /** f(part) -> a promise of the text of sheet_metal.py, or null: asked for each part that is made. sheetOf(): what that said, or null: not known */
+    set sheets(f) { sheets = f; },
+    sheetOf: (r, source) => engine.sheetOf(r, source),
+    /** Python was here once, whether it still is or has given its memory back */
+    get used() { return engine.used; },
     /** Python makes a part, or is on its way */
     get building() { return working || engine.running; },
     onProgram,

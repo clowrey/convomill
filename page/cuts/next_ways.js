@@ -15,6 +15,13 @@ export function wayWords(r) {
 }
 /** what a program is planned with, as text, without which of these ways it is: two that are the same give the same program */
 export const wishOf = (o) => JSON.stringify({ ...o, way: '', whole: '', begin: '', tools: (o.tools || []).map((t) => [t.tool, t.diameter, t.comment, t.level]) });
+/** The same of a program that was just made and of what the loaded one would be made with now: alike, and it is that one. What only the making had to know is left out: how it was cut before, its name, what was shown meanwhile */
+const plainWish = (o) => { const { was, show, clock, leave, name, ...rest } = o; return JSON.stringify(Object.entries(JSON.parse(wishOf(rest))).filter(([, v]) => v !== null && v !== '' && v !== false).sort(([a], [b]) => (a < b ? -1 : 1))); };
+let last = null;
+/** the program that the page has made for this part with these wishes: it need not be planned a second time to hold others against it (ways_worker.js) */
+export const madeJust = (part, o, made) => { last = made && made.ok && made.clock ? { shape: shapeOf(part), wish: plainWish(o), way: made.way || o.way || '', made } : null; };
+const shapeOf = (part) => JSON.stringify([part.volume, part.bounds, part.setups, part.holding, part.threads, part.reams, part.faces.length, part.tris.length]);
+export const wasMade = (part, o) => (last && last.wish === plainWish(o) && last.way === (o.way || '') && last.shape === shapeOf(part) ? last.made : null);
 
 /**
  * ctx: {el, program(): which one is loaded and what it is made with, as text ('': none that has ways), asked(live) -> {part, o, ...} that the program would be made with now, or null, waits(): null when it may work, else why not, later(): something else is being worked out: not begun now,
@@ -49,7 +56,7 @@ export function createWays(ctx) {
         if (data.done) { here.done = true; stop(); }
         draw();
       };
-      w.postMessage({ id: mine.id, part: got.part, o: got.o, gentle: !!ctx.gentle(), ...(ctx.money ? { money: ctx.money() } : {}) });
+      w.postMessage({ id: mine.id, part: got.part, o: got.o, made: wasMade(got.part, got.o), gentle: !!ctx.gentle(), ...(ctx.money ? { money: ctx.money() } : {}) });
     }).catch((e) => { console.warn('ways:', e); if (live()) failed(); });
   }
   /** begins, goes on or stops, by what is loaded and whether it may work */

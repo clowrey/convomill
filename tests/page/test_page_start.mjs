@@ -79,7 +79,7 @@ test('the page starts, and its later parts are there for whoever is quicker', as
 
 test('a display that draws no solid parts does not promise the part for ever', async () => {
   const text = readFileSync(new URL('../../page/page.js', import.meta.url), 'utf8'), cut = (from) => { const at = text.indexOf(from); return text.slice(at, text.indexOf('\n}\n', at) + 3); };
-  const it = new Function(`let preview = null, blank = true, aside = true, firstOnly = false, engineSays = '', unbuilt = '', compared = null, view = 'make', hud = '', said = '';
+  const it = new Function(`let preview = null, blank = true, aside = true, firstOnly = false, newSizes = null, engineSays = '', unbuilt = '', compared = null, view = 'make', hud = '', said = '';
     const drawing = { form: {}, raw: null }, stage = { hasPart: false, canCompare: false, showing: 'stock', previewing: true, stations: [], forNow: false, get linesWhy() { return this.forNow ? 'Only lines are drawn for now' : 'This display can\\'t draw solid parts'; } }, stopping = () => null, stopSaid = () => '', coming = { show() {} }, $ = () => ({ classList: { toggle() {} } }), behindNew = () => false, closeSheet = () => {}, say = (t) => { said = t; }, setText = (_n, t) => { hud = t; };
     ${cut('async function show(what)')} ${cut('function renderHud()')}
     return { stage, before(no = '') { unbuilt = no; renderHud(); return hud; }, async after() { drawing.raw = {}; blank = false; await show('part'); return [hud, said]; } };`)();

@@ -51,7 +51,7 @@ export function bandOf(dots, line, show, found, rapid) {
 }
 
 /** box: {scale, band: a canvas, button}; ctx: {el, keep, stage, program(), shown(): is what the view has that program, inputs(): {tools, material, sure: is it known, spindle, maxRpm, force, before}, known(): a promise: what is
- *  known of its part is here, view: the element with the 3D view, toolName(n), cutOf(line): a cut's name or '', len(v), feed(v), changed(): the list has something new to say, stock(): the cut is shown, not the part} */
+ *  known of its part is here, waits(): is something worked out that comes first, view: the element with the 3D view, toolName(n), cutOf(line): a cut's name or '', len(v), feed(v), changed(): the list has something new to say, stock(): the cut is shown, not the part} */
 export function createLoad({ scale, band, button }, ctx) {
   const { el, stage } = ctx;
   let of = '', at = null, found = null, on = ctx.keep.get('load', '') === '1', busy = false, failed = false, sums = new Map(), place = null, held = false, no = 0, timer = 0, rows = null, now = -1, lines = null;
@@ -64,7 +64,7 @@ export function createLoad({ scale, band, button }, ctx) {
     if (at && at !== p) drop();
     await ctx.known();
     if (ctx.program() !== p) return;
-    if (!ctx.shown()) { me.look(); return; }          // (something else is in the view for now)
+    if (!ctx.shown() || (!on && ctx.waits && ctx.waits())) { me.look(); return; }          // (something else is in the view for now, or is worked out that somebody waits for)
     // (only the tools it takes: another one that is changed in the table is none of its business)
     const all = ctx.inputs(), used = new Set(stage.line.bands.map((b) => b.tool)), q = { ...all, tools: all.tools.filter((t) => used.has(t.tool)) }, k = key(p, q);
     if (k === of) return;

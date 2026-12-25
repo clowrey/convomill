@@ -183,7 +183,7 @@ export function createHistory(box, ctx) {
       if (!live()) return;
       if (pic) await ctx.post('/api/history', { action: 'facts', name: title, id: s.id, pic }); else if (left) later(() => draw(left - 1), 2500);
     };
-    if (!s.seen) later(() => draw(12), 1500);
+    if (!s.seen) later(() => draw(24), 1500);
   }
   return {
     load, render, arrived, shut,

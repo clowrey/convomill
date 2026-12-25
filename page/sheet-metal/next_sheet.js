@@ -51,7 +51,7 @@ function isSquare(look) {
   return on(f.n) && f.edges.some((e) => { if (!e.a || e.c) return false; const d = [e.b[0] - e.a[0], e.b[1] - e.a[1]], L = Math.hypot(...d); return on([0, 1, 2].map((i) => (f.u[i] * d[0] + f.v[i] * d[1]) / L)); });
 }
 
-/** card: what the line stands after; ctx: {el, part, keep, say, info, save(name, text, type), source(): the part that is looked at: {key, name, from, script, bytes(): of its STEP file, or null, res, units, material}, or null, asks(): may Python be asked now though nobody pressed anything} */
+/** card: what the line stands after; ctx: {el, part, keep, say, info, save(name, text, type), source(): the part that is looked at: {key, name, from, script, bytes(): of its STEP file, or null, res, units, material}, or null, asks(): may Python be asked now though nobody pressed anything, may(part): the same of a part that was just made} */
 export function createSheet(card, ctx) {
   const { el, part, keep } = ctx, box = el('div');
   box.setAttribute('id', 'sheet-line');
@@ -72,7 +72,8 @@ export function createSheet(card, ctx) {
   async function ask(src, still = undefined) {
     if (found.has(src.key)) return found.get(src.key);
     const job = (async () => {
-      const r = await part.apart(src.script + asking(await python()), await src.bytes(), still);
+      // (it was looked at right when it was built: else it would be built a second time for that)
+      const known = part.sheetOf && src.res ? await part.sheetOf(src.res, await python()) : null, r = known ? { ...src.res, sheet: known } : await part.apart(src.script + asking(await python()), await src.bytes(), still);
       if (r.error) throw new Error(r.error);
       if (!r.sheet) throw new Error('Nothing came back about the sheet');
       return { look: r.sheet, box: isSquare(r.sheet) ? [0, 1, 2].map((i) => r.bounds.max[i] - r.bounds.min[i]) : null, marks: marksOf(r), carved: (r.engravings || []).some((e) => e.kind === 'carve'), holes: holesOf(r) };
@@ -81,6 +82,9 @@ export function createSheet(card, ctx) {
     while (found.size > 12) found.delete(found.keys().next().value);
     try { const r = await job; if (found.get(src.key) === job) found.set(src.key, r); return r; } catch (e) { found.delete(src.key); throw e; }
   }
+  /** may it be one for a laser? (Flat and thicker than 1/4 in: nobody thinks of one there, and 3 Program has the button for it) */
+  const maybe = (res) => { const like = sheetLike(res); return !!like && (like.bent || like.t <= 0.26 * per(res)) ? like : null; };
+  part.sheets = (res) => (!res.nest && (!ctx.may || ctx.may(res)) && maybe(res) ? python() : null);
   /** the line under the part's size. A look at the part itself comes first, so that a part which is no sheet costs no Python */
   function render() {
     const src = source();
@@ -92,10 +96,9 @@ export function createSheet(card, ctx) {
     last = src;
     // (not beside a part that is being made, and not on a phone, where Python would come back for this alone: 3 Program has the button)
     if (ctx.asks && !ctx.asks()) { box.hidden = true; now = null; return; }
-    const mine = now = { ...src, words: '', tries: now && now.key === src.key ? now.tries + 1 : 1 }, like = sheetLike(src.res);
+    const mine = now = { ...src, words: '', tries: now && now.key === src.key ? now.tries + 1 : 1 }, like = maybe(src.res);
     box.hidden = true;
-    // (flat and thicker than 1/4 in, or with holes that are sunk: nobody thinks of a laser there, and 3 Program has the button for it)
-    if (!like || (!like.bent && like.t > 0.26 * per(src))) return;
+    if (!like) return;
     ask(src, ctx.asks).then(({ look }) => {
       if (now !== mine) return;
       // a plate with steps or pockets is a part for the mill, and nothing is said here. One with bends says why it can't be laid flat

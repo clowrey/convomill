@@ -1335,7 +1335,10 @@ a planner that has nothing to do after a long planning ends before the next one,
 While a program runs on the machine it is
 stopped and RUN is off. 3MF files, rendered materials and notebook output are left out of build123d.
 A part that was built before comes at once, without Python (`part_kept.js`): the browser keeps the last 80, by a key that says all they depend
-on (the script, `mill.py` and its letters, the STEP file). The public copy brings those of its examples along: `online-copy/prebuilt.py OUT_DIR`, run with build123d's Python after `online-copy/build.py`.
+on (the script, `mill.py` and its letters, the STEP file). Of the script only what the shape depends on: comments don't, nor do the `setup()`, `vise()` and `clamp()` lines
+at its end, which are read without Python (`endOf()`; which sides are up does count, for threads that are given by their size). So a program that was planned and wrote its clamps into the script
+doesn't build its part a second time. A script in which one of these depends on something else goes by all of its text, and so does one of which Python says otherwise than what was read.
+Whether a part is sheet metal is asked right after it was built, while Python still has it (`sheetOf()` in `part_engine.js`), and kept with it. The public copy brings those of its examples along: `online-copy/prebuilt.py OUT_DIR`, run with build123d's Python after `online-copy/build.py`.
 The last step, `online-copy/by_version.py OUT_DIR`, puts all scripts into a folder of their version (`v/VERSION/`), which browsers may keep (`_headers`), so that the public copy opens at once the second time and never mixes two versions.
 
 **The public copy shows its first part before its Python runs** (`online-copy/first_answers.py`, `offline.js`). `build.py` starts the service of the bundle once for each program that comes
