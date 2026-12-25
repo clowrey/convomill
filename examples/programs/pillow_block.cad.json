@@ -2025,7 +2025,7 @@
       2.25,
       1.6
      ],
-     "minutes": 14.120255301466301,
+     "minutes": 14.33526385925395,
      "changes": 10,
      "tools": [
       214,
@@ -2151,7 +2151,7 @@
       2.25,
       1.55
      ],
-     "minutes": 3.988887198283219,
+     "minutes": 4.003467298083137,
      "changes": 3,
      "tools": [
       214,
@@ -2294,7 +2294,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 22.083178776106656,
+     "minutes": 22.312767433694223,
      "why": "",
      "words": "Begun from its top, turned 2 times, all of it made"
     },
@@ -2304,7 +2304,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 14.120255301466301,
+     "minutes": 14.33526385925395,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2364,7 +2364,7 @@
    "1/8-27 NPT tap for a Q hole, sim tool"
   ]
  },
- "made_text": "361eca57de06bac3690f1414b9d678771d9a90ba6c1d86da395b562fac8bb752",
+ "made_text": "6170d0db0a08c18721a90098af127289eac386d92c32619939a04a43d950916d",
  "title": "Pillow block, the lower half: a half bore, slots in its feet, a grease port that meets the bore",
  "example": true
 }

@@ -1913,7 +1913,7 @@
       2.98125,
       0.85
      ],
-     "minutes": 8.884923613137325,
+     "minutes": 9.061762645914053,
      "changes": 11,
      "tools": [
       214,
@@ -2127,7 +2127,7 @@
       3.625,
       2
      ],
-     "minutes": 1.3587188433091408,
+     "minutes": 1.3860183026647799,
      "changes": 2,
      "tools": [
       214,
@@ -2151,7 +2151,7 @@
       "why": "there are no two flat sides across from each other",
       "lies": {
        "z": -0.49999960937499993,
-       "share": 0.14756944444444445,
+       "share": 0.14713541666666666,
        "holds": true
       },
       "words": "In the soft jaws just cut, 0.188 in deep: an ordinary vise can't hold it, there are no two flat sides across from each other",
@@ -2217,7 +2217,7 @@
       2.98125,
       0.8
      ],
-     "minutes": 7.4819971542305606,
+     "minutes": 7.653298051223826,
      "changes": 4,
      "tools": [
       214,
@@ -2237,7 +2237,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 17.725639610677028,
+     "minutes": 18.10107899980266,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -2258,7 +2258,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 8.884923613137325,
+     "minutes": 9.061762645914053,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2322,7 +2322,7 @@
    "16 mm end mill, carbide, sim tool"
   ]
  },
- "made_text": "91737f2ba17cd172b882fd4fa820fe305b7c0e9562faeb347d09fc3ff80f47cb",
+ "made_text": "bafccbdee6c5ddeaa6fef3a9cea5356f8d8729476bca1001958c63df409f93b2",
  "title": "Lever, arm or link: two or three bores at any distance and angle, each with its fit, a keyway in the first, the arms pocketed to make it light",
  "example": true
 }

@@ -2126,7 +2126,7 @@
       6.8,
       0.875
      ],
-     "minutes": 30.580705369755222,
+     "minutes": 30.935343773783323,
      "changes": 11,
      "tools": [
       18,
@@ -2383,7 +2383,7 @@
       6.8,
       0.875
      ],
-     "minutes": 6.567684006329295,
+     "minutes": 6.577708478631112,
      "changes": 2,
      "tools": [
       10,
@@ -2401,7 +2401,7 @@
      "done": true,
      "taken": false,
      "planned": true,
-     "minutes": 41.62489283227512,
+     "minutes": 41.88514375666474,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -2411,7 +2411,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 37.148389376084516,
+     "minutes": 37.51305225241443,
      "why": "",
      "words": "Its other side on a plate, bolted down, turned once, all of it made",
      "may": true
@@ -2422,7 +2422,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 30.580705369755222,
+     "minutes": 30.935343773783323,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2482,7 +2482,7 @@
    "[CHAMFER 90] 1/8 90-deg spot drill, sim tool"
   ]
  },
- "made_text": "e9b9b1b8db29c1e71ca8c4680189b2d63603851c7e04fb81f3fb3c02e6fa249d",
+ "made_text": "7c7a68cc94b825ff7e749cb8b3e1221a703bbea5b036fa4787972f41a040d31c",
  "title": "Gearbox cover: a bearing seat in the middle and one beside it, ribs between hub and rim, an O-ring groove, a bolt circle and two dowel holes",
  "example": true
 }

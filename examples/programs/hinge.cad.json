@@ -1569,7 +1569,7 @@
       2.04724,
       0.75984
      ],
-     "minutes": 5.885288866203785,
+     "minutes": 5.925941692439119,
      "changes": 9,
      "tools": [
       218,
@@ -1658,7 +1658,7 @@
       2.04724,
       0.70866
      ],
-     "minutes": 1.860750927439546,
+     "minutes": 1.866586047939544,
      "changes": 3,
      "tools": [
       218,
@@ -2093,7 +2093,7 @@
       2.75591,
       2.3622
      ],
-     "minutes": 7.013619783757289,
+     "minutes": 7.168804948013511,
      "changes": 3,
      "tools": [
       218,
@@ -2187,7 +2187,7 @@
       1.81102,
       1.5748
      ],
-     "minutes": 1.2334509577638026,
+     "minutes": 1.2368850775184141,
      "changes": 4,
      "tools": [
       22,
@@ -2207,7 +2207,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 15.993110535164421,
+     "minutes": 16.198217765910588,
      "why": "",
      "words": "Begun from its top, turned 2 times, all of it made"
     },
@@ -2217,7 +2217,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 5.885288866203785,
+     "minutes": 5.925941692439119,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2289,7 +2289,7 @@
    "6 mm H7 reamer, sim tool"
   ]
  },
- "made_text": "47cf0a5c20800cb4462c37e6d8545475c12a37dc62aec229b7b8494c1085a490",
+ "made_text": "10dcc57d9b20c53b5cd07cc14ab003f2dec728ead3d2720cf85f42be760b9135",
  "title": "Hinge from solid metal: two leaves that go into one another, for a pin of a usual size, with sunk screws",
  "example": true
 }

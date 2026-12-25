@@ -1049,7 +1049,7 @@
       2.40157,
       1.11417
      ],
-     "minutes": 6.776252142444964,
+     "minutes": 6.852525662104457,
      "changes": 8,
      "tools": [
       214,
@@ -1173,7 +1173,7 @@
       2.40157,
       1.06299
      ],
-     "minutes": 2.7791305743718993,
+     "minutes": 2.7841464964407674,
      "changes": 2,
      "tools": [
       214,
@@ -1191,7 +1191,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 9.555382716816863,
+     "minutes": 9.636672158545224,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1201,7 +1201,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 6.776252142444964,
+     "minutes": 6.852525662104457,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1245,7 +1245,7 @@
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ]
  },
- "made_text": "e5ec09a896192e4848c79d03b6829d3d6aca7ec6f40bd4c508c8d889f5975673",
+ "made_text": "edd249d62869aa9004824207fbca3f29744c5782d5c794240b56fb4329d2f601",
  "title": "Housing for a ball bearing, 608 and 6000 to 6206: a square or round flange, or a pillow block, with its fit, holding ring and screws",
  "example": true
 }

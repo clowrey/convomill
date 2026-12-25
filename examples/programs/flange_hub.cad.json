@@ -1135,7 +1135,7 @@
       4.3,
       1.225
      ],
-     "minutes": 6.429713999551117,
+     "minutes": 6.482025979854857,
      "changes": 6,
      "tools": [
       214,
@@ -1398,7 +1398,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 15.476236684883611,
+     "minutes": 15.528548665187353,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1419,7 +1419,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 6.429713999551117,
+     "minutes": 6.482025979854857,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1459,7 +1459,7 @@
    "1 1/2 end mill, 4 flute, carbide, sim tool"
   ]
  },
- "made_text": "ce371630771694517e77602f997ab761ce7007c9196f5d24d22cead05b261726",
+ "made_text": "fabaf01061d2670ac7d3437992640a6365c4f2c1e4848d06b0a472ab85a0d380",
  "title": "Round flange with a raised hub, a bore through it and a ring of screw holes",
  "example": true
 }

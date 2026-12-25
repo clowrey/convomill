@@ -1010,7 +1010,7 @@
       4.8,
       0.85
      ],
-     "minutes": 8.032604108254441,
+     "minutes": 8.048932714835754,
      "changes": 5,
      "tools": [
       214,
@@ -1173,7 +1173,7 @@
       5.375,
       2
      ],
-     "minutes": 2.9065915723448055,
+     "minutes": 2.9078833309261025,
      "changes": 2,
      "tools": [
       214,
@@ -1280,7 +1280,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 14.971991107950132,
+     "minutes": 14.989611473112742,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1301,7 +1301,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 8.032604108254441,
+     "minutes": 8.048932714835754,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1341,7 +1341,7 @@
    "20 mm end mill, carbide, sim tool"
   ]
  },
- "made_text": "a0ab4191ab293407f712cdf833cae2aa643b6fc31a9cc2bb8ea4bd2012db2a5a",
+ "made_text": "f34260df8465d623770c725031876c14f5923aff48aa448bb87f8a9a80674bd5",
  "title": "Pump cover: O-ring groove round a shallow chamber, and screw holes on a circle",
  "example": true
 }

@@ -1259,7 +1259,7 @@
       1.8,
       0.5875
      ],
-     "minutes": 6.513172901218118,
+     "minutes": 6.518920459916449,
      "changes": 12,
      "tools": [
       218,
@@ -1388,7 +1388,7 @@
       1.8,
       0.5375
      ],
-     "minutes": 3.5863644822335794,
+     "minutes": 3.5907147626668996,
      "changes": 2,
      "tools": [
       218,
@@ -1406,7 +1406,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 10.099537383451697,
+     "minutes": 10.10963522258335,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1427,7 +1427,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 6.513172901218118,
+     "minutes": 6.518920459916449,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1491,7 +1491,7 @@
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ]
  },
- "made_text": "e47b46f5e9d6281f5a7a83e1d3995417a431e9cc4d197719f29fe84a3be66b9a",
+ "made_text": "2784f87f84f52f56e3a0a19312cdb6c02b6527f3144e9c262d168e23fadb5ada",
  "title": "Drill gauge: holes from 1/8 to 1/2 inch in steps of 1/16, each with its size engraved, edges broken",
  "example": true
 }

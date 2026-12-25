@@ -980,7 +980,7 @@
       1.075,
       0.725
      ],
-     "minutes": 28.595663432088095,
+     "minutes": 33.902359071205,
      "changes": 8,
      "tools": [
       211,
@@ -1122,7 +1122,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 32.29763186513384,
+     "minutes": 37.60432750425074,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1132,7 +1132,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 28.595663432088095,
+     "minutes": 33.902359071205,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1180,7 +1180,7 @@
    "7/64 end mill, 2 flute, carbide, sim tool"
   ]
  },
- "made_text": "07ad2faa8f60359785cd82bc8885cc510e4952fec54893d4e4d099fe0aba8424",
+ "made_text": "9efcd33cde57e679de754c6d1b141ccefae8e9261c341a1c7c8b5a3a3cdbe788",
  "title": "Gear rack with holes to screw it on; its ends meet the next rack tooth for tooth",
  "example": true
 }

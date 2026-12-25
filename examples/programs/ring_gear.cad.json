@@ -1151,7 +1151,7 @@
       5.1375,
       0.6
      ],
-     "minutes": 66.69658373230655,
+     "minutes": 67.70936295386737,
      "changes": 7,
      "tools": [
       214,
@@ -1316,7 +1316,7 @@
       5.75,
       2
      ],
-     "minutes": 3.0472861898198778,
+     "minutes": 3.0487529181331907,
      "changes": 2,
      "tools": [
       214,
@@ -1423,7 +1423,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 74.1762641332409,
+     "minutes": 75.19051008311504,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1444,7 +1444,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 66.69658373230655,
+     "minutes": 67.70936295386737,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1492,7 +1492,7 @@
    "22 mm end mill, carbide, sim tool"
   ]
  },
- "made_text": "764338555fc5334dc2caa78bce9e0d08da7777daeedc09c09a2f04c8403dc2af",
+ "made_text": "9ac397363dcfeb379a9e8f992c556561bc00dfc6397e39892f63aa4c35d3e8b9",
  "title": "Ring gear with teeth inside, and holes to screw it down: any size, module or diametral pitch",
  "example": true
 }

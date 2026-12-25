@@ -369,7 +369,7 @@
    "1/2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ]
  },
- "made_text": "fd7e7fac83b2ce65cc36a6da48400809a50992b2fa68628ba8736301653a7c92",
+ "made_text": "4fac9e015ab87ac57880e7cb7e3b6bde0cbec07a7a760231da8e600e0c58f8bd",
  "title": "Plate with a square, hexagon or spline hole for a drive, a shaft or a nut, its corners cleared for a round cutter; to weld or screw in, or as a loose insert",
  "example": true
 }

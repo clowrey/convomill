@@ -1796,7 +1796,7 @@
       3.25,
       3.85
      ],
-     "minutes": 9.823004336196025,
+     "minutes": 9.9680525210404,
      "changes": 6,
      "tools": [
       214,
@@ -1919,7 +1919,7 @@
       3.25,
       3.8
      ],
-     "minutes": 8.034907271018735,
+     "minutes": 8.108887659249985,
      "changes": 3,
      "tools": [
       214,
@@ -2041,7 +2041,7 @@
       3.5,
       3
      ],
-     "minutes": 2.791238622200994,
+     "minutes": 2.8147377413263976,
      "changes": 1,
      "tools": [
       149
@@ -2155,7 +2155,7 @@
       3,
       3
      ],
-     "minutes": 2.790357545876475,
+     "minutes": 2.8138476023559003,
      "changes": 0,
      "tools": [
       149
@@ -2172,7 +2172,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 23.439507775292228,
+     "minutes": 23.705525523972682,
      "why": "",
      "words": "Begun from its top, turned 3 times, all of it made"
     },
@@ -2182,7 +2182,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 9.823004336196025,
+     "minutes": 9.9680525210404,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2222,7 +2222,7 @@
    "10 mm end mill, carbide, sim tool"
   ]
  },
- "made_text": "f56da944d94061642ecf97b63edb619334d89ed6f2bcf4cea51bce3a4809f41f",
+ "made_text": "dd2b4dff6ef518c3cb6b2b7d24f2bd5f4fd6aa79e7dd51c523b69e850d14d9c1",
  "title": "Angle plate with a web: two legs at a right angle, two slots for clamping bolts in each, a hole in the web to hang it by",
  "example": true
 }

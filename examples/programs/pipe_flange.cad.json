@@ -1384,7 +1384,7 @@
       5.2,
       1.22
      ],
-     "minutes": 30.670837485659938,
+     "minutes": 30.80961804936469,
      "changes": 6,
      "tools": [
       214,
@@ -1540,7 +1540,7 @@
       5.875,
       2
      ],
-     "minutes": 3.264685630406511,
+     "minutes": 3.2659751223952864,
      "changes": 2,
      "tools": [
       214,
@@ -1630,7 +1630,7 @@
       5.2,
       1.17
      ],
-     "minutes": 14.749038941732254,
+     "minutes": 14.762351050383185,
      "changes": 2,
      "tools": [
       214,
@@ -1648,7 +1648,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 48.6845620577987,
+     "minutes": 48.837944222143165,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1669,7 +1669,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 30.670837485659938,
+     "minutes": 30.80961804936469,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1713,7 +1713,7 @@
    "2 in end mill, 4 flute, carbide, sim tool"
   ]
  },
- "made_text": "7493b946fafdc1b1887aaf32fe0dc92bf515d5ed329f3e885acaacb8f646f91b",
+ "made_text": "f4bfbb26b582e1646755bf360f5967480a31ab962f05bb344ecc2c77647a1aa7",
  "title": "Pipe flange: ASME class 150 or EN PN16, slip-on or blind, from 1/2 to 4 in and DN 15 to DN 100, or your own bolt circle",
  "example": true
 }

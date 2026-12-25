@@ -1980,7 +1980,7 @@
       3.88054,
       1.6
      ],
-     "minutes": 19.31105844899247,
+     "minutes": 19.704203691375145,
      "changes": 13,
      "tools": [
       214,
@@ -2196,7 +2196,7 @@
       3,
       2
      ],
-     "minutes": 2.7149283718768134,
+     "minutes": 2.791460171203228,
      "changes": 3,
      "tools": [
       214,
@@ -2287,7 +2287,7 @@
       3.88054,
       1.55
      ],
-     "minutes": 3.983312202874424,
+     "minutes": 3.991892576326954,
      "changes": 2,
      "tools": [
       214,
@@ -2402,7 +2402,7 @@
       3.68054,
       3.6875
      ],
-     "minutes": 1.8398214033587184,
+     "minutes": 1.843724747904673,
      "changes": 4,
      "tools": [
       115,
@@ -2422,7 +2422,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 27.849120427102424,
+     "minutes": 28.33128118681,
      "why": "",
      "words": "Begun from its top, turned 2 times, all of it made"
     },
@@ -2432,7 +2432,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 19.31105844899247,
+     "minutes": 19.704203691375145,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2513,7 +2513,7 @@
    "1/4-28 tap for a #3 hole, sim tool"
   ]
  },
- "made_text": "9ff2650eb0ef4fb7ffcc74d54f9656a7ae1cd2bf593499cdad6925fb133bbdf7",
+ "made_text": "065e99cde69cbd1819f8e7209b2c0eec9651fe13614020ee4eb3db778e081962",
  "title": "Hub for a kart or cart axle: holds a wheel, a sprocket or a brake disc, by a clamping slit or a key, for 3/4 to 2 in and 20 to 50 mm axles",
  "example": true
 }

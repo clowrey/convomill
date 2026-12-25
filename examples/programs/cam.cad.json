@@ -1436,7 +1436,7 @@
       2.075,
       1.225
      ],
-     "minutes": 18.076279187102788,
+     "minutes": 18.81391341355753,
      "changes": 7,
      "tools": [
       214,
@@ -1600,7 +1600,7 @@
       2.25,
       2
      ],
-     "minutes": 1.116627504662625,
+     "minutes": 1.117917906403222,
      "changes": 2,
      "tools": [
       214,
@@ -1690,7 +1690,7 @@
       2.075,
       1.175
      ],
-     "minutes": 2.638400899000193,
+     "minutes": 2.6408520707598058,
      "changes": 2,
      "tools": [
       214,
@@ -1824,7 +1824,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 22.30262170060655,
+     "minutes": 23.043997500561503,
      "why": "",
      "words": "Begun from its top, turned 2 times, all of it made"
     },
@@ -1834,7 +1834,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 18.076279187102788,
+     "minutes": 18.81391341355753,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1894,7 +1894,7 @@
    "#10-24 tap for a #25 hole, sim tool"
   ]
  },
- "made_text": "949fabd508d7ef5445f80cedb146db1645a7b0d3324b5c67003ce82df028cec6",
+ "made_text": "26a0c335708e37785ed5453bfcb437da9b0f8d5655339066d9daefad382e6fcf",
  "title": "Plate cam for a roller: lift, angles and curve are chosen, or typed as a table, and it says how steeply the roller is pushed",
  "example": true
 }

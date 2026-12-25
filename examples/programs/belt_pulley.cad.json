@@ -1127,7 +1127,7 @@
       2.15691,
       0.7874
      ],
-     "minutes": 23.545451286726102,
+     "minutes": 24.429363385605793,
      "changes": 10,
      "tools": [
       214,
@@ -2175,7 +2175,7 @@
       2.95276,
       2.3622
      ],
-     "minutes": 1.0521157205555245,
+     "minutes": 1.0535837365496667,
      "changes": 2,
      "tools": [
       214,
@@ -2282,7 +2282,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 26.203152771970473,
+     "minutes": 27.088532886844305,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -2303,7 +2303,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 23.545451286726102,
+     "minutes": 24.429363385605793,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2355,7 +2355,7 @@
    "22 mm end mill, carbide, sim tool"
   ]
  },
- "made_text": "77cf835400aebc0966c9e5a018bde78064b1681365a033b1d72ab05ccb7eac85",
+ "made_text": "b7131d4c6a08a488078f5ba0dc1dc5c7f4e0943dc2eb9e682a9223f891f92885",
  "title": "Toothed belt pulley: GT2, HTD, T5, T10, XL and L, any number of teeth, with screws for its flanges",
  "example": true
 }

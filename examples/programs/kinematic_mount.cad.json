@@ -1560,7 +1560,7 @@
       2.75,
       0.85
      ],
-     "minutes": 6.720330799094771,
+     "minutes": 6.859204086414855,
      "changes": 9,
      "tools": [
       214,
@@ -1685,7 +1685,7 @@
       2.75,
       0.8
      ],
-     "minutes": 6.825553771861636,
+     "minutes": 6.83464481037913,
      "changes": 4,
      "tools": [
       214,
@@ -1800,7 +1800,7 @@
       2.5,
       2.5
      ],
-     "minutes": 0.7116732040902112,
+     "minutes": 0.712433471384566,
      "changes": 4,
      "tools": [
       22,
@@ -1820,7 +1820,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 14.257557775046617,
+     "minutes": 14.40628236817855,
      "why": "",
      "words": "Begun from its top, turned 2 times, all of it made"
     },
@@ -1841,7 +1841,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 6.720330799094771,
+     "minutes": 6.859204086414855,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1905,7 +1905,7 @@
    "#8-32 tap for a #29 hole, sim tool"
   ]
  },
- "made_text": "c67376eeed46382a5226ae72b50aee6c22bee55b1e62f89b59fea07381179780",
+ "made_text": "072df3cd54a7b78e1b70b6467d2ceb0e933235943e17fbf789ce4af2b8ca1aa4",
  "title": "Mirror mount for a 1 in mirror: two fine threads to tilt it, a ball seat to turn on, two springs",
  "example": true
 }

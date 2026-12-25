@@ -1708,7 +1708,7 @@
       2.20472,
       2.00787
      ],
-     "minutes": 6.070276562596675,
+     "minutes": 6.0847086493285785,
      "changes": 3,
      "tools": [
       214,
@@ -1951,7 +1951,7 @@
       1.9685,
       2.20472
      ],
-     "minutes": 10.384090209042748,
+     "minutes": 10.441112264766089,
      "changes": 2,
      "tools": [
       110,
@@ -1969,7 +1969,7 @@
      "done": true,
      "taken": false,
      "planned": true,
-     "minutes": 23.876003055110605,
+     "minutes": 24.031913204634083,
      "why": "",
      "words": "Begun from its back, turned 2 times, all of it made"
     },
@@ -1979,7 +1979,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 19.826451831059167,
+     "minutes": 19.897905973514412,
      "why": "",
      "words": "Begun from its top, turned 2 times, all of it made"
     },
@@ -1989,7 +1989,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 6.070276562596675,
+     "minutes": 6.0847086493285785,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2037,7 +2037,7 @@
    "13/64 end mill, 2 flute, carbide, sim tool"
   ]
  },
- "made_text": "a92c7dadb237274c0126fdddd451c9bdc5c2d99d0e106083f5a5daff4f769a3a",
+ "made_text": "738ac84d9df92ba50c1819881c6193705f4f87e8fa21fbdb5fc0d933575f1a02",
  "title": "Bracket for a 37 mm gear motor, milled from a thick bar, with slots to tighten the belt",
  "example": true
 }
