@@ -141,7 +141,7 @@
     "holding": 1
    },
    {
-    "key": "pocket -0.000 -0.000 0.250",
+    "key": "pocket 0.000 0.000 0.250",
     "title": "WINDOW 4.1995 \u00d7 4.1995",
     "kind": "pocket",
     "n": 1,
@@ -238,7 +238,7 @@
     "holding": 1
    },
    {
-    "key": "pocket -0.000 -0.000 0.250 rest 1",
+    "key": "pocket 0.000 0.000 0.250 rest 1",
     "title": "CORNERS OF WINDOW 4.1995 \u00d7 4.1995",
     "kind": "rest",
     "n": 1,
@@ -311,7 +311,7 @@
     "holding": 1
    },
    {
-    "key": "walls -0.000 -0.000 0.250",
+    "key": "walls 0.000 0.000 0.250",
     "title": "WALLS OF WINDOW 4.1995 \u00d7 4.1995",
     "kind": "walls",
     "n": 1,
