@@ -9,6 +9,10 @@
 // Then it goes straight on from the fast part to the slow one, and there LinuxCNC slows down in time. An arc that was cut in two always has a bend there, by the rounding of its numbers: its bit
 // is as long as it needs to slow down with half of its acceleration, as it does round corners. After the slower move the faster one has a bit at the slower feed, too.
 //
+// Which moves are one is LinuxCNC's own matter, too: under G64 it makes one straight line of moves that follow each other at the same feed and lie within P of that line, and an arc as flat as that is two
+// straight bits to it (lined()). A bit with the very feed of the slower move would be joined to that, and be gone: so each has a trace less. And a faster move that goes straight on from a slower one
+// can be made one with the moves after it, a little askew: a bend again.
+//
 // An arc that meets the next move at a slight bend, one that turns the same way as it does: a thousandth of a radian is enough, and arcs that were fitted to a curve meet like that. There LinuxCNC
 // begins the next move while it still slows down in this one, over about as long a way as it needs to stop, v² / accel, and P does not hold it: the arc is left by up to that way squared / 3 radius.
 // A mill that speeds up with 5 in/s² was 0.018 in beside an arc of 0.35 in at 53 in/min, and 0.0014 in at 26. So there it goes only as fast as leaves it within the tolerance.
@@ -20,7 +24,7 @@
 import { SHARES } from '../part_cam.js';
 import { wayOf } from './part_load.js';
 
-const MUCH = 1.3;                 // times the slower feed: less than that does no harm over so short a way
+const MUCH = 1.28;                // times the slower feed: less than that does no harm over so short a way (and 1.3 is a step that the planner makes)
 const BIT = 0.015, NEAR = 0.003;  // how long the piece for the corner is; nearer to the bend than this nobody notices
 const CALM = 0.05, TRACE = 0.98;  // how long the one before it is at least, and its share of the slower feed
 const ROOM = 0.25;                // so long a slower move is not all taken by a corner at its other end
@@ -50,10 +54,45 @@ function read(c, p, path, clear) {
   const ways = path.map((m) => { const from = at, way = wayOf(at, m); at = way.b; return { from, way, long: way.long, radius: m.g > 1 ? Math.hypot(from[0] - m.cx, from[1] - m.cy) : 0, side: m.g > 1 ? (m.g === 3 ? 1 : -1) : 0 }; });
   const dir = (w, end) => { const e = Math.min(0.5, 1e-4 / Math.max(1e-9, w.long)), a = end ? w.way.at(1 - e) : w.from, b = end ? w.way.b : w.way.at(e), d = b.map((v, i) => v - a[i]), l = Math.hypot(...d) || 1; return d.map((v) => v / l); };
   // (from the cross product: a cosine knows nothing of a thousandth)
-  const turn = (k) => { const a = dir(ways[k], true), b = dir(ways[k + 1], false); return Math.atan2(Math.hypot(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]), a[0] * b[0] + a[1] * b[1] + a[2] * b[2]); };
+  const angle = (a, b) => Math.atan2(Math.hypot(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]), a[0] * b[0] + a[1] * b[1] + a[2] * b[2]);
+  const turn = (k) => { return angle(dir(ways[k], true), dir(ways[k + 1], false)); };
+  let line = null;
+  /** how much it bends where the feed changes, as LinuxCNC has the two */
+  const bent = (k) => { line ||= lined(path, ways, F, c.close ? 0.0002 : 0.001, dir); return angle(line[k][1], line[k + 1][0]); };
   /** which way it bends, seen from above: 1: to the left */
   const to = (k) => { const a = dir(ways[k], true), b = dir(ways[k + 1], false); return Math.sign(a[0] * b[1] - a[1] * b[0]); };
-  return { ways, F, turn, to, h: c.close ? 0.0002 : 0.001, share: (m) => shares[m.f] || 1 };
+  return { ways, F, turn, bent, to, h: c.close ? 0.0002 : 0.001, share: (m) => shares[m.f] || 1 };
+}
+
+/** the ways it goes in where each move begins and ends, once LinuxCNC has made one line of those that lie within h of one: [first, last] of each move */
+function lined(path, ways, F, h, dir) {
+  const out = path.map((_m, k) => [dir(ways[k], false), dir(ways[k], true)]);
+  let start = null, points = [], first = null, last = null;          // (first, last: the moves that begin and end just there: half of an arc does not)
+  const flush = () => {
+    if (points.length) {
+      const d = points.at(-1).map((v, i) => v - start[i]), l = Math.hypot(...d);
+      if (l > 1e-9) { const go = d.map((v) => v / l); if (first !== null) out[first][0] = go; if (last !== null) out[last][1] = go; }
+    }
+    points = [];
+  };
+  const fits = (q) => {
+    const m = q.map((v, i) => v - start[i]), mm = m.reduce((v, a) => v + a * a, 0);
+    return points.length <= 100 && points.every((p) => { const b = p.map((v, i) => v - start[i]), s = mm ? Math.max(0, Math.min(1, b.reduce((v, a, i) => v + a * m[i], 0) / mm)) : 0; return Math.hypot(...b.map((v, i) => v - s * m[i])) <= h; });
+  };
+  for (let k = 0; k < path.length; k++) {
+    const { from, way, long, radius } = ways[k];
+    if (k && F[k] !== F[k - 1]) flush();
+    if (!F[k] || !(long > 1e-9)) continue;
+    if (radius && !(long < 3 * radius && radius * (1 - Math.cos(long / radius / 2)) < h)) { flush(); continue; }
+    let begin = from;
+    for (const q of radius ? [way.at(0.5), way.b] : [way.b]) {
+      if (points.length && !fits(q)) flush();
+      if (!points.length) { start = begin; first = begin === from ? k : null; }
+      points.push(q); last = q === way.b ? k : null; begin = q;
+    }
+  }
+  flush();
+  return out;
 }
 
 /** the path with these feeds: now: each move's; head, tail: [how long its first and last bit are, their feeds, and how much of the last one is for the corner; undefined: it is one piece] */
@@ -103,10 +142,12 @@ function timely(c, p, path, clear, accel) {
   for (let i = 1; i < n && !some; i++) some = F[i] > 0 && F[i - 1] > 0 && (F[i - 1] > MUCH * F[i] || F[i] > MUCH * F[i - 1]);
   if (!some) return null;
   const now = F.slice(), head = new Array(n), tail = new Array(n);
+  /** how much it bends after a move: where the feed changes, as LinuxCNC has it */
+  const turn = (k) => (F[k] !== F[k + 1] ? o.bent(k) : o.turn(k));
   /** along one axis, and on along it */
-  const straight = (k) => [k, k + 1].every((j) => !ways[j].radius && ways[j].way.b.filter((v, a) => Math.abs(v - ways[j].from[a]) > 1e-9).length === 1) && o.turn(k) < SAME;
+  const straight = (k) => [k, k + 1].every((j) => !ways[j].radius && ways[j].way.b.filter((v, a) => Math.abs(v - ways[j].from[a]) > 1e-9).length === 1) && o.turn(k) < SAME && turn(k) < 1e-6;
   /** how far a round corner between the moves k and k + 1 reaches, if they are long enough: at a sharp one next to nothing */
-  const reach = (k) => (straight(k) ? 0 : cornerReach(Math.cos(Math.max(1.1 * SAME, o.turn(k))), o.h));
+  const reach = (k) => (straight(k) ? 0 : cornerReach(Math.cos(Math.max(1.1 * SAME, turn(k))), o.h));
   /** the way on which it slows down from one feed to another in a round corner */
   const brake = (from, to) => ((from / 60) ** 2 - (to / 60) ** 2) / accel;
   // the faster moves before a slower one: from the bend back, as far as it takes to slow down
@@ -117,8 +158,8 @@ function timely(c, p, path, clear, accel) {
       if (ways[j].long > 1e-9 && far && reach(j) <= NEAR && !straight(j)) return;
       const round = ways[j].radius > 0, left = (round ? Math.max(BIT, brake(now[j], slow) + 0.005) : corner + CALM) - far;          // (arcs are not joined: one piece does, and each more would be a bend more)
       if (left <= NEAR) return;
-      if (ways[j].long > 1.3 * left + BIT) { tail[j] = [left, Math.min(tail[j] ? tail[j][1] : Infinity, slow), ...(round ? [] : [far ? 0 : corner])]; return; }
-      now[j] = (far ? TRACE : 1) * slow; far += ways[j].long;
+      if (ways[j].long > 1.3 * left + BIT) { tail[j] = [left, Math.min(tail[j] ? tail[j][1] : Infinity, round ? TRACE * slow : slow), ...(round ? [] : [far ? 0 : corner])]; return; }
+      now[j] = TRACE * slow; far += ways[j].long;
     }
   };
   // and those after it: until no corner reaches back into it
@@ -126,8 +167,8 @@ function timely(c, p, path, clear, accel) {
     const slow = now[i];
     for (let j = i + 1, far = 0; j < n && now[j] > MUCH * slow; j++) {
       if (ways[j].long > 1e-9 && (reach(j - 1) <= NEAR || Math.min(ways[j - 1].long, ways[j].long) / 2 <= far + NEAR)) return;
-      if (ways[j].long > 2.5 * BIT) { head[j] = [BIT, Math.min(head[j] ? head[j][1] : Infinity, slow)]; return; }
-      now[j] = slow; far += ways[j].long;
+      if (ways[j].long > 2.5 * BIT) { head[j] = [BIT, Math.min(head[j] ? head[j][1] : Infinity, TRACE * slow)]; return; }
+      now[j] = TRACE * slow; far += ways[j].long;
     }
   };
   for (let i = 1; i < n; i++) if (F[i] > 0 && F[i - 1] > MUCH * F[i]) before(i);

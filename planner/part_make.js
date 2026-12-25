@@ -75,6 +75,7 @@ export const sizeOf = (c) => (c.comes ? (c.comes.length ? { size: c.comes } : {}
  *     way: 'drills': plain holes keep their drills | 'mill': all of them with one end mill | 'few': fewest tool changes | 'quick': quickest cutting; none: least time in all (part_ways.js),
  *     last: the number of the tool that is in the spindle when it begins, from the holding before it (part_whole.js): a program that begins with that one has a change less,
  *     after: the faces that are cut after this one, by the same program: the room behind a wall is left to them (part_ends.js),
+ *     asPlanned: for tests: true: each feed is written where it was planned to begin, not in time for it (slow_in_time.js),
  *     steady: for tests: true: no feed is higher where there is nothing to cut, or little; 'slices': only where there is nothing (part_quicken.js),
  *     few: false: each cut keeps the tool that is quickest for it, however many changes that takes (part_fewer.js); a number: how much work the search for fewer may be (SEARCH.all),
  *     fresh: true: this part is freshPart()'s already, and nobody else's: what is worked out for one planning is there for the next one of the same whole part (part_whole.js),
@@ -228,7 +229,7 @@ function makeOne(part, o, say) {
     // (and faster where there is nothing to cut, or next to nothing: part_quicken.js)
     if (o.steady !== true) quickenCuts(plan, { ...how, slices: o.steady !== 'slices' });
   }
-  slowInTime(plan, { accel: cam.machine.accel });
+  if (!o.asPlanned) slowInTime(plan, { accel: cam.machine.accel });
   const cuts = plan.cuts.filter((c) => !c.skip), many = (c) => (plan.copies && !c.once ? plan.copies.count : 1);
   // (all of it left out, as no tool here cuts any of it: that is said, with why. For another side of a part there is nothing then)
   const lost = o.piece ? [] : out.warnings.filter((w) => /^Not made: /.test(w)).map((w) => w.slice(10));

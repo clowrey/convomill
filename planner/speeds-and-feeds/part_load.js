@@ -27,6 +27,7 @@ const MOST = 1.25;                // times what a slot of the usual depth takes:
 // (and a long thin one bends: from 4 1/2 times its diameter down it is held back sooner, from 7 1/2 on at 0.8 of what a slot takes)
 const mostOf = (reach, D) => MOST - (MOST - 0.8) * Math.max(0, Math.min(1, (reach / D - 4.5) / 3));
 const SLOT = 1.45;                // times the usual depth of a slot: deeper than that in full metal it takes layers
+const NIP = 0.05, SHARP = 2;       // and over so short a bit of its way, in diameters, never more than this many times: a slot twice as deep as usual at the usual feed (walk())
 const LEAST = 0.1, THIN = 0.02;   // of its feed: slower than that a cutter only rubs. One under 1/16 in breaks before that
 
 /** What goes into a holding, for `standing`: how high it stands over each place (heightsOfPiece()), and up: to what height it is hollow there from below, as where an earlier holding has
@@ -338,7 +339,7 @@ export function easeCuts(plan, o) {
     const D = c.tool.diameter, R = D / 2, prof = c.tool.profile || {}, teeth = prof.flutes || 2, ball = c.use === 'ball' || prof.shape === 'ball', round = !ball && prof.shape === 'bull' ? prof.corner_radius || 0 : 0;
     const shares = c.light ? c.light.shares : SHARES, wavy = c.use === 'rougher', deep1 = o.mat.deep * D * (wavy ? 1.5 : 1), usual = speedsOf(o.mat, 'mill', D, c.tool, o.limit, o.spindle, Math.max(0, max[2] - (p.z ?? min[2]))), stands = deep1 * D * SHARES.slot * (usual.tooth || o.mat.tooth * D) * (wavy ? 1.25 : 1), power = powerAt(o.spindle, c.rpm) * o.mat.power;
     const most = ball ? MOST : mostOf(max[2] - (p.z ?? min[2]), D);
-    const pace = Math.max(0.05 * D, 0.7 * Math.min(v.cx, v.cy)), bin = 0.15 * D;
+    const pace = Math.max(0.05 * D, 0.7 * Math.min(v.cx, v.cy)), bin = 0.15 * D, nip = Math.max(NIP * D, 2.5 * Math.max(v.cx, v.cy));
     let peak = 0;                                       // the most it takes, in what a slot of the usual depth takes
     const out = [], runs = [], cutsAt = [];             // cutsAt: each move at feed with its marks, to be written once all are known
     let at = p.start && p.start.x != null ? [p.start.x, p.start.y, p.start.z ?? null] : [p.x, p.y, null], held = false, run = null, tail = [], rapid = 0;           // tail: what the last bins took, over the ends of moves
@@ -401,12 +402,21 @@ export function easeCuts(plan, o) {
       for (let i = 1; i <= n; i++) {
         const [V, W] = take(...way.at(i / n)), ds = way.long / n;
         tail.push(steep ? [0, 0, ds, marks, i - 1, F, bite] : [V, W, ds, marks, i - 1, F, bite]);          // (straight down it cuts with its end, and that is no matter here)
-        let [sum, sq, s] = [0, 0, 0];
-        for (const q of tail) { sum += q[0]; sq += q[1]; s += q[2]; }
-        while (tail.length > 1 && s - tail[0][2] > bin) { const q = tail.shift(); sum -= q[0]; sq -= q[1]; s -= q[2]; }
-        const A = sum / Math.max(s, 0.6 * bin), deep = sum > 0 ? sq / sum : 0;
-        if (level && run && A > 0.8 * D * deep && deep > SLOT * deep1) { run.long += ds; run.down = Math.max(run.down, deep); }
+        let [sum, sq, s, k, sum0, sq0, s0] = [0, 0, 0, tail.length, 0, 0, 0];
+        // (over just so much of its way, of the oldest bit only the part that is in it: over a third more of it what comes all at once in a corner looked a quarter less than it is)
+        while (k > 0 && s < bin - 1e-9) { const q = tail[--k], part = Math.min(1, (bin - s) / q[2]); sum += q[0] * part; sq += q[1] * part; s += q[2] * part; sum0 += q[0]; sq0 += q[1]; s0 += q[2]; }
+        if (k > 0) tail.splice(0, k);
+        const A = sum / Math.max(s, 0.6 * bin), deep = sum0 > 0 ? sq0 / sum0 : 0;
+        // (a slot is one over all of the bits: what is wide only for a moment, in a corner, is slowed down, and no reason to cut all of the way in layers)
+        if (level && run && sum0 / Math.max(s0, 0.6 * bin) > 0.8 * D * deep && deep > SLOT * deep1) { run.long += ds; run.down = Math.max(run.down, deep); }
         // (held against all of the way over which it took that, and at the feed of each bit of it: the end of the move before this one is slowed down too)
+        if (!steep && nip < bin) {
+          // (in an inside corner, as between the teeth of a gear, it goes straight at the metal for a few bites, over a third of its rim at once. That is over before the longer way shows it)
+          let [V1, s1, e] = [0, 0, tail.length];
+          while (e > 0 && s1 < nip - 1e-9) { const q = tail[--e], part = Math.min(1, (nip - s1) / q[2]); V1 += q[0] * part; s1 += q[2] * part; }
+          const sharp = V1 / nip / stands / (SHARP * most / MOST);
+          if (sharp * tail[tail.length - 1][6] > 1) for (; e < tail.length; e++) { const q = tail[e], load = sharp * q[6]; if (load > 1) q[3][q[4]] = Math.min(q[3][q[4]], Math.max(LEAST, Math.floor(20 / load) / 20)); }
+        }
         if (!steep) for (const q of tail) { const load = Math.max(A * q[6] / stands / most, A * q[5] / power); peak = Math.max(peak, Math.min(1, load) * most); if (load > 1) q[3][q[4]] = Math.min(q[3][q[4]], Math.max(D < 0.0625 ? THIN : LEAST, load > 9 ? 1 / load : Math.floor(20 / load) / 20)); }
       }
       cutsAt.push({ m, way, level, n, marks });

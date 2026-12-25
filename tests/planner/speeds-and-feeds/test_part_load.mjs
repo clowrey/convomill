@@ -35,12 +35,59 @@ test('a last lap that goes on below the block is cut in layers from where its me
 });
 
 test('a thin cutter in a big block is weighed with squares fine enough for it: a light slice along a wall is none too much, one four times as wide is', () => {
-  // a slot is cut with it in layers, and then one of its walls is moved over by `wide`, all of its depth at once
+  // a slot is cut with it in layers, and then one of its walls is moved over by `wide`, all of its depth at once. (Straight into that wall slowly, over its whole width; and it ends just before the slot does: into the
+  // round end of it it would take 3.3 for a moment, reckoned by hand)
   const thin = tool(/^(carbide )?1\/16 end mill/i), at = (y, z, f) => `G0 X1 Y${y}\nG1 Z${z} F2\nG1 X1.6 F${f}\nG0 Z0.1\n`, slot = Array.from({ length: 10 }, (_v, n) => at(1, -0.0115 * (n + 1), 2)).join('');
-  const look = (wide) => byHand(`T${thin} M6\nS3750 M3\nG0 Z0.1\n(SLOT: 1)\n${slot}(WALLS: 1)\nG0 X1 Y1\nG1 Z-0.115 F5\nG1 Y${1 + wide} F1\nG1 X1.6 F2.6\nG0 Z0.1\n`, 'steel').finds.filter((f) => f.kind === 'heavy' && f.title === 'WALLS');
+  const look = (wide) => byHand(`T${thin} M6\nS3750 M3\nG0 Z0.1\n(SLOT: 1)\n${slot}(WALLS: 1)\nG0 X1 Y1\nG1 Z-0.115 F5\nG1 Y${1 + wide} F0.4\nG1 X1.58 F2.6\nG0 Z0.1\n`, 'steel').finds.filter((f) => f.kind === 'heavy' && f.title === 'WALLS');
   assert.deepEqual(look(0.007).map(wordsOf), []);
   const bad = look(0.03);
   assert.ok(bad.length === 1 && bad[0].bad > 2.5, bad.map(wordsOf).join());
+});
+
+// What a 1/4 cutter takes that goes straight at a flat wall and 0.012 into it, as in the corners between the teeth of a gear, reckoned by hand: a sliver 2 * sqrt(2 * 0.125 * 0.012) = 0.11 long and 0.012 thick, two
+// thirds of that: 0.00088 sq in, all of it within 0.012 of its way. Over 0.15 of its diameter, which is what counts for the check, that is as wide a slice as 0.0234
+const DIG = 0.012, SLIVER = 2 / 3 * DIG * 2 * Math.sqrt(2 * 0.125 * DIG), QUARTER = TOOLS.find((t) => /^(carbide )?1\/4 end mill/i.test(t.comment)), DOWN = 0.345;
+const digs = (feed) => { const u = m.speedsOf(m.MATERIALS.steel, 'mill', 0.25, QUARTER, 3750, m.cleanSpindle(SHOP.spindle), DOWN); return SLIVER / 0.0375 * DOWN * feed / (3750 * ((QUARTER.profile || {}).flutes || 2)) / (m.MATERIALS.steel.deep * 0.25 * 0.25 * 0.6 * u.tooth); };
+
+test('a cutter that goes straight at the metal for a few bites is weighed for what it takes there, not for how the squares lie', () => {
+  // (with squares as big as the check has them for a gear of 5 or 7 inches: these found nothing where it is 2.3, and half as much again in a gear where it is 1.35)
+  const at = (feed, cell) => checkLoad(m, FINS, { block: { min: [0, 0, -0.5], max: [3, 2.5, 0] }, programs: [{ ok: true, side: 'Top', face: '+Z', program: `T${QUARTER.tool} M6\nS3750 M3\nG0 Z0.1\n(WALLS: 1)\n${Array.from({ length: 22 }, (_v, n) => `G0 X${(0.15 + 0.1237 * n).toFixed(4)} Y-0.2\nG0 Z-${DOWN}\nG1 Y${(DIG - 0.125).toFixed(4)} F${feed}\nG1 Y-0.2\nG0 Z0.1\n`).join('')}` }] }, TOOLS, { ...SHOP, material: 'steel', cell }).finds.filter((f) => f.kind === 'heavy');
+  const one = digs(1);
+  for (const cell of [0.0105, 0.0125]) {
+    assert.deepEqual(at(1.35 / one, cell).map(wordsOf), [], 'as much as in the gear');
+    const bad = at(2.3 / one, cell);
+    assert.ok(bad.length === 1 && bad[0].bad > 2.1 && bad[0].bad < 2.6, bad.map(wordsOf).join() || 'too much, and not seen');
+  }
+});
+
+test('on a way of very short moves, as along the teeth of a gear, all that the cutter takes counts, and a second lap of the same way finds nothing', () => {
+  // A hole is made wider by 0.02 all round, from a way of 0.01 round its middle to one of 0.03: the rim goes 0.155 / 0.03 as far as the middle. By hand: 0.02 * (0.155 - 0.01) / 0.03 = 0.0967 square inches on each inch of way
+  // and inch of depth. Every step used to take a hair in front of itself that was not counted: on moves of 0.002 a sixth of all
+  const share = 0.02 * 0.145 / 0.03 / (SLIVER / 0.0375), N = 94, on = (r, n) => `X${(1.5 + r * Math.cos(n * 2 * Math.PI / N)).toFixed(5)} Y${(1.25 + r * Math.sin(n * 2 * Math.PI / N)).toFixed(5)}`;
+  const lap = (r, feed, round) => (round ? `G3 ${on(r, N / 2)} I-${r} J0 F${feed}\nG3 ${on(r, 0)} I${r} J0\n` : Array.from({ length: N }, (_v, n) => `G1 ${on(r, n + 1)} F${feed}\n`).join(''));
+  for (const round of [false, true]) for (const laps of [1, 3]) for (const [load, cell] of [[1.55, 0.0105], [2, 0.0105], [2, 0.0125], [2, 0.005]]) {
+    const feed = (load / digs(1) / share).toFixed(3), program = `T${QUARTER.tool} M6\nS3750 M3\nG0 Z0.1\n(POCKET: 1)\nG0 ${on(0.01, 0)}\nG1 Z-${DOWN} F1\n${lap(0.01, 1, round)}(WALLS: 1)\nG1 ${on(0.03, 0)} F${(feed / 4).toFixed(3)}\n${lap(0.03, feed, round).repeat(laps)}G0 Z0.1\n`;
+    const r = checkLoad(m, FINS, { block: { min: [0, 0, -0.5], max: [3, 2.5, 0] }, programs: [{ ok: true, side: 'Top', face: '+Z', program }] }, TOOLS, { ...SHOP, material: 'steel', cell }), bad = r.finds.filter((f) => f.kind === 'heavy' && f.title === 'WALLS');
+    if (load < 1.7) assert.deepEqual(bad.map(wordsOf), []); else assert.ok(bad.length === 1 && Math.abs(bad[0].bad - load) < 0.08 * load, `${load}, in squares of ${cell}, ${round ? 'round' : 'short'} moves, ${laps} laps: ${bad.map(wordsOf).join() || 'too much, and not seen'}`);
+  }
+});
+
+test('where a cutter goes straight at the metal it is slowed down for those few bites, and not along a wall where it takes as much all the way', () => {
+  const feed = 0.9 / digs(1), z = -DOWN, now = { min: [0, 0, -0.5], max: [3, 2, 0] };
+  const eased = (moves, look = () => {}) => {
+    const path = [{ g: 0, x: 1, y: -0.2 }, { g: 0, z }, ...moves, { g: 0, z: 0.1 }], plan = { cuts: [{ use: 'mill', kind: 'edge', key: 'a', tool: QUARTER, rpm: 3750, feed, at: [{ x: 1, y: -0.2, z, path }] }], now, clear: 0.1, errors: [] };
+    easeCuts(plan, { mat: m.MATERIALS.steel, limit: 3750, spindle: m.cleanSpindle(SHOP.spindle), standing: null });
+    look(plan.cuts[0].at[0].path);
+    return Math.min(...plan.cuts[0].at[0].path.filter((q) => q.g).map((q) => q.s ?? 1));
+  };
+  const at = eased([{ g: 1, y: DIG - 0.125, f: 'cut' }, { g: 1, y: -0.2, f: 'cut' }]);
+  assert.ok(at < 0.9 && at > 0.5, `${at}`);
+  assert.equal(eased([{ g: 1, x: -0.2, f: 'cut' }, { g: 1, y: SLIVER / 0.0375 - 0.125, f: 'cut' }, { g: 1, x: 3.2, f: 'cut' }]), 1);
+  // (nor is a way cut in layers for its corners: into each of six of them only a moment over its whole width, which is slowed down)
+  const nose = 0.085, comb = Array.from({ length: 6 }, (_v, n) => [{ g: 1, x: 1.2 + 0.3 * n, f: 'cut' }, { g: 1, y: nose - 0.125, f: 'cut' }, { g: 1, y: -0.2, f: 'cut' }]).flat();
+  let downs = 0;
+  eased(comb, (path) => { downs = path.filter((q) => q.g && q.f === 'down').length; });
+  assert.equal(downs, 0, 'one depth');
 });
 
 test('it sees a tap that goes deeper than its hole, or without one, and what is cut twice', () => {

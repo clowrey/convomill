@@ -132,12 +132,12 @@ export function checkLoad(m, part, { programs, block }, tools, o = {}) {
       return shapes.get(tool);
     };
     const res = [0, 0, 0, 0];                      // volume, volume × height, the highest; how high metal stands where a neck goes
-    const stamp = (s, px, py, pz) => {
+    const stamp = (s, px, py, pz, way = null) => {
       res[0] = res[1] = res[2] = 0;
       if (s.use === 'tap' || s.use === 'threadmill') return;
       // (a reamer makes a hole of its own shape: what it finds has to be looked at before that, in inHole())
       if (s.use !== 'ream') inSites(s, px, py, pz);
-      cutBlock(s, px, py, pz);
+      cutBlock(s, px, py, pz, way);
     };
     const inSites = ({ r, low, head }, px, py, pz) => {
       for (const t of mine) if (Math.hypot(t.x - px, t.y - py) < r + 0.7 * t.wide) for (let j = 0; j < t.M; j++) for (let i = 0; i < t.M; i++) {
@@ -147,19 +147,30 @@ export function checkLoad(m, part, { programs, block }, tools, o = {}) {
         if (sg[2] > 0 ? t.tops[q] > v : t.tops[q] < v) t.tops[q] = v;
       }
     };
-    // (the cutter is stamped in steps, and leaves a square standing here and there at its very rim: a later lap of the same way would find that as high as all laps together, a load that no cutter
-    //  has. So at feed what is so little outside of its rim, what the steps leave and what rounded numbers make, goes as well, and is not counted)
-    let feeds = false;
-    const cutBlock = ({ r: full, low, head, wide }, px, py, pz) => {
-      const own = pz < top ? wide(top - pz) : full, r = own < full - 1e-9 ? own : feeds && !head ? own + Math.max(0.6 * cell, Math.min(0.1 * own, 0.05)) ** 2 / (8 * own) + 1.5e-4 : own;
+    // (the cutter goes in steps, and between two of them there would stay ridges at its rim: a later lap of the same way would find those as high as all laps together, a load that no cutter has. So at
+    //  feed all is cut, and counted, that the rim goes over from one step to the next. What rounded numbers leave, a hair outside of that, goes as well and is not counted: beside the way and behind it.
+    //  Never the hair in front of it: that is what the next step takes, and where the moves are short, as along the teeth of a gear, a fifth of the metal went uncounted like that)
+    const HAIR = 1.5e-4;
+    /** from the last step to this one, as a line or as a piece of a circle: (x, y) -> how near the cutter's middle comes to it on its way; Infinity: it lies ahead */
+    const between = (way, px, py) => {
+      if (way.r) {
+        const { cx, cy, r, w0, sweep } = way, turn = Math.sign(sweep), qx = cx + r * Math.cos(w0), qy = cy + r * Math.sin(w0);
+        return (x, y) => { let w = (Math.atan2(y - cy, x - cx) - w0) * turn; w -= 2 * Math.PI * Math.floor(w / (2 * Math.PI)); return w <= Math.abs(sweep) ? Math.abs(Math.hypot(x - cx, y - cy) - r) : ((y - py) * (px - cx) - (x - px) * (py - cy)) * turn > 0 ? Infinity : Math.hypot(x - qx, y - qy); };
+      }
+      const ux = px - way.x, uy = py - way.y, L2 = ux * ux + uy * uy;
+      if (L2 < 1e-16) return (x, y) => Math.hypot(x - px, y - py);
+      return (x, y) => { const t = ((x - way.x) * ux + (y - way.y) * uy) / L2; return t > 1 ? Infinity : Math.hypot(x - way.x - Math.max(0, t) * ux, y - way.y - Math.max(0, t) * uy); };
+    };
+    const cutBlock = ({ r: full, low, head, wide }, px, py, pz, way) => {
+      const own = pz < top ? wide(top - pz) : full, near = way && !head && own >= full - 1e-9 && pz < top ? between(way, px, py) : null, r = near ? own + HAIR + Math.hypot(px - way.x, py - way.y) : own;
       res[3] = 0;
       if (pz >= top) return;
       const i0 = Math.max(0, Math.floor((px - r - X0) / dx)), i1 = Math.min(W - 1, Math.floor((px + r - X0) / dx)), j0 = Math.max(0, Math.floor((py - r - Y0) / dy)), j1 = Math.min(H - 1, Math.floor((py + r - Y0) / dy));
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const c = j * W + i;
         if (got[c] <= pz) continue;
-        const d = Math.hypot(jx[c] - px, jy[c] - py);
-        if (d > r) continue;
+        let d = Math.hypot(jx[c] - px, jy[c] - py), z0 = pz, counts = true;
+        if (d > own) { if (d > r || !near || (d = near(jx[c], jy[c])) > own + HAIR) continue; counts = d <= own; z0 = Math.max(pz, way.z); }
         if (head) {
           // (a head on a thin neck: what it goes through itself)
           const b = base(i, j), l0 = Math.max(0, Math.ceil((pz - Z0) / dz - 0.5)), l1 = Math.min(L - 1, Math.ceil((pz + head.H - Z0) / dz - 0.5) - 1);
@@ -170,11 +181,11 @@ export function checkLoad(m, part, { programs, block }, tools, o = {}) {
           if (h > 0) { const s1 = sumOf(c); if (s1) sums.set(c, s1); res[0] += h * area; res[1] += h * h * area; if (h > res[2]) res[2] = h; }
           continue;
         }
-        const z = Math.max(Z0, pz + low(d));
+        const z = Math.max(Z0, z0 + low(d));
         if (got[c] <= z) continue;
         const sum = sums.get(c), h = sum ? under(sum, got[c]) - under(sum, z) : got[c] - z;
         got[c] = z;
-        if (h > 1e-6 && d <= own) { res[0] += h * area; res[1] += h * h * area; if (h > res[2]) res[2] = h; }
+        if (h > 1e-6 && counts) { res[0] += h * area; res[1] += h * h * area; if (h > res[2]) res[2] = h; }
       }
     };
     /** how much of what is round the cutter, just beside it, stands higher than this */
@@ -192,9 +203,10 @@ export function checkLoad(m, part, { programs, block }, tools, o = {}) {
     };
     const n3 = (v) => +v.toFixed(3);
     /** what the cutter took over the last bit of its way, held against what it stands */
-    const weigh = (s, q, p, steep) => {
+    const weigh = (s, q, p, steep, span) => {
       let [V, VH, S, VF] = [0, 0, 0, 0];
-      for (const w of win) { V += w[0]; VH += w[1]; S += w[2]; VF += w[0] * w[3]; }
+      // (over just that much of its way, and of the oldest bit only what lies in it: over a whole bit more, what comes all at once in a corner came out a quarter too small)
+      for (let i = win.length - 1; i >= 0 && S < span - 1e-9; i--) { const w = win[i], part = Math.min(1, (span - S) / w[2]); V += w[0] * part; VH += w[1] * part; S += w[2] * part; VF += w[0] * w[3] * part; }
       if (S <= 0 || V <= 0) return;
       const A = V / S, deep = VH / V, wide = Math.min(2 * s.r, A / deep), D1 = 2 * s.r, spin = q.rpm || 1000, teeth = (s.q.profile || {}).flutes || 2;
       const feed = VF / V, hp = A * feed / mat.power, has = m.powerAt(spindle, spin) / 0.65;           // (what the motor's plate says: the planner counts on 0.65 of that)
@@ -249,8 +261,9 @@ export function checkLoad(m, part, { programs, block }, tools, o = {}) {
       for (let i = 1; i <= c; i++) {
         const f = i / c, p = q.arc ? [q.arc.cx + q.arc.r * Math.cos(q.arc.a + q.arc.sweep * f), q.arc.cy + q.arc.r * Math.sin(q.arc.a + q.arc.sweep * f), a[2] + (b[2] - a[2]) * f] : a.map((v, e) => v + (b[e] - v) * f);
         const ring = !q.rapid && steep && s.use !== 'tap' ? walled(p[0], p[1], s.r, p[2] + 1.5 * s.r * 2) : 0;
-        feeds = !q.rapid;
-        stamp(s, ...p);
+        // (from where to where in this step; a rapid move only passes)
+        const w0 = q.arc && q.arc.a + q.arc.sweep * (i - 1) / c, g = (i - 1) / c, from = q.arc ? [q.arc.cx + q.arc.r * Math.cos(w0), q.arc.cy + q.arc.r * Math.sin(w0)] : [a[0] + (b[0] - a[0]) * g, a[1] + (b[1] - a[1]) * g];
+        stamp(s, ...p, q.rapid ? null : { x: from[0], y: from[1], z: a[2] + (b[2] - a[2]) * g, ...(q.arc && q.arc.r > 1e-9 ? { cx: q.arc.cx, cy: q.arc.cy, r: q.arc.r, w0, sweep: q.arc.sweep / c } : {}) });
         cut.metal += res[0];
         if (q.rapid) { out = Math.max(p[2], -1e9); if (q.line !== fast.line) fast = { line: q.line, v: 0 }; fast.v += res[0]; if (res[0] > 0 && fast.v > 1e-4 + 0.003 * s.r * s.r) find('rapid', 1 + fast.v / (0.01 * s.r * s.r), q, p, `a rapid move takes ${fast.v.toFixed(4)} cubic inches of metal with it`); continue; }
         if (q.feed > 0) { cut.minutes += ds / q.feed; }
@@ -261,7 +274,7 @@ export function checkLoad(m, part, { programs, block }, tools, o = {}) {
         let S = win.reduce((v, w) => v + w[2], 0);
         while (win.length > 1 && S - win[0][2] > span) S -= win.shift()[2];
         if (steep && res[0] > 0) { const hp = res[0] / ds * q.feed / mat.power, has = m.powerAt(spindle, q.rpm || 1000) / 0.65; if (hp > cut.hp) cut.hp = hp; if (hp > has * 1.3 && hp > 0.1 && s.use !== 'drill') find('heavy', hp / has, q, p, `goes down through metal with ${hp.toFixed(1)} hp, and the spindle has ${has.toFixed(1)}`).long += ds; }
-        if (res[0] > 0 && S > 0.9 * span) weigh(s, q, p, steep);
+        if (res[0] > 0 && S > 0.9 * span) weigh(s, q, p, steep, span);
         if (res[3] > 0.02) find('neck', 1 + res[3] / (2 * s.r), q, p, `its neck goes through ${n3(res[3])} of metal that nobody has cut`).long += ds;
         if (steep && res[0] > 0 && s.use === 'drill') { const u = m.speedsOf(mat, 'drill', 2 * s.r, s.q, limit, spindle), more = Math.max(q.feed / (q.rpm || 1000) / (u.feed / u.rpm), (q.rpm || 0) / u.rpm); if (more > HARD) find('heavy', more, q, p, `drills at ${n3(q.feed)} in/min and ${q.rpm} rpm: ${more.toFixed(1)} times what such a drill stands`).long += ds; }
         if (steep && res[0] > 0 && s.use !== 'tap') {
@@ -297,16 +310,16 @@ export function checkLoad(m, part, { programs, block }, tools, o = {}) {
     if (!(c.metal > 1e-7) && !['chamfer', 'engrave', 'round', 'ream', 'probe'].includes(c.use)) finds.push({ ...base, kind: 'nothing', bad: 1 + c.minutes, words: `all of it finds nothing to cut: ${c.minutes.toFixed(2)} minutes` });
     else if (!small && quiet > 0.3 && quiet > 0.5 * c.minutes) finds.push({ ...base, kind: 'air', bad: 1 + quiet / 2, words: `${quiet.toFixed(2)} of its ${c.minutes.toFixed(2)} minutes are in the air` });
   }
-  // (one moment's peak where two ways cross is no cut that is too heavy)
+  // (one moment's peak where two ways cross is no cut that is too heavy. A closer look at one place does not judge that: the whole program has shown it to be long enough, and here is only a bit of it)
   const cellLong = 2.5 * cell, D0 = (f) => byT.get(f.tool).diameter;
-  let kept = finds.filter((f) => !['heavy', 'deep'].includes(f.kind) || f.long > Math.max(cellLong, 0.15 * D0(f)));
+  let kept = finds.filter((f) => o.within || !['heavy', 'deep'].includes(f.kind) || f.long > Math.max(cellLong, 0.15 * D0(f)));
   // (what a thin cutter takes from the side is only two or three squares wide in a big block, and squares that big find up to half as much again: where it looks too much it is looked at once more, round
-  //  the worst of those places alone and with squares fine enough)
-  if (!o.within) for (const f of kept.filter((q) => q.spots && D0(q) < 28 * cell && ['mill', 'rougher', 'bull', 'ball'].includes(m.toolUse(byT.get(q.tool))))) {
+  //  the worst of those places alone and with squares fine enough: 48 to the cutter. With 24, in the corners between the teeth of a gear, it still came to 2.0 where 1.35 is true)
+  if (!o.within) for (const f of kept.filter((q) => q.spots && D0(q) < 48 * 0.7 * cell && ['mill', 'rougher', 'bull', 'ball'].includes(m.toolUse(byT.get(q.tool))))) {
     const { frame: { rows, zero } } = live.find((q, n) => (q.prog.n || n + 1) === f.holding), up = [0, 1, 2].find((i) => Math.abs(rows[2][i]) > 0.5), D1 = D0(f);
     let worst = null;
     for (const { p } of f.spots.sort((a, b) => b.bad - a.bad).slice(0, 8)) {
-      const at1 = back(rows, zero, p), box = [-1, 1].map((e) => at1.map((v, a) => (a === up ? (e < 0 ? lo : hi)[a] : v + e * 1.6 * D1))), size = box[0].reduce((n, v, a) => n * (Math.min(hi[a], box[1][a]) - Math.max(lo[a], v)), 1), fine = Math.max(D1 / 32, Math.cbrt(size / 3e7));
+      const at1 = back(rows, zero, p), box = [-1, 1].map((e) => at1.map((v, a) => (a === up ? (e < 0 ? lo : hi)[a] : v + e * 1.6 * D1))), size = box[0].reduce((n, v, a) => n * (Math.min(hi[a], box[1][a]) - Math.max(lo[a], v)), 1), fine = Math.max(D1 / 48, Math.cbrt(size / 3e7));
       // (hardly finer: then it is left as it was found)
       if (!(size > 0) || fine > 0.7 * cell) { worst = f; break; }
       const again = checkLoad(m, part, { programs, block }, tools, { ...o, cell: fine, within: box }).finds.find((q) => q.kind === f.kind && q.holding === f.holding && q.tool === f.tool && q.title === f.title);

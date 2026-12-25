@@ -4,6 +4,8 @@ planner, and both are written to examples/programs/NAME.dp (or .ngc) and NAME.ca
 
     bash linuxcnc/get-linuxcnc/lcnc-env.sh python3 examples/make_parts.py [NAME ...]
 
+    AS_PLANNED=FOLDER ... make_parts.py [NAME ...]     only for tests/linuxcnc/through_check.py: into FOLDER, each feed where it was planned to begin (planner/speeds-and-feeds/slow_in_time.js)
+
 Then examples/example_pictures.py draws their small pictures for the program list.
 
 A part begins with a line that says what it is and one for its block and material:
@@ -15,6 +17,7 @@ Sizes that the page offers to change are named numbers, one a line, each with a 
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -71,7 +74,7 @@ def main(names: list[str]) -> int:
         box = {"min": [-zero[0] - float(side), -zero[1] - float(side), -size[2] - float(under)], "max": [size[0] - zero[0] + float(side), size[1] - zero[1] + float(side), float(top)]}
         blocks[name] = (box, material)
         k = 1 / 25.4 if part["units"] == "mm" else 1
-        jobs.append({"part": part, "options": {"tools": tools, "material": material, "maxRpm": 3750, "spindle": {"hp": 5, "full": 3750, "low": 420}, "machine": {"rapid": 60, "accel": 10, "change": 2}, "out": kinds[name], "name": name, "block": {q: [v * k for v in box[q]] for q in box}}, "whole": bool(re.search(r"^# sides$", scripts[name], re.M))})
+        jobs.append({"part": part, "options": {"tools": tools, "material": material, "maxRpm": 3750, "spindle": {"hp": 5, "full": 3750, "low": 420}, "machine": {"rapid": 60, "accel": 10, "change": 2}, "out": kinds[name], "name": name, "block": {q: [v * k for v in box[q]] for q in box}, **({"asPlanned": True} if os.environ.get("AS_PLANNED") else {})}, "whole": bool(re.search(r"^# sides$", scripts[name], re.M))})
     plan = lambda some: json.loads(subprocess.run([NODE, str(folders.REPO / "for-developers/make_program.mjs")], input=json.dumps(some), capture_output=True, text=True, check=True).stdout)          # noqa: E731
     made = plan(jobs)
     # (what one side leaves the next ones may get, as the page has it: whether anything is missing is known at the end, and looked at below)
@@ -80,7 +83,7 @@ def main(names: list[str]) -> int:
         for i, m in zip(again, plan([{**jobs[i], "options": {**jobs[i]["options"], "partial": True}} for i in again])):
             made[i] = m
     bad = 0
-    folder = folders.PROGRAMS
+    folder = Path(os.environ.get("AS_PLANNED") or folders.PROGRAMS)
     known = {t["tool"]: t for t in tools}
     for (name, p), m in zip(built.items(), made):
         # (one for all sides: it has to be all of the part)

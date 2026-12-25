@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { packMoves, loadAlong, sumOf, pieceAt, classOf, AIR, EASY, WORKS, FULL, TOO_MUCH, UNKNOWN, NOT_KNOWN, NO_SIZE, SPEED, OVER } from '../../../planner/speeds-and-feeds/load_along.js';
 import { placesFor } from '../../../planner/background/load_away.js';
-import { speedsOf, MATERIALS, SHARES, SPINDLE } from '../../../planner/part_cam.js';
+import { speedsOf, cleanSpindle, MATERIALS, SHARES, SPINDLE } from '../../../planner/part_cam.js';
+import { easeCuts } from '../../../planner/speeds-and-feeds/part_load.js';
 
 const MILL = { tool: 1, diameter: 0.5, comment: '1/2 end mill', profile: { shape: 'flat', flutes: 2 } }, usual = speedsOf(MATERIALS.aluminum, 'mill', 0.5, { ...MILL, use: 'mill' }, 3750), slot = usual.feed * SHARES.slot;
 const BLOCK = { min: [0, 0, -1], max: [4, 3, 0] };
@@ -40,6 +41,20 @@ test('where two ways cross the cutter has a moment of too much: that is its limi
   const r = await reckon(moves([[-0.5, -0.05, 1], [-0.5, -0.05, -0.9, 0], [1.9, -0.05, -0.9, 60], [1.9, -0.5, -0.9, 0], [2, -0.5, -0.9, 0], [2, -0.05, -0.9, 60], [4.5, -0.05, -0.9, 60], [4.5, -0.05, 1, 0], [-0.5, -0.03, 1, 0], [-0.5, -0.03, -0.9, 0], [4.5, -0.03, -0.9, usual.feed]]));
   assert.ok(r.of(9).every((p) => p.is !== TOO_MUCH), JSON.stringify(r.of(9)));
   assert.equal(classOf(Math.fround(OVER - 1e-3)), FULL);
+});
+test('a cutter that goes straight at the metal for a few bites is weighed as the planner weighs it: what easeCuts() leaves is at its limit, and what it slows down is over it', async () => {
+  // a 1/4 cutter goes 0.012 into a flat side, as between two teeth of a gear: a sliver 0.11 long, all of it within 0.012 of its way
+  const mill = { tool: 2, diameter: 0.25, comment: '1/4 end mill', profile: { shape: 'flat', flutes: 4 } }, rpm = 3750, z = -0.3, sliver = 2 / 3 * 0.012 * 2 * Math.sqrt(2 * 0.125 * 0.012), u = speedsOf(MATERIALS.aluminum, 'mill', 0.25, { ...mill, use: 'mill' }, rpm, SPINDLE, 0.3);
+  const stands = MATERIALS.aluminum.deep * 0.25 ** 2 * SHARES.slot * 1.25 * u.tooth * rpm * 4, one = sliver / 0.0375 * 0.3 / stands, block = { min: [0, 0, -0.5], max: [2, 1, 0] };
+  const most = async (path, feed) => { let at = [1, -0.2, 0.1]; const list = [[...at, 0]]; for (const q of path) { at = [q.x ?? at[0], q.y ?? at[1], q.z ?? at[2]]; list.push([...at, q.g ? feed * (q.s ?? 1) * (SHARES[q.f] || 1) : 0, 2]); } const segments = moves(list, 2, rpm), r = await reckon(segments, { tools: [mill], places: await placesFor({ segments, workpiece: block }), spindle: SPINDLE }); return Math.max(...r.load); };
+  for (const [load, held] of [[0.4, false], [1, true], [1.5, true]]) {
+    const feed = load / one, path = [{ g: 0, x: 1, y: -0.2 }, { g: 0, z }, { g: 1, y: 0.012 - 0.125, f: 'cut' }, { g: 1, y: -0.2, f: 'cut' }, { g: 0, z: 0.1 }], plan = { cuts: [{ use: 'mill', kind: 'edge', key: 'a', tool: mill, rpm, feed, at: [{ x: 1, y: -0.2, z, path }] }], now: block, clear: 0.1, errors: [] };
+    const before = await most(path, feed);
+    easeCuts(plan, { mat: MATERIALS.aluminum, limit: rpm, spindle: cleanSpindle(SPINDLE), standing: null });
+    const after = await most(plan.cuts[0].at[0].path, feed), slowed = plan.cuts[0].at[0].path.some((q) => q.s < 1);
+    assert.equal(slowed, held);
+    if (held) assert.ok(before > 1.2 && after > 0.6 && after <= 1, `${load}: ${before}, eased ${after}`); else assert.ok(before <= 1, `${before}`);
+  }
 });
 test('a round way: the pieces of a circle cut as a straight one does', async () => {
   const c = [2, 1.5, 0.8], at = (a) => [2 + 0.8 * Math.cos(a), 1.5 + 0.8 * Math.sin(a)], r = await reckon(moves([[...at(0), 1], [...at(0), -0.25, 5], [...at(1.5), -0.25, slot, 1, c], [...at(3), -0.25, slot, 1, c]]));

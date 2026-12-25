@@ -15,6 +15,7 @@ export const classOf = (load) => (load < 0 ? UNKNOWN : load === 0 ? AIR : load <
 export const NOT_KNOWN = -1, NO_SIZE = -1, SPEED = 1;
 
 const RAPID = 0, FEED = 1, PROBE = 2, TAU = 2 * Math.PI, NOMINAL = 1 / 1.25;           // NOMINAL: a drill at its usual feed, as a slot at its own
+const NIP = 0.05, SHARP = 2 / 1.25;         // and over so short a bit of its way, in diameters, it may take so many times as much: as easeCuts() has it for the few bites into an inside corner
 const COS = Math.cos(0.3649), SIN = Math.sin(0.3649), ASKEW = Math.abs(COS) + Math.abs(SIN);
 const SQUARES = 2.4e6, WORK = 4e8;          // of the map; and looked at in all, at most: a long program gets a coarser map
 
@@ -204,7 +205,7 @@ export function loadAlong(o) {
       if (Math.min(Z0, Z1) >= top || long < 1e-9) { if (say) put(1, 0, 0, 0); if (Z1 >= top) pz = Infinity; if (long >= 1e-9) { empty(); settle(); } continue; }
       const steps = Math.max(1, Math.ceil(long / Math.max(0.06 * D, 0.7 * cell))), ds = long / steps, steep = dz < 0 && -dz > 0.6 * flat, odd = use === 'tap' || use === 'threadmill' || use === 'undercut' || use === 'dovetail';
       if (kind === RAPID || !say) { for (let s = 1; s <= steps; s++) { const f = s / steps; if (!odd) if (arc) take(cu + r * Math.cos(w0 + sweep * f), cv + r * Math.sin(w0 + sweep * f), Z0 + dz * f, false); else take(u0 + (u1 - u0) * f, v0 + (v1 - v0) * f, Z0 + dz * f, false); } if (say) put(1, 0, 0, 0); empty(); settle(); continue; }
-      const F = m.feed[i] || 0, rpm = m.rpm[i] || 1000, bite = F / (rpm * q.teeth), bin = Math.max(0.15 * D, 3 * cell), usual = usualOf(q, Math.max(0, top - Math.min(Z0, Z1))), power = powerAt(spindle, rpm) * mat.power, fast = rpm > 1.02 * usual.rpm ? rpm / usual.rpm : 0;          // (fast: turning slower than it could is no work)
+      const F = m.feed[i] || 0, rpm = m.rpm[i] || 1000, bite = F / (rpm * q.teeth), bin = Math.max(0.15 * D, 3 * cell), nip = Math.max(NIP * D, 2.5 * cell), usual = usualOf(q, Math.max(0, top - Math.min(Z0, Z1))), power = powerAt(spindle, rpm) * mat.power, fast = rpm > 1.02 * usual.rpm ? rpm / usual.rpm : 0;          // (fast: turning slower than it could is no work)
       if (odd) {
         // (what it takes is under the metal, or a thread: the map does not know. What can be reckoned: is it in there, and does it turn and go faster than such a one should. A tap's feed is its
         // thread's, and it cuts nothing on its way out)
@@ -233,11 +234,17 @@ export function loadAlong(o) {
         if (head - tail === 512) { const b = 4 * (tail % 512); sv -= win[b]; sh -= win[b + 1]; ss -= win[b + 2]; tail += 1; }
         win[at] = vol; win[at + 1] = vh; win[at + 2] = ds; head += 1; sv += vol; sh += vh; ss += ds;
         while (head - tail > 1 && ss - win[4 * (tail % 512) + 2] > bin) { const b = 4 * (tail % 512); sv -= win[b]; sh -= win[b + 1]; ss -= win[b + 2]; tail += 1; }
-        const A = sv / Math.max(ss, 0.6 * bin), high = sv > 1e-15 ? sh / sv : 0, across = high ? Math.min(D, A / high) : 0;
+        // (over just so much of its way, of the oldest bit only the part that is in it, as easeCuts() weighs it)
+        const old = 4 * (tail % 512), more = Math.max(0, ss - bin), A = Math.max(0, sv - win[old] * more / win[old + 2]) / Math.max(ss - more, 0.6 * bin), high = sv > 1e-15 ? sh / sv : 0, across = high ? Math.min(D, A / high) : 0;
         let l = 0, sp = 0;
         if (Math.min(high, across) > 2e-4) {
           if (q.mills || use === 'face' || use === 'insert' || use === 'chamfer' || use === 'engrave' || use === 'round') l = steep ? NOMINAL * Math.min(1, A / (Math.PI * R * R)) * bite / (usual.tooth * SHARES.down) : A * bite / usual.stands;
           else l = NOMINAL * Math.min(1, A / (Math.PI * R * R)) * Math.max(F / rpm / usual.turn, fast);
+          if (q.mills && !steep && nip < bin) {
+            let [v1, s2] = [0, 0];
+            for (let e = head - 1; e >= tail && s2 < nip - 1e-9; e--) { const b = 4 * (e % 512), share = Math.min(1, (nip - s2) / win[b + 2]); v1 += win[b] * share; s2 += win[b + 2] * share; }
+            l = Math.max(l, v1 / nip * bite / usual.stands / SHARP);
+          }
           const turned = A * F / power;
           if (turned > l) { l = turned; sp = 1; }
           l = Math.max(l, 1e-3);

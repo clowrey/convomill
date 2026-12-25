@@ -5,7 +5,7 @@ What the page said at each stop, the way the machine went and how long it took a
   AIR_CHECK_HASTE=20 AIR_CHECK_HAL=$PWD/tests/linuxcnc/through_check.hal AIR_CHECK_PY=$PWD/tests/linuxcnc/through_check.py bash tests/linuxcnc/run-air-check.sh NAME ...
 
 NAME: of a program in examples/programs, or a file. AIR_CHECK_HASTE: how many times as fast the clock of LinuxCNC goes; its feeds and accelerations stay what they are.
-THROUGH_OUT: a folder for NAME.json, one for each. THROUGH_MEASURE=1: no tool has a length yet. THROUGH_Z: where the first zero is on the machine, in Z (-0.5). THROUGH_KEEP=1: the way too (NAME.way: x y z length line speed running tool-change paused seconds, about every 5 ms)."""
+THROUGH_OUT: a folder for NAME.json, one for each. THROUGH_MEASURE=1: no tool has a length yet. THROUGH_PLANNED: a folder with the same programs with the feeds as they were planned (AS_PLANNED=FOLDER examples/make_parts.py NAME ...): then it is known where the machine is too fast behind a bend. THROUGH_Z: where the first zero is on the machine, in Z (-0.5). THROUGH_KEEP=1: the way too (NAME.way: x y z length line speed running tool-change paused seconds, about every 5 ms)."""
 import json
 import os
 import pwd
@@ -73,11 +73,22 @@ def ready(b, file):
     return p, box, tools
 
 
+def as_planned(name):
+    """the G-code of the same program with its feeds as they were planned, when there is one"""
+    folder = Path(os.environ.get("THROUGH_PLANNED") or "/nowhere")
+    ngc, dp, args = (folder / f"{name}.{k}" for k in ("ngc", "dp", "args"))
+    if ngc.is_file() or not dp.is_file():
+        return [str(ngc)] if ngc.is_file() else []
+    out = f"/tmp/{name}.planned.ngc"
+    subprocess.run([sys.executable, str(folders.REPO / "translator/dp2ngc.py"), str(dp), "--no-progress", "-o", out, *(args.read_text().split() if args.is_file() else [])], capture_output=True, check=False)
+    return [out] if Path(out).is_file() else []
+
+
 def against(told, p, dp, way, name):
     """held against the plan by way_against.mjs, which adds to the file told"""
     program = Path(f"/tmp/{name}.program.json")
     program.write_text(json.dumps({"gcode": p["gcode"], "segments": p["result"]["segments"], "dp": dp}))
-    r = subprocess.run([NODE, "--max-old-space-size=6000", str(HERE / "way_against.mjs"), str(told), str(program), str(way)], capture_output=True, text=True, timeout=600)
+    r = subprocess.run([NODE, "--max-old-space-size=6000", str(HERE / "way_against.mjs"), str(told), str(program), str(way), *as_planned(name)], capture_output=True, text=True, timeout=600)
     print(r.stdout[-3000:].rstrip(), flush=True)
     if r.returncode:
         ok(f"{name}: the way is the planned one", False, r.stderr[-1500:])
@@ -117,6 +128,8 @@ def one(b, file):
     if good and "real" in d:
         ok(f"{name}: all of it was cut", d["reached"] >= d["moves_of"] - 3, (d["reached"] + 1, d["moves_of"], d.get("end")))
         ok(f"{name}: on its way", d["off"]["off"] < 0.0025 or d["too_far"]["count"] < 8, d["off"])
+        if d["too_fast"]["planned"]:
+            ok(f"{name}: slow in time where a slower stretch begins", not d["too_fast"]["count"], d["too_fast"]["furthest"])
         ok(f"{name}: the page's clock is right to a twentieth", abs(d["planned"] / d["real"] - 1) < 0.05, (d["planned"], d["real"]))
     if os.environ.get("THROUGH_KEEP"):
         shutil.copy(way, OUT / way.name)

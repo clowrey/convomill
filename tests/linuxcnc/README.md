@@ -21,7 +21,7 @@ LinuxCNC really runs, and a script presses the buttons of the page as an operato
 | [run-calls-check.sh](run-calls-check.sh)<br>[calls_check.py](calls_check.py) | does the machine call? |
 | [turn_check.py](turn_check.py)<br>[turn_page.mjs](turn_page.mjs)<br>[turn_probe_page.mjs](turn_probe_page.mjs)<br>[turned.dp](turned.dp)<br>[turned.ngc](turned.ngc) | turning the part |
 | [jaws_check.py](jaws_check.py)<br>[jaws_page.mjs](jaws_page.mjs) | soft jaws |
-| [through_check.py](through_check.py)<br>[through_page.mjs](through_page.mjs)<br>[through_check.hal](through_check.hal)<br>[way_against.mjs](way_against.mjs) | whole programs from the first press to the end: how far off the planned way, how fast, how long against the page's clock |
+| [through_check.py](through_check.py)<br>[through_page.mjs](through_page.mjs)<br>[through_check.hal](through_check.hal)<br>[way_against.mjs](way_against.mjs) | whole programs from the first press to the end: how far off the planned way, how fast behind a bend (`THROUGH_PLANNED`: the same programs with the feeds as they were planned, `AS_PLANNED=FOLDER examples/make_parts.py`), how long against the page's clock |
 | [stops_check.py](stops_check.py) | stopped in the middle, slowed down, given up and started again: right line, right tool, right place, right log |
 | [run-machine-check.sh](run-machine-check.sh)<br>[machine_check.py](machine_check.py)<br>[machine_page.mjs](machine_page.mjs)<br>[machine_faults.comp](machine_faults.comp) | checking a mill with known faults |
 | [run-view-page.sh](run-view-page.sh)<br>[run_view_page.mjs](run_view_page.mjs) | the big view and the photos |
