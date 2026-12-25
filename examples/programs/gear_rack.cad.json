@@ -296,15 +296,15 @@
     "kind": "outline",
     "n": 1,
     "z": -0.3949999999999999,
-    "tool": 7,
-    "rpm": 3300,
-    "feed": 30.5,
+    "tool": 11,
+    "rpm": 2250,
+    "feed": 27.5,
     "skip": false,
     "must": false,
     "group": "light",
     "plan": [
-     3300,
-     30.5
+     2250,
+     27.5
     ],
     "choices": [
      1,
@@ -381,7 +381,7 @@
      6
     ],
     "notes": [
-     "light, quick cuts: 0.395 deep and 0.060 from the side. Its edges must be that long"
+     "light, quick cuts: 0.395 deep and 0.090 from the side. Its edges must be that long"
     ],
     "holding": 1
    },
@@ -391,15 +391,15 @@
     "kind": "trim",
     "n": 1,
     "z": -0.3949999999999999,
-    "tool": 146,
+    "tool": 149,
     "rpm": 3750,
-    "feed": 19,
+    "feed": 27.5,
     "skip": false,
     "must": false,
     "group": "light",
     "plan": [
      3750,
-     19
+     27.5
     ],
     "choices": [
      1,
@@ -408,8 +408,13 @@
      4,
      5,
      6,
+     7,
+     8,
+     9,
+     10,
      16,
      17,
+     18,
      101,
      102,
      103,
@@ -444,17 +449,20 @@
      148,
      149,
      150,
-     151
+     151,
+     152,
+     153,
+     154
     ],
     "options": [
-     146,
-     3,
-     145,
-     112,
-     111
+     149,
+     5,
+     148,
+     114,
+     147
     ],
     "notes": [
-     "light, quick cuts: 0.395 deep and 0.033 from the side. Its edges must be that long",
+     "light, quick cuts: 0.395 deep and 0.047 from the side. Its edges must be that long",
      "only where the bigger one can't get"
     ],
     "holding": 1
@@ -465,15 +473,15 @@
     "kind": "trim",
     "n": 1,
     "z": -0.3949999999999999,
-    "tool": 140,
+    "tool": 16,
     "rpm": 3750,
-    "feed": 12.5,
+    "feed": 14,
     "skip": false,
     "must": false,
     "group": "light",
     "plan": [
      3750,
-     12.5
+     14
     ],
     "choices": [
      1,
@@ -482,8 +490,13 @@
      4,
      5,
      6,
+     7,
+     8,
+     9,
+     10,
      16,
      17,
+     18,
      101,
      102,
      103,
@@ -518,36 +531,107 @@
      148,
      149,
      150,
-     151
+     151,
+     152,
+     153,
+     154
     ],
     "options": [
-     140,
-     1,
-     139,
-     106,
-     138
+     16,
+     143,
+     2,
+     142,
+     109
     ],
     "notes": [
-     "light, quick cuts: 0.1975 deep and 0.009 from the side. Its edges must be that long",
+     "light, quick cuts: 0.395 deep and 0.012 from the side. Its edges must be that long",
      "only where the bigger one can't get"
     ],
     "holding": 1
    },
    {
-    "key": "edge",
+    "key": "edge wide",
     "title": "FINISH THE OUTLINE 3.927 \u00d7 0.875",
     "kind": "edge",
     "n": 1,
     "z": -0.3949999999999999,
-    "tool": 138,
+    "tool": 16,
     "rpm": 3750,
-    "feed": 6.9,
+    "feed": 9,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     3750,
+     9
+    ],
+    "choices": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     16,
+     17,
+     18,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154
+    ],
+    "options": [
+     16,
+     143,
+     2,
+     142,
+     109
+    ],
+    "notes": [
+     "all but what is too narrow for it: T106 cuts that"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "edge",
+    "title": "FINISH THE OUTLINE 3.927 \u00d7 0.875, ONLY NARROW PLACES",
+    "kind": "edge",
+    "n": 1,
+    "z": -0.3949999999999999,
+    "tool": 106,
+    "rpm": 3750,
+    "feed": 8.5,
     "skip": false,
     "must": false,
     "group": "light",
     "plan": [
      3750,
-     6.9
+     8.5
     ],
     "choices": [
      1,
@@ -617,14 +701,12 @@
      157
     ],
     "options": [
-     138,
-     105,
-     137,
-     104,
-     103
+     106
     ],
     "notes": [
-     "light, quick cuts: 0.1975 deep and 0.006 from the side. Its edges must be that long"
+     "only where the bigger one can't get",
+     "light, quick cuts: 0.1975 deep and 0.0066 from the side. Its edges must be that long",
+     "its inside corners of radius 0.052 need an end mill of 0.104 or less"
     ],
     "holding": 1
    },
@@ -780,28 +862,28 @@
     "say": ""
    },
    {
-    "tool": 7,
+    "tool": 11,
     "out": 0.425,
     "deep": 0.445,
     "wall": 0.395,
     "say": ""
    },
    {
-    "tool": 146,
+    "tool": 149,
     "out": 0.425,
     "deep": 0.445,
     "wall": 0.395,
     "say": ""
    },
    {
-    "tool": 140,
+    "tool": 16,
     "out": 0.425,
     "deep": 0.445,
     "wall": 0.395,
-    "say": "it goes 0.4 in down beside a wall: its edges, or a neck no thicker than it, must be that long"
+    "say": ""
    },
    {
-    "tool": 138,
+    "tool": 106,
     "out": 0.425,
     "deep": 0.445,
     "wall": 0.395,
@@ -898,17 +980,17 @@
       1.075,
       0.725
      ],
-     "minutes": 31.746918579349252,
+     "minutes": 28.595663432088095,
      "changes": 8,
      "tools": [
       211,
       22,
       24,
       5,
-      7,
-      146,
-      140,
-      138
+      11,
+      149,
+      16,
+      106
      ],
      "ok": true,
      "errors": [],
@@ -938,7 +1020,7 @@
       "thin": false,
       "lies": {
        "z": -0.37499960937499993,
-       "share": 0.6206597222222222,
+       "share": 0.6197916666666666,
        "holds": true
       },
       "over": 0.4249996093749999,
@@ -1040,7 +1122,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 35.44888701239499,
+     "minutes": 32.29763186513384,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1050,7 +1132,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 31.746918579349252,
+     "minutes": 28.595663432088095,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1081,24 +1163,24 @@
    0.375,
    "3/8 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ],
-  "7": [
-   0.5,
-   "1/2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  "11": [
+   0.75,
+   "3/4 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ],
-  "146": [
-   0.27559,
-   "7 mm end mill, carbide, sim tool"
+  "149": [
+   0.3937,
+   "10 mm end mill, carbide, sim tool"
   ],
-  "140": [
-   0.1378,
-   "3.5 mm end mill, carbide, sim tool"
+  "16": [
+   0.2,
+   "0.2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ],
-  "138": [
-   0.09843,
-   "2.5 mm end mill, carbide, sim tool"
+  "106": [
+   0.10938,
+   "7/64 end mill, 2 flute, carbide, sim tool"
   ]
  },
- "made_text": "33f5e05f93114ba16597a0e7c59bb44f238f3656245cd3fa5bce6c56f21d5c1c",
+ "made_text": "07ad2faa8f60359785cd82bc8885cc510e4952fec54893d4e4d099fe0aba8424",
  "title": "Gear rack with holes to screw it on; its ends meet the next rack tooth for tooth",
  "example": true
 }

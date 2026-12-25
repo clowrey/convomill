@@ -11,6 +11,7 @@ import { outsideCells } from '../part_geom.js';
 const TAU = 2 * Math.PI;
 const NEAR = 2e-4;
 const WIDEST = 0.5;                // a slant wider or higher than this is a face of the part, not a broken edge
+const STEP = 0.005;                // so far apart in height are the outlines that a cutter's cone is held against
 const FIT = 5e-4;                  // round faces are measured on fine polygons
 
 /** the arc that a round edge's points are on, counterclockwise */
@@ -134,8 +135,12 @@ export function clearance(v, tipZ, tool, soft = null) {
   const list = new Map(), slope = tool.slope;
   const zs = [tipZ, ...v.breaks.filter((b) => b > tipZ + 1e-5 && b <= v.topZ + 1e-5)];
   for (let i = 1; i < zs.length; i++) {
-    const [a, b] = [zs[i - 1], zs[i]], e = Math.min(NEAR, (b - a) / 4);
-    for (const h of [a + e, b - e]) {
+    const [a, b] = [zs[i - 1], zs[i]], e = Math.min(NEAR, (b - a) / 4), at1 = [a + e, b - e];
+    // Between two such heights an outline changes where a face there leans, and with it the walls that end in that face: a counterbore through a V is a whole circle at its foot and nothing at its
+    // top. So as far up as the cutter gets wider it is looked at in small steps
+    const wide = Math.min(b, tipZ + (tool.d - tool.tip) / 2 / slope);
+    if (wide > a + 2 * STEP && v.faces.some((f) => f.lo < b - e && f.hi > a + e && !v.isUp.get(f.index))) { const n = Math.ceil((wide - a) / STEP); for (let k = 1; k <= n; k++) if (a + (wide - a) * k / n < b - e) at1.push(a + (wide - a) * k / n); }
+    for (const h of at1) {
       const need = Math.min(tool.d / 2, tool.tip / 2 + ((soft && h > soft.lo && h < soft.hi ? soft.lo : h) - tipZ) * slope);
       for (const w of v.sectionAt(h)) {
         const k = (isArc(w) ? [w.cx, w.cy, w.r, w.a0, w.sw] : [w.x0, w.y0, w.x1, w.y1]).map((q) => Math.round(q * 2e4)).join();

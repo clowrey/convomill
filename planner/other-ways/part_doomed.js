@@ -11,7 +11,7 @@ import { SHARES } from '../part_cam.js';
 
 const HAIR = 1e-6, NEAR = 0.3;          // NEAR: minutes that such a reckoning may be off
 /** a pocket by its place, whichever of its cuts it is, and the way round the part as well */
-export const placeOf = (key) => String(key).replace(/^(\d+\|)?(?:pocket|walls) /, '$1').replace(/^(\d+\|)?(?:edge|trim)\b/, '$1outline').replace(/ rest \d$/, '');
+export const placeOf = (key) => String(key).replace(/^(\d+\|)?(?:pocket|walls) /, '$1').replace(/^(\d+\|)?(?:edge|trim)\b/, '$1outline').replace(/ (?:rest \d|wide)$/, '');
 const isRest = (key) => / rest \d$/.test(key);
 /** the cutters between the first and the last that somebody, or the search, has set for the same place: with a small one for its corners a big one along its walls is something else */
 const cornersOf = (key, over) => Object.keys(over).filter((k) => isRest(k) && over[k].tool && placeOf(k) === placeOf(key)).sort().map((k) => `${k}=${over[k].tool}`).join();

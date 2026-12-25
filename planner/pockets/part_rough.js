@@ -52,6 +52,7 @@ export function sizesOf(tools, better) {
  *     rings(t), lightly(t, cut), rest(t, big, first): {path, minutes, cut: when it is quick} or {error}; rest: what big, the one before it, left, first: the clearing one,
  *     after(t, first): minutes of the walls when t was the one before them, margin(t): by how much quick roughing has to be quicker,
  *     layer(t), wide(t): how deep at a time and how far from way to way, for tools that have their own (those with inserts), apart(t): it is one of them;
+ *     both: what follows is always worked out without any cutter between, too (the walls' cutter may not have to go along all of them),
  *     far(t): it has to be fetched (its cost is in change()), or null: such a one is not looked at when that alone takes longer than a tool at hand does all of it,
  *     lane(t): {long, area} of a slot round it first, many: how many of each kind are really worked out, once: and what follows only as it is estimated}
  */
@@ -74,7 +75,7 @@ export function bestWay(q) {
     };
     const { mids, straight, minutes } = chainOf(t);
     let best = mids.length ? run(mids) : null;
-    if (!best || (!q.must && !q.once && straight < 1.8 * minutes)) { const r = run([]); if (!best || r.minutes < best.minutes + 0.02) best = r; }
+    if (!best || (!q.must && !q.once && (q.both || straight < 1.8 * minutes))) { const r = run([]); if (!best || r.minutes < best.minutes + 0.02) best = r; }
     tails.set(t, best);
     return best;
   };

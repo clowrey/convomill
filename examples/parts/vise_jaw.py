@@ -84,11 +84,7 @@ for x in (-A / 2, A / 2):
     part -= Pos(x, up) * Cylinder(hole / 2, thick, align=TOP)
     part -= Pos(x, up) * Cylinder(head / 2, sink, align=TOP)
 part = part.solids()[0]
-if make == "V lying" and high - 0.1 - v_wide < up + head / 2:
-    # (a chamfer cutter down in the head's hole would run into its wall, where the V slants through it)
-    say_note("The V goes through the holes for the bolts' heads: break its edges with a file.")
-else:
-    break_edges(0.015)
+break_edges(0.015)
 say_note(f"For {screw} socket head screws. Make two. Look first whether your vise has its holes {A:g} in apart and {up:g} in up.")
 say_note("Take the last cut of the face with the jaws bolted on and closed on something at their ends: then they stand true.")
 setup("top", origin="corner")

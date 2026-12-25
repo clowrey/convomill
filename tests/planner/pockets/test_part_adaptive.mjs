@@ -250,8 +250,10 @@ test('cutters in between: made, left out by hand, or another one', () => {
 test('a conversational program is cut lightly too where the control has no event of its own for the shape, and is never slower for it', () => {
   const tools = fs.readFileSync(new URL('../../../linuxcnc/practice-machine/tool.tbl', import.meta.url), 'utf8').split('\n').map((l) => /^T(\d+) .*?D([\d.]+).*?;(.*)$/.exec(l)).filter(Boolean).map((m) => ({ tool: +m[1], diameter: +m[2], comment: m[3] }));
   const make = (name, more) => makeProgram({ notes: [], edges: [], holding: [], threads: [], ...JSON.parse(fs.readFileSync(fileNamed(`part_${name}.json`), 'utf8')) }, { tools, material: 'aluminum', maxRpm: 3750, spindle: { hp: 5, full: 3750, low: 420 }, machine: { rapid: 60, accel: 10, change: 2 }, clock: true, ...more });
-  const all = (m) => m.clock.minutes + 2 * m.clock.changes, [dp, slow, ngc] = [{ out: 'dp' }, { out: 'dp', fast: false }, { out: 'ngc' }].map((o) => make('outline', o));
-  assert.ok(dp.ok && all(dp) < all(slow) - 1 && all(dp) < all(ngc) + 0.1, `${all(dp)}, ${all(slow)} and ${all(ngc)} minutes`);
+  const all = (m) => m.clock.minutes + 2 * m.clock.changes, [dp, slow, ngc] = [{ out: 'dp' }, { out: 'dp', fast: false }, { out: 'ngc', few: false }].map((o) => make('outline', o));
+  // (a spiral of its own lets the G-code do without one of the drills: what is held against it has for each cut the tool that is quickest for it)
+  const same = make('outline', { out: 'dp', few: false });
+  assert.ok(dp.ok && all(dp) < all(slow) - 1 && all(same) < all(ngc) + 0.1, `${all(dp)}, ${all(slow)} and ${all(ngc)} minutes`);
   assert.match(dp.program, /^N\d+\(T\)T\d+ CUTS [\d.]+ DEEP AT ONCE: ITS EDGES MUST BE THAT LONG\$$/m);
   assert.doesNotMatch(slow.program, /EDGES/);
   // the control's own pockets stay as they are; where the light cuts would cost more than they save there are none

@@ -76,6 +76,7 @@ TABLE = {
         ("6_ends", {"make": "step at both ends"}, {"bores": {0.5313: 2}}),
         ("6_v", {"make": "V upright"}, {"bores": {0.5313: 2}}),
         ("6_v_lying", {"make": "V lying", "v_wide": 0.3, "high": 2}, {"bores": {0.5313: 2}}),
+        ("6_v_through", {"make": "V lying", "v_wide": 1}, {"bores": {0.5313: 2}}),          # (the V goes through the holes for the bolts' heads)
         ("4_v120", {"vise_size": "4 in", "make": "V upright", "v_angle": 120}, {"bores": {0.397: 2}}),
         ("6_long", {"length": 1.5, "make": "plain", "high": 2, "thick": 1.25}, {"box": (9, 2, 1.25), "bores": {0.5313: 2}}),
         ("own", {"vise_size": "own", "bolt": "M10"}, {"box": (5, 1.75, 1), "bores": {0.4331: 2}}),

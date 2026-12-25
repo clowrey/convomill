@@ -23,7 +23,7 @@ export function featureOf(rows, key, holes = []) {
     const cuts = mine.filter((c) => pocketOf(c.key) === pocket), main = cuts.find((c) => c.kind === 'pocket') || cut;
     return { type: 'pocket', main, cuts, hole: null, last: cuts.find((c) => c.kind === 'walls') || null };
   }
-  if (ROUND.test(cut.kind)) { const cuts = mine.filter((c) => ROUND.test(c.kind)); return { type: 'outside', main: cuts.find((c) => c.kind === 'outline') || cut, cuts, hole: null, last: cuts.find((c) => c.kind === 'edge') || null }; }
+  if (ROUND.test(cut.kind)) { const cuts = mine.filter((c) => ROUND.test(c.kind)); return { type: 'outside', main: cuts.find((c) => c.kind === 'outline') || cut, cuts, hole: null, last: cuts.filter((c) => c.kind === 'edge').pop() || null }; }
   if (HOLE.test(cut.kind)) {
     // which size of hole: by its thread, by what its reamer makes, or by its own size
     const thread = threadOf(cut), size = holeSize(key), reamed = mine.find((c) => c.kind === 'ream' && (c === cut || (cut.notes || []).some((n) => n.includes(`reamed to ${c.title.replace('REAM ', '')} `)))) || null;

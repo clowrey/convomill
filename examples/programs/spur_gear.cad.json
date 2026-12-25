@@ -506,15 +506,15 @@
     "kind": "outline",
     "n": 1,
     "z": -0.8949999999999998,
-    "tool": 116,
-    "rpm": 3550,
-    "feed": 31,
+    "tool": 7,
+    "rpm": 3300,
+    "feed": 30.5,
     "skip": false,
     "must": false,
     "group": "light",
     "plan": [
-     3550,
-     31
+     3300,
+     30.5
     ],
     "choices": [
      1,
@@ -591,7 +591,7 @@
      6
     ],
     "notes": [
-     "light, quick cuts: 0.895 deep and 0.0555 from the side. Its edges must be that long"
+     "light, quick cuts: 0.895 deep and 0.060 from the side. Its edges must be that long"
     ],
     "holding": 1
    },
@@ -601,15 +601,15 @@
     "kind": "trim",
     "n": 1,
     "z": -0.8949999999999998,
-    "tool": 3,
+    "tool": 113,
     "rpm": 3750,
-    "feed": 17.5,
+    "feed": 19.5,
     "skip": false,
     "must": false,
     "group": "light",
     "plan": [
      3750,
-     17.5
+     19.5
     ],
     "choices": [
      1,
@@ -633,6 +633,7 @@
      113,
      114,
      115,
+     116,
      133,
      134,
      135,
@@ -649,17 +650,18 @@
      147,
      148,
      149,
-     150
+     150,
+     151
     ],
     "options": [
+     113,
+     146,
      3,
      145,
-     112,
-     111,
-     144
+     112
     ],
     "notes": [
-     "light, quick cuts: 0.4475 deep and 0.030 from the side. Its edges must be that long",
+     "light, quick cuts: 0.4475 deep and 0.034 from the side. Its edges must be that long",
      "only where the bigger one can't get"
     ],
     "holding": 1
@@ -670,15 +672,15 @@
     "kind": "trim",
     "n": 1,
     "z": -0.8949999999999998,
-    "tool": 107,
+    "tool": 108,
     "rpm": 3750,
-    "feed": 7.8,
+    "feed": 9.6,
     "skip": false,
     "must": false,
     "group": "light",
     "plan": [
      3750,
-     7.8
+     9.6
     ],
     "choices": [
      1,
@@ -702,6 +704,7 @@
      113,
      114,
      115,
+     116,
      133,
      134,
      135,
@@ -718,17 +721,18 @@
      147,
      148,
      149,
-     150
+     150,
+     151
     ],
     "options": [
+     108,
      107,
      140,
      1,
-     139,
-     106
+     139
     ],
     "notes": [
-     "light, quick cuts: 0.2983 deep and 0.0084 from the side. Its edges must be that long",
+     "light, quick cuts: 0.2983 deep and 0.0094 from the side. Its edges must be that long",
      "only where the bigger one can't get"
     ],
     "holding": 1
@@ -741,13 +745,13 @@
     "z": -0.8949999999999998,
     "tool": 107,
     "rpm": 3750,
-    "feed": 5.3,
+    "feed": 7.8,
     "skip": false,
     "must": false,
-    "group": "finish",
+    "group": "light",
     "plan": [
      3750,
-     5.3
+     7.8
     ],
     "choices": [
      1,
@@ -824,6 +828,7 @@
      106
     ],
     "notes": [
+     "light, quick cuts: 0.2983 deep and 0.0084 from the side. Its edges must be that long",
      "reaches 0.895 down, over 4 times the tool's diameter"
     ],
     "holding": 1
@@ -1217,11 +1222,25 @@
     "say": "it goes 0.89 in down beside a wall: its edges, or a neck no thicker than it, must be that long"
    },
    {
-    "tool": 3,
+    "tool": 7,
+    "out": 0.55,
+    "deep": 0.945,
+    "wall": 0.895,
+    "say": ""
+   },
+   {
+    "tool": 113,
     "out": 0.55,
     "deep": 0.945,
     "wall": 0.52,
     "say": ""
+   },
+   {
+    "tool": 108,
+    "out": 0.925,
+    "deep": 0.945,
+    "wall": 0.52,
+    "say": "it goes 0.52 in down beside a wall: its edges, or a neck no thicker than it, must be that long"
    },
    {
     "tool": 107,
@@ -1370,15 +1389,17 @@
       3.86667,
       1.225
      ],
-     "minutes": 82.94781608064754,
-     "changes": 10,
+     "minutes": 80.45466627613267,
+     "changes": 11,
      "tools": [
       214,
       154,
       116,
       120,
       1,
-      3,
+      7,
+      113,
+      108,
       107,
       153
      ],
@@ -1636,7 +1657,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 88.17447620926806,
+     "minutes": 85.6813264047532,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1657,7 +1678,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 82.94781608064754,
+     "minutes": 80.45466627613267,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1692,9 +1713,17 @@
    0.125,
    "1/8 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ],
-  "3": [
-   0.25,
-   "1/4 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  "7": [
+   0.5,
+   "1/2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  ],
+  "113": [
+   0.28125,
+   "9/32 end mill, 2 flute, carbide, sim tool"
+  ],
+  "108": [
+   0.15625,
+   "5/32 end mill, 2 flute, carbide, sim tool"
   ],
   "107": [
    0.14062,
@@ -1709,7 +1738,7 @@
    "11/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini"
   ]
  },
- "made_text": "bf1b428a6491b8507e0e19f6b847a92decc9c1559a3b2d43cd05d8db12aacdb7",
+ "made_text": "7531b0b212ae0a06cd3556179f7e81b93787ce894f17e7ab09f2066bb7a8f31f",
  "title": "Spur gear in any size: module or diametral pitch, hub, bore, keyway. Its mate, a sector or a pair too",
  "example": true
 }

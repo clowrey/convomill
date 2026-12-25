@@ -1889,7 +1889,7 @@
       1.5748,
       2.12598
      ],
-     "minutes": 3.012939759314033,
+     "minutes": 2.959336894172085,
      "changes": 1,
      "tools": [
       18
@@ -1906,7 +1906,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 23.709874195679095,
+     "minutes": 23.656271330537148,
      "why": "",
      "words": "Begun from its top, turned 4 times, all of it made"
     },
@@ -1972,7 +1972,7 @@
    "0.6 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ]
  },
- "made_text": "55996cd26a9e4f3770d1dd753a94c42278bf8a13f619e21b4222c2d40de86968",
+ "made_text": "d6362158152b5cf406237724ec108177ad02ed9bcb3b818d10114bb81782b34a",
  "title": "Bicycle stem, made lying on its side: a clamp with a split and two screws for the steerer tube, a half round seat for the handlebar, a window that saves weight",
  "example": true
 }

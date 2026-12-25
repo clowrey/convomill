@@ -814,7 +814,7 @@ export function lightPocket(p, o) {
 function roundIt(p, o) {
   const s = o.stock, R = o.tool / 2, traced = p.traced && p.traced.yes;
   return { solid: p.solid, raster: p.raster, near: traced ? p.near : (x, y) => (p.solid(x, y) ? 0 : distance(p.walls, x, y)), along: (step, visit) => (traced ? p.near.along(step, visit) : alongWalls(p.walls, step, visit)),
-    metal: (x, y, e) => x > s.x0 - e && x < s.x1 + e && y > s.y0 - e && y < s.y1 + e, inside: (x, y) => (p.outside(x, y) ? 1.45 * R - outOf(s, x, y) : -1) };
+    metal: (x, y, e) => x > s.x0 - e && x < s.x1 + e && y > s.y0 - e && y < s.y1 + e && !(o.made && o.made(x, y, 0)), inside: (x, y) => (p.outside(x, y) ? 1.45 * R - outOf(s, x, y) : -1) };
 }
 
 /**
@@ -831,7 +831,7 @@ export function lightOutline(p, o) {
   const box = o.frame ? { x0: Math.max(s.x0, b.x0 - wide - R), y0: Math.max(s.y0, b.y0 - wide - R), x1: Math.min(s.x1, b.x1 + wide + R), y1: Math.min(s.y1, b.y1 + wide + R) } : s;
   const g = regionMap({ ...roundIt(p, o), box, R, bite: o.bite, off, inside });
   if (!g) return null;
-  const last = walls.flatMap((l) => runsOf(l, (x, y) => outOf(s, x, y) < R - 1e-3, 0.04).map((r) => r.pieces));
+  const last = walls.flatMap((l) => runsOf(l, (x, y) => outOf(s, x, y) < R - 1e-3 && !(o.made && o.made(x, y, R)), 0.04).map((r) => r.pieces));
   // the lane's outer side too, exactly as wide as outlinePath() cuts its slot: that goes on under it round the tabs, and comes down at rapid along this side
   if (o.frame) { const c = [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]]; last.unshift(c.flatMap(([x, y], i) => { const [u, v] = c[(i + 1) % 4], a = (i - 1) * Math.PI / 2; return [{ cx: x, cy: y, r: lane, a0: a - Math.PI / 2, sw: Math.PI / 2 }, { x0: x + lane * Math.cos(a), y0: y + lane * Math.sin(a), x1: u + lane * Math.cos(a), y1: v + lane * Math.sin(a) }]; })); }
   const way = lightWay(g, { R, bite: o.bite, up: o.clear - z, rings: last, quick: o.quick, against: o.against });

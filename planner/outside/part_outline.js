@@ -137,7 +137,7 @@ export function farthest(p, q) {
 /**
  * Cut away what is round the part, leaving fin on it.
  * o: {tool: diameter, fin, step: stepover, deep: a layer from the side, lane: a layer of a slot, ramp, from: the
- *     stock's top, gap, clear, stock: {x0, y0, x1, y1}, frame: cut a slot round the part's box first, tabs, tabTop, against: turned()}
+ *     stock's top, gap, clear, stock: {x0, y0, x1, y1}, made(x, y, r): is all of a circle of radius r there where a bore has been made, frame: cut a slot round the part's box first, tabs, tabTop, against: turned()}
  */
 export function outlinePath(p, o) {
   const R = o.tool / 2, d0 = R + o.fin, side = openSide(o);
@@ -194,7 +194,7 @@ export function outlinePath(p, o) {
   const far = farthest(p, rest);
   const K = Math.max(0, Math.ceil((far - o.step - d0 + R) / o.step - 1e-6));
   if (K > 3000) throw new Error('there is far too much round it');
-  const on = touching(rest), levels = [];
+  const near = touching(rest), on = (x, y) => near(x, y) && !(o.made && o.made(x, y, R)), levels = [];
   // beside the part's box: is the whole cutter in the slot there? A small one can stand half in the block
   const open = (q) => !on(...q) && (!o.frame || outOf(p.box, ...q) + R <= 1.4 * o.tool + o.fin + 1e-6);
   if (far > o.fin + 1e-6) {

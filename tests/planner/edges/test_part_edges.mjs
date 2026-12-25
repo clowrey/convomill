@@ -2,6 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { fileNamed } from '../../helpers/where.mjs';
+import { modules } from '../../../for-developers/check_load.mjs';
+import { cutAll } from '../../../for-developers/check_sides.mjs';
 import { makeProgram } from '../../../planner/part_make.js';
 import { breakFloors, compareHeights } from '../../../planner/part_geom.js';
 import { parseToolCommentProfile } from '../../../page/tools/tools.js';
@@ -164,4 +167,14 @@ test('a cutter comes down fast only where all of it fits in what is cut: not in 
   const own = make(part, { block, over: open });
   assert.equal(own.list.cuts.find((c) => c.key === walls).tool, 3);
   assert.deepEqual(make(part, { over: { ...open, [walls]: { tool: 7 } } }).errors, []);          // without a block round it there is nothing to run into
+});
+
+test('no cutter for sharp edges goes down beside a wall whose top slants, where it is too wide for that', async () => {
+  // (the room for a screw's head, with a V through its wall: a whole circle at its foot, and at its top nothing. A cone of 1 in went round the hole in its floor, through that wall)
+  const m = await modules(new URL('../../..', import.meta.url).href), part = JSON.parse(fs.readFileSync(fileNamed('part_slant_bore.json'), 'utf8')), block = { min: [-1.2, -0.975, -1], max: [1.2, 0.975, 0.05] };
+  const table = fs.readFileSync(new URL('../../../linuxcnc/practice-machine/tool.tbl', import.meta.url), 'utf8').split('\n').map((l) => /^T(\d+) .*?D([\d.]+).*?;(.*)$/.exec(l)).filter(Boolean).map((q) => ({ tool: +q[1], diameter: +q[2], comment: q[3], profile: parseToolCommentProfile(q[3], +q[2]) }));
+  const tools = table.filter((t) => t.tool === 247 || !/CHAMFER|SPOT/i.test(t.comment)), w = makeProgram(part, { tools, material: 'steel', maxRpm: 3750, block, out: 'ngc', partial: true });
+  assert.ok(w.cuts.some((c) => /^BREAK SHARP EDGES/.test(c.title) && c.tool === 247), w.cuts.map((c) => `${c.title} T${c.tool}`).join());
+  const r = cutAll(m, part, { block, programs: [{ ...w, side: 'Top', face: '+Z' }] }, tools, { cell: 0.01 });
+  assert.equal(r.gouge, 0, `${r.gougeAt}`);
 });

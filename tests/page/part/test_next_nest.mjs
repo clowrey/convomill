@@ -90,8 +90,8 @@ test('put together, made, opened again with other numbers', { skip: !can && 'nee
     // one that is not cut round is noticed, however many there are: tabs take a known share of the outlines
     const h = nest.holds((t) => (TABLE.find((q) => q.tool === t) || {}).diameter);
     assert.ok(h.share >= 0.12 && h.share < 0.4 && h.long < 1, JSON.stringify(h));
-    // what is measured, and what the setup sheet says to measure, are the sizes of each part, and not those of all of them together
-    assert.deepEqual(nest.measurable().filter((q) => q.outside).map((q) => [q.what, +q.want.toFixed(3), q.keys]), [['PADS: length', 3, ['0|edge']], ['PADS: width', 2, ['0|edge']], ['PADS_2: length', 3, ['1|edge']], ['PADS_2: width', 2, ['1|edge']]]);
+    // what is measured, and what the setup sheet says to measure, are the sizes of each part, and not those of all of them together (The thick cutter makes the sides: a thin one after it only the inside corners)
+    assert.deepEqual(nest.measurable().filter((q) => q.outside).map((q) => [q.what, +q.want.toFixed(3), q.keys]), [['PADS: length', 3, ['0|edge wide']], ['PADS: width', 2, ['0|edge wide']], ['PADS_2: length', 3, ['1|edge wide']], ['PADS_2: width', 2, ['1|edge wide']]]);
     assert.deepEqual(nest.toCheck((v) => v.toFixed(3)).filter((q) => /^PADS_2: (length|width|height)/.test(q.what)).map((q) => q.size), ['3.000', '2.000', '0.500']);
     // what looks right from above is not called right while a side is left to do
     part.cam.nest.parts[1].undone = ['bottom', 'front'];

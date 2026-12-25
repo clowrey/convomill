@@ -115,3 +115,20 @@ test('what is left out of a path: the way along an open side, never the way back
   assert.equal(ys.length, 3, `${ys}`);
   assert.deepEqual([...new Set(ys)], [+(1 + R).toFixed(3), +(1.25 - R).toFixed(3)]);
 });
+
+test('what clears an open pocket in a later holding leaves out where the block is gone already, and all of it where nothing is found', () => {
+  // (a coupling that lies on its side: what the first holding has cut away round it was gone over once more, layer by layer)
+  const min = [0, 0, -0.75], max = [3, 2, 0], w = 300, h = 200, mill = TOOLS.find((t) => t.tool === MILL), z = -0.3, of = { open: { y1: true }, walls: [{ x0: 0, y0: 0, x1: 3, y1: 0 }] };
+  const planned = (gone, ys) => {
+    const path = [{ g: 0, x: -0.4, y: ys[0] }, { g: 0, z: 0.05 }, { g: 1, z, f: 'down' }, ...ys.flatMap((y, i) => [{ g: 1, x: i % 2 ? 3.4 : -0.4, y, f: 'cut' }, { g: 1, x: i % 2 ? -0.4 : 3.4, f: 'cut' }]), { g: 0, z: 0.1 }];
+    const plan = { cuts: [{ use: 'mill', kind: 'pocket', key: 'a', tool: mill, rpm: 3750, feed: 20, of, at: [{ x: -0.4, y: ys[0], z, path }] }], now: { min, max }, clear: 0.1, errors: [] };
+    const heights = new Float32Array(w * h).fill(0);
+    for (let j = 0; j < h; j += 1) for (let i = 0; i < w; i += 1) if ((j + 0.5) / h * 2 > gone) heights[j * w + i] = min[2];
+    easeCuts(plan, { mat: m.MATERIALS.aluminum, limit: 3750, spindle: m.cleanSpindle(SHOP.spindle), standing: () => ({ w, h, z: heights, up: new Float32Array(w * h).fill(-1e9), lo: min, span: [3, 2, 0.75] }) });
+    let y = null, low = 1;
+    return plan.cuts.map((c) => { const out = new Set(); for (const q of c.at[0].path) { y = q.y ?? y; low = q.z ?? low; if (q.g && q.x !== undefined && low < -0.2) out.add(y); } return [...out].sort(); });
+  };
+  assert.deepEqual(planned(1, [0.3, 0.6, 0.9, 1.4, 1.7]), [[0.3, 0.6, 0.9]]);
+  assert.deepEqual(planned(1, [1.4, 1.7]), []);
+  assert.deepEqual(planned(3, [0.3, 0.9, 1.4]), [[0.3, 0.9, 1.4]]);
+});

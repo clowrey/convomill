@@ -1016,6 +1016,11 @@ export function wallPath(p, o) {
   // down beside the wall: quickly where the metal is gone, else at feed from the top of it
   const enter = (q, down, slow, above = o.from + o.gap) => { const by = behind(hold, down), z = onTab(hold, down, ...q, by) ? o.tabTop : down, low = z === down && onTab(hold, down, ...q, by, by) ? o.tabTop + 0.02 : z + Math.min(0.05, 0.01 + R); if (go.pos) go.up(o.clear); go.over(...q); if (o.sure && !o.sure(...q)) go.down(z + 0.05); else go.up(slow ? Math.max(above, low, z + 0.02) : low); go.down(z); };
 
+  // o.only: {R, reach}: a thicker cutter has made the walls to size where it gets to, and that is where its middle went. How thick is what this one still finds along a
+  // way, where that one has been, or this one itself on these other ways (gone)?
+  const thick = o.only ? o.only.reach.map(withBox) : [], hair = 0.02 * o.tool, spots1 = [0, 0.5, 1].flatMap((k) => Array.from({ length: k ? 24 : 1 }, (_v, i) => [k * R * Math.cos(i * TAU / 24), k * R * Math.sin(i * TAU / 24)]));
+  const finds = (gone, x, y) => { let most = 0; for (const [a, b] of spots1) { const u = x + a, v = y + b; if ((o.made && o.made(u, v, 0)) || (o.stock && (u < o.stock.x0 || u > o.stock.x1 || v < o.stock.y0 || v > o.stock.y1))) continue; most = Math.max(most, Math.min(distance(gone, u, v, R + 1) - R, distance(thick, u, v, o.only.R + 1) - o.only.R)); } return most; };
+  const thickest = (gone, pieces) => { let most = 0; for (const e of pieces) { const n = Math.ceil(lengthOf(e) / (0.5 * R)); for (let i = 0; i <= n; i++) most = Math.max(most, finds(gone, ...at(e, i / n))); } return most; };
   if (o.rough > o.tool + 1e-6 && o.rest !== false) {
     const runs = [], deepest = (o.rough / 2 - R) + o.step;
     for (let d = R + o.fin + Math.floor(deepest / o.step) * o.step; d > R + o.fin - 1e-9; d -= o.step) { try { runs.push(...before1.runs(d).map((r) => ({ ...r, pieces: turned(r.pieces, o) }))); } catch { continue; } }
@@ -1027,11 +1032,14 @@ export function wallPath(p, o) {
       if (s) s.runs.push(r); else spots.push({ m, runs: [r] });
     }
     for (const s of spots) {
-      let above = o.from + o.gap;
-      for (const z of layersOf(o.from, zEnd, o.deep)) {
-        const over = above;
+      // in a slit hardly wider than the cutter the way along one wall takes the other one's metal too, but for a few thousandths that are the last cut's. Where a little more
+      // stays, that comes off afterwards in slices as deep as those of the last cut: only the first way is a slot
+      const gone = [], slices = [];
+      if (o.only) s.runs = s.runs.filter((r) => { const w = thickest(gone, r.pieces); if (w <= hair) return false; gone.push(...r.pieces.map(withBox)); if (gone.length === r.pieces.length || r.closed || w > 0.12 * o.tool) return true; slices.push(r); return false; });
+      for (const [some, deep] of [[s.runs, o.deep], [slices, o.pass]]) for (let above = o.from + o.gap, n = 0, zs = some.length ? layersOf(o.from, zEnd, deep) : []; n < zs.length; n++) {
+        const over = above, z = zs[n];
         above = z + 0.02;
-        for (const r of s.runs) {
+        for (const r of some) {
           const q = at(r.pieces[0], 0);
           const thin = o.from - z < 0.1 && o.tool > 0.1;       // no deeper than it takes no time to go all the way at feed
           enter(q, z, thin || r.closed || o.fin < (o.left ?? 0) - 1e-6 || left(q), left(q) ? over : undefined);       // nearer to the wall than the big one was
@@ -1048,6 +1056,13 @@ export function wallPath(p, o) {
   if (!walls.length) throw new Error('the cutter does not fit in it');
   if (!p.outline) setReached(p, R, found);
   const room = roomIn(p, f), free = (x, y) => room(x, y) >= R - 1e-6 && !f.blocked(x, y) && (!o.within || o.within(x, y));
+  // o.arcs: both ends of such a stretch lie on a wall that is made already, or where no more than the usual stays on it. It comes to that and leaves it along a quarter circle; and quickly
+  // down only where all of the cutter is clear of what the one before it left (near a sharp corner the other wall's is there, too)
+  const besides = (pieces, z) => {
+    const [first, last] = [pieces[0], pieces[pieces.length - 1]], clear = (e) => [0, 0.25, 0.5, 0.75, 1].every((t) => { const s = at(e, t); return free(...s) && !o.touches(...s); }) && !onTab(hold, z, ...at(e, 0), 0.02) && !onTab(hold, z, ...at(e, 1), 0.02);
+    const arc = (e, t, way) => { for (const a of [0.1, 0.05, 0.025].map((v) => Math.min(v, R))) { const q = quarters(at(e, t), heading(e, t), a, side)[way]; if (clear(q)) return q; } return null; };
+    return { come: arc(first, 0, 'come'), leave: arc(last, 1, 'leave') };
+  };
   let before = o.from + o.gap;                 // what the layer before it left: down to there it is free
   for (const z of layersOf(o.from, zEnd, o.pass)) {
     const above = before;
@@ -1058,7 +1073,7 @@ export function wallPath(p, o) {
         // stock that is to size already on some sides: only where it isn't
         const some = runsOf(whole, o.touches, 0.04);
         if (!some.length) continue;
-        if (!some[0].closed) { for (const r of some) { const q = at(r.pieces[0], 0); enter(q, z, o.touches(...q), above); trace(go, r.pieces, 'wall', z, hold); } continue; }
+        if (!some[0].closed) { for (const r of some) { const { come, leave } = o.arcs ? besides(r.pieces, z) : {}, q = come ? at(come, 0) : at(r.pieces[0], 0), stands = o.touches(...q) || (!!o.arcs && (!come || (!o.only && room(...q) < R + rest - 1e-6))); enter(q, z, stands, above); if (come) go.along(come, 'wall'); trace(go, r.pieces, 'wall', z, hold); if (leave) go.along(leave, 'wall'); } continue; }
         loop = some[0].pieces;
       }
       // start where there is room to come on and off the wall along a quarter circle, on a long piece

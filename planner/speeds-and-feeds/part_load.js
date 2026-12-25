@@ -65,6 +65,7 @@ export function easeCuts(plan, o) {
   // (what is cut down to such a hollow falls away: nothing stands there any more)
   const falls = () => { if (hollow) for (let q = 0; q < map.length; q++) if (map[q] <= hollow[q] + 1e-3) map[q] = min[2]; };
   falls();
+  const early = was && cuts.some((c) => c.kind === 'pocket' && c.of && c.of.open) ? map.slice() : null;               // what the holdings before this one have left
   let changed = 0, rough = Infinity;               // rough: how far down this holding still clears round the part
   const done = [], threads = cuts.filter((c) => ['tap', 'thread', 'npt'].includes(c.kind)).flatMap((c) => c.at);
   for (const c of cuts) {
@@ -183,17 +184,21 @@ export function easeCuts(plan, o) {
    * Later cuts go down at rapid where this way has been, so nothing may be left out that is only as good as clear: a rib thinner than a square of the map is not seen on it. So it is looked at on
    * a map of its own, on which every cutter before this one was thinner, by E on each side: what they have not cut for certain stands there as a rib twice as wide as that. And this cutter is
    * taken as much wider. Only where all of that is clear a move is left out. -> the path without them, or null
+   * The same for what clears an open pocket after another holding: beside a round part that was cut all the way round before there is nothing for it over its open side.
    */
   function cutAlready(c, p) {
-    if (was || c.kind !== 'outline' || c.tool.profile?.shape === 'ball' || !done.some((q) => q.kind === 'pocket' && q.of && q.of.open) || !cuts.some((q) => q.kind === 'edge' && !q.error)) return null;
-    const cell = Math.max(v.cx, v.cy), E = 1.5 * cell + 1e-3, R = c.tool.diameter / 2 + E, sure = new Float32Array(w * h).fill(max[2]);
+    const beside = !!early && c.kind === 'pocket' && !!c.of && !!c.of.open;
+    if (!beside && (was || c.kind !== 'outline' || !done.some((q) => q.kind === 'pocket' && q.of && q.of.open) || !cuts.some((q) => q.kind === 'edge' && !q.error))) return null;
+    if (c.tool.profile?.shape === 'ball') return null;
+    const cell = Math.max(v.cx, v.cy, ...(was ? [was.span[0] / was.w, was.span[1] / was.h] : [])), E = 1.5 * cell + 1e-3, R = c.tool.diameter / 2 + E, sure = beside ? early.slice() : new Float32Array(w * h).fill(max[2]);
     // (only flat ended cutters on ways of their own: a hole counts for nothing here)
     for (const q of done) if (MILLS.includes(q.use) && q.kind !== 'surface' && !(q.tool.profile || {}).tip_angle && q.tool.diameter > 4 * E && q.at.every((e) => e.path)) stampCuts(sure, v, [{ ...q, tool: { ...q.tool, diameter: q.tool.diameter - 2 * E } }], max[2]);
     const mark = new Uint8Array(p.path.length), lows = new Map();
     const highest = (x, y) => { let high = min[2]; for (let j = Math.max(0, Math.ceil((y - R - v.Y0) / v.cy - 0.5)); j <= Math.min(h - 1, (y + R - v.Y0) / v.cy - 0.5); j++) { const dy = v.Y0 + (j + 0.5) * v.cy - y, half = Math.sqrt(Math.max(0, R * R - dy * dy)); for (let q = j * w + Math.max(0, Math.ceil((x - half - v.X0) / v.cx - 0.5)), e = j * w + Math.min(w - 1, Math.floor((x + half - v.X0) / v.cx - 0.5)); q <= e; q++) if (sure[q] > high) high = sure[q]; } return high; };
     let at = p.start && p.start.x != null ? [p.start.x, p.start.y, p.start.z ?? plan.clear] : [p.x, p.y, plan.clear], any = false;
     p.path.forEach((m, no) => {
-      const way = wayOf(at, m), z = at[2], flat = m.g && way.flat > 0 && Math.abs(way.b[2] - z) < 1e-9, n = Math.max(1, Math.ceil(way.long / (0.7 * cell)));
+      // (down a ramp counts as at its lower end)
+      const way = wayOf(at, m), z = Math.min(at[2], way.b[2]), flat = m.g && way.flat > 0 && (beside || Math.abs(way.b[2] - at[2]) < 1e-9), n = Math.max(1, Math.ceil(way.long / (0.7 * cell)));
       at = way.b;
       if (!flat) return;
       let high = min[2];
@@ -224,15 +229,17 @@ export function easeCuts(plan, o) {
 
   /**
    * Is a cut that only clears a cut for nothing: a slot that an earlier holding has cut right through, what stands over curved faces when nothing does? What is seen of it on such a map is
-   * at most the rim along its walls, about as wide as the squares of the earlier piece's, and the cut along the walls, which comes after it, takes that. Not what lies on its floor
+   * at most the rim along its walls, about as wide as the squares of the earlier piece's, and the cut along the walls, which comes after it, takes that. Not what lies on its floor.
+   * After another holding also what clears an open pocket with no such cut after it, and what a bigger cutter should have left round the part: but only where nothing at all is seen of it
    */
   function nothingLeft(c) {
     const walls = c.kind === 'pocket' && c.of && cuts.find((q) => q.kind === 'walls' && q.of === c.of && !q.error);
-    if (!(walls || c.kind === 'bulk') || c.at.some((p) => !p.path)) return false;
+    const bare = !!was && !walls && ((c.kind === 'pocket' && !!c.of && !!c.of.open) || (c.kind === 'trim' && cuts.some((q) => q.kind === 'edge' && !q.error)));
+    if (!(walls || c.kind === 'bulk' || bare) || c.at.some((p) => !p.path)) return false;
     const look = map.slice(), far = Math.ceil((was ? 1.6 * Math.max(was.span[0] / was.w, was.span[1] / was.h) : 0) / Math.min(v.cx, v.cy)) + 2;
     stampCuts(look, v, [c], max[2]);
-    const gone = (q) => map[q] - look[q] > 0.002;
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = j * w + i; if (gone(q) && (c.kind === 'bulk' || (i >= far && j >= far && i < w - far && j < h - far && gone(q - far) && gone(q + far) && gone(q - far * w) && gone(q + far * w)))) return false; }
+    const gone = (q) => map[q] - (bare && hollow ? Math.max(look[q], hollow[q]) : look[q]) > 0.002;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = j * w + i; if (gone(q) && (c.kind === 'bulk' || bare || (i >= far && j >= far && i < w - far && j < h - far && gone(q - far) && gone(q + far) && gone(q - far * w) && gone(q + far * w)))) return false; }
     return true;
   }
 

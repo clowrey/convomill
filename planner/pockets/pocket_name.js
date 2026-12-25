@@ -16,6 +16,8 @@ export function slantName(p, what, size) { const q = slantedSlot(p); return q ? 
 
 // (short enough that the control has all of it in one line; the longer one stands in programs made before)
 const [WIDE, NARROW, NARROW0] = [', ITS WIDE PLACES', ', AND NARROW PLACES', ', AND ITS NARROW PLACES'];
+/** what is added to the last cut round the part where a thick cutter has made most of it (outline() in part_cam.js) */
+export const ONLY = ', ONLY NARROW PLACES';
 /** [what the clearing cut is called, what the one round the walls is]: a clearing cutter that is wider than the narrowest place leaves that to the other one */
 export const sharedNames = (name, d, narrow) => (d > narrow + 5e-4 ? [name + WIDE, `WALLS OF ${name}${NARROW}`] : [name, `WALLS OF ${name}`]);
 /** How long and wide an open pocket is said to be. Its box is as fine as the map it was found on (2.4975 for 2.5): a side that runs out of the part ends where the part does,
@@ -32,4 +34,4 @@ export function openSize(p) {
 /** How long and wide the outline is said to be. A round side is measured on flat pieces, a little inside of it: box: {x0, x1, y0, y1}, and where the part itself is only that much bigger, across: [x, y], it is the part's size that is said */
 export const outlineSize = (box, across) => [box.x1 - box.x0, box.y1 - box.y0].map((v, i) => (across && across[i] > v && across[i] - v < 0.01 ? across[i] : v));
 /** the pocket's own name again, out of one of those */
-export const ofPocket = (title) => String(title).replace(WIDE, '').replace(NARROW, '').replace(NARROW0, '');
+export const ofPocket = (title) => String(title).replace(WIDE, '').replace(ONLY, '').replace(NARROW, '').replace(NARROW0, '');
