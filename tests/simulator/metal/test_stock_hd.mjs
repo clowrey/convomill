@@ -140,6 +140,10 @@ test('a straight lift off a cut is no cut; any other rapid in the stock still is
   const inst = buildInstances([down, lift, { ...down, type: 'rapid' }, across]);
   assert.deepEqual([0, 1, 2, 3].map(i => isLift(inst, i)), [false, true, false, false]);
   assert.deepEqual(piecesAt(cutBins(inst, 4, bounds), bounds, 0, 0), [0, 2, 3]);
+  // an arc whose end is worked out ends a hair beside the place that the program gives, with its four digits: up from there it is a lift all the same, and paints no red line on the wall it has just cut
+  const round = { type: 'feed', start: [0.9537, 0, -0.1], end: [-0.60656, 0.73595, -0.1], arc: [0, 0, 0.9537], tool: 1 }, up = { type: 'rapid', start: [-0.6066, 0.736, -0.1], end: [-0.6066, 0.736, 0.1], tool: 1 };
+  assert.equal(isLift(buildInstances([round, up]), 1), true);
+  assert.equal(isLift(buildInstances([round, { ...up, start: [-0.608, 0.736, -0.1], end: [-0.608, 0.736, 0.1] }]), 1), false);
   // not a lift: nothing arrived there before it, or another tool did
   assert.equal(isLift(buildInstances([lift]), 0), false);
   assert.equal(isLift(buildInstances([down, { ...lift, tool: 2 }], { 1: 0.5, 2: 0.25 }), 1), false);

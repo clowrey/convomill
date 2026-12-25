@@ -169,9 +169,15 @@ function insideOf(loop) {
   return within(loop, p) ? p : [m[0] - n[0], m[1] - n[1]];
 }
 
+/** the box round a line, where it is round as far as the round goes and not only as far as its triangles, which lie a little inside of it: a slot of 10 mm is not 9.995 */
+function exactBox(solid, loop, i, j) {
+  const box = [...loop.box];
+  for (const f of new Set(loop.pieces.map((p) => solid.faces[p.face]))) if (f.axis && f.radius) [f.axis[i], f.axis[j]].forEach((m, a) => [-1, 1].forEach((way, k) => { const at = m + way * f.radius, off = way * (at - box[2 * a + k]); if (off > 0 && off < Math.min(0.004, 0.05 * f.radius)) box[2 * a + k] = at; }));
+  return box;
+}
 /** what the line round a pocket is: {kind: 'rect' | 'slot' | 'round' | 'other', c: its middle, w, l, r: of its corners, angle, box, walls: Set(faces)}. A slot's w is its width, l over all; a rect's w lies along the first axis when it is not turned */
 function formOf(solid, loop, axis) {
-  const [i, j] = across(axis), flat = [], round = [], walls = new Set(loop.pieces.map((p) => p.face)), box = loop.box, c = [(box[0] + box[1]) / 2, (box[2] + box[3]) / 2], other = { kind: 'other', c, w: box[1] - box[0], l: box[3] - box[2], box, walls, r: 0, angle: 0, area: loop.area };
+  const [i, j] = across(axis), flat = [], round = [], walls = new Set(loop.pieces.map((p) => p.face)), box = exactBox(solid, loop, i, j), c = [(box[0] + box[1]) / 2, (box[2] + box[3]) / 2], other = { kind: 'other', c, w: box[1] - box[0], l: box[3] - box[2], box, walls, r: 0, angle: 0, area: loop.area };
   for (const p of loop.pieces) {
     const f = solid.faces[p.face];
     if (f.n && Math.abs(f.n[axis]) < 1e-6) { const n = [f.n[i], f.n[j]], d = n[0] * f.pts[0][i] + n[1] * f.pts[0][j]; if (!flat.some((q) => near(q.d, d) && q.n[0] * n[0] + q.n[1] * n[1] > 0.99999)) flat.push({ n, d }); } else if (f.axis && Math.abs(f.axis[3 + axis]) > 1 - 1e-6) { const m = [f.axis[i], f.axis[j]]; if (!round.some((q) => near(q.r, f.radius) && Math.hypot(q.c[0] - m[0], q.c[1] - m[1]) < SAME)) round.push({ c: m, r: f.radius, hole: f.hole }); } else return other;
@@ -314,6 +320,9 @@ export function sizesOf(solid, o = {}) {
   const mid = [0, 1, 2].map((a) => (box.min[a] + box.max[a]) / 2);
   // where the sizes begin: the part's own zero when that is a corner, an end or the middle of it
   const from = [0, 1, 2].map((a) => { const want = a === 2 ? 'zero' : o.from || 'zero'; if (want === 'corner') return 'low'; if (want === 'middle') return 'middle'; return near(box.min[a], 0) ? 'low' : near(box.max[a], 0) ? 'high' : a < 2 && near(mid[a], 0) ? 'middle' : a === 2 ? 'high' : 'low'; });
+  // (something round with a slit through one side is a hair shorter there: its middle is that of the round, not of the box round it, and its diameter says how big it is)
+  const rounds = roundsOf(solid, claimed), bitten = rounds.find((q) => !q.hole && (() => { const ends = across(q.axis).flatMap((a) => [box.min[a] - (q.c[a] - q.r), q.c[a] + q.r - box.max[a]]); return ends.filter((v) => Math.abs(v) < 1e-3).length === 3 && ends.every((v) => v > -1e-3 && v < 0.1 * q.r); })());
+  if (bitten) for (const a of across(bitten.axis)) if (from[a] === 'middle') mid[a] = bitten.c[a];
   const datum = from.map((w, a) => (w === 'middle' ? mid[a] : w === 'high' ? box.max[a] : box.min[a])), knots = datum.map((d, a) => new Knots(d, from[a] === 'middle'));
   const ids = new Map(), id = (t) => { const n = (ids.get(t) || 0) + 1; ids.set(t, n); return n > 1 ? `${t}#${n}` : t; }, num = (v) => (Math.abs(v) < 5e-5 ? 0 : v).toFixed(4);
   const other = (view, axis) => { const v = VIEWS[view]; return Math.abs(v.u[axis]) > 0.5 ? axisOf(v.v) : axisOf(v.u); };
@@ -324,8 +333,8 @@ export function sizesOf(solid, o = {}) {
   const viewed = (axis, other3) => { const p = [0, 0, 0]; p[axis] = 1; return p.map((v, i) => (v ? v : other3[i])); };
 
   // ---- over all. What is round has a diameter instead
-  const rounds = roundsOf(solid, claimed), full = rounds.filter((q) => q.full && !q.hole), end = (a, high) => faces.some((f) => f.n && Math.abs(f.n[a]) > 0.999999 && near(f.lo[a], high ? box.max[a] : box.min[a]));
-  const outside = full.find((q) => across(q.axis).every((a) => near(q.c[a] - q.r, box.min[a], 1e-3) && near(q.c[a] + q.r, box.max[a], 1e-3)));
+  const full = rounds.filter((q) => q.full && !q.hole), end = (a, high) => faces.some((f) => f.n && Math.abs(f.n[a]) > 0.999999 && near(f.lo[a], high ? box.max[a] : box.min[a]));
+  const outside = full.find((q) => across(q.axis).every((a) => near(q.c[a] - q.r, box.min[a], 1e-3) && near(q.c[a] + q.r, box.max[a], 1e-3))) || bitten;
   const reached = (a, high) => rounds.find((q) => !q.hole && (q.full || !q.corner) && a !== q.axis && near(high ? q.c[a] + q.r : q.c[a] - q.r, high ? box.max[a] : box.min[a], 1e-3));
   for (const a of [0, 1, 2]) {
     const k = knots[a], view = a === 2 ? 'front' : 'top', b = other(view, a);

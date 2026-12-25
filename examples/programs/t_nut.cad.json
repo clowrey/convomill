@@ -1112,7 +1112,7 @@
       1.2,
       0.975
      ],
-     "minutes": 4.2385677430272475,
+     "minutes": 4.339276599370923,
      "changes": 7,
      "tools": [
       216,
@@ -1253,7 +1253,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 6.264996106121896,
+     "minutes": 6.365704962465571,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1263,7 +1263,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 4.2385677430272475,
+     "minutes": 4.339276599370923,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1303,7 +1303,7 @@
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ]
  },
- "made_text": "16b37073226188b9af11ec8778173745a8aace7181056924f431e5fdf0e9f25a",
+ "made_text": "28f1e04dd267ccf6630a9561ca2c0835fc29b159ae0da8d51482113b3c742329",
  "title": "T-nut for the slots of a mill's table: 7/16 to 13/16 in, and 8 to 22 mm (DIN 508), with its thread",
  "example": true
 }

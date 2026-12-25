@@ -441,6 +441,46 @@ test('an outline of many small arcs is said once, with its sizes over all', () =
   // a few radii are given each as before
   assert.ok(notesOf(kept('outline')).some((n) => /R[\d.]/.test(n)));
 });
+test('a section through a bore shows the grooves in its wall, as wide and as deep as they are', () => {
+  let looked = 0;
+  for (const [name, p] of PARTS) for (const g of p.grooves || []) {
+    const s = solidOf(p), k = s.units === 'mm' ? 1 / 25.4 : 1, c = s.put(g.at), { section } = sizesOf(s);
+    if (!section || s.turn([0, 0, 1])[2] < 0.999 || g.face !== '+Z' || Math.abs(c[section.axis] - section.at) > 1e-3) continue;
+    // (the groove's wall is one of the lines in the cut, on both sides, from its top to its floor)
+    const v = viewOf(s, section.view, { at: section.axis ? -section.at : section.at }), a = 1 - section.axis;
+    for (const side of [-1, 1]) {
+      const x = c[a] + side * g.dia / 2 * k, wall = v.cut.find((q) => q.k === 'line' && Math.abs(q.a[0] - x) < 1e-3 && Math.abs(q.b[0] - x) < 1e-3);
+      assert.ok(wall && Math.abs(Math.abs(wall.a[1] - wall.b[1]) - g.wide * k) < 1e-3, `${name}: groove ${g.dia} at ${x.toFixed(3)}`);
+    }
+    looked += 1;
+  }
+  assert.ok(looked > 0);
+});
+/** a plate 80 x 50 x 10 mm with a slot l x w through it, whose ends are meshed coarsely: no corner of them lies where the slot is longest */
+function slotted(l, w, c = [30, 25], n = 11) {
+  const r = w / 2, h = l / 2 - r, end = (x, from) => Array.from({ length: n + 1 }, (_v, k) => { const a = from + Math.PI * k / n; return [c[0] + x + r * Math.cos(a), c[1] + r * Math.sin(a)]; }), right = end(h, -Math.PI / 2), left = end(-h, Math.PI / 2), hole = [...right, ...left];
+  const faces = [], verts = [], tris = [], add = (type, pts, t, more = {}) => { faces.push({ type, v: pts.length, t: t.length, ...more }); verts.push(...pts.flat()); tris.push(...t.flat()); }, ring = [0, 1, 2, 3].map((k) => [[0, 80, 80, 0][k], [0, 0, 50, 50][k]]);
+  // round the slot to the plate's rim, as rays from its middle go
+  const rim = hole.map(([x, y]) => { const [u, v] = [x - c[0], y - c[1]], k = Math.min(u > 0 ? (80 - c[0]) / u : -c[0] / (u || -1e-9), v > 0 ? (50 - c[1]) / v : -c[1] / (v || -1e-9)); return [c[0] + k * u, c[1] + k * v]; });
+  for (const q of ring) { const k = rim.reduce((b, p, i) => (Math.hypot(p[0] - q[0], p[1] - q[1]) < Math.hypot(rim[b][0] - q[0], rim[b][1] - q[1]) ? i : b), 0); rim[k] = q; }
+  const m = hole.length;
+  for (const z of [0, -10]) add('PLANE', [...hole, ...rim].map((p) => [...p, z]), hole.flatMap((_p, i) => { const j = (i + 1) % m; return z ? [[i, m + j, m + i], [i, j, m + j]] : [[i, m + i, m + j], [i, m + j, j]]; }));
+  const wall = (pts, type, more) => add(type, [...pts.map((p) => [...p, 0]), ...pts.map((p) => [...p, -10])], pts.slice(1).flatMap((_p, i) => [[i, i + 1, pts.length + i], [i + 1, pts.length + i + 1, pts.length + i]]), more), round = (x) => ({ radius: r, axis: [c[0] + x, c[1], 0, 0, 0, 1], hole: true });
+  wall(right, 'CYLINDER', round(h)); wall([right.at(-1), left[0]], 'PLANE'); wall(left, 'CYLINDER', round(-h)); wall([left.at(-1), right[0]], 'PLANE');
+  for (const k of [0, 1, 2, 3]) wall([ring[(k + 1) % 4], ring[k]], 'PLANE');
+  return { units: 'mm', bounds: { min: [0, 0, -10], max: [80, 50, 0] }, setups: [{ name: 'top', face: '+Z', origin: 'model' }], faces, verts, tris, edges: [], threads: [], holding: [], notes: [] };
+}
+test('a slot is as long as it is drawn, however coarse the triangles of its round ends are', () => {
+  const s = sizesOf(solidOf(slotted(20, 9)), {}), t = s.items.filter((q) => q.kind === 'dist' && q.axis === 0).map((q) => q.text);
+  assert.ok(s.pockets.some((p) => p.kind === 'slot'), JSON.stringify(s.pockets.map((p) => p.kind)));
+  assert.ok(t.includes('20'), t.join());
+  assert.ok(!t.some((v) => /\.\d{3}/.test(v)), t.join());
+});
+test('something round with a slit through one side has its middle where the round has it: no size of a hair, and its diameter only once', () => {
+  const s = sizesOf(solidOf(part('slit')), {}), t = s.items.filter((q) => q.kind === 'dist').map((q) => q.text);
+  assert.ok(!t.some((v) => /^\.00|1\.4972|1\.500/.test(v)), t.join());
+  assert.ok(s.items.some((q) => q.kind === 'note' && q.lines.some((l) => /⌀1\.500/.test(l))));
+});
 test('the section goes through the main bore or the most hollows, and grazes no hole', () => {
   const s = solidOf(part('screws')), hole = (x, y, r, levels = 1) => ({ axis: 2, at: [x, y, 0], thru: 'all', levels: Array.from({ length: levels }, (_v, i) => ({ type: 'cyl', r: r - 0.05 * i, top: 0, bottom: -1 })) }), at = (...h) => sectionOf(s, h, []);
   // two rows close together: through the middle of one of them the other is only grazed

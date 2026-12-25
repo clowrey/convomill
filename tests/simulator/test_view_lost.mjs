@@ -46,6 +46,22 @@ test('ten parts one after the other, looked at in every way: nothing stays that 
   assert.deepEqual(big.map((o) => o.bytes), []);
 });
 
+test('the picture of a finished part shows it in its middle, as big as goes, whatever room its holdings take; and the view is where it was', async () => {
+  const v = await viewRun({}), p = program('turned', 'under_and_front');
+  v.open(p); await v.frames(4); await v.until(() => v.stage.wholeReady);
+  v.stage.viewer.carry([1.5, 0, -1]); await v.frames(2);          // (the view as its holdings leave it: the part stands at its side)
+  const canvas = v.box.querySelector('canvas'), before = seen(v), data = canvas.toDataURL, { min, max } = v.stage.stations[0].box;
+  let on = null;
+  canvas.toDataURL = function (...x) { on = Array.from({ length: 8 }, (_v, i) => v.stage.viewer.placeOf([i & 1 ? max[0] : min[0], i & 2 ? max[1] : min[1], i & 4 ? max[2] : min[2]])); return data.apply(this, x); };
+  assert.match(v.stage.picture(), /^data:/);
+  delete canvas.toDataURL;
+  if (canvas.toDataURL !== data) canvas.toDataURL = data;
+  const [w, h] = [canvas.clientWidth, canvas.clientHeight], span = [0, 1].map((a) => [Math.min(...on.map((q) => q[a])), Math.max(...on.map((q) => q[a]))]), said = JSON.stringify({ w, h, span });
+  assert.ok(Math.abs((span[0][0] + span[0][1]) / 2 - w / 2) < 0.02 * w && Math.max((span[0][1] - span[0][0]) / w, (span[1][1] - span[1][0]) / h) > 0.6, said);
+  assert.ok(span[0][0] >= 0 && span[0][1] <= w && span[1][0] >= 0 && span[1][1] <= h, said);
+  await v.frames(3);
+  assert.deepEqual(seen(v), before);
+});
 test('the window is made bigger and smaller: the pictures of the size before are given back, and a picture for paper has a limit', async () => {
   const v = await viewRun();
   v.open(program('plain', 'curves'));

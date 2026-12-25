@@ -127,6 +127,10 @@ export function cutAll(m, part, { programs, block }, tools, { cell = 0.0125, kee
   // the biggest cutter's radius that may stay in a corner: 1/4 in, on a small part less
   const R = Math.max(0.032, Math.min(0.25, 0.25 * Math.min(...box.map(([a, b]) => b - a)))), far = Math.ceil(R / cell) + 1, inside = (q, a) => q[a] >= 0 && q[a] < N[a], round = [];
   for (let c = -1; c <= 1; c++) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (a || b || c) round.push([a, b, c]);
+  // where the part's sharp edges are to be broken, a small part's cells are finer than the chamfer: such a cell has air along two of the axes, together no further off than the chamfer is wide.
+  // (a wall that is cut into has it along one)
+  const broken = (part.broken || 0) * k, off = (p, a) => { let n = Infinity; for (const w of [-1, 1]) for (let s = 1; s * D[a] < broken + D[a]; s++) { const o = [...p]; o[a] += w * s; if (!inside(o, a) || !want[id(...o)]) { n = Math.min(n, (s - 0.5) * D[a]); break; } } return n; };
+  const atEdge = (p) => { if (!broken) return false; const [one, two] = [0, 1, 2].map((a) => off(p, a)).sort((q, r) => q - r); return one + two < broken + 1.5 * cell; };
   const spots = [], rounds = saidRounds(programs, tools).map((q) => ({ ...q, far: roundIn(q) }));
   // what a round cutter leaves in a corner is thin, however long it is: a circle in it has 0.17 of the cutter's radius. A hole nobody made is not
   let thick = new Uint8Array(want.length);
@@ -141,7 +145,7 @@ export function cutAll(m, part, { programs, block }, tools, { cell = 0.0125, kee
     if (metal[c] === want[c] || free[c]) continue;
     const near = (v) => round.some(([a, b, q]) => { const o = [i + a, j + b, l + q]; return [0, 1, 2].every((e) => inside(o, e)) ? want[id(...o)] === v : v === 0; });
     const where = p.map((q, a) => +at(a, q).toFixed(3));
-    if (want[c]) { if (near(0)) continue; res.gouge += 1; res.gougeAt ||= where; continue; }
+    if (want[c]) { if (near(0) || atEdge(p)) continue; res.gouge += 1; res.gougeAt ||= where; continue; }
     // what stands beside the part's own box falls away with its stock; under it, or on it, it does not
     if (near(1)) continue;
     const beside = [0, 1, 2].filter((a) => where[a] < box[a][0] || where[a] > box[a][1]);

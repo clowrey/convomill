@@ -95,13 +95,15 @@ export function askedOf(plan, tight) {
   return { features, lost: tight.list.filter((q) => !found.has(q)) };
 }
 
+/** the widest end mill for a hole that is held: it needs room to go round a second time */
+export const widestHeld = (d) => Math.min(0.85 * d, d - 0.03);
 const mills = (c) => (c.choices || []).filter((t) => t.use === 'mill');
 /** Other tools for what is to be held: a hole that a drill made, or a cutter as wide as its slot, which has nothing to take off a second time.
  *  -> {over: with them, changed, why: Map(id -> why it can't be)}. mine: what somebody has picked by hand stays */
 export function toolsWanted(plan, tight, over, mine = over) {
   const next = { ...over }, why = new Map();
   let changed = false;
-  const put = (key, t) => { if ((mine[key] || {}).tool || (next[key] || {}).tool === t.tool) return false; next[key] = { ...next[key], tool: t.tool }; changed = true; return true; };
+  const put = (key, t, held = false) => { if ((mine[key] || {}).tool || (next[key] || {}).tool === t.tool) return false; next[key] = { ...next[key], tool: t.tool, ...(held ? { held: t.tool } : {}) }; changed = true; return true; };
   const best = (list, wide, deep, corner = Infinity) => list.filter((t) => t.diameter <= wide + 1e-6 && 8 * t.diameter >= deep).sort((a, b) => (4 * b.diameter >= deep) - (4 * a.diameter >= deep) || (b.diameter <= 2 * corner + 1e-3) - (a.diameter <= 2 * corner + 1e-3) || b.diameter - a.diameter || a.tool - b.tool)[0];
   for (const f of askedOf(plan, tight).features) {
     if (!f.tight || f.cut.kind === 'ream') continue;
@@ -109,8 +111,8 @@ export function toolsWanted(plan, tight, over, mine = over) {
     if (f.what === 'hole') {
       const d = c.d;
       if (c.kind === 'bore' && c.use === 'mill' && !c.at.some((p) => p.path) && c.tool.diameter <= d - 0.02) continue;
-      const t = best(mills(c), Math.min(0.85 * d, d - 0.03), deep);
-      if (!t || !put(c.key, t)) why.set(f.id, t ? 'the tool picked for it makes it no closer than itself' : `there is no reamer of its size and no end mill of ${dia(Math.min(0.85 * d, d - 0.03))} or less that reaches ${dia(deep)} deep`);
+      const t = best(mills(c), widestHeld(d), deep);
+      if (!t || !put(c.key, t, true)) why.set(f.id, t ? 'the tool picked for it makes it no closer than itself' : `there is no reamer of its size and no end mill of ${dia(widestHeld(d))} or less that reaches ${dia(deep)} deep`);
     } else if (f.what === 'pocket') {
       const p = c.of, wide = Math.min(p.narrow - 0.03, 0.85 * p.narrow);
       if (c.kind === 'walls' && c.toSize && c.tool.diameter <= p.narrow - 0.02) continue;

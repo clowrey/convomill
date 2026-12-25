@@ -10,7 +10,9 @@ const box = (x, y, z) => ({ min: [0, 0, -z], max: [x, y, 0] }), inch = (v) => `$
 
 test('a block as big as the part has to be square and to size already; one with room round it has not', () => {
   assert.match(squareAlready(box(2.25, 2.25, 2.25), box(2.25, 2.25, 2.25)), /square and to size on all six/);
-  assert.equal(squareAlready(box(2.25, 2.25, 2.25), box(2.5, 2.25, 2.25)), '');
+  assert.equal(squareAlready(box(2.25, 2.25, 2.25), box(2.5, 2.25, 2.35)), '');
+  // a plate as thick as the part: a flange's gasket face stayed as the mill had rolled it, and nothing said so
+  assert.match(squareAlready(box(6, 6, 1), box(6.2, 6.2, 1)), /^Its top and its underside are not faced: they stay as they are/);
   assert.equal(squareAlready(box(1, 1, 1), { ...box(1, 1, 1), estimated: true }), '');
   assert.equal(squareAlready(null, box(1, 1, 1)), '');
 });

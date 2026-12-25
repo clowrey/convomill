@@ -2,11 +2,13 @@
 // near its thickness, and that the tools go under it into a board. Lengths are inches, len(v) writes one. No page here (test_block_words.mjs).
 
 const size = (b) => [0, 1, 2].map((a) => b.max[a] - b.min[a]);
-/** a block just as big as the part: no side of it is cut, so it has to be right before it starts. part, block: {min, max} */
+/** a block just as big as the part, or as thick: what of it is not cut has to be right before it starts. part, block: {min, max} */
 export function squareAlready(part, block) {
   if (!part || !block || block.estimated) return '';
   const [a, b] = [size(part), size(block)];
-  return a.every((v, i) => Math.abs(v - b[i]) < 0.002) ? 'No side of it is faced: it has to be square and to size on all six before it goes in' : '';
+  if (a.every((v, i) => Math.abs(v - b[i]) < 0.002)) return 'No side of it is faced: it has to be square and to size on all six before it goes in';
+  // (a plate that is as thick as the part: both of its faces are the part's, as they were bought)
+  return Math.abs(a[2] - b[2]) < 0.002 ? 'Its top and its underside are not faced: they stay as they are, and it has to be flat and to its thickness before it goes in' : '';
 }
 
 const PLATE = { mm: [2, 3, 4, 5, 6, 8, 10, 12, 15, 16, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100], inch: [0.125, 0.1875, 0.25, 0.3125, 0.375, 0.5, 0.625, 0.75, 0.875, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 3, 3.5, 4] };

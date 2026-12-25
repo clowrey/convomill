@@ -525,19 +525,19 @@
     "kind": "walls",
     "n": 1,
     "z": -1.4960629921259843,
-    "tool": 116,
+    "tool": 6,
     "size": [
      4.88189,
      4.09449
     ],
     "rpm": 3750,
-    "feed": 35,
+    "feed": 33,
     "skip": false,
     "must": false,
     "group": "finish",
     "plan": [
      3750,
-     35
+     33
     ],
     "choices": [
      1,
@@ -1671,7 +1671,7 @@
     "say": ""
    },
    {
-    "tool": 116,
+    "tool": 6,
     "out": 1.5261,
     "deep": 1.5472,
     "wall": 1.4961,
@@ -1699,10 +1699,10 @@
      "name": "Drill chuck",
      "at": [
       1.7993,
-      1.4179,
+      -1.4056,
       -1.6359
      ],
-     "what": "part",
+     "what": "block",
      "nose": false
     }
    },
@@ -1860,13 +1860,13 @@
       4.80315,
       2.09843
      ],
-     "minutes": 33.43669814425527,
+     "minutes": 34.38309453937123,
      "changes": 11,
      "tools": [
       214,
       14,
       106,
-      116,
+      6,
       22,
       460,
       465,
@@ -2253,7 +2253,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 46.12033617424308,
+     "minutes": 47.06673256935904,
      "why": "",
      "words": "Begun from its top, turned 3 times, all of it made"
     },
@@ -2263,7 +2263,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 33.43669814425527,
+     "minutes": 34.38309453937123,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2290,9 +2290,9 @@
    0.10938,
    "7/64 end mill, 2 flute, carbide, sim tool"
   ],
-  "116": [
-   0.46875,
-   "15/32 end mill, 2 flute, carbide, sim tool"
+  "6": [
+   0.4375,
+   "7/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ],
   "22": [
    0.5,
@@ -2339,7 +2339,7 @@
    "[TSLOT H0.1 N0.34] 5/8 and up single-point thread mill, 3 flute, sim tool"
   ]
  },
- "made_text": "3c52865dee62f3dc8acef21403da468ef24bb04ef7b8986c371bec5b34d4a9a3",
+ "made_text": "0a53708f6c7e8bdd7267d92a64557b077f626c7407aea9ead987ff10575cf275",
  "title": "Box with a lid for electronics: round a circuit board or inside sizes, with standoffs, a seal, and openings for plugs and glands",
  "example": true
 }

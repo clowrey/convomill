@@ -1484,7 +1484,7 @@
       3.1,
       1.5
      ],
-     "minutes": 12.872258586059225,
+     "minutes": 12.895374855751335,
      "changes": 6,
      "tools": [
       9,
@@ -1607,7 +1607,7 @@
       3.1,
       1.5
      ],
-     "minutes": 5.71004688766936,
+     "minutes": 5.8312135608177575,
      "changes": 3,
      "tools": [
       154,
@@ -1865,7 +1865,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 28.97555931703492,
+     "minutes": 29.11984225987543,
      "why": "",
      "words": "Begun from its back, turned 3 times, all of it made"
     },
@@ -1885,7 +1885,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 12.872258586059225,
+     "minutes": 12.895374855751335,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1941,7 +1941,7 @@
    "1/2 reamer, sim tool"
   ]
  },
- "made_text": "b965da0f0d192ab709447a85059aba0876784ae4d033efe226c7350091747ce7",
+ "made_text": "138e13152298570d401a157a4f0531d83d82b22b2e14cbf7c70b54581c81df47",
  "title": "Work stop for the mill table: a tongue for its slot, and a 1/2 rod at two heights",
  "example": true
 }

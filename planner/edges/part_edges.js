@@ -94,7 +94,7 @@ function straight(pts) {
 /**
  * What the cuts before leave over the finished part: a corner that a round cutter doesn't get into, and all that is left out or can't be made.
  * v: viewOf(); o: {stock: {x0, y0, x1, y1}, top: the metal's, cuts, gone(x, y, z): an earlier side took away what is over z, wide: so far round the part}
- * -> {solid(x, y, z): some of it is there, over z, at(tool): {over(x, y): so high the tip has to stay to touch none of it and no edge,
+ * -> {solid(x, y, z): some of it is there, over z, high(x, y): so high all of it stands there, the part too, at(tool): {over(x, y): so high the tip has to stay to touch none of it and no edge,
  *     blocked(x, y, z, hi): it's no edge that the cutter would run along there, but full metal, or some that stands over hi},
  *     map: how high it all stands in v's cells after these cuts}
  */
@@ -113,7 +113,7 @@ export function standing(v, o) {
   for (let c = 0; c < metal.length; c++) if (mark[c]) { if (byWall(c)) mark[c] = 2; else highest = Math.max(highest, metal[c]); }
   const far = highest > -Infinity ? distances(mark.map((q) => q === 1), nx, ny, Math.min(cx, cy)) : null, cellOf = (x, y) => { const i = Math.floor((x - g.X0) / cx), j = Math.floor((y - g.Y0) / cy); return i < 0 || j < 0 || i >= nx || j >= ny ? -1 : j * nx + i; };
   function byWall(c) { const i = c % nx, j = (c - i) / nx; for (let b = Math.max(0, j - 1); b <= Math.min(ny - 1, j + 1); b++) for (let a = Math.max(0, i - 1); a <= Math.min(nx - 1, i + 1); a++) if (part[b * nx + a] >= metal[c] - 0.004) return true; return false; }
-  return { solid: (x, y, z) => { const c = cellOf(x, y); return c >= 0 && !!mark[c] && metal[c] > z; }, at, map };
+  return { solid: (x, y, z) => { const c = cellOf(x, y); return c >= 0 && !!mark[c] && metal[c] > z; }, high: (x, y) => { const c = cellOf(x, y); return c >= 0 ? metal[c] : -Infinity; }, at, map };
 
   function at(tool) {
     const R = tool.d / 2, rise = (r) => Math.max(0, r - tool.tip / 2) / tool.slope;
@@ -146,7 +146,7 @@ export function standing(v, o) {
 
 /**
  * The ways of one pointed cutter along edges: {at: [{x, y, from, z, path}], missed: their length it can't get to, all: their length, edge: how wide it is
- * where it cuts}. tool: {d, tip, slope}; o: {clear, top: of what may stand round, low: no tip under this, free(x, y): what else is in the way, left: standing()'s at(tool)}
+ * where it cuts}. tool: {d, tip, slope}; o: {clear, top: of what may stand round, low: no tip under this, free(x, y, z): what else is in the way of its tip there, left: standing()'s at(tool)}
  */
 export function edgeRuns(v, bands, tool, o) {
   const out = { at: [], missed: 0, all: bands.reduce((n, b) => n + lengthOf(b.edge), 0), edge: 0.05 };
@@ -161,7 +161,7 @@ export function edgeRuns(v, bands, tool, o) {
       const z = hi - Math.max(0, hole.r + wide - tool.tip / 2) / tool.slope;
       // (a flat tip wider than the hole would only be pressed on the face round it; and the cutter is wider than the hole: there may be a wall beside it)
       const room = () => { const k = Math.round(z * 1e6); if (!rooms.has(k)) rooms.set(k, clearance(v, z, tool, soft)); return rooms.get(k)(hole.x, hole.y); };
-      if (hole.r < tool.tip / 2 - 1e-4 || z < o.low - 1e-9 || !(v.height[v.cellAt(hole.x, hole.y)] < z - 1e-3) || !o.free(hole.x, hole.y) || blocked(hole.x, hole.y, z, hi) || !room()) { out.missed += lengthOf(edge); continue; }
+      if (hole.r < tool.tip / 2 - 1e-4 || z < o.low - 1e-9 || !(v.height[v.cellAt(hole.x, hole.y)] < z - 1e-3) || !o.free(hole.x, hole.y, z) || blocked(hole.x, hole.y, z, hi) || !room()) { out.missed += lengthOf(edge); continue; }
       out.at.push({ x: hole.x, y: hole.y, from: hi + 0.1, z, path: [{ g: 0, x: hole.x, y: hole.y }, { g: 0, z: Math.max(hi + 0.05, over(hole.x, hole.y) + 0.02) }, { g: 1, z, f: 'down' }, { g: 0, z: o.clear }] });
       out.edge = Math.max(out.edge, 2 * (hole.r + wide));
     }
@@ -171,14 +171,14 @@ export function edgeRuns(v, bands, tool, o) {
     const into = !!o.metal && rest.some((b) => { const [x, y] = at(b.edge, 0.37), u = b.up(x, y); return o.metal(x - u[0] * 0.03, y - u[1] * 0.03); });
     for (const deep of [...new Set((into ? [0.02, 0.012] : [0.06, 0.04, 0.025, 0.012]).map((q) => Math.min(q, most)))]) {
       if (deep < 0.004 || lo - deep < o.low - 1e-9) continue;
-      const q = { deep, ...chamferRuns(v, rest, tool, deep, (x, y) => o.free(x, y) && !blocked(x, y, lo - deep, hi), soft) };
+      const q = { deep, ...chamferRuns(v, rest, tool, deep, (x, y) => o.free(x, y, lo - deep) && !blocked(x, y, lo - deep, hi), soft) };
       if (!good || q.missed < good.missed - 0.1 * out.all) good = q;
       if (good.missed < 0.005) break;
     }
     if (!good) { out.missed += rest.reduce((n, b) => n + lengthOf(b.edge), 0); continue; }
     out.missed += good.missed;
     for (const run of good.runs) {
-      const way = chamferPath(run, good.ok, { lo, hi, deep: good.deep, passes: 1, clear: o.clear, top: o.top, solid: into ? o.metal : null, slow: false, over, look: (x, y) => o.free(x, y) && good.okay(x, y), wide: wide * tool.slope, reach: tool.tip / 2 + (good.deep + wide) * tool.slope }), path = into && o.metal(...at(run.pieces[0], 0.5)) ? way.map((m) => (m.g ? { ...m, s: 0.6 } : m)) : way;
+      const way = chamferPath(run, good.ok, { lo, hi, deep: good.deep, passes: 1, clear: o.clear, top: o.top, solid: into ? o.metal : null, slow: false, over, look: (x, y) => o.free(x, y, lo - good.deep) && good.okay(x, y), wide: wide * tool.slope, reach: tool.tip / 2 + (good.deep + wide) * tool.slope }), path = into && o.metal(...at(run.pieces[0], 0.5)) ? way.map((m) => (m.g ? { ...m, s: 0.6 } : m)) : way;
       out.at.push({ x: path[0].x, y: path[0].y, from: hi + 0.1, z: lo - good.deep, path, passes: 1 });
     }
     out.edge = Math.max(out.edge, tool.tip + 2 * (good.deep + wide) * tool.slope);

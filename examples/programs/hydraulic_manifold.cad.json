@@ -22,7 +22,7 @@
   "y": 2.75,
   "z": 2.25
  },
- "part_script": "# Hydraulic manifold: a valve cavity on top, crossing bores, and a threaded port in each of its four sides.\nfrom build123d import *\nfrom mill import *\n\nunits(\"inch\")\nTOP = (Align.CENTER, Align.CENTER, Align.MAX)\n\n# Block\nlength = 4              # Length\nwidth = 2.5             # Width\nheight = 2              # Height\n\n# Valve cavity on top\nseat = 1.25             # Seat for its seal, diameter\nseat_deep = 0.0625      # Seat, depth\nnose = 0.625            # Nose bore, diameter\n\n# Bores\nbore = 0.375            # Diameter\nupper = 0.95            # Upper pair, below the top\nlower = 1.4             # Lower pair, below the top\nports_apart = 2         # Front and back port, apart\n\n# Mounting holes\nscrew = 0.344           # Hole\nscrew_in = 0.4          # From the edges\n\nmid_x, mid_y = length / 2, width / 2\nnose_deep = lower + bore / 2 + 0.1625                # the nose bore ends a little under the lower pair\nfront_x, back_x = mid_x - ports_apart / 2, mid_x + ports_apart / 2\n\n\ndef port(at, face, long):\n    \"\"\"a 9/16-18 port with its bore going on behind it\"\"\"\n    way = {\"-X\": (1, 0, 0), \"+X\": (-1, 0, 0), \"-Y\": (0, 1, 0), \"+Y\": (0, -1, 0)}[face]\n    return tapped_hole(\"9/16-18\", at=[at], depth=0.5, drill_depth=0.62, face=face, tip=False) + Solid.make_cylinder(bore / 2, long, Plane(origin=at, z_dir=way))\n\n\npart = Box(length, width, height, align=(Align.MIN, Align.MIN, Align.MAX))\n\n# the cavity: a seat, a 3/4-16 thread for the valve and the bore for its nose\npart -= Pos(mid_x, mid_y, 0) * Cylinder(seat / 2, seat_deep, align=TOP)\npart -= tapped_hole(\"3/4-16\", at=[(mid_x, mid_y, -seat_deep)], depth=0.5, drill_depth=0.65, tip=False)\npart -= Pos(mid_x, mid_y, 0) * Cylinder(nose / 2, nose_deep, align=TOP)\n\n# pressure from the left and the front meet low down, tank from the right and the back higher up\npart -= port((0, mid_y, -lower), \"-X\", mid_x)\npart -= port((front_x, 0, -lower), \"-Y\", mid_y)\npart -= port((length, mid_y, -upper), \"+X\", mid_x)\npart -= port((back_x, width, -upper), \"+Y\", mid_y)\n\nfor x in (screw_in, length - screw_in):\n    for y in (screw_in, width - screw_in):\n        part -= Pos(x, y, 0) * Cylinder(screw / 2, height, align=TOP)\n\nengrave(\"P\", at=(0, mid_y + 0.6, -lower), height=0.2, face=\"-X\")\nengrave(\"A\", at=(front_x + 0.6, 0, -lower), height=0.2, face=\"-Y\")\nengrave(\"T\", at=(length, mid_y + 0.6, -upper), height=0.2, face=\"+X\")\nengrave(\"B\", at=(back_x - 0.6, width, -upper), height=0.2, face=\"+Y\")\n\nbreak_edges(0.02)\nsetup(\"top\", origin=\"corner\")\nsetup(\"left\", \"-X\", origin=\"corner\")\nsetup(\"right\", \"+X\", origin=\"corner\")\nsetup(\"front\", \"-Y\", origin=\"corner\")\nsetup(\"back\", \"+Y\", origin=\"corner\")\n",
+ "part_script": "# Hydraulic manifold: a valve cavity on top, crossing bores, and a threaded port in each of its four sides.\nfrom build123d import *\nfrom mill import *\n\nunits(\"inch\")\nTOP = (Align.CENTER, Align.CENTER, Align.MAX)\n\n# Block\nlength = 4              # Length\nwidth = 2.5             # Width\nheight = 2              # Height\n\n# Valve cavity on top\nseat = 1.25             # Seat for its seal, diameter\nseat_deep = 0.0625      # Seat, depth\nnose = 0.625            # Nose bore, diameter\n\n# Bores\nbore = 0.375            # Diameter\nupper = 0.95            # Upper pair, below the top\nlower = 1.4             # Lower pair, below the top\nports_apart = 2         # Front and back port, apart\n\n# Mounting holes\nscrew = 0.344           # Hole\nscrew_in = 0.4          # From the edges\n\nmid_x, mid_y = length / 2, width / 2\nnose_deep = lower + bore / 2 + 0.1625                # the nose bore ends a little under the lower pair\nfront_x, back_x = mid_x - ports_apart / 2, mid_x + ports_apart / 2\n\n\ndef port(at, face, long):\n    \"\"\"a 9/16-18 port with its bore going on behind it\"\"\"\n    way = {\"-X\": (1, 0, 0), \"+X\": (-1, 0, 0), \"-Y\": (0, 1, 0), \"+Y\": (0, -1, 0)}[face]\n    return tapped_hole(\"9/16-18\", at=[at], depth=0.5, drill_depth=0.62, face=face, tip=False) + Solid.make_cylinder(bore / 2, long, Plane(origin=at, z_dir=way))\n\n\npart = Box(length, width, height, align=(Align.MIN, Align.MIN, Align.MAX))\n\n# the cavity: a seat, a 3/4-16 thread for the valve and the bore for its nose\npart -= Pos(mid_x, mid_y, 0) * Cylinder(seat / 2, seat_deep, align=TOP)\npart -= tapped_hole(\"3/4-16\", at=[(mid_x, mid_y, -seat_deep)], depth=0.5, drill_depth=0.65, tip=False)\npart -= Pos(mid_x, mid_y, 0) * Cylinder(nose / 2, nose_deep, align=TOP)\n\n# pressure from the left and the front meet low down, tank from the right and the back higher up\npart -= port((0, mid_y, -lower), \"-X\", mid_x)\npart -= port((front_x, 0, -lower), \"-Y\", mid_y)\npart -= port((length, mid_y, -upper), \"+X\", mid_x)\npart -= port((back_x, width, -upper), \"+Y\", mid_y)\n\nfor x in (screw_in, length - screw_in):\n    for y in (screw_in, width - screw_in):\n        part -= Pos(x, y, 0) * Cylinder(screw / 2, height, align=TOP)\n\nengrave(\"P\", at=(0, mid_y + 0.6, -lower), height=0.2, face=\"-X\", angle=-90)\nengrave(\"A\", at=(front_x + 0.6, 0, -lower), height=0.2, face=\"-Y\")\nengrave(\"T\", at=(length, mid_y + 0.6, -upper), height=0.2, face=\"+X\", angle=90)\nengrave(\"B\", at=(back_x - 0.6, width, -upper), height=0.2, face=\"+Y\")\n\nbreak_edges(0.02)\nsetup(\"top\", origin=\"corner\")\nsetup(\"left\", \"-X\", origin=\"corner\")\nsetup(\"right\", \"+X\", origin=\"corner\")\nsetup(\"front\", \"-Y\", origin=\"corner\")\nsetup(\"back\", \"+Y\", origin=\"corner\")\n",
  "part_setup": "top",
  "part_cam": {
   "out": "dp",
@@ -2565,7 +2565,7 @@
       2.5,
       4
      ],
-     "minutes": 5.014817499041626,
+     "minutes": 5.0187326928121125,
      "changes": 6,
      "tools": [
       22,
@@ -2810,7 +2810,7 @@
       2.5,
       4
      ],
-     "minutes": 4.984126753106421,
+     "minutes": 4.983242161730311,
      "changes": 5,
      "tools": [
       22,
@@ -2953,7 +2953,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 39.810948348220236,
+     "minutes": 39.813978950614604,
      "why": "",
      "words": "Begun from its top, turned 5 times, all of it made"
     },
@@ -3023,7 +3023,7 @@
    "[TSLOT H0.08 N0.25] 1/2 and up single-point thread mill, 3 flute, sim tool"
   ]
  },
- "made_text": "1fbdda8abc203d0e285e41001f4f3f507347298211e0ed4f9abbb57f72afe18c",
+ "made_text": "b39f916ad710b1b61a5caceb28c1d69e826cd4123f6b59e4496af5fc5005ae57",
  "title": "Hydraulic manifold: a valve cavity on top, crossing bores, and a threaded port in each of its four sides",
  "example": true
 }

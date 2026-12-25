@@ -839,11 +839,11 @@
     "kind": "bore",
     "n": 1,
     "z": -0.9049999999999999,
-    "tool": 153,
+    "tool": 9,
     "size": [
      0.75
     ],
-    "rpm": 2100,
+    "rpm": 2150,
     "feed": 16,
     "skip": false,
     "must": true,
@@ -1250,7 +1250,7 @@
     "say": "it goes 0.52 in down beside a wall: its edges, or a neck no thicker than it, must be that long"
    },
    {
-    "tool": 153,
+    "tool": 9,
     "out": 0.935,
     "deep": 0.955,
     "wall": 0.805,
@@ -1271,7 +1271,7 @@
      "what": "hole",
      "name": "Hole",
      "how": "finish",
-     "tool": 153,
+     "tool": 9,
      "n": 1,
      "at": [
       [
@@ -1389,7 +1389,7 @@
       3.86667,
       1.225
      ],
-     "minutes": 80.45466627613267,
+     "minutes": 80.45593545823046,
      "changes": 11,
      "tools": [
       214,
@@ -1401,7 +1401,7 @@
       113,
       108,
       107,
-      153
+      9
      ],
      "ok": true,
      "errors": [],
@@ -1657,7 +1657,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 85.6813264047532,
+     "minutes": 85.68259558685098,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1678,7 +1678,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 80.45466627613267,
+     "minutes": 80.45593545823046,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1729,16 +1729,16 @@
    0.14062,
    "9/64 end mill, 2 flute, carbide, sim tool"
   ],
-  "153": [
-   0.62992,
-   "16 mm end mill, carbide, sim tool"
+  "9": [
+   0.625,
+   "5/8 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ],
   "10": [
    0.6875,
    "11/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini"
   ]
  },
- "made_text": "7531b0b212ae0a06cd3556179f7e81b93787ce894f17e7ab09f2066bb7a8f31f",
+ "made_text": "bb598914b51cffff8c8199933956336e1f45ec120351b72dca50b3186d038062",
  "title": "Spur gear in any size: module or diametral pitch, hub, bore, keyway. Its mate, a sector or a pair too",
  "example": true
 }

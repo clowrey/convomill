@@ -2,7 +2,7 @@
 // fast, in what order. It knows nothing of G-code or the conversational: part_post.js writes either
 // from this list. Lengths are inches (as the tool table), in the setup's program coordinates.
 import { ONLY, slantName, sharedNames, outlineSize, openSize } from './pockets/pocket_name.js';
-import { leftBy, rings, fence, bayOf, floorOf as bottomOf, afresh, kept, clearPath, wallPath, follow, outOfReach, clearedUnder, pen, layersOf } from './pockets/part_pockets.js';
+import { leftBy, rings, fence, bayOf, floorOf as bottomOf, afresh, kept, clearPath, wallPath, follow, outOfReach, ridgeLeft, clearedUnder, pen, layersOf } from './pockets/part_pockets.js';
 import { outlinePath, tabsOf, tabPair, farthest, outOf } from './outside/part_outline.js';
 import { withBox, part as pieceOf, distance, at as along, lengthOf, least as leastOf, most as mostOf } from './pockets/part_offset.js';
 import { faceRegion, facePath, overAll } from './outside/part_face.js';
@@ -26,8 +26,9 @@ import { roundCuts, nearOnly } from './edges/part_forms.js';
 import { formUse, pilotIn } from './tools/tool_forms.js';
 import { MATERIALS, CARBIDE, materialOf } from './speeds-and-feeds/part_materials.js';
 import { openAbove } from './grooves/part_vee.js';
-import { boreHook, reamsFor } from './tight-sizes/part_tight.js';
+import { boreHook, reamsFor, widestHeld } from './tight-sizes/part_tight.js';
 import { Sum } from './part_shelf.js';
+import { canStick, holderOf, ringsOf } from './tools/holder.js';
 import { costOf, fetchOf, hasLevels, orderOf, near, thin } from './other-ways/part_cost.js';
 import { bullsOf, cornerOf, flatOf, dropOf, withBull } from './surfaces/part_bull.js';
 import { FINISH, alone, outOfBall, overBall, longOf, passesOf, afterBall, surfacePath, metalMap, bulkOver, bulkPath, getsOf, restOf, heldUp, footOf, levelAll } from './surfaces/part_surface.js';
@@ -371,12 +372,13 @@ export function planHoles(found, tools, opts) {
   const plungeMinutes = (t, d, deep) => (deep + GAP) / (0.4 * speeds(mat, 'mill', t.diameter, t, limit, spindle).feed) * (deep > 1.5 * d ? 1.3 : 1);
   /** Holes that no drill in the table makes: a smaller drill first, then an end mill, if that is done sooner than spiralling
    *  down into full metal. The middle is gone then, so nothing has to cut to its centre. A drilled hole inside them serves as well.
-   *  jobs: all of one size; -> {tool, drill: null for the one inside, d: the pilot's size, plunge, minutes: for all of them, milling: of these without the drill's} or null */
-  const piloted = (d, jobs) => {
+   *  jobs: all of one size, [least, widest]: of the end mill; -> {tool, drill: null for the one inside, d: the pilot's size, plunge, minutes: for all of them, milling: of these without the drill's} or null */
+  const piloted = (d, jobs, [least, widest] = [0, Infinity]) => {
     const deep = Math.max(...jobs.map((q) => top - q.l.bottom)), all = jobs.reduce((n, q) => n + Math.max(0, metalOf(q) - floorOf(q)), 0) + GAP * jobs.length;
     // a stout one, or where the hole is too deep for that one no thinner than would spiral down it otherwise
     const stout = table.filter((t) => t.use === 'mill' && t.diameter * 4 >= deep), usual = stout.some((t) => t.diameter <= d + EXACT) ? null : millFor(d, deep).tool;
-    const mills = (usual ? table.filter((t) => t.use === 'mill' && t.diameter >= usual.diameter - 1e-6) : stout).filter((t) => !bars.never('bore ' + dia(d), t)), near1 = byOrder(mills), inner = Math.min(...jobs.map((q) => q.inner || 0));
+    const mills = (usual ? table.filter((t) => t.use === 'mill' && t.diameter >= usual.diameter - 1e-6) : stout)
+      .filter((t) => t.diameter >= least && t.diameter <= widest && !bars.never('bore ' + dia(d), t)), near1 = byOrder(mills), inner = Math.min(...jobs.map((q) => q.inner || 0));
     const spots = spotting(jobs);
     const used = new Set([...cuts.values()].filter((c) => c.kind === 'drill' && c.tool && !skipped(c.key)).map((c) => c.tool.tool));
     const fits = (t) => t.use === 'drill' && t.diameter <= d - 0.01 && 10 * t.diameter >= deep && goesDown(t, deep + tip(t) + BREAK) && jobs.every((q) => comesOut(t, q));
@@ -657,6 +659,7 @@ export function planHoles(found, tools, opts) {
         if (p.corner === 0) v.notes.add(`its sharp inside corners keep the cutter's radius, ${size(t / 2)}`);
         else if (p.soft && !p.mouth && !p.vee) v.notes.add('the ball end mill goes into its corners');
         else if (t / 2 > p.corner + 1e-3) lacks(v, `its corners of radius ${size(p.corner)} need an end mill of ${size(2 * p.corner)} or less`, t / 2 - p.corner);
+        else if (t > p.narrow + 5e-4 && kept([p], `ridge ${t}`, () => ridgeLeft(p, t)) > 0.002) v.notes.add(`a place ${size(p.narrow)} wide is too narrow for this end mill: ${size(kept([p], `ridge ${t}`, () => ridgeLeft(p, t)))} stays on the wall there`);
         else if (kept([p], `out of reach ${t}`, () => outOfReach(p, t)) > 0.002) v.notes.add('some of it is too narrow for this end mill: blue in COMPARE');
       }
       if (deep > 4.5 * t) v.notes.add(`reaches ${size(deep)} down, over 4 times the tool's diameter`);
@@ -926,9 +929,10 @@ export function planHoles(found, tools, opts) {
   /** the quickest safe way to make these holes, and the drill that would be quicker still */
   function quicker(c, d, jobs) {
     if (skipped(c.key)) return;
-    const own = over[c.key] && over[c.key].tool, now = c.tool && Math.abs(c.tool.diameter - d) > EXACT ? c.tool : null;
+    // (an end mill that a tight size asked for is nobody's choice, part_tight.js: a hole that is held gets a drill first like any other, and then one with room to go round twice, a thinner one than was asked for only where minutes are to be had)
+    const said = over[c.key] || {}, held = !!said.held && said.held === said.tool, own = held ? 0 : said.tool, now = c.tool && Math.abs(c.tool.diameter - d) > EXACT ? c.tool : null;
     const spiral = now ? jobs.reduce((n, q) => n + boreMinutes(now, d, metalOf(q) - floorOf(q)), fetch(now, c)) : Infinity;
-    const way1 = own ? null : piloted(d, jobs), way = way1 && levels && now && now.named && !way1.tool.named ? null : way1;
+    const way1 = own ? null : piloted(d, jobs, held && now ? [(spiral > 5 ? 0.6 : 1) * now.diameter, widestHeld(d)] : undefined), way = way1 && levels && now && now.named && !way1.tool.named ? null : way1;
     // (a counterbore whose hole is drilled already gets its own end mill, as before)
     if (way && way.minutes < spiral && !(c.tool && !now && jobs.every((q) => q.pilot))) {
       if (!way.drill || !skipped(pilotKey(way.d, d))) { c.tool = way.tool; c.pilot = way.d; c.takes = way.milling; }          // (left out by hand: its row stays, to be put back)
@@ -1535,11 +1539,13 @@ export function planHoles(found, tools, opts) {
     if (!c.tool) { c.error = 'No 90° chamfer tool or spot drill in the tool table: put [CHAMFER 90] in its comment'; nowhere(); return; }
     if (skipped(c.key)) { nowhere(); return; }
     const low = Math.max(round.state === 'cut' ? round.low : opts.bottom - 0.5, opts.jaws ? opts.jaws.top + 0.02 : -Infinity), b = opts.outline && opts.outline.box;
+    // (a small cutter is short: deep beside what stands its holder would hit that, and no broken edge is worth it)
+    const staysClear = (t, x, y, z) => { const end = z + canStick(t).most; return end >= s.max[2] || !ringsOf(holderOf(t)).some((q) => end + q.up < s.max[2] && Array.from({ length: 16 }, (_v, i) => i * Math.PI / 8).some((a) => still.high(x + q.r * Math.cos(a), y + q.r * Math.sin(a)) > end + q.up + 0.005)); };
     const ways = (t, held = true) => {
       const room = round.state === 'cut' && round.big && !round.free ? 1.4 * round.D : Infinity, key = JSON.stringify(['broken', ...(round.free ? [metal, round.D] : []), wide, t.diameter, t.profile.tip_dia || 0, clear, low, room, waits, held && opts.guard, still.id]);
       if (!opts.chamfers.paths.has(key)) {
         let r;
-        try { r = edgeRuns(v, bands, { d: t.diameter, tip: t.profile.tip_dia || 0, slope: 1, against }, { clear, top, low, left: still.at({ d: t.diameter, tip: t.profile.tip_dia || 0, slope: 1 }), ...(metal ? { metal: opts.chamfers.outside } : {}), free: (x, y) => (room === Infinity || !b || outOf(b, x, y) + t.diameter / 2 <= room) && (!round.free || metal || !opts.chamfers.outside(x, y) || inRing(x, y, t)) && !(held && inWay(x, y, t.diameter / 2)) }); } catch (e) { r = { at: [], missed: 0, all: 0, error: `It can't be worked out: ${e.message}` }; }
+        try { r = edgeRuns(v, bands, { d: t.diameter, tip: t.profile.tip_dia || 0, slope: 1, against }, { clear, top, low, left: still.at({ d: t.diameter, tip: t.profile.tip_dia || 0, slope: 1 }), ...(metal ? { metal: opts.chamfers.outside } : {}), free: (x, y, z) => staysClear(t, x, y, z) && (room === Infinity || !b || outOf(b, x, y) + t.diameter / 2 <= room) && (!round.free || metal || !opts.chamfers.outside(x, y) || inRing(x, y, t)) && !(held && inWay(x, y, t.diameter / 2)) }); } catch (e) { r = { at: [], missed: 0, all: 0, error: `It can't be worked out: ${e.message}` }; }
         opts.chamfers.paths.set(key, r);
       }
       return opts.chamfers.paths.get(key);

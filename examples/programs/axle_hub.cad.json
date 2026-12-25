@@ -146,15 +146,15 @@
     "kind": "pocket",
     "n": 1,
     "z": -0.8750001,
-    "tool": 157,
-    "rpm": 3100,
-    "feed": 46.5,
+    "tool": 120,
+    "rpm": 420,
+    "feed": 12.5,
     "skip": false,
     "must": false,
     "group": "light",
     "plan": [
-     3100,
-     46.5
+     420,
+     12.5
     ],
     "choices": [
      1,
@@ -231,7 +231,7 @@
      15
     ],
     "notes": [
-     "light, quick cuts: 0.875 deep and 0.197 from the side. Its edges must be that long"
+     "light, quick cuts: 0.875 deep and 0.400 from the side. Its edges must be that long"
     ],
     "holding": 1
    },
@@ -334,8 +334,8 @@
     "key": "spot",
     "title": "SPOT",
     "kind": "spot",
-    "n": 4,
-    "z": -0.9838001,
+    "n": 5,
+    "z": -1.0750001,
     "tool": 22,
     "rpm": 900,
     "feed": 8.1,
@@ -364,10 +364,10 @@
     ],
     "options": [
      22,
-     221,
-     222,
      223,
-     224
+     224,
+     226,
+     227
     ],
     "notes": [],
     "holding": 1
@@ -402,6 +402,31 @@
     ],
     "options": [
      426
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "pilot 0.8438 1.000",
+    "title": "PILOT DRILL 0.844 FOR 1.000",
+    "kind": "drill",
+    "n": 1,
+    "z": -1.533488173652252,
+    "tool": 350,
+    "rpm": 900,
+    "feed": 5.6,
+    "skip": false,
+    "must": false,
+    "group": "drill",
+    "plan": [
+     900,
+     5.6
+    ],
+    "choices": [
+     350
+    ],
+    "options": [
+     350
     ],
     "notes": [],
     "holding": 1
@@ -1037,194 +1062,6 @@
     "holding": 2
    },
    {
-    "key": "-Z walls 2.867 0.8533 0.406",
-    "title": "WALLS OF OPEN POCKET 1.641 \u00d7 1.7065",
-    "kind": "walls",
-    "n": 1,
-    "z": -0.4060294032096863,
-    "tool": 119,
-    "rpm": 2050,
-    "feed": 49,
-    "skip": false,
-    "must": false,
-    "group": "finish",
-    "plan": [
-     2050,
-     49
-    ],
-    "choices": [
-     1,
-     2,
-     3,
-     4,
-     5,
-     6,
-     7,
-     8,
-     9,
-     10,
-     11,
-     12,
-     13,
-     14,
-     15,
-     16,
-     17,
-     18,
-     19,
-     20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
-     110,
-     111,
-     112,
-     113,
-     114,
-     115,
-     116,
-     117,
-     118,
-     119,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
-     143,
-     144,
-     145,
-     146,
-     147,
-     148,
-     149,
-     150,
-     151,
-     152,
-     153,
-     154,
-     155,
-     156,
-     157
-    ],
-    "options": [
-     119,
-     118,
-     117,
-     15,
-     157
-    ],
-    "notes": [
-     "some of it is too narrow for this end mill: blue in COMPARE"
-    ],
-    "holding": 2
-   },
-   {
-    "key": "-Z walls 2.8301 2.8227 0.406",
-    "title": "WALLS OF OPEN POCKET 1.7187 \u00d7 1.716",
-    "kind": "walls",
-    "n": 1,
-    "z": -0.4060294032096863,
-    "tool": 119,
-    "rpm": 2050,
-    "feed": 49,
-    "skip": false,
-    "must": false,
-    "group": "finish",
-    "plan": [
-     2050,
-     49
-    ],
-    "choices": [
-     1,
-     2,
-     3,
-     4,
-     5,
-     6,
-     7,
-     8,
-     9,
-     10,
-     11,
-     12,
-     13,
-     14,
-     15,
-     16,
-     17,
-     18,
-     19,
-     20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
-     110,
-     111,
-     112,
-     113,
-     114,
-     115,
-     116,
-     117,
-     118,
-     119,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
-     143,
-     144,
-     145,
-     146,
-     147,
-     148,
-     149,
-     150,
-     151,
-     152,
-     153,
-     154,
-     155,
-     156,
-     157
-    ],
-    "options": [
-     119,
-     118,
-     117,
-     15,
-     157
-    ],
-    "notes": [
-     "some of it is too narrow for this end mill: blue in COMPARE"
-    ],
-    "holding": 2
-   },
-   {
     "key": "-Z broken",
     "title": "BREAK SHARP EDGES 0.015",
     "kind": "broken",
@@ -1541,52 +1378,6 @@
      "a floating holder"
     ],
     "holding": 3
-   },
-   {
-    "key": "+X broken",
-    "title": "BREAK SHARP EDGES 0.015",
-    "kind": "broken",
-    "n": 1,
-    "z": -1.5536999999999999,
-    "tool": 221,
-    "rpm": 3750,
-    "feed": 22.5,
-    "skip": false,
-    "must": false,
-    "group": "broken",
-    "plan": [
-     3750,
-     22.5
-    ],
-    "choices": [
-     22,
-     221,
-     222,
-     223,
-     224,
-     241,
-     242,
-     243,
-     244,
-     245,
-     246,
-     247,
-     260,
-     261,
-     262,
-     263
-    ],
-    "options": [
-     244,
-     243,
-     245,
-     242,
-     223
-    ],
-    "notes": [
-     "0.7 in of their length stays sharp: there is no room for this cutter"
-    ],
-    "holding": 3
    }
   ],
   "holes": [
@@ -1628,7 +1419,7 @@
     "say": ""
    },
    {
-    "tool": 157,
+    "tool": 120,
     "out": 0.905,
     "deep": 0.925,
     "wall": 0.875,
@@ -1643,8 +1434,8 @@
    },
    {
     "tool": 22,
-    "out": 1.0138,
-    "deep": 1.0338,
+    "out": 1.105,
+    "deep": 1.125,
     "wall": 0,
     "say": ""
    },
@@ -1653,6 +1444,13 @@
     "out": 1.56,
     "deep": 1.58,
     "wall": 0.655,
+    "say": ""
+   },
+   {
+    "tool": 350,
+    "out": 1.5635,
+    "deep": 1.5835,
+    "wall": 0.6585,
     "say": ""
    },
    {
@@ -1688,13 +1486,6 @@
     "out": 0.98,
     "deep": 1,
     "wall": 0,
-    "say": ""
-   },
-   {
-    "tool": 119,
-    "out": 0.436,
-    "deep": 0.706,
-    "wall": 0.406,
     "say": ""
    },
    {
@@ -1750,28 +1541,6 @@
       0.4479,
       2.5696,
       -2.7383
-     ],
-     "what": "block",
-     "nose": false
-    }
-   },
-   {
-    "tool": 221,
-    "out": 1.5837,
-    "deep": 1.5537,
-    "wall": 0,
-    "say": "",
-    "short": {
-     "key": "broken",
-     "need": 1.5837,
-     "most": 1.125,
-     "sure": false,
-     "long": false,
-     "name": "Drill chuck",
-     "at": [
-      0.4037,
-      2.6138,
-      -1.5537
      ],
      "what": "block",
      "nose": false
@@ -1903,14 +1672,15 @@
       3.88054,
       1.6
      ],
-     "minutes": 19.99644550276763,
-     "changes": 12,
+     "minutes": 19.31105844899247,
+     "changes": 13,
      "tools": [
       214,
-      157,
+      120,
       14,
       22,
       426,
+      350,
       12,
       113,
       141,
@@ -1994,11 +1764,10 @@
       3.88054,
       1.55
      ],
-     "minutes": 4.213338095759362,
-     "changes": 3,
+     "minutes": 3.983312202874424,
+     "changes": 2,
      "tools": [
       214,
-      119,
       244
      ],
      "ok": true,
@@ -2110,14 +1879,13 @@
       3.68054,
       3.6875
      ],
-     "minutes": 2.017713279830727,
-     "changes": 5,
+     "minutes": 1.8398214033587184,
+     "changes": 4,
      "tools": [
       115,
       363,
       25,
-      533,
-      221
+      533
      ],
      "ok": true,
      "errors": [],
@@ -2131,7 +1899,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 26.22749687835772,
+     "minutes": 25.13419205522561,
      "why": "",
      "words": "Begun from its top, turned 2 times, all of it made"
     },
@@ -2141,7 +1909,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 19.99644550276763,
+     "minutes": 19.31105844899247,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2161,9 +1929,9 @@
    3.0,
    "3 in face mill, 6 inserts, sim tool"
   ],
-  "157": [
-   0.98425,
-   "25 mm end mill, carbide, sim tool"
+  "120": [
+   2.0,
+   "2 in end mill, 4 flute, carbide, sim tool"
   ],
   "14": [
    0.9375,
@@ -2176,6 +1944,10 @@
   "426": [
    0.272,
    "[DRILL 118] I drill, sim tool"
+  ],
+  "350": [
+   0.84375,
+   "[DRILL 118] 27/32 drill, sim tool"
   ],
   "12": [
    0.8125,
@@ -2197,10 +1969,6 @@
    0.375,
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ],
-  "119": [
-   1.5,
-   "1 1/2 end mill, 4 flute, carbide, sim tool"
-  ],
   "115": [
    0.40625,
    "13/32 end mill, 2 flute, carbide, sim tool"
@@ -2216,13 +1984,9 @@
   "533": [
    0.25,
    "1/4-28 tap for a #3 hole, sim tool"
-  ],
-  "221": [
-   0.125,
-   "[CHAMFER 90] 1/8 90-deg spot drill, sim tool"
   ]
  },
- "made_text": "f34f1f39c51cfce7f44f7955fdebafd6740fdfc841c1d99eb2a6f8e04f3f5754",
+ "made_text": "263bec07aaec72d85ff8cd9deb46394e490230948882420de7a944cdfd8b4df3",
  "title": "Hub for a kart or cart axle: holds a wheel, a sprocket or a brake disc, by a clamping slit or a key, for 3/4 to 2 in and 20 to 50 mm axles",
  "example": true
 }

@@ -70,6 +70,8 @@ export function boreWay(c, p, against = false) {
   if (fin) wall(side, rf, at(rf)); else to(0, 0, moves[moves.length - 1].s * F0);
   return moves;
 }
+/** A pipe thread's cycle has one feed, for the cutter's middle, all the way: its teeth go so much further round the wall, and most of all at the bottom, where the hole is narrowest */
+const pipeFeed = (c, p) => { const tr = c.tool.diameter / 2, r = Math.max(0.005, c.major / 2 - 0.03125 * (p.face - p.z) - 0.8 * c.pitch * (1 - Math.sqrt(1 / c.passes)) - tr); return c.feed * r / (r + tr); };
 
 /** G-code. info: {name, setup, origin, mm, coolant: 'M8', 'M7' or '', brief: every way in few letters, as a program that is long gets it anyway} */
 export function writeGcode(plan, info) {
@@ -265,7 +267,7 @@ function gcodeOf(plan, info) {
   }
   function npt(c, p) {
     const v = [p.x, p.y, c.major, c.pitch, p.face, p.z, p.from, plan.clear].map((q) => `[${n(q)}]`);
-    g('o<dp_npt_thread_mill> call', ...v, '[1.7899] [0] [0]', `[${c.passes}] [1] [${f(c.feed * 0.6)}] [${f(30)}]`);
+    g('o<dp_npt_thread_mill> call', ...v, '[1.7899] [0] [0]', `[${c.passes}] [1] [${f(pipeFeed(c, p))}] [${f(30)}]`);
   }
 }
 
@@ -425,7 +427,7 @@ export function writeDp(plan, info) {
         const r = c.major / 2 - c.tool.diameter / 2;
         e('X', `G14X${x}Y${y}L${n(c.major)}K${(c.pitch * k).toFixed(5)}Z${z}R${w}W${n(plan.clear)}M0D0S${c.passes}F${f(c.feed * r / (c.major / 2))}Q${f(12)}`);
       } else {
-        e('X', `G19X${x}Y${y}L${n(c.major)}K${(c.pitch * k).toFixed(5)}T${n(p.face)}Z${z}R${w}W${n(plan.clear)}A1.7899M0D0S${c.passes}N1F${f(c.feed * 0.6)}Q${f(12)}`);
+        e('X', `G19X${x}Y${y}L${n(c.major)}K${(c.pitch * k).toFixed(5)}T${n(p.face)}Z${z}R${w}W${n(plan.clear)}A1.7899M0D0S${c.passes}N1F${f(pipeFeed(c, p))}Q${f(12)}`);
       }
     }
     if (cyc) e('0', 'G0');

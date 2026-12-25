@@ -35,7 +35,7 @@ const solids = new WeakMap();
  *  {units, res: the same as an engine's answer in inches, box, size, tri: its skin, faces: [{index, type, pts, t0, t, lo, hi, n: a flat one's, axis, radius, hole}], edges: [the kinds of shapeOf(), with faces, smooth]} */
 export function solidOf(part0) {
   if (solids.has(part0)) return solids.get(part0);
-  const part = withoutGrooves(part0);          // (a groove in a bore is said beside the bore: draw_sizes.js)
+  const part = withoutGrooves(part0);          // (a groove in a bore is said beside the bore: draw_sizes.js, and seen in a section)
   const k = part.units === 'mm' ? 1 / 25.4 : 1, setup = part.setups && part.setups[0], { rows, zero } = setupFrame(setup, part.bounds);
   const turn = (p) => rows.map((r) => dot(r, p)), put = (p) => turn(p).map((v, i) => (v - zero[i]) * k), face = (f) => faceOf(turn(DIR[f])) || f;
   const n = part.verts.length / 3, verts = new Float64Array(part.verts.length), tri = new Float64Array(part.tris.length * 3), faces = [];
@@ -66,6 +66,7 @@ export function solidOf(part0) {
     threads: (part.threads || []).map((t) => made(t, ['major', 'pitch', 'drill', 'depth', 'drill_depth'])), reams: (part.reams || []).map((t) => made(t, ['dia', 'depth', 'drill_depth'])) };
   const solid = { units: part.units === 'mm' ? 'mm' : 'inch', part, res, tri, faces, box, size: Math.max(...box.max.map((v, a) => v - box.min[a])), broken: (part.broken || 0) * k, engravings: part.engravings || [], turn, put };
   solid.edges = edgesOf(solid);
+  if (part !== part0) { let own = null; solid.grooved = () => (own ||= solidOf({ ...part0, filled: true })); }          // (as it is, for a section: see viewOf())
   solids.set(part0, solid);
   return solid;
 }
@@ -315,7 +316,7 @@ export function viewOf(solid, name, cut = null) {
   const key = `${name} ${cut ? cut.at.toFixed(6) : ''}`;
   if (!seen.has(solid)) seen.set(solid, new Map());
   const kept = seen.get(solid);
-  if (!kept.has(key)) kept.set(key, lookAt(solid, VIEWS[name], cut));
+  if (!kept.has(key)) kept.set(key, lookAt(cut && solid.grooved ? solid.grooved() : solid, VIEWS[name], cut));
   return kept.get(key);
 }
 function lookAt(solid, view, cut) {

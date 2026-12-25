@@ -876,7 +876,8 @@ export function createViewer(container, options = {}) {
   let fitted = null;
   let whole = false;         // all that there is to be seen (result.all), 'over': see fitOver(), or only what matters (result.fit)
   const camKey = () => [...cam.target, cam.scale, cam.az, cam.el, cam.roll, cam.persp].join();
-  function fit() {
+  /** only: a box, to see no more than that */
+  function fit(only = null) {
     const b = result && result.bounds;
     const { w, h } = size();
     const aspect = w / h;
@@ -890,7 +891,7 @@ export function createViewer(container, options = {}) {
     const { r, u } = basis();
     // extent of the 8 corners of the box, or of all that is to be seen (result.fit), across the screen axes
     let minR = Infinity, maxR = -Infinity, minU = Infinity, maxU = -Infinity;
-    for (const q of (whole === 'over' ? result.over : whole && result.all) || result.fit || [b]) for (let i = 0; i < 8; i++) {
+    for (const q of only ? [only] : (whole === 'over' ? result.over : whole && result.all) || result.fit || [b]) for (let i = 0; i < 8; i++) {
       const p = [i & 1 ? q.max[0] : q.min[0], i & 2 ? q.max[1] : q.min[1], i & 4 ? q.max[2] : q.min[2]].map((v, k) => v - origin[k]);
       const pr = dot(p, r);
       const pu = dot(p, u);
@@ -2245,6 +2246,8 @@ export function createViewer(container, options = {}) {
     /** Fit, pressed: back to the fitted view, and pressed again from what matters to all of it and back */
     /** also what goes over the rest for a while (result.over), or only what matters again, as long as nobody has moved the view since it was fitted. -> it has changed */
     fitOver(on) { const to = on ? 'over' : false; if (whole === to || whole === true || !result || !result.over || fitted !== camKey()) return false; whole = to; fit(); return true; },
+    /** no more than this box for one picture, from where one looks now; -> what puts the view back */
+    frame(only) { const was = { target: [...cam.target], scale: cam.scale }, key = fitted; fit(only); return () => { Object.assign(cam, was); fitted = key; }; },
     fitNext() { if (fitted === camKey() && result && result.all) whole = !whole; fit(); },
     /** Show a simulate() result. Keeps the camera unless opts.fit !== false asks to fit. res.fit: [{min, max}], what is to be
      *  seen when it is fitted, instead of res.bounds */

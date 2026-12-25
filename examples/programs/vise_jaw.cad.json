@@ -1015,7 +1015,7 @@
       1.95,
       1.35
      ],
-     "minutes": 5.2396615834007285,
+     "minutes": 5.219126199718149,
      "changes": 7,
      "tools": [
       214,
@@ -1156,7 +1156,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 8.554213684508493,
+     "minutes": 8.533678300825914,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1166,7 +1166,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 5.2396615834007285,
+     "minutes": 5.219126199718149,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1206,7 +1206,7 @@
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ]
  },
- "made_text": "4b666db68273a207d51b4c44fb799086906477da90d2c6604f02db1501b0bb0f",
+ "made_text": "a2be89bc3f41b4ffd2e02c2ccc62a9ea056c959156d7de9da484e791495cb9f8",
  "title": "Soft jaw for a 4 or 6 in vise, with its bolt holes: plain, with a step, or with a V for round parts. Make two",
  "example": true
 }

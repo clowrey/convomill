@@ -153,7 +153,7 @@ export function findPockets(res, setup, clamps = [], windows = true, round = fal
         for (const [q, ok] of [[c - 1, i > 0], [c + 1, i < nx - 1], [c - nx, j > 0], [c + nx, j < ny - 1]]) if (ok && !label[q] && free(q)) { label[q] = 1; cells.push(q); }
       }
       const isOpen = open.x0 || open.x1 || open.y0 || open.y1;
-      if (floor.through && isOpen && !round) continue;             // the air round the part
+      if ((floor.through || (floor.ended && cells.every((c) => floorZ[c] === -Infinity))) && isOpen && !round) continue;             // the air round the part, also where a cut there would end higher up: the way round it is the outline's
       const mine = new Uint8Array(nx * ny);
       for (const c of cells) mine[c] = 1;
       const nearby = (x, y) => {
@@ -624,12 +624,16 @@ export const clearedUnder = (p, tool, x, y, r) => !!p.cells[p.cellAt(x, y)] && x
 // A path is a list of moves: {g: 0|1|2|3, x, y, z, cx, cy, f}: f is 'cut', 'slot' (full width: slower),
 // 'ramp', 'wall' or 'down'. g 0 moves are up or down, or sideways over what is cleared.
 
+/** How far out of an open side the middle of a cutter goes that is r from what it may not touch: a little, or as far as the narrowest strip there needs. Between the wall and that line
+ *  its way has to be wider than the places a curve is drawn by, 0.015 apart at most: a thousandth wide it broke off there, and the wall kept a ridge. But never past the part's own edge
+ *  by all of r: its way would go round the part then */
+export const hangsOut = (p, r, R) => Math.max(0.1 * R, r - p.thin + Math.min(0.03, 0.5 * p.thin));
 /** what a cutter of radius R may not come nearer than d to: the walls, and for an open pocket a line outside the part */
 export function fence(p, d, R) {
   if (p.outline) return p;
   if (!p.open) return { walls: p.walls, blocked: p.blocked, solid: p.solid, raster: p.raster };
   // the cutter hangs out over the open side a little, or as far as the narrowest strip there needs
-  const e = exact(d + Math.max(0.1 * R, d - p.thin + 1e-3)), b = p.bounds;
+  const e = exact(d + hangsOut(p, d, R)), b = p.bounds;
   const [x0, y0, x1, y1] = [b.x0 - e, b.y0 - e, b.x1 + e, b.y1 + e];
   const lines = [[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]].map(([a, c, q, f]) => withBox({ x0: a, y0: c, x1: q, y1: f, air: true }));
   return { e, walls: [...p.walls, ...lines], blocked: (x, y) => x < x0 || x > x1 || y < y0 || y > y1 || p.blocked(x, y), solid: (x, y, known) => x < x0 || x > x1 || y < y0 || y > y1 || p.solid(x, y, known), raster: p.raster };
@@ -1145,6 +1149,18 @@ export function checkPath(p, moves, tool, from) {
   });
   spend(looks);
   return moves;
+}
+
+/** how much a cutter leaves on a pocket's walls where it can't go through between two of them: the most of it, straight off the wall. The rounds of its corners aside, which are said by their radius */
+export function ridgeLeft(p, tool) {
+  const R = tool / 2, edge = rings(p, fence(p, R, R), R).flat().map(withBox);
+  let most = 0;
+  for (const w of p.walls) {
+    if (w.clamp || w.seam) continue;
+    const n = Math.max(2, Math.ceil(lengthOf(w) / Math.min(0.04, 0.15 * tool)));
+    for (let i = 1; i < n; i++) { const [x, y] = at(w, i / n); most = Math.max(most, distance(edge, x, y) - R); }
+  }
+  return most;
 }
 
 /** how much of a pocket's floor a cutter can't get to, as an area */

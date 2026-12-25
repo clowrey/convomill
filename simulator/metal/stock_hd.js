@@ -293,8 +293,8 @@ export function isLift(inst, i) {
   const D = inst.data, s = i * PIECE, q = s - PIECE;
   if (D[s + 14] > 0) return false;          // (under its neck it cuts on its way up)
   if (i < 1 || D[s] !== D[s + 3] || D[s + 1] !== D[s + 4] || D[s + 5] < D[s + 2]) return false;
-  // (an arc's end is worked out: it differs in its last digit from where the next move begins)
-  for (let c = 0; c < 3; c++) if (Math.abs(D[q + 3 + c] - D[s + c]) > 2e-5) return false;
+  // (an arc's end is worked out, and a program gives four digits: the way from its middle to its end is up to 0.0001 longer or shorter than to its beginning, and the next move begins that far off)
+  for (let c = 0; c < 3; c++) if (Math.abs(D[q + 3 + c] - D[s + c]) > 1.6e-4) return false;
   for (let c = 6; c < 10; c++) if (D[q + c] !== D[s + c]) return false;
   return true;
 }
@@ -1126,7 +1126,8 @@ float exitCut(Move m, vec2 axis, vec3 p, vec3 d, float limit, out vec3 normal, o
   // At the outside of the swept footprint the wall normal is radial
   // even on a helix. The ramp minimizer can be on another end cap.
   vec2 closest = nearest(m, q.xy);
-  bool atRim = distance(q.xy, closest) >= m.tool.y - 2e-6;
+  // (a side's program that was turned, and an arc's middle, put it some millionths inside)
+  bool atRim = distance(q.xy, closest) >= m.tool.y - 2e-5;
   vec2 radial;
   if (level) {
     ax = closest;
@@ -1151,7 +1152,8 @@ float exitCut(Move m, vec2 axis, vec3 p, vec3 d, float limit, out vec3 normal, o
     slope = max(slope, abs(m.b.z-m.a.z) / max(abs(dot(unit,tangent)), 1e-10));
   }
   float surface = (level ? bottom : mix(m.a.z, m.b.z, t)) + profH(m.tool, r);
-  bool wall = atRim && q.z > surface + 3e-6;
+  // (a micron over the floor is the floor: the same one of another tool, or of a side that was turned, lies that far off by the last digits, and a ray that comes out there between the two gave dark specks)
+  bool wall = atRim && q.z > surface + 4e-5;
   normal = wall ? vec3(normalize(closest-q.xy), 0.0) : normalize(vec3(-unit*slope, 1.0));
   return hi;
 }

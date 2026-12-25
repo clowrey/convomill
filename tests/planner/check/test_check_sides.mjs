@@ -37,6 +37,17 @@ test('a T-slot cutter takes away what its head goes through, and not the ledges 
   assert.ok(cut(SLOT, lines.map((l, i) => (i > at ? l.replace(/\bG[123]\b/, 'G0') : l)).join('\n')).rapid > 0.1);
 });
 
+test('a small part with broken edges: the chamfer that is asked for is no fault however fine the cells are, a wider one and a wall that is cut into are', () => {
+  const part = { ...read('part_undercut').t14, broken: 0.02 }, tools = [...MILLS, tool(71, 0.5625, SLOT), tool(22, 0.5, '[CHAMFER 90] spot drill')], m = make.makeProgram(part, { tools }), b = geom.placePart({ ...part, edges: [] }, part.setups[0], 'inch').bounds;
+  assert.ok(m.ok && m.cuts.some((c) => /^BREAK SHARP EDGES/.test(c.title)), m.errors.join());
+  const cut = (program, off = {}) => cutAll(mods, { ...part, ...off }, { programs: [{ ...m, program, side: 'Top', face: '+Z' }], block: b }, tools, { cell: 0.007 }).gouge;
+  assert.equal(cut(m.program), 0);
+  assert.ok(cut(m.program, { broken: 0 }) > 100);
+  const lines = m.program.split('\n'), at = lines.findIndex((l) => /^T22\b/.test(l)), low = (l, by) => l.replace(/Z(-\d*\.?\d+)/, (_all, z) => `Z${(z - by).toFixed(4)}`);
+  assert.ok(at > 0 && cut(lines.map((l, i) => (i > at ? low(l, 0.02) : l)).join('\n')) > 100, 'a chamfer twice as wide');
+  assert.ok(cut(lines.map((l, i) => (i < at ? l.replace(/\bY(-?\d*\.?\d+)/, (_all, y) => `Y${(+y + 0.02).toFixed(4)}`) : l)).join('\n')) > 100, 'walls 0.02 off');
+});
+
 test('a slot into a bore that a later side makes: a program for each side cuts it too, a little into where the bore will be', () => {
   const { part, options } = read('part_walls').into_bore, o = { ...options, tools: WALLS, partial: true, few: false }, a = make.makeAll(part, o), w = makeWhole(part, o);
   assert.deepEqual([a.ok, a.programs.map((p) => p.side), a.check.done, a.check.words], [true, ['Top', 'Front', 'Right'], true, 'All of it is made']);

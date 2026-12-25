@@ -111,6 +111,17 @@ test('without a reamer of its size a hole is bored, and with no cutter for it th
   const none = make({ ...PART, tight: [{ what: 'slot', size: 0.77, lo: 0, hi: 0.0005, said: '' }] });
   assert.match(none.warnings.join(), /Not held: slot 0\.7700 in/);
 });
+test('a deep bore that is held is drilled first, like any other, and not spiralled down in full metal for an hour', () => {
+  const deep = (i, v) => (i % 3 === 2 ? 4 * v : v), part = { ...PART, volume: 4 * PART.volume, bounds: { min: [-2, -1.5, -3], max: [2, 1.5, 0] }, verts: PART.verts.map((v, i) => deep(i, v)), edges: PART.edges.map((v, i) => deep(i, v)), tight: PART.tight.filter((q) => q.what === 'hole' && q.size === 0.75) };
+  const tools = [...TOOLS, { tool: 8, diameter: 0.625, comment: '5/8 end mill' }, { tool: 22, diameter: 0.6563, comment: '[DRILL 118] 21/32 drill' }], r = makeProgram(part, { ...O, tools, block: { min: [-2.1, -1.6, -3], max: [2.1, 1.6, 0.03] }, partial: true });
+  const titles = r.cuts.map((c) => c.title), at = (re) => titles.findIndex((t) => re.test(t));
+  assert.ok(at(/^PILOT DRILL .* FOR 0\.750/) >= 0 && at(/^PILOT DRILL .* FOR 0\.750/) < at(/^BORE 0\.750/), titles.join(' | '));
+  assert.ok(at(/^TO SIZE: BORE 0\.750/) > at(/^BORE 0\.750/), titles.join(' | '));
+  assert.ok(r.cuts[at(/^BORE 0\.750/)].tool === 8, 'a stout end mill with room to go round twice');
+  // the end mill that somebody chose spirals, as before
+  const mine = makeProgram(part, { ...O, tools, block: { min: [-2.1, -1.6, -3], max: [2.1, 1.6, 0.03] }, partial: true, over: { 'drill 0.750': { tool: 7 } } });
+  assert.ok(!mine.cuts.some((c) => /^PILOT DRILL .* FOR 0\.750/.test(c.title)));
+});
 test('a slot as wide as its cutter gets a narrower one', () => {
   const all = [...TOOLS, { tool: 9, diameter: 0.4, comment: '0.4 end mill' }], a = make(PART, { tools: all }), c = a.cuts.find((q) => /^TO SIZE: SLOT/.test(q.title));
   assert.ok(c && c.tool !== 9, a.warnings.join());

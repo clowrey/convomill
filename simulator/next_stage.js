@@ -610,6 +610,8 @@ export function createStage(box, { onShare = () => {}, onCompare = () => {}, onF
       // (wherever the view is in the program: the finished part, not the holding that was looked at last)
       if (stations[k]) enter(k); else { if (stations.length > 1) enter(0); bared(true); }
       if (hd.others) { drawn = null; if (stations[at]) enter(at); return ''; }
+      // (the finished part fills its picture: the view keeps room for all holdings, and a small part stood far up in it)
+      const unframe = !stations[k] && stations.length > 1 && viewer.frame ? viewer.frame(stations[here].box) : null;
       const was = path, [wide, high] = [canvas.clientWidth, canvas.clientHeight], more = Math.min(4, least / (Math.min(wide, high) * (globalThis.devicePixelRatio || 1) || 1)), style = canvas.getAttribute('style');
       if (more > 1) Object.assign(canvas.style, { width: `${Math.round(wide * more)}px`, height: `${Math.round(high * more)}px`, maxWidth: 'none', maxHeight: 'none' });      // (the same view, only bigger, and back again before anybody sees it)
       path = false;
@@ -623,6 +625,7 @@ export function createStage(box, { onShare = () => {}, onCompare = () => {}, onF
       viewer.redraw(true);
       const url = canvas.toDataURL('image/jpeg', 0.85);
       if (more > 1) { if (style === null) canvas.removeAttribute('style'); else canvas.setAttribute('style', style); }
+      if (unframe) unframe();
       path = was;
       toolNo = null;
       drawn = null;                 // the view goes back to where it was at the next frame

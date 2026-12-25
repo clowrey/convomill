@@ -1375,7 +1375,7 @@
       3.07087,
       0.90551
      ],
-     "minutes": 8.308072677736181,
+     "minutes": 8.320508547627051,
      "changes": 7,
      "tools": [
       214,
@@ -1516,7 +1516,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 14.235715010199094,
+     "minutes": 14.248150880089963,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1537,7 +1537,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 8.308072677736181,
+     "minutes": 8.320508547627051,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1581,7 +1581,7 @@
    "[BALL] 1/2 ball end mill, carbide, sim tool, length 0"
   ]
  },
- "made_text": "56eee6a4f374e2d8267c5b3930ca308fc5307bfcd66bd66f934acfc58e26811d",
+ "made_text": "5d58dfab490ddfb76b920a2bf2ff919e3f4af21fd9032dbcac401fadd0bab2db",
  "title": "Intake flange for two oval ports: rounded entries, raised gasket faces, M8 studs",
  "example": true
 }

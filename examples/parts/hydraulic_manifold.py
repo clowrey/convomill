@@ -55,9 +55,9 @@ for x in (screw_in, length - screw_in):
     for y in (screw_in, width - screw_in):
         part -= Pos(x, y, 0) * Cylinder(screw / 2, height, align=TOP)
 
-engrave("P", at=(0, mid_y + 0.6, -lower), height=0.2, face="-X")
+engrave("P", at=(0, mid_y + 0.6, -lower), height=0.2, face="-X", angle=-90)
 engrave("A", at=(front_x + 0.6, 0, -lower), height=0.2, face="-Y")
-engrave("T", at=(length, mid_y + 0.6, -upper), height=0.2, face="+X")
+engrave("T", at=(length, mid_y + 0.6, -upper), height=0.2, face="+X", angle=90)
 engrave("B", at=(back_x - 0.6, width, -upper), height=0.2, face="+Y")
 
 break_edges(0.02)

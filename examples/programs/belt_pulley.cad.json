@@ -323,12 +323,14 @@
     ],
     "options": [
      22,
-     221,
      222,
      223,
-     224
+     224,
+     225
     ],
-    "notes": [],
+    "notes": [
+     "a hole gets no spot: T22 is too wide to go down beside the walls there"
+    ],
     "holding": 1
    },
    {

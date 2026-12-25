@@ -911,6 +911,17 @@ test('a pipe thread gets the tap of its own size', () => {
   assert.match(odd.errors.join(), /is not known here: tap it by hand/);
 });
 
+test('the teeth of a pipe thread\'s mill go round the wall no faster than they should: its middle goes on a far smaller circle', () => {
+  for (const [thread, major, pitch, drill, D] of [['1/4-18 NPT', 0.5361, 1 / 18, 0.4375, 0.37], ['1/2-14 NPT', 0.8356, 1 / 14, 0.7188, 0.495]]) {
+    const p = plan(part('inch', { min: [0, 0, -1], max: [6, 4, 0] }).wall(2, 2, drill / 2, -1, 0).thread({ thread, kind: 'npt', major, pitch, drill, method: 'thread_mill', at: [2, 2, 0] }).res, {}, [...TOOLS, tool(85, D, 'single-point thread mill')]), c = p.cuts.find((q) => q.kind === 'npt');
+    assert.ok(c && c.tool.tool === 85, `${thread}: ${p.errors}`);
+    const v = /dp_npt_thread_mill> call (.*)/.exec(writeGcode(p, { name: 'X', setup: 'top', origin: 'o', mm: false }))[1].match(/-?[\d.]+/g).map(Number), [wide, , top, z, F] = [v[2], v[3], v[4], v[5], v[13]];
+    // (the last pass, at the bottom and at the top)
+    for (const at of [z, top]) { const wall = wide / 2 - Math.tan(1.7899 * Math.PI / 180) * (top - at), middle = wall - D / 2; assert.ok(F * wall / middle <= 1.02 * c.feed, `${thread} at ${at}: ${(F * wall / middle).toFixed(1)} of ${c.feed} in/min`); }
+    assert.ok(F * wide / (wide - D) > 0.4 * c.feed, 'nor does it crawl');
+  }
+});
+
 test('out of a big block: no finishing cutter wider than the slot, and a small one comes down at feed where it isn\'t all in it', () => {
   const r = FIXTURE('part_outline'), wp = block(-1, -1.2, 7, 4.2, -0.75), tools = [...MILLS, tool(15, 1, '1 in end mill'), tool(16, 0.625, '5/8 end mill'), tool(17, 0.125, '1/8 end mill')];
   const wide = planOf(r, wp, { over: { edge: { tool: 15 } } }, r.setups[0], tools);

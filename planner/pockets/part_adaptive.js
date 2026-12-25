@@ -13,7 +13,7 @@ import { stampCuts } from '../check/part_check.js';
 import { pathSeconds } from '../speeds-and-feeds/machine_time.js';
 import { spend } from '../part_effort.js';
 import { from } from '../part_shelf.js';
-import { pen, turned, layersOf, floorOf, fence, rings, runsOf, leftBy, setReached } from './part_pockets.js';
+import { hangsOut, pen, turned, layersOf, floorOf, fence, rings, runsOf, leftBy, setReached } from './part_pockets.js';
 import { outOf, outlinePath } from '../outside/part_outline.js';
 import { lengthsOf } from '../tools/part_reach.js';
 import { LIGHT } from '../speeds-and-feeds/part_materials.js';
@@ -781,7 +781,7 @@ function placeOf(p, o) {
   const border = traced && (p.near.border || p.near), near = traced ? (x, y, most) => (p.solid(x, y) ? 0 : border(x, y, clamps.length ? Math.min(most, distance(clamps, x, y)) : most)) : (x, y) => (p.solid(x, y) ? 0 : distance(p.walls, x, y));
   // over an open side it comes in from the air, when the stock ends near there; else only as far as the rings go
   // or as far as the walls' cutter, when that is wider, wants to come down beside them
-  const out = (r) => Math.max(0.1 * r, r - p.thin + 1e-3), W = (o.next || 0) / 2, far = Math.max(out(off), W ? W + out(W) + 0.01 - R : 0), side = (is, over) => (!is ? 0 : over < 0.6 * o.tool ? over + 1.45 * R : far), rim = open ? { x0: side(open.x0, b.x0 - s.x0), x1: side(open.x1, s.x1 - b.x1), y0: side(open.y0, b.y0 - s.y0), y1: side(open.y1, s.y1 - b.y1) } : null;
+  const out = (r) => hangsOut(p, r, r), W = (o.next || 0) / 2, far = Math.max(out(off), W ? W + out(W) + 0.01 - R : 0), side = (is, over) => (!is ? 0 : over < 0.6 * o.tool ? over + 1.45 * R : far), rim = open ? { x0: side(open.x0, b.x0 - s.x0), x1: side(open.x1, s.x1 - b.x1), y0: side(open.y0, b.y0 - s.y0), y1: side(open.y1, s.y1 - b.y1) } : null;
   const beyond = (x, y) => x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1, mine = (x, y) => p.cells[p.cellAt(x, y)];
   const inside = !open ? () => Infinity : (x, y) => (!mine(x, y) ? -1 : !beyond(x, y) ? Infinity : Math.min(rim.x0 - (b.x0 - x), rim.x1 - (x - b.x1), rim.y0 - (b.y0 - y), rim.y1 - (y - b.y1)));
   const metal = (x, y, e) => x > s.x0 - e && x < s.x1 + e && y > s.y0 - e && y < s.y1 + e && (open || !beyond(x, y)) && !(o.nothing && o.nothing(x, y));

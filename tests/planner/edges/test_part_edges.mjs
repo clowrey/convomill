@@ -67,6 +67,12 @@ test('without a pointed tool there is no program, and with a big hole in the way
   assert.match(m.errors.join(), /BREAK SHARP EDGES.*chamfer tool/);
 });
 
+test('an edge deep beside what stands stays sharp where the small cutter is too short for its holder to stay clear', () => {
+  const part = plate(), low = (b) => b.map((v, i) => (i % 3 === 2 ? 8 * v : v)), deep = { ...part, broken: 0.02, verts: low(part.verts), bounds: { min: [0, 0, -4], max: [2, 1.5, 0] } }, mills = [{ tool: 7, diameter: 0.5, comment: '1/2 end mill, 3 in long edges, carbide' }];
+  const lowest = (tool) => { const m = makeProgram(deep, { tools: [...mills, tool], out: 'ngc', name: 'P', partial: true }), lines = m.program.split('\n'), from = lines.findIndex((l) => /^\(BREAK SHARP EDGES/.test(l)); assert.ok(from > 0, m.warnings.join()); return Math.min(...lines.slice(from).map((l) => /^G[123].*Z(-[\d.]+)/.exec(l)).filter(Boolean).map((q) => Number(q[1]))); };
+  assert.ok(lowest({ tool: 21, diameter: 0.125, comment: '[CHAMFER 90] 1/8 spot drill' }) > -0.2);
+  assert.ok(lowest({ tool: 44, diameter: 0.375, comment: '[CHAMFER 90] 3/8 chamfer mill' }) < -1.6);
+});
 test('the check lets a broken edge be lower, by its width and no more', () => {
   const n = 200, cell = 0.01, part = Float32Array.from({ length: n * n }, (_v, c) => ((c % n) < 100 ? 0 : -0.4));
   const cut = (wide) => Float32Array.from(part, (z, c) => { const d = (100 - (c % n) - 0.5) * cell; return d > 0 && d < wide ? z - (wide - d) : z; });

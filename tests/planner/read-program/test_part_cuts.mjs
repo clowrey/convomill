@@ -1,12 +1,14 @@
 // the list of a program's cuts (planner/read-program/part_cuts.js): node --test test_part_cuts.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { fileNamed, programs } from '../../helpers/where.mjs';
 import { sharpKept } from '../../../planner/sides/part_left.js';
 import { widthsOf } from '../../../planner/part_cam.js';
 import { linesOfCuts, minutesOf, threadsFor, holesSaid, sayHoles, holeSizes, edgesSaid, sayEdges, textSaid, sayText, faceUp, sizesToCheck, carryOver, forMaterial, measurable, trueSize, toolsOf, otherTools } from '../../../planner/read-program/part_cuts.js';
 import { withJaws } from '../../../page/part/part_sizes.js';
 import { stepScript } from '../../../planner/read-files/step_design.js';
-import { timeline } from '../../../planner/read-program/next_steps.js';
+import { programSteps, timeline } from '../../../planner/read-program/next_steps.js';
 
 test('threads that a hole is the size for', () => {
   assert.equal(threadsFor(0.201)[0], '1/4-20');
@@ -42,6 +44,22 @@ test('a cut knows its lines and its time', () => {
   assert.deepEqual(linesOfCuts([{ title: 'THREAD MILL #10-32' }, { title: 'DRILL 0.201' }], [{ title: 'THREAD MILL', steps: [step('', [7])] }, { title: '4 × Drill 0.201', steps: [step('', [8])] }]), [[7], [8]]);
   const segments = [3, 4, 5, 6].map((line, i) => ({ type: 'feed', line, start: [i, 0, 0], end: [i + 1, 0, 0], feed: 10, spindle_turns: 100, rpm: 1000 })), line = timeline(segments);
   assert.ok(Math.abs(minutesOf([3, 4], segments, line) - line.total / 2) < 1e-9);
+});
+
+test('every move of an example that cuts belongs to one of its cuts: the last layer of a ring, too, though the program says something between', () => {
+  let rings = 0;
+  for (const n of programs().filter((f) => f.endsWith('.ngc'))) {
+    const gcode = fs.readFileSync(fileNamed(n), 'utf8'), { cuts } = JSON.parse(fs.readFileSync(fileNamed(n.replace(/ngc$/, 'cad.json')), 'utf8')).part_cuts || { cuts: [] }, lines = gcode.split('\n');
+    if (!cuts.length || cuts.some((c) => c.holding > 1)) continue;
+    const mine = new Set(linesOfCuts(cuts, programSteps({ gcode, tool_changes: lines.flatMap((l, i) => { const m = /^T(\d+) M6/.exec(l); return m ? [[i + 1, Number(m[1])]] : []; }) })).flat());
+    const lost = lines.map((l, i) => i + 1).filter((i) => /^G[123] /.test(lines[i - 1]) && !mine.has(i));
+    assert.ok(lost.length < 5, `${n}: ${lost.length} moves, from line ${lost[0]}`);
+    if (/THE LAST LAYER/.test(gcode)) rings += 1;
+  }
+  assert.ok(rings > 2);
+  // a conversational program says it in two texts
+  const step = (title, ngc) => ({ title, ngc });
+  assert.deepEqual(linesOfCuts([{ title: 'DRILL 0.2' }, { title: 'CUT IT FREE 3 × 3' }], [{ title: 'DRILL 0.2 - 1', steps: [step('Drill', [1])] }, { title: 'CUT IT FREE 3.0 X 3.0 - 1'.replace(/\.0/g, ''), steps: [step('Contour', [2, 3])] }, { title: 'THE LAST LAYER, AT HALF THE FEED', steps: [] }, { title: 'ONLY 7 TABS HOLD THE PART THEN', steps: [step('Contour', [4])] }]), [[1], [2, 3, 4]]);
 });
 
 test('holes by their size', () => {
@@ -185,4 +203,12 @@ test('a program of the control loses no name to a #, and the page finds its cut 
   const long = 'T9 0.750 a tool with a name that is a good deal longer than the control has room for in one line';
   assert.equal(wrapped(long, 60).join(' '), long.toUpperCase());
   assert.ok(wrapped(long, 60).every((t) => t.length <= 60));
+});
+test('no example goes round the walls of a step in a holding that has not cut the step: the air round a finished part is no pocket', () => {
+  let seen = 0;
+  for (const n of programs().filter((q) => q.endsWith('.cad.json'))) {
+    const { cuts } = JSON.parse(fs.readFileSync(fileNamed(n), 'utf8')).part_cuts || { cuts: [] };
+    for (const c of cuts.filter((q) => /^WALLS OF OPEN POCKET/.test(q.title))) { seen += 1; assert.ok(cuts.some((o) => o.holding === c.holding && /^OPEN POCKET/.test(o.title)), `${n}, holding ${c.holding}: ${c.title}`); }
+  }
+  assert.ok(seen > 20, String(seen));
 });

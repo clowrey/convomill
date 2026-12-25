@@ -15,13 +15,17 @@ const plain = (s) => String(s).toUpperCase().replace(/\bNO\.(?=\d)/g, '').replac
  *  [] for one that is left out or not found (somebody changed the program by hand) */
 export function linesOfCuts(cuts, sections) {
   const heads = sections.flatMap((s) => [{ title: s.title, ngc: s.steps.flatMap((q) => q.ngc) }, ...s.steps.map((q) => ({ title: q.title, ngc: q.ngc }))]).map((h) => ({ ...h, title: plain(h.title.replace(/^\d+ × /, '')), short: plain(h.title.replace(/^\d+ × /, '').replace(/(?: -|:) \d+$/, '')), used: false }));          // ('4 × Drill 0.201': plainWords() in next_steps.js)
+  const titles = cuts.map((c) => plain(c.title));
   return cuts.map((c) => {
     if (c.skip) return [];
     // (a text event of the control ends at a '#': THREAD MILL is all it has of THREAD MILL #10-32)
     const want = plain(c.title), short = c.title.includes('#') ? plain(c.title.split('#')[0]) : null, h = heads.find((q) => !q.used && q.ngc.length && (q.title.startsWith(want) || q.title === short || (q.short.length > 36 && want.startsWith(q.short))));
     if (!h) return [];
     h.used = true;
-    return h.ngc;
+    // (a ring says when its last layer begins, and goes on under that: it is the same cut. Of a conversational program that is said in two texts, and the moves are under the second)
+    const from = heads.indexOf(h), on = heads.findIndex((q, i) => i > from && q.title.startsWith('THELASTLAYER')), other = on < 0 ? -1 : heads.findIndex((q, i) => i > from && i < on && titles.some((t) => q.title.startsWith(t)));
+    const more = on < 0 || other >= 0 ? null : heads.slice(on).find((q) => q.ngc.length);
+    return more ? [...h.ngc, ...more.ngc] : h.ngc;
   });
 }
 /** minutes of these lines on the time line (timeline(segments)) */
