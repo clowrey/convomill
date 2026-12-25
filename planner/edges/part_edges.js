@@ -123,7 +123,7 @@ export function standing(v, o) {
       const S = R + room, [i0, i1] = [-S, S].map((d) => Math.floor((x + d - g.X0) / cx)), [j0, j1] = [-S, S].map((d) => Math.floor((y + d - g.Y0) / cy));
       for (let j = Math.max(0, j0); j <= Math.min(ny - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(nx - 1, i1); i++) {
         const q = j * nx + i;
-        if (room ? !mark[q] && part[q] === -Infinity : mark[q] !== 1) continue;
+        if (metal[q] <= high || (room ? !mark[q] && part[q] === -Infinity : mark[q] !== 1)) continue;          // (what is no higher than that counts for nothing)
         const r = Math.hypot(g.X0 + (i + 0.5) * cx - x, g.Y0 + (j + 0.5) * cy - y);
         if (r < R - 0.002 || (r < S && mark[q] === 1)) high = Math.max(high, metal[q] - rise(r - room));
       }

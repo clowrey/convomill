@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import v8 from 'node:v8';
 import { pathToFileURL } from 'node:url';
+import { cutFree, sawnOut, wideAt } from './cut_free.mjs';
 
 const K = 1 / 25.4;
 /** the moves of a G-code program: each(x, y, z, x2, y2, z2, {rapid, tool, line, arc: {cx, cy, sweep, r} or null}), inches */
@@ -72,9 +73,31 @@ export function cutAll(m, part, { programs, block }, tools, { cell = 0.0125, kee
     for (let q = 0; q < want.length; q++) { const ijk = [q % N[0], Math.floor(q / N[0]) % N[1], Math.floor(q / N[0] / N[1])], s = (at(a, ijk[a]) - p[a]) * way; if (s > -cell && s < deep && Math.hypot(at(b, ijk[b]) - p[b], at(c, ijk[c]) - p[c]) < r) free[q] = 1; }
   }
 
+  // letters and lines are cut into the part on purpose, and are not in its shape: so wide and so deep as they were asked for, no more
+  for (const e of keep ? [] : part.engravings || []) {
+    const { rows: R } = m.setupFrame({ face: e.face, origin: 'model' }, part.bounds), ax = R.map((r) => [0, 1, 2].find((i) => Math.abs(r[i]) > 0.5)), sg = R.map((r, i) => Math.sign(r[ax[i]])), carved = e.kind === 'carve', near = (carved ? 0 : (e.wide || 0) / 2 * k) + 1.5 * cell, segs = [];
+    for (const s of e.strokes) for (let i = 1; i < s.length; i++) {
+      const [a, b] = [s[i - 1], s[i]].map((p) => [p[0] * k, p[1] * k]);
+      if (s[i].length < 5) { segs.push([a, b]); continue; }
+      const c = [s[i][2] * k, s[i][3] * k], r = Math.hypot(a[0] - c[0], a[1] - c[1]), w = Math.atan2(a[1] - c[1], a[0] - c[0]);
+      let sweep = Math.atan2(b[1] - c[1], b[0] - c[0]) - w; if (s[i][4] > 0) while (sweep < 1e-9) sweep += 2 * Math.PI; else while (sweep > -1e-9) sweep -= 2 * Math.PI;
+      for (let q = 0, last = a; q < 12; q++) { const v = w + sweep * (q + 1) / 12, next = [c[0] + r * Math.cos(v), c[1] + r * Math.sin(v)]; segs.push([last, next]); last = next; }
+    }
+    if (!segs.length) continue;
+    const xs = segs.flat().map((p) => p[0]), ys = segs.flat().map((p) => p[1]), lo1 = [Math.min(...xs) - near, Math.min(...ys) - near], hi1 = [Math.max(...xs) + near, Math.max(...ys) + near], step = [1, N[0], N[0] * N[1]];
+    for (let j = 0; j < N[ax[1]]; j++) { const y = sg[1] * at(ax[1], j); if (y < lo1[1] || y > hi1[1]) continue; for (let i = 0; i < N[ax[0]]; i++) {
+      const x = sg[0] * at(ax[0], i); if (x < lo1[0] || x > hi1[0]) continue;
+      let inside = false, d = Infinity;
+      for (const [[ax1, ay], [bx, by]] of segs) { if (carved && (ay > y) !== (by > y) && x < ax1 + (y - ay) / (by - ay) * (bx - ax1)) inside = !inside; const l = (bx - ax1) ** 2 + (by - ay) ** 2, u = l ? Math.max(0, Math.min(1, ((x - ax1) * (bx - ax1) + (y - ay) * (by - ay)) / l)) : 0; d = Math.min(d, Math.hypot(ax1 + u * (bx - ax1) - x, ay + u * (by - ay) - y)); }
+      if (inside || d < near) for (let l = 0; l < N[ax[2]]; l++) { const deep = e.z * k - sg[2] * at(ax[2], l); if (deep > -cell && deep < e.depth * k + 0.6 * cell) free[i * step[ax[0]] + j * step[ax[1]] + l * step[ax[2]]] = 1; }
+    } }
+  }
+
   const metal = new Uint8Array(want.length).fill(1), byT = new Map(tools.map((t) => [t.tool, t])), res = { gouge: 0, gougeAt: null, deep: 0, left: 0, leftAt: null, corner: 0, rapid: 0, rapidAt: null, neck: 0, neckAt: null, round: 0, cell };
+  const free1 = (tabs) => cutFree(metal, { lo, D, N, tri, ax: [0, 1, 2].find((i) => Math.abs(frame.rows[2][i]) > 0.5), tabs });
   programs.forEach((prog, n) => {
     if (!prog.ok) return;
+    if (prog.sawn && n) free1(true);
     const { rows: R, zero } = m.setupFrame({ face: prog.face, origin: (part.setups.find((s) => s.face === prog.face) || { origin: 'corner' }).origin }, part.bounds);
     // the model's cells as this program's columns: which of the model's axes its X, Y and Z are, and which way they run
     const ax = R.map((r) => [0, 1, 2].find((i) => Math.abs(r[i]) > 0.5)), sg = R.map((r, i) => Math.sign(r[ax[i]])), [W, H, L] = ax.map((a) => N[a]), step = [1, N[0], N[0] * N[1]];
@@ -82,7 +105,7 @@ export function cutAll(m, part, { programs, block }, tools, { cell = 0.0125, kee
     const cellOf = (i, j, l) => [i, j, l].reduce((s, c, q) => s + step[ax[q]] * (sg[q] > 0 ? c : N[ax[q]] - 1 - c), 0);
     const [dx, dy, dz] = ax.map((a) => D[a]), top = Z[L - 1] + dz / 2, got = new Float32Array(W * H).fill(top);
     /** a head on a thinner neck: it takes away what it goes through itself; its neck needs room that is there already */
-    const under = (px, py, pz, fast, line, tool, { R, H, rn, at: wide }) => {
+    const under = (px, py, pz, fast, line, tool, { R, H, rn, at: wide }, look) => {
       const e = 0.75 * Math.max(dx, dy), up = step[ax[2]] * sg[2], where = () => [prog.side, `T${tool}`, line, +px.toFixed(3), +py.toFixed(3), +pz.toFixed(3)], l0 = Math.max(0, Math.ceil((pz - Z[0]) / dz)), l1 = Math.min(L - 1, Math.ceil((pz + H - Z[0]) / dz) - 1);
       for (let j = Math.max(0, Math.ceil((py - R - Y[0]) / dy)); j < Y.length && Y[j] <= py + R; j++) for (let i = Math.max(0, Math.ceil((px - R - X[0]) / dx)); i < W && X[i] <= px + R; i++) {
         const d = Math.hypot(X[i] - px, Y[j] - py), c = j * W + i, low = cellOf(i, j, 0);
@@ -90,39 +113,50 @@ export function cutAll(m, part, { programs, block }, tools, { cell = 0.0125, kee
         // (a wall that it only goes along, at rapid or with its neck, is no metal it goes through)
         for (let l = l0; l <= l1 && Z[l] < got[c]; l++) if (d <= wide(Z[l] - pz) - (fast ? e : 0) && metal[low + l * up]) {
           if (fast && Z[l] > pz + 0.6 * dz) { const deep = Math.min(Z[l] - pz, H); if (deep > res.rapid) { res.rapid = deep; res.rapidAt = where(); } }
-          metal[low + l * up] = 0;
+          if (!look) metal[low + l * up] = 0;
         }
-        if (d > rn - e) continue;
+        if (look || d > rn - e) continue;
         for (let l = l1 + 1; l < L && Z[l] < got[c]; l++) if (metal[low + l * up]) { if (Z[l] - pz - H > res.neck) { res.neck = Z[l] - pz - H; res.neckAt = where(); } metal[low + l * up] = 0; }
       }
     };
-    const stamp = (px, py, pz, fast, line, tool) => {
+    let was = null;                   // (where a flat cutter was a step ago, no higher than now: in there is nothing left to cut, and most of its circle is in there)
+    const stamp = (px, py, pz, fast, line, tool, look = false) => {
       if (pz >= top) return;
       const q = byT.get(tool), p = q.profile, use = m.toolUse(q), r = q.diameter / 2, slope = p.tip_angle ? Math.tan(p.tip_angle * Math.PI / 360) : 0, tip = (p.tip_dia || 0) / 2, form = m.roundShape && m.roundShape(q.comment, q.diameter);
       if (use === 'tap' || use === 'threadmill') return;
-      const reach = r - (fast ? 0.75 * Math.max(dx, dy) : 0), head = m.headOf && m.headOf({ ...q, use });
-      if (head) { under(px, py, pz, fast, line, tool, head); return; }
-      for (let j = Math.max(0, Math.ceil((py - reach - Y[0]) / dy)); j < H && Y[j] <= py + reach; j++) for (let i = Math.max(0, Math.ceil((px - reach - X[0]) / dx)); i < W && X[i] <= px + reach; i++) {
+      const reach = (form ? r : wideAt(p, r, top - pz)) - (fast ? 0.75 * Math.max(dx, dy) : 0), head = m.headOf && m.headOf({ ...q, use });
+      if (head) { under(px, py, pz, fast, line, tool, head, look); return; }
+      const plain = !form && !slope && p.shape !== 'ball' && p.shape !== 'bull', known = !look && plain && was && was.z <= pz ? was : null;
+      for (let j = Math.max(0, Math.ceil((py - reach - Y[0]) / dy)); j < H && Y[j] <= py + reach; j++) {
+        const h2 = known ? known.r ** 2 - (Y[j] - known.y) ** 2 : 0, h = h2 > 0 ? Math.sqrt(h2) - 1e-9 : 0, skip = h > dx ? Math.ceil((known.x - h - X[0]) / dx) : Infinity, on = h > dx ? Math.floor((known.x + h - X[0]) / dx) : 0;
+        for (let i = Math.max(0, Math.ceil((px - reach - X[0]) / dx)); i < W && X[i] <= px + reach; i++) {
+        if (i >= skip && i <= on) { i = on; continue; }
         const d = Math.hypot(X[i] - px, Y[j] - py);
         if (d > reach) continue;
         const low = form ? pz + m.roundOver(form, d) : p.shape === 'ball' ? pz + r - Math.sqrt(Math.max(0, r * r - d * d)) : p.shape === 'bull' ? pz + p.corner_radius - Math.sqrt(Math.max(0, p.corner_radius ** 2 - Math.max(0, d - r + p.corner_radius) ** 2)) : slope ? pz + Math.max(0, d - tip) / slope : pz, c = j * W + i;
         if (got[c] <= low) continue;
         // at rapid there must be nothing between where the tool goes and what is cut so far
         if (fast) for (let l = Math.min(L - 1, Math.floor((got[c] - Z[0]) / dz + 0.5) - 1); l >= 0 && Z[l] > low + 0.6 * dz; l--) if (metal[cellOf(i, j, l)]) { if (Z[l] - low > res.rapid) { res.rapid = Z[l] - low; res.rapidAt = [prog.side, `T${tool}`, line, +px.toFixed(3), +py.toFixed(3), +pz.toFixed(3)]; } break; }
-        got[c] = low;
+        if (!look) got[c] = low;
+        }
       }
+      if (!look) was = plain ? { x: px, y: py, z: pz, r: reach } : null;
     };
     const pace = 0.8 * Math.min(dx, dy);
     eachMove(prog.program, (a, b, { rapid, tool, line, arc }) => {
       if (Math.min(a[2], b[2]) >= top) return;
       const long = arc ? Math.hypot(arc.sweep * arc.r, b[2] - a[2]) : Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), s = Math.max(arc ? 4 : 1, Math.ceil(long / pace));
-      for (let q = 1; q <= s; q++) { const f = q / s, z = a[2] + (b[2] - a[2]) * f; if (arc) stamp(arc.cx + arc.r * Math.cos(arc.a + arc.sweep * f), arc.cy + arc.r * Math.sin(arc.a + arc.sweep * f), z, false, line, tool); else stamp(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, z, rapid, line, tool); }
+      // (a rapid move is looked at as a whole before it takes anything away: in steps thinner than a cell it would go down through any metal and never find more than one step of it)
+      for (const look of rapid ? [true, false] : [false]) for (let q = 1; q <= s; q++) { const f = q / s, z = a[2] + (b[2] - a[2]) * f; if (arc) stamp(arc.cx + arc.r * Math.cos(arc.a + arc.sweep * f), arc.cy + arc.r * Math.sin(arc.a + arc.sweep * f), z, false, line, tool); else stamp(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, z, rapid, line, tool, look); }
     });
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) for (let l = L - 1; l >= 0 && Z[l] > got[j * W + i]; l--) metal[cellOf(i, j, l)] = 0;
     res.after = n;
   });
 
   if (keep) return { ...res, model: { metal, N, lo, D } };          // (only to look at: tools/eyes/model.mjs)
+  // (what no longer hangs on the part is no part of it; nor are the tabs or the skin that the program says it hangs by)
+  const says = (w) => programs.some((p) => p.ok && w.test(p.program));
+  free1(says(/^\(.*\bSKIN\b/im) ? 'skin' : says(/^\(.*\bTABS\b/im));
   const box = [0, 1, 2].map((a) => [Math.min(...['min', 'max'].map((e) => part.bounds[e][a])) * k, Math.max(...['min', 'max'].map((e) => part.bounds[e][a])) * k]);
   // the biggest cutter's radius that may stay in a corner: 1/4 in, on a small part less
   const R = Math.max(0.032, Math.min(0.25, 0.25 * Math.min(...box.map(([a, b]) => b - a)))), far = Math.ceil(R / cell) + 1, inside = (q, a) => q[a] >= 0 && q[a] < N[a], round = [];
@@ -180,11 +214,20 @@ const saidRounds = (programs, tools) => programs.filter((p) => p.ok).flatMap((p)
 /** makeWhole()'s one program as cutAll() takes it, a program for each holding: {part: with their setups, all: {programs, block}} */
 export function ofWhole(part, w) {
   const lines = w.program.split('\n'), mine = does(w), head = /^[^(]*\bG21\b/m.test(w.program) ? 'G21\n' : '';
+  // (what it says of all of it is what counts, not what a holding says of itself)
   return { part: { ...part, setups: mine.map((h) => ({ name: h.setup, face: h.face, origin: h.origin })) },
-    all: { block: w.block, programs: mine.map((h) => ({ ok: true, side: h.side, face: h.face, warnings: h.left, program: head + lines.slice(h.lines[0].stop, h.lines[0].to).join('\n') })) } };
+    all: { block: w.block, ok: w.holdings.every((h) => h.ok), check: w.check, never: w.never || '', programs: mine.map((h) => ({ ok: true, cuts: (w.cuts || []).filter((c) => c.holding === h.n), side: h.side, face: h.face, sawn: sawnOut(h.say), warnings: h.left, program: head + lines.slice(h.lines[0].stop, h.lines[0].to).join('\n') })) } };
 }
 
 const does = (w) => w.holdings.filter((h) => h.ok && !h.fixture);
+/** how big the cells are that a part is looked at with, inches */
+export function cellFor(part) { const size = part.bounds.max.map((v, i) => (v - part.bounds.min[i]) * (part.units === 'mm' ? K : 1)); return Math.max(0.0025, Math.min(0.0125, Math.cbrt(size[0] * size[1] * size[2] / 5e6))); }
+/** what cutAll() found, judged: {fine, stays: so many cells stay on, said: and the program says so, made: threads cut, threads: asked for, all: every holding could be made} */
+export function verdict(part, all, r) {
+  const made = all.programs.reduce((n, p) => n + (p.cuts || []).filter((c) => /^(TAP|THREAD MILL)/.test(c.title)).reduce((q, c) => q + c.count, 0), 0), threads = (part.threads || []).filter((t) => t.method !== 'hand_tap').length;
+  const stays = r.left + r.round, said = stays > 0 && (!r.left || !!all.never || (all.check ? !all.check.done : all.programs.some((p) => p.warnings.some((w) => /stays uncut|Not made/.test(w)))));
+  return { fine: all.ok && !r.gouge && (!stays || said) && r.rapid < 1.5 * r.cell && r.neck < 1.5 * r.cell && made === threads, stays, said, made, threads, all: all.ok };
+}
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   v8.setFlagsFromString('--no-maglev-osr');           // (the same program every time: make_program.mjs says why)
@@ -209,17 +252,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         const w = m.makeWhole(part, o);
         if (!w.ok) throw new Error(w.errors.join('; '));
         ({ part: at, all } = ofWhole(part, w));
-        // (what it says of all of it is what counts, not what a holding says of itself)
-        Object.assign(all, { ok: w.holdings.every((h) => h.ok), check: w.check, never: w.never || '' });
-        does(w).forEach((h, n) => Object.assign(all.programs[n], { cuts: w.cuts.filter((c) => c.holding === h.n), stand: h.stand, block: h.box, errors: h.errors }));
+        does(w).forEach((h, n) => Object.assign(all.programs[n], { stand: h.stand, block: h.box, errors: h.errors }));
         for (const h of w.holdings.filter((q) => !q.ok)) all.programs.push({ ok: false, side: h.side, face: h.face, cuts: [], warnings: h.left, errors: h.errors, stand: h.stand, block: h.box });
       } else all = m.makeAll(part, o);
-      const size = part.bounds.max.map((v, i) => (v - part.bounds.min[i]) * (part.units === 'mm' ? K : 1));
-      r = cutAll(m, at, all, tools, { cell: Number(process.env.CELL) || Math.max(0.0025, Math.min(0.0125, Math.cbrt(size[0] * size[1] * size[2] / 5e6))) });
+      r = cutAll(m, at, all, tools, { cell: Number(process.env.CELL) || cellFor(part) });
     } catch (e) { error = e.stack.split('\n').slice(0, 3).join(' | '); }
-    const made = all ? all.programs.reduce((n, p) => n + p.cuts.filter((c) => /^(TAP|THREAD MILL)/.test(c.title)).reduce((q, c) => q + c.count, 0), 0) : 0, threads = (part.threads || []).length;
-    const stays = error ? 0 : r.left + r.round, said = stays > 0 && (!r.left || !!all.never || (all.check ? !all.check.done : all.programs.some((p) => p.warnings.some((w) => /stays uncut|Not made/.test(w)))));
-    const fine = !error && all.ok && !r.gouge && (!stays || said) && r.rapid < 1.5 * r.cell && r.neck < 1.5 * r.cell && made === threads;
+    const { fine, said, made, threads } = error ? { fine: false } : verdict(part, all, r);
     if (!fine) bad += 1;
     console.log(`${fine ? (said ? 'said' : 'ok  ') : 'BAD '} ${name.padEnd(16)} ${error || `${all.programs.map((p) => `${p.side}${p.ok ? '' : '(none)'} ${p.cuts.length}`).join(', ')}${all.never ? ' + never' : ''} | gouge ${r.gouge}${r.gouge ? ` at ${r.gougeAt}` : ''} left ${r.left}${r.left ? ` at ${r.leftAt}` : ''} corners ${r.corner}${r.round ? ` said ${r.round}` : ''} rapid ${r.rapid.toFixed(3)}${r.rapid > 1.5 * r.cell ? ` ${r.rapidAt}` : ''}${r.neck > 1.5 * r.cell ? ` neck ${r.neck.toFixed(3)} ${r.neckAt}` : ''}${all.check ? ` | ${all.check.words}` : ''}${threads ? ` threads ${made}/${threads}` : ''} cell ${r.cell.toFixed(4)} ${((performance.now() - t0) / 1000).toFixed(1)} s`}`);
     if (process.env.SHOW) for (const p of all.programs) { console.log(`   ${p.side}: ${p.stand} block ${p.block.max.map((v, i) => (v - p.block.min[i]).toFixed(3)).join(' x ')}`); for (const c of p.cuts) console.log(`      ${c.count} x ${c.title}  T${c.tool} to Z${c.z.toFixed(3)}`); for (const w of [...p.errors.map((e) => `ERROR ${e}`), ...p.warnings]) console.log(`      ! ${w}`); }

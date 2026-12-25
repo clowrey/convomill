@@ -598,13 +598,13 @@
      4.08268
     ],
     "rpm": 3750,
-    "feed": 23.5,
+    "feed": 29.5,
     "skip": false,
     "must": false,
-    "group": "finish",
+    "group": "light",
     "plan": [
      3750,
-     23.5
+     29.5
     ],
     "choices": [
      1,
@@ -676,7 +676,9 @@
      147,
      4
     ],
-    "notes": [],
+    "notes": [
+     "light, quick cuts: 7.00 deep and 1.60 from the side. Its edges must be that long"
+    ],
     "holding": 1
    },
    {
@@ -691,13 +693,13 @@
      4.08268
     ],
     "rpm": 3750,
-    "feed": 23.5,
+    "feed": 29.5,
     "skip": false,
     "must": false,
-    "group": "finish",
+    "group": "light",
     "plan": [
      3750,
-     23.5
+     29.5
     ],
     "choices": [
      1,
@@ -769,7 +771,9 @@
      147,
      4
     ],
-    "notes": [],
+    "notes": [
+     "light, quick cuts: 7.00 deep and 1.60 from the side. Its edges must be that long"
+    ],
     "holding": 1
    },
    {
@@ -1961,7 +1965,7 @@
       5.74803,
       0.74803
      ],
-     "minutes": 27.84549201656539,
+     "minutes": 27.92612940471654,
      "changes": 10,
      "tools": [
       214,
@@ -2107,7 +2111,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 37.870911139911556,
+     "minutes": 37.9515485280627,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -2128,7 +2132,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 27.84549201656539,
+     "minutes": 27.92612940471654,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2180,7 +2184,7 @@
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ]
  },
- "made_text": "843e68b722c2e9de8ae8dfe59466c051620a066188fe462cd2d7e855b3bf6caa",
+ "made_text": "fa8628c5ed2a88f171dacb4a15d23213f7aa7fb9ac6da615f3760e55f86ce69a",
  "title": "Mounting plate for a router's spindle: a big bore, four long slots to move it up and down, pockets that save weight, a name",
  "example": true
 }

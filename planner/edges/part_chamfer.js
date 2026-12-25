@@ -131,6 +131,16 @@ export function chamfersOfSetup(res, setups, setup, all = false) {
   return null;
 }
 
+/** which of these walls can matter at a place: those that come as near as they need, or as near as `near`. By squares: a cutter's whole way asks this, a place every few thousandths */
+function besideOf(walls, near) {
+  if (walls.length < 24) return () => walls;
+  const box = walls.map((w) => { const m = Math.max(w.need, near) + 1e-9; return [w.box[0] - m, w.box[1] - m, w.box[2] + m, w.box[3] + m]; });
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const b of box) { if (b[0] < x0) x0 = b[0]; if (b[1] < y0) y0 = b[1]; if (b[2] > x1) x1 = b[2]; if (b[3] > y1) y1 = b[3]; }
+  const N = 48, none = [], w = (x1 - x0) / N || 1, h = (y1 - y0) / N || 1, at1 = (v, from, size) => Math.max(0, Math.min(N - 1, Math.floor((v - from) / size))), cells = Array.from({ length: N * N }, () => []);
+  walls.forEach((wall, n) => { const b = box[n]; for (let j = at1(b[1], y0, h), e = at1(b[3], y0, h); j <= e; j++) for (let i = at1(b[0], x0, w), f = at1(b[2], x0, w); i <= f; i++) cells[j * N + i].push(wall); });
+  return (x, y) => (x < x0 || x > x1 || y < y0 || y > y1 ? none : cells[at1(y, y0, h) * N + at1(x, x0, w)]);
+}
 /** all outlines of the part above the cutter's tip, each with how near the cutter's centre may come; soft: {lo, hi}: walls that
  *  end between these heights are cut away over the lower one, where a sharp edge is broken (part_edges.js) */
 export function clearance(v, tipZ, tool, soft = null) {
@@ -151,10 +161,10 @@ export function clearance(v, tipZ, tool, soft = null) {
       }
     }
   }
-  const walls = [...list.values()], near = 2 * Math.max(v.cx, v.cy), stands = v.standsOver(tipZ);
+  const walls = [...list.values()], near = 2 * Math.max(v.cx, v.cy), stands = v.standsOver(tipZ), beside = besideOf(walls, near);
   return (x, y) => {
     let d = Infinity;
-    for (const w of walls) {
+    for (const w of beside(x, y)) {
       const far = Math.max(w.box[0] - x, x - w.box[2], w.box[1] - y, y - w.box[3]);
       if (far > w.need && far > near) continue;
       const n = nearestOn(w, x, y).d;

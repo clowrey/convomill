@@ -1,12 +1,14 @@
 // part_check.js - what a plan leaves uncut. Its cuts are made in a map of heights, as seen from above, and that is held
 // against the finished part: whatever the planner knew or didn't know, metal that stays is found and named.
 // Lengths are inches in the setup's program coordinates. No page and no GPU here.
-import { viewOf, follow } from '../pockets/part_pockets.js';
+import { viewOf, follow, steps } from '../pockets/part_pockets.js';
 import { outsideCells } from '../part_geom.js';
 import { distances, alone } from '../surfaces/part_surface.js';
 import { spend } from '../part_effort.js';
 import { Sum, Shelf } from '../part_shelf.js';
 import { roundOver } from '../tools/tool_forms.js';
+import { Tops } from './tops.js';
+import { hypot } from '../length.js';
 
 const TOL = 0.004;
 
@@ -28,6 +30,7 @@ export function stampCuts(map, v, cuts, top, shelf = null) {
     return map;
   }
   let looks = 0;
+  let tops = null;
   /** a cutter at x, y: pointed with this slope, or a ball, or with a round corner, or with a shape of its own (part_forms.js), or flat */
   const stamp = (x, y, R, z, tip, slope, ball, round = 0, form = null) => {
     const j0 = Math.max(0, Math.ceil((y - R - Y0) / cy - 0.5)), j1 = Math.min(ny - 1, Math.floor((y + R - Y0) / cy - 0.5));
@@ -42,12 +45,22 @@ export function stampCuts(map, v, cuts, top, shelf = null) {
         for (let c = c0; c <= c1; c++, dx += cx) if (map[c] > z) { const h = z + roundOver(form, Math.sqrt(dx * dx + dy2)); if (h < map[c]) map[c] = h; }
       } else if (ball) {
         const mid = z + R, R2 = R * R - dy2;
-        for (let c = c0; c <= c1; c++, dx += cx) if (map[c] > z) { const q = R2 - dx * dx, h = q > 0 ? mid - Math.sqrt(q) : mid; if (h < map[c]) map[c] = h; }
+        for (let c = c0; c <= c1; c++, dx += cx) {
+          const m = map[c];
+          if (!(m > z)) continue;
+          // (most of it is lower than the ball already: that is known without the root)
+          const q = R2 - dx * dx, k = mid - m;
+          if (k > 0 && k * k > 1.000000001 * q + 1e-15) continue;
+          const h = q > 0 ? mid - Math.sqrt(q) : mid;
+          if (h < m) map[c] = h;
+        }
       } else if (round) {
         for (let c = c0; c <= c1; c++, dx += cx) if (map[c] > z) { const out = Math.max(0, Math.sqrt(dx * dx + dy2) - R + round), h = z + round - Math.sqrt(Math.max(0, round * round - out * out)); if (h < map[c]) map[c] = h; }
       } else if (slope) {
         for (let c = c0; c <= c1; c++, dx += cx) if (map[c] > z) { const h = z + Math.max(0, Math.sqrt(dx * dx + dy2) - tip) / slope; if (h < map[c]) map[c] = h; }
-      } else for (let c = c0; c <= c1; c++) if (z < map[c]) map[c] = z;
+      } else if (c0 <= c1) {
+        (tops ||= new Tops(nx, ny)).lower(map, j, i0, i1, z, Math.fround(z));
+      }
     }
   };
   /** a wide head under a neck: what is no higher than it is gone, what stands over it stays */
@@ -56,7 +69,7 @@ export function stampCuts(map, v, cuts, top, shelf = null) {
     for (const p of c.at) if (p.path && p.head) follow(p.path, (m) => {
       if (!m.g || m.z >= top) return;
       for (let j = Math.max(0, Math.ceil((m.y - R - Y0) / cy - 0.5)); j <= Math.min(ny - 1, Math.floor((m.y + R - Y0) / cy - 0.5)); j++) for (let i = Math.max(0, Math.ceil((m.x - R - X0) / cx - 0.5)); i <= Math.min(nx - 1, Math.floor((m.x + R - X0) / cx - 0.5)); i++) {
-        const q = j * nx + i, d = Math.hypot(X0 + (i + 0.5) * cx - m.x, Y0 + (j + 0.5) * cy - m.y);
+        const q = j * nx + i, d = hypot(X0 + (i + 0.5) * cx - m.x, Y0 + (j + 0.5) * cy - m.y);
         if (map[q] > m.z && d < R && map[q] <= m.z + (p.head.alpha ? Math.min(p.head.H, (R - d + half) * Math.tan(p.head.alpha * Math.PI / 180)) : p.head.H) + 1e-3) map[q] = m.z;
       }
     }, Math.max(half, 0.01));
@@ -73,7 +86,7 @@ export function stampCuts(map, v, cuts, top, shelf = null) {
           for (let j = Math.max(0, Math.ceil((Math.min(ay, ay + by) - R - Y0) / cy - 0.5)); j <= Math.min(ny - 1, Math.floor((Math.max(ay, ay + by) + R - Y0) / cy - 0.5)); j++) for (let i = Math.max(0, Math.ceil((Math.min(ax, ax + bx) - R - X0) / cx - 0.5)); i <= Math.min(nx - 1, Math.floor((Math.max(ax, ax + bx) + R - X0) / cx - 0.5)); i++) {
             const c = j * nx + i;
             if (!(map[c] > z)) continue;
-            const x = X0 + (i + 0.5) * cx - ax, y = Y0 + (j + 0.5) * cy - ay, u = b2 ? Math.max(0, Math.min(1, (x * bx + y * by) / b2)) : 0, d = Math.hypot(x - u * bx, y - u * by), h = z + Math.max(0, d - tip) / slope;
+            const x = X0 + (i + 0.5) * cx - ax, y = Y0 + (j + 0.5) * cy - ay, u = b2 ? Math.max(0, Math.min(1, (x * bx + y * by) / b2)) : 0, d = hypot(x - u * bx, y - u * by), h = z + Math.max(0, d - tip) / slope;
             if (d <= R && h < map[c]) map[c] = h;
           }
         }
@@ -90,15 +103,15 @@ export function stampCuts(map, v, cuts, top, shelf = null) {
     if (c.kind === 'vee' && slope && c.at.every((p) => p.path)) { for (const p of c.at) along(p, R, tip, slope); continue; }
     // a long way of a flat cutter: level by level, all of it at once
     const flat = !ball && !slope && !round && !c.form && c.at.some((p) => p.path && p.path.length * R * R / (cx * cy) > 2e6), level = new Map(), pad = Math.ceil(R / Math.min(cx, cy)) + 2, W = nx + 2 * pad;
-    const mark = (m) => {
-      const i = Math.floor((m.x - X0) / cx) + pad, j = Math.floor((m.y - Y0) / cy) + pad, k = Math.round(m.z * 1e5);
+    const mark = (x, y, z) => {
+      const i = Math.floor((x - X0) / cx) + pad, j = Math.floor((y - Y0) / cy) + pad, k = Math.round(z * 1e5);
       if (i < 0 || j < 0 || i >= W || j >= ny + 2 * pad) return;
       if (!level.has(k)) level.set(k, new Uint8Array(W * (ny + 2 * pad)));
       level.get(k)[j * W + i] = 1;
     };
     if (flat) {
       let last = null;
-      for (const p of c.at) if (p.path) follow(p.start && p.start.x != null ? [{ g: 0, x: p.start.x, y: p.start.y, z: p.start.z }, ...p.path] : p.path, (m) => { if (m.g && m.z < top) { if (last !== null && Math.abs(m.z - last) < 1e-6) mark(m); else stamp(m.x, m.y, R, m.z, tip, slope, ball); } last = m.z; }, Math.min(cx, cy));
+      for (const p of c.at) if (p.path) steps(p.start && p.start.x != null ? [{ g: 0, x: p.start.x, y: p.start.y, z: p.start.z }, ...p.path] : p.path, (x, y, z, g) => { if (g && z < top) { if (last !== null && Math.abs(z - last) < 1e-6) mark(x, y, z); else stamp(x, y, R, z, tip, slope, ball); } last = z; }, Math.min(cx, cy));
       for (const [k, at] of [...level].sort((a, b) => a[0] - b[0])) {
         const z = k / 1e5, d = distances(at, W, ny + 2 * pad, Math.min(cx, cy));
         for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (z < map[j * nx + i] && d[(j + pad) * W + i + pad] < R) map[j * nx + i] = z;
@@ -106,7 +119,7 @@ export function stampCuts(map, v, cuts, top, shelf = null) {
       continue;
     }
     for (const p of c.at) {
-      if (p.path) follow(p.start && p.start.x != null ? [{ g: 0, x: p.start.x, y: p.start.y, z: p.start.z }, ...p.path] : p.path, (m) => { if (m.g && m.z < top) stamp(m.x, m.y, R, m.z, tip, slope, ball, round, c.form); }, c.form ? 0.01 : c.flush ? 0.005 : Math.max(0.01, Math.sqrt(0.004 * R)));      // (flush: only the very point of a pointed one gets there)
+      if (p.path) steps(p.start && p.start.x != null ? [{ g: 0, x: p.start.x, y: p.start.y, z: p.start.z }, ...p.path] : p.path, (x, y, z, g) => { if (g && z < top) stamp(x, y, R, z, tip, slope, ball, round, c.form); }, c.form ? 0.01 : c.flush ? 0.005 : Math.max(0.01, Math.sqrt(0.004 * R)));      // (flush: only the very point of a pointed one gets there)
       else stamp(p.x, p.y, c.kind === 'bore' ? c.d / 2 : R, p.z, tip, slope);
     }
   }
@@ -160,7 +173,7 @@ function beside(v, r) {
     for (let t = f.t0 * 9; t < (f.t0 + f.t) * 9; t += 9) {
       const put = (x, y) => { const c = v.cellAt(x, y), i = c % v.nx, j = (c - i) / v.nx; for (let b = Math.max(0, j - 2); b <= Math.min(v.ny - 1, j + 2); b++) for (let a = Math.max(0, i - 2); a <= Math.min(v.nx - 1, i + 2); a++) mark[b * v.nx + a] = 1; };
       v.over(t, (c) => { mark[c] = 1; });
-      for (let e = 0; e < 3; e++) { const p = t + e * 3, q = t + ((e + 1) % 3) * 3, n = Math.ceil(Math.hypot(v.tri[q] - v.tri[p], v.tri[q + 1] - v.tri[p + 1]) / v.cx) + 1; for (let k = 0; k <= n; k++) put(v.tri[p] + (v.tri[q] - v.tri[p]) * k / n, v.tri[p + 1] + (v.tri[q + 1] - v.tri[p + 1]) * k / n); }
+      for (let e = 0; e < 3; e++) { const p = t + e * 3, q = t + ((e + 1) % 3) * 3, n = Math.ceil(hypot(v.tri[q] - v.tri[p], v.tri[q + 1] - v.tri[p + 1]) / v.cx) + 1; for (let k = 0; k <= n; k++) put(v.tri[p] + (v.tri[q] - v.tri[p]) * k / n, v.tri[p + 1] + (v.tri[q + 1] - v.tri[p + 1]) * k / n); }
     }
   }
   return mark;
@@ -186,7 +199,7 @@ export function uncut(res, setup, plan, o) {
   const edge = plan.cuts.filter((c) => (c.kind === 'edge' || c.kind === 'outline') && !c.skip && !c.error && c.tool).pop() || null;
   // at the bottom of a reamed hole its drill's size stays, over the length of the reamer's lead: that is how such a hole is, and the plan says it
   const rings = plan.cuts.filter((c) => c.kind === 'ream' && !c.skip && c.tool).flatMap((c) => c.at.map((p) => ({ x: p.x, y: p.y, r: p.under / 2 - 1.5 * cx, R: c.d / 2 + 1.5 * cx, to: p.z + c.lead + TOL })));
-  const ofReamer = (c) => { const x = X0 + (c % nx + 0.5) * cx, y = Y0 + (Math.floor(c / nx) + 0.5) * cy; return rings.some((q) => { const d = Math.hypot(x - q.x, y - q.y); return d < q.R && d > q.r && map[c] <= q.to; }); };
+  const ofReamer = (c) => { const x = X0 + (c % nx + 0.5) * cx, y = Y0 + (Math.floor(c / nx) + 0.5) * cy; return rings.some((q) => { const d = hypot(x - q.x, y - q.y); return d < q.R && d > q.r && map[c] <= q.to; }); };
   // (the highest of a cell and those round it)
   const peak = (v.peak ||= (() => {
     const to = new Float32Array(nx * ny);
@@ -210,7 +223,7 @@ export function uncut(res, setup, plan, o) {
   // so is what is under a hole that ends in a slot or a bore of a side that comes later, down to that one's far wall
   for (const h of o.into || []) for (let j = Math.max(0, Math.floor((h.y - h.r - Y0) / cy) - 1); j <= Math.min(ny - 1, Math.floor((h.y + h.r - Y0) / cy) + 1); j++) for (let i = Math.max(0, Math.floor((h.x - h.r - X0) / cx) - 1); i <= Math.min(nx - 1, Math.floor((h.x + h.r - X0) / cx) + 1); i++) {
     const c = j * nx + i;
-    if (flag[c] && Math.hypot(X0 + (i + 0.5) * cx - h.x, Y0 + (j + 0.5) * cy - h.y) < h.r + cx && map[c] <= h.z + TOL) flag[c] = 0;
+    if (flag[c] && hypot(X0 + (i + 0.5) * cx - h.x, Y0 + (j + 0.5) * cy - h.y) < h.r + cx && map[c] <= h.z + TOL) flag[c] = 0;
   }
   const places = [];
   for (let s = 0; s < flag.length; s++) {
@@ -226,7 +239,7 @@ export function uncut(res, setup, plan, o) {
     }
     const [x, y] = [X0 + (at % nx + 0.5) * cx, Y0 + (Math.floor(at / nx) + 0.5) * cy], w = (i1 - i0 + 1) * cx, h = (j1 - j0 + 1) * cy;
     // the last cut that was meant for this place: a pocket's walls, a hole, or the outline
-    const near = plan.cuts.filter((c) => !c.skip && c.at.length && (c.of ? c.of.cells[cellAt(x, y)] && (height[at] === -Infinity ? c.of.through : Math.abs(c.of.z - height[at]) < 0.01) : ['drill', 'bore', 'plunge', 'sink', 'ream'].includes(c.kind) && c.at.some((p) => Math.hypot(p.x - x, p.y - y) < (c.d || c.tool.diameter) / 2 + cx)));
+    const near = plan.cuts.filter((c) => !c.skip && c.at.length && (c.of ? c.of.cells[cellAt(x, y)] && (height[at] === -Infinity ? c.of.through : Math.abs(c.of.z - height[at]) < 0.01) : ['drill', 'bore', 'plunge', 'sink', 'ream'].includes(c.kind) && c.at.some((p) => hypot(p.x - x, p.y - y) < (c.d || c.tool.diameter) / 2 + cx)));
     const round = !o.work && height[at] === -Infinity && out[at];
     const own = round ? edge : near.filter((c) => c.kind === 'walls').pop() || near[near.length - 1] || null, R = own && own.tool ? own.tool.diameter / 2 : 0;
     // beside a curved face a ball leaves its radius where another face meets it

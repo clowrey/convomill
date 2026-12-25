@@ -18,6 +18,7 @@ import { SHARES, speedsOf, powerAt } from '../part_cam.js';
 import { spend } from '../part_effort.js';
 import { wayOf } from './part_load.js';
 import { boreWay } from '../part_post.js';
+import { hypot } from '../length.js';
 
 const MILLS = ['mill', 'rougher', 'bull', 'ball'], FACES = ['face', 'insert'];
 export const AIR = 0.8;           // of the fastest the machine moves
@@ -40,7 +41,8 @@ export function quickenCuts(plan, o) {
   const { min, max } = plan.now, mills = cuts.filter((c) => MILLS.includes(c.use) && !(c.tool.profile || {}).tip_angle && c.at.some((p) => p.path)), least = mills.length ? Math.min(...mills.map((c) => c.tool.diameter)) : 0.5, area = (max[0] - min[0]) * (max[1] - min[1]);
   const cell = Math.max(least / 48, Math.sqrt(area / 3e6), 0.0015), w = Math.max(1, Math.ceil((max[0] - min[0]) / cell)), h = Math.max(1, Math.ceil((max[1] - min[1]) / cell)), E = 1.5 * cell + 1e-3, X0 = min[0], Y0 = min[1], top = max[2];
   // (how high the metal may stand over each square at the most)
-  const map = new Float32Array(w * h).fill(top + RAW), fast = AIR * o.machine.rapid, accel = o.machine.accel, found = [];
+  const over = (w >> 3) + 1, tops = new Float32Array(over * h).fill(top + RAW), map = new Float32Array(w * h).fill(top + RAW),          // (tops: the highest of eight squares in a row)
+    fast = AIR * o.machine.rapid, accel = o.machine.accel, found = [];
   let letters = 0;
   for (const c of cuts) {
     letters += 60 + 60 * c.at.length;
@@ -72,22 +74,23 @@ export function quickenCuts(plan, o) {
     const less = E + (c.use === 'rougher' ? 0.02 : FACES.includes(c.use) ? 0.05 * D : 0), wide = R + E, narrow = R - less, pace = Math.max(0.05 * D, 0.7 * cell), bin = 0.15 * D, lead = Math.max(NEAR, LEAD * D);
     const low = lowest(p), light = flat && o.slices !== false && lightly(c, D), out = [], runs = [];
     let at = p.start && p.start.x != null ? [p.start.x, p.start.y, p.start.z ?? plan.clear] : [p.x, p.y, plan.clear], pu = null, pn = null, run = null, tail = [], gone = 0, peak = 0;
-    const over = plate ? top + RAW : -Infinity;             // (beside one of several in a plate stand the others)
+    const around = plate ? top + RAW : -Infinity;             // (beside one of several in a plate stand the others)
     /** how much metal may come new under the cutter here, higher than its end */
     const meets = (x, y, z) => {
       let V = 0, W = 0;
       const j0 = Math.ceil((y - wide - Y0) / cell - 0.5), j1 = Math.floor((y + wide - Y0) / cell - 0.5), same = flat && pu && pu[2] <= z + 1e-6;          // (what a flat end has gone over, it does not meet again. Of others none of it may be over metal)
-      if (over > z && (x - wide < min[0] || x + wide > max[0] || y - wide < min[1] || y + wide > max[1])) { V = W = 1; }
+      if (around > z && (x - wide < min[0] || x + wide > max[0] || y - wide < min[1] || y + wide > max[1])) { V = W = 1; }
       for (let j = Math.max(0, j0); j <= Math.min(h - 1, j1); j++) {
         const Y = Y0 + (j + 0.5) * cell, dy = Y - y, half = Math.sqrt(Math.max(0, wide * wide - dy * dy)), i0 = Math.max(0, Math.ceil((x - half - X0) / cell - 0.5)), i1 = Math.min(w - 1, Math.floor((x + half - X0) / cell - 0.5));
         let [s0, s1] = [1, 0];
         if (same) { const d = wide * wide - (Y - pu[1]) ** 2; if (d > 0) { const l = Math.sqrt(d); s0 = Math.ceil((pu[0] - l - X0) / cell - 0.5); s1 = Math.floor((pu[0] + l - X0) / cell - 0.5); } }
         for (let i = i0; i <= i1; i++) {
           if (i >= s0 && i <= s1) { i = s1; continue; }
+          if (tops[j * over + (i >> 3)] <= z + 1e-4) { i |= 7; continue; }
           const m = map[j * w + i];
           if (m <= z + 1e-4) continue;
           let to = z;
-          if (ball || round) { const d = Math.max(0, Math.hypot(X0 + (i + 0.5) * cell - x, dy) - E), s = ball ? d : Math.max(0, d - R + round), r = ball ? R : round; to = z + r - Math.sqrt(Math.max(0, r * r - s * s)); if (m <= to + 1e-4) continue; }
+          if (ball || round) { const d = Math.max(0, hypot(X0 + (i + 0.5) * cell - x, dy) - E), s = ball ? d : Math.max(0, d - R + round), r = ball ? R : round; to = z + r - Math.sqrt(Math.max(0, r * r - s * s)); if (m <= to + 1e-4) continue; }
           V += m - to; W += (m - to) ** 2;
         }
       }
@@ -104,9 +107,11 @@ export function quickenCuts(plan, o) {
         if (same) { const d = narrow * narrow - (Y - pn[1]) ** 2; if (d > 0) { const l = Math.sqrt(d); s0 = Math.ceil((pn[0] - l - X0) / cell - 0.5); s1 = Math.floor((pn[0] + l - X0) / cell - 0.5); } }
         for (let i = i0; i <= i1; i++) {
           if (i >= s0 && i <= s1) { i = s1; continue; }
+          if (tops[j * over + (i >> 3)] <= z) { i |= 7; continue; }
           const q = j * w + i;
+          if (!ball && !round && !(i & 7) && i + 7 <= i1) { for (let e = q + 7, c = q; c <= e; c++) if (map[c] > z) map[c] = z; tops[j * over + (i >> 3)] = z; i += 7; continue; }
           let to = z;
-          if (ball || round) { const d = Math.min(R, Math.hypot(X0 + (i + 0.5) * cell - x, dy) + less), s = ball ? d : Math.max(0, d - R + round), r = ball ? R : round; to = z + r - Math.sqrt(Math.max(0, r * r - s * s)); }
+          if (ball || round) { const d = Math.min(R, hypot(X0 + (i + 0.5) * cell - x, dy) + less), s = ball ? d : Math.max(0, d - R + round), r = ball ? R : round; to = z + r - Math.sqrt(Math.max(0, r * r - s * s)); }
           if (map[q] > to) map[q] = to;
         }
       }

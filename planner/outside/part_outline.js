@@ -6,12 +6,13 @@
 // part's box first, and the rest (corners, notches) from that slot in.
 import { at, lengthOf, heading, isArc, withBox, distance, nearestOn, startAt, joinUp, flip, traceLoops, offsetLoops } from '../pockets/part_offset.js';
 import { viewOf, nearShadow, plainWalls, rings, runsOf, trace, onTab, behind, around, pen, turned, openSide, layersOf, tightest, tightestCurve, narrowest, rectangle } from '../pockets/part_pockets.js';
+import { hypot } from '../length.js';
 
 const NEAR = 2e-4;
 const TAU = 2 * Math.PI;
 const HOLD = 1e-3;                 // the cutter is off the stock when it is this close to only touching it
 /** how far a point is outside a box */
-export const outOf = (b, x, y) => Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1));
+export const outOf = (b, x, y) => hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1));
 
 /**
  * The part's outside as a setup sees it: {walls, blocked(x, y), outside(x, y), box, corner, rect, bare, sides}
@@ -98,7 +99,7 @@ export function findOutline(res, setup) {
 /** every end of these walls has another one's at it */
 function closed(walls, gap = 1.2e-4) {
   const ends = walls.flatMap((w, k) => (isArc(w) && Math.abs(w.sw) > TAU - 1e-6 ? [] : [0, 1].map((t) => ({ k, p: at(w, t) }))));
-  return ends.every((e) => ends.some((q) => q !== e && Math.hypot(e.p[0] - q.p[0], e.p[1] - q.p[1]) < gap));
+  return ends.every((e) => ends.some((q) => q !== e && hypot(e.p[0] - q.p[0], e.p[1] - q.p[1]) < gap));
 }
 
 /** Do tabs on all four sides leave a cutter of radius R a place to come down beside them? A small part has them on two sides
@@ -175,7 +176,7 @@ export function outlinePath(p, o) {
             const turn = startAt(r.pieces, begin.i, begin.t), s = at(turn[0], 0);
             if (k === 0) {
               const low = before === o.from ? before + o.gap : before + 0.02;
-              if (go.pos && Math.hypot(go.pos[0] - s[0], go.pos[1] - s[1]) < 1e-6) go.up(low); else enter(s, low);
+              if (go.pos && hypot(go.pos[0] - s[0], go.pos[1] - s[1]) < 1e-6) go.up(low); else enter(s, low);
               trace(go, around(turn, (go.z - z) / o.ramp + total(turn)), 'slot', z, hold);
             } else {
               const h = heading(turn[0], 0), q = [s[0] - side * h[1] * 0.4 * o.tool, s[1] + side * h[0] * 0.4 * o.tool];

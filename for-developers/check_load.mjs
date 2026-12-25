@@ -2,7 +2,7 @@
 // how much the cutter has to take, whether a tap has a hole to go into, what is cut in the air, and what is made twice.
 //   node check_load.mjs STATIC FOLDER [NAME ...]      FOLDER/NAME/job.json as for check_sides.mjs (a part that needs one side only is held once)
 //   TOOLS=tools.json: the tool table; OUT=out.json: all that was found; DP=1: the conversational program, through LinuxCNC's own interpreter (dp_moves.py; run it with linuxcnc/get-linuxcnc/lcnc-env.sh);
-//   ALL=1: the cuts too, with their minutes, their hardest moment and how long they cut nothing
+//   ALL=1: the cuts too, with their minutes, their hardest moment, how long they cut nothing and how far an end mill goes straight down where most of what is under it is still metal
 // It knows nothing of the planner's reasons. What it takes from it are its tables: what a material and a cutter stand (part_materials.js, speedsOf()).
 //
 // What it finds, `kind`:
@@ -11,6 +11,8 @@
 //   plunge  a cutter that can't cut at its middle goes straight down into metal; packs: one that can, so deep in a hole as narrow as itself that the chips stay in there
 //   solid   a tap, a reamer or a thread mill goes where there is no hole, or not deep enough; narrow, wide: the hole has not the size it needs
 //   rapid   metal stands in the way of a rapid move (slivers along a wall are left to check_sides.mjs, which holds the shape against the part)
+//   held    the program says that the part is sawn out of its frame, and more than tabs still holds it there
+//   loose   the last metal between the part and the block round it goes, and nothing was left to hold them together: no tabs, and no stop to saw it out
 //   neck    the neck of a T-slot or dovetail cutter goes where no slot has been cut for it
 //   air     a cut goes at feed where nothing is, for a long time; nothing: all of a cut finds nothing to cut
 import fs from 'node:fs';
@@ -18,6 +20,7 @@ import path from 'node:path';
 import v8 from 'node:v8';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL, fileURLToPath } from 'node:url';
+import { cutFree, sawnOut, wideAt } from './cut_free.mjs';
 
 const K = 1 / 25.4;
 /** the moves of a G-code program with their feed, speed and the cut they belong to: each(from, to, {rapid, tool, line, feed, rpm, title, arc}), inches */
@@ -54,14 +57,15 @@ export function movesOf(gcode, each) {
 const HARD = 1.7;        // so many times what a slot takes that is as deep as allowed: from there on a cut is too heavy
 /**
  * m: the planner's modules; part: the engine's; {programs, block}: as cutAll() in check_sides.mjs has them, in the order they are cut
- * o: {material, spindle: {hp, full, low}, maxRpm, cell}
- * -> {finds: [{kind, bad: how bad (1: just over the line), holding, side, tool, title, line, at: [x, y, z] in that holding, words}], the worst first, cuts: [{holding, tool, title, minutes, air, metal, most}]}
+ * o: {material, spindle: {hp, full, low}, maxRpm, cell, within: [lo, hi] in the model's coordinates: only what is cut in there, with cells that fine}
+ * -> {finds: [{kind, bad: how bad (1: just over the line), holding, side, tool, title, line, at: [x, y, z] in that holding, words}], the worst first, cuts: [{holding, tool, title, minutes, air, metal, most, straight: how far an end mill goes straight down, in one go, with metal under more than 0.7 of it, straightAt}]}
  */
 export function checkLoad(m, part, { programs, block }, tools, o = {}) {
   const k = part.units === 'mm' ? K : 1, frame = m.setupFrame(part.setups[0], part.bounds), id = m.materialOf ? (m.MATERIALS[o.material] ? o.material : 'aluminum') : 'aluminum', mat = m.MATERIALS[id], spindle = m.cleanSpindle(o.spindle), limit = o.maxRpm || 3750;
   const back = (rows, zero, p) => [0, 1, 2].map((i) => rows.reduce((n, r, a) => n + r[i] * (p[a] + zero[a] * k), 0));
   const ends = [block.min, block.max].map((p) => back(frame.rows, frame.zero, p)), lo = ends[0].map((v, i) => Math.min(v, ends[1][i])), hi = ends[0].map((v, i) => Math.max(v, ends[1][i]));
   // (finer where thin cutters are at work, a thirtieth of them if the block is not too big for that: what they take from the side is only a few squares wide else, and comes out as up to twice of what it is)
+  if (o.within) for (const a of [0, 1, 2]) { lo[a] = Math.max(lo[a], o.within[0][a]); hi[a] = Math.min(hi[a], o.within[1][a]); }
   const all1 = lo.reduce((n, v, i) => n * (hi[i] - v), 1), used = new Set((programs || []).flatMap((q) => [...String(q.program || '').matchAll(/^T(\d+)\b/gm)].map((t) => +t[1]))), thin = Math.min(1, ...tools.filter((t) => used.has(t.tool) && ['mill', 'rougher', 'bull'].includes(m.toolUse(t))).map((t) => t.diameter));
   const cell = o.cell || Math.max(0.004, Math.min(0.02, Math.cbrt(all1 / 1.6e7), Math.max(thin / 32, Math.cbrt(all1 / 6e7))));
   const N = lo.map((v, i) => Math.max(4, Math.round((hi[i] - v) / cell))), D = lo.map((v, i) => (hi[i] - v) / N[i]), at = (a, i) => lo[a] + (i + 0.5) * D[a];
@@ -78,7 +82,14 @@ export function checkLoad(m, part, { programs, block }, tools, o = {}) {
     sites.push({ ax, u, v, p, wide, M, h, hi: new Float64Array(M * M).fill(hi[ax]), lo: new Float64Array(M * M).fill(lo[ax]) });
   });
 
+  let tri = null;
+  const skin = () => (tri ||= m.skinOf(part, { face: '+Z', origin: 'model' }).tri);
   live.forEach(({ prog, frame: { rows: R, zero } }, n) => {
+    // (sawn out of its frame before this holding: that is not in the way any more, unless more than tabs holds it)
+    if (prog.sawn && n) {
+      const free = cutFree(metal, { full: 255, lo, D, N, tri: skin(), ax: [0, 1, 2].find((i) => Math.abs(live[0].frame.rows[2][i]) > 0.5), tabs: true });
+      if (free.held) finds.push({ kind: 'held', bad: 1, long: 0, holding: prog.n || n + 1, side: prog.side, tool: 0, title: 'SAW IT OUT OF ITS BLOCK', line: 0, at: null, words: 'more than tabs still holds the part in its block' });
+    }
     const ax = R.map((r) => [0, 1, 2].find((i) => Math.abs(r[i]) > 0.5)), sg = R.map((r, i) => Math.sign(r[ax[i]])), [W, H, L] = ax.map((a) => N[a]), step = [1, N[0], N[0] * N[1]];
     const X0 = sg[0] > 0 ? lo[ax[0]] - zero[0] * k : -hi[ax[0]] - zero[0] * k, Y0 = sg[1] > 0 ? lo[ax[1]] - zero[1] * k : -hi[ax[1]] - zero[1] * k, Z0 = sg[2] > 0 ? lo[ax[2]] - zero[2] * k : -hi[ax[2]] - zero[2] * k;
     const [dx, dy, dz] = ax.map((a) => D[a]), top = Z0 + L * dz, up = step[ax[2]] * sg[2], area = dx * dy;
@@ -116,7 +127,7 @@ export function checkLoad(m, part, { programs, block }, tools, o = {}) {
         if (!q) { shapes.set(tool, null); return null; }
         const p = q.profile || {}, use = m.toolUse(q), r = q.diameter / 2, slope = p.tip_angle ? Math.tan(p.tip_angle * Math.PI / 360) : 0, tip = (p.tip_dia || 0) / 2, form = m.roundShape && m.roundShape(q.comment, q.diameter), head = m.headOf && m.headOf({ ...q, use });
         const low = form ? (d) => m.roundOver(form, d) : p.shape === 'ball' ? (d) => r - Math.sqrt(Math.max(0, r * r - d * d)) : p.shape === 'bull' ? (d) => p.corner_radius - Math.sqrt(Math.max(0, p.corner_radius ** 2 - Math.max(0, d - r + p.corner_radius) ** 2)) : slope ? (d) => Math.max(0, d - tip) / slope : () => 0;
-        shapes.set(tool, { q, use, r, low, head, flat: p.shape === 'flat' || p.shape === 'bull', insert: use === 'insert' || use === 'face', limits: m.limitsOf ? m.limitsOf(q) : null });
+        shapes.set(tool, { q, use, r, low, head, wide: form || head ? () => r : (h) => wideAt(p, r, h), flat: p.shape === 'flat' || p.shape === 'bull', insert: use === 'insert' || use === 'face', limits: m.limitsOf ? m.limitsOf(q) : null });
       }
       return shapes.get(tool);
     };
@@ -139,8 +150,8 @@ export function checkLoad(m, part, { programs, block }, tools, o = {}) {
     // (the cutter is stamped in steps, and leaves a square standing here and there at its very rim: a later lap of the same way would find that as high as all laps together, a load that no cutter
     //  has. So at feed what is so little outside of its rim, what the steps leave and what rounded numbers make, goes as well, and is not counted)
     let feeds = false;
-    const cutBlock = ({ r: own, low, head }, px, py, pz) => {
-      const r = feeds && !head ? own + Math.max(0.6 * cell, Math.min(0.1 * own, 0.05)) ** 2 / (8 * own) + 1.5e-4 : own;
+    const cutBlock = ({ r: full, low, head, wide }, px, py, pz) => {
+      const own = pz < top ? wide(top - pz) : full, r = own < full - 1e-9 ? own : feeds && !head ? own + Math.max(0.6 * cell, Math.min(0.1 * own, 0.05)) ** 2 / (8 * own) + 1.5e-4 : own;
       res[3] = 0;
       if (pz >= top) return;
       const i0 = Math.max(0, Math.floor((px - r - X0) / dx)), i1 = Math.min(W - 1, Math.floor((px + r - X0) / dx)), j0 = Math.max(0, Math.floor((py - r - Y0) / dy)), j1 = Math.min(H - 1, Math.floor((py + r - Y0) / dy));
@@ -173,7 +184,9 @@ export function checkLoad(m, part, { programs, block }, tools, o = {}) {
     const settle = () => { if (cut && calm.s > 0 && (calm.v <= 0 || (calm.v / calm.s < 0.001 * calm.h && calm.v / calm.s < 2e-4))) cut.quiet = (cut.quiet || 0) + calm.t; calm = { s: 0, t: 0, v: 0, h: 0 }; };
     const find = (kind, bad, q, p, words) => {
       const key = `${kind} ${cut.no}`, now = seen.get(key);
-      if (!now) { const f = { kind, bad, long: 0, holding: prog.n || n + 1, side: prog.side, tool: q.tool, title: q.title, line: q.line, at: p.map((v) => +v.toFixed(3)), words }; seen.set(key, f); finds.push(f); return f; }
+      // (all the places of what may only look like too much, a cutter's width apart, for a closer look)
+      if (now && now.spots) { const s = now.spots.find((e) => Math.hypot(e.p[0] - p[0], e.p[1] - p[1]) < byT.get(q.tool).diameter); if (!s) now.spots.push({ p: [...p], bad }); else if (bad > s.bad) Object.assign(s, { p: [...p], bad }); }
+      if (!now) { const f = { kind, bad, long: 0, holding: prog.n || n + 1, side: prog.side, tool: q.tool, title: q.title, line: q.line, at: p.map((v) => +v.toFixed(3)), words, ...(!o.within && ['heavy', 'deep'].includes(kind) ? { spots: [{ p: [...p], bad }] } : {}) }; seen.set(key, f); finds.push(f); return f; }
       if (bad > now.bad) Object.assign(now, { bad, line: q.line, at: p.map((v) => +v.toFixed(3)), words });
       return now;
     };
@@ -226,6 +239,10 @@ export function checkLoad(m, part, { programs, block }, tools, o = {}) {
       if (!cut || cut.title !== q.title || cut.tool !== q.tool) { settle(); cut = { no: cuts.length, holding: prog.n || n + 1, tool: q.tool, title: q.title, use: s.use, minutes: 0, air: 0, metal: 0, load: 0, hp: 0, most: null, down: 0, line: q.line }; cuts.push(cut); win = []; }
       const flat = q.arc ? Math.abs(q.arc.sweep) * q.arc.r : Math.hypot(b[0] - a[0], b[1] - a[1]), long = Math.hypot(flat, b[2] - a[2]);
       if (long < 1e-9) return;
+      if (o.within) {          // (a look at one place: what goes by far from it is nothing to it)
+        const c = q.arc ? [q.arc.cx, q.arc.cy, q.arc.r] : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, flat / 2], e = c[2] + s.r + 2 * cell;
+        if (c[0] + e < X0 || c[1] + e < Y0 || c[0] - e > X0 + W * dx || c[1] - e > Y0 + H * dy) { win = []; return; }
+      }
       const steep = b[2] < a[2] && a[2] - b[2] > 0.5 * flat, pace = Math.max(0.6 * cell, Math.min(0.05 * s.r * 2, 0.05)), c = Math.max(q.arc ? Math.max(4, Math.ceil(Math.abs(q.arc.sweep) / 0.2)) : 1, Math.ceil(long / pace)), ds = long / c;
       if (q.rapid) { win = []; }
       const span = Math.max(0.15 * s.r * 2, 3 * cell, s.r * 2 < 10 * cell ? 10 * cell : 0);          // (for a cutter that is only a few squares wide one square is no measure: over a longer way)
@@ -250,6 +267,8 @@ export function checkLoad(m, part, { programs, block }, tools, o = {}) {
         if (steep && res[0] > 0 && s.use !== 'tap') {
           const share = res[0] / ds * (long / Math.max(1e-9, a[2] - b[2])) / (Math.PI * s.r * s.r);
           if (s.insert && !(s.q.profile && s.q.profile.center) && share > 0.12 && a[2] - b[2] > 0.02 && (!s.limits || flat < 1e-6)) find('plunge', 3, q, p, `goes straight down into metal, and nothing cuts at its middle`).long += ds;
+          // (straight, not down a ramp: what a planner has to do only where nothing else goes)
+          if (['mill', 'rougher', 'bull'].includes(s.use) && flat < 1e-6 && share > 0.7) { if (cut.goes !== q.line) { cut.goes = q.line; cut.sunk = 0; } cut.sunk += ds; if (cut.sunk > (cut.straight || 0)) { cut.straight = cut.sunk; cut.straightAt = [q.line, ...p.map(n3), n3(share)]; } }
           if (['mill', 'rougher', 'bull', 'ball'].includes(s.use) && share > 0.45) { cut.down += ds; if (ring > 0.85 && cut.since - p[2] > 1.2 * s.r * 2) find('packs', (cut.since - p[2]) / (s.r * 2), q, p, `${n3(cut.since - p[2])} straight down in a hole as narrow as itself without coming out: ${((cut.since - p[2]) / (s.r * 2)).toFixed(1)} times its diameter, and no room for the chips`).long += ds; }
           if (s.use === 'drill' && cut.since - p[2] > 5 * s.r * 2 && ring > 0.85) find('packs', (cut.since - p[2]) / (s.r * 10), q, p, `drills ${n3(cut.since - p[2])} in one stroke: ${((cut.since - p[2]) / (s.r * 2)).toFixed(1)} times its diameter`).long += ds;
         }
@@ -264,6 +283,8 @@ export function checkLoad(m, part, { programs, block }, tools, o = {}) {
     settle();
     // what is gone after this holding is gone for the next ones
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const g = got[j * W + i], b = base(i, j); if (g >= top) continue; const f = (g - Z0) / dz, l = Math.max(0, Math.floor(f)); if (l < L) metal[b + l * up] = Math.round(metal[b + l * up] * Math.max(0, f - l)); for (let e = l + 1; e < L; e++) metal[b + e * up] = 0; }
+    // (a holding where it is bolted down or clamped through its own holes holds the part itself)
+    if (!o.within && part.faces) { const free = cutFree(metal, { full: 255, lo, D, N, tri: skin(), ax: ax[2] }); if (free.ring > 0.01 && !prog.holds) finds.push({ kind: 'loose', bad: 1 + 10 * free.ring, long: 0, holding: prog.n || n + 1, side: prog.side, tool: 0, title: 'AT ITS END', line: 0, at: null, words: `${free.ring.toFixed(2)} cubic inches of the block come off the part all at once, and only one of the two is held` }); }
   });
 
   for (const [no, c] of cuts.entries()) {
@@ -278,19 +299,35 @@ export function checkLoad(m, part, { programs, block }, tools, o = {}) {
   }
   // (one moment's peak where two ways cross is no cut that is too heavy)
   const cellLong = 2.5 * cell, D0 = (f) => byT.get(f.tool).diameter;
-  const kept = finds.filter((f) => !['heavy', 'deep'].includes(f.kind) || f.long > Math.max(cellLong, 0.15 * D0(f)));
+  let kept = finds.filter((f) => !['heavy', 'deep'].includes(f.kind) || f.long > Math.max(cellLong, 0.15 * D0(f)));
+  // (what a thin cutter takes from the side is only two or three squares wide in a big block, and squares that big find up to half as much again: where it looks too much it is looked at once more, round
+  //  the worst of those places alone and with squares fine enough)
+  if (!o.within) for (const f of kept.filter((q) => q.spots && D0(q) < 28 * cell && ['mill', 'rougher', 'bull', 'ball'].includes(m.toolUse(byT.get(q.tool))))) {
+    const { frame: { rows, zero } } = live.find((q, n) => (q.prog.n || n + 1) === f.holding), up = [0, 1, 2].find((i) => Math.abs(rows[2][i]) > 0.5), D1 = D0(f);
+    let worst = null;
+    for (const { p } of f.spots.sort((a, b) => b.bad - a.bad).slice(0, 8)) {
+      const at1 = back(rows, zero, p), box = [-1, 1].map((e) => at1.map((v, a) => (a === up ? (e < 0 ? lo : hi)[a] : v + e * 1.6 * D1))), size = box[0].reduce((n, v, a) => n * (Math.min(hi[a], box[1][a]) - Math.max(lo[a], v)), 1), fine = Math.max(D1 / 32, Math.cbrt(size / 3e7));
+      // (hardly finer: then it is left as it was found)
+      if (!(size > 0) || fine > 0.7 * cell) { worst = f; break; }
+      const again = checkLoad(m, part, { programs, block }, tools, { ...o, cell: fine, within: box }).finds.find((q) => q.kind === f.kind && q.holding === f.holding && q.tool === f.tool && q.title === f.title);
+      if (again && (!worst || again.bad > worst.bad)) worst = again;
+    }
+    if (!worst) f.gone = true; else if (worst !== f) Object.assign(f, worst);
+  }
+  for (const f of finds) delete f.spots;
+  kept = kept.filter((f) => !f.gone);
   return { finds: kept.sort((a, b) => WORST.indexOf(a.kind) - WORST.indexOf(b.kind) || b.bad - a.bad), cuts, cell };
 }
-const WORST = ['rapid', 'solid', 'neck', 'plunge', 'heavy', 'deep', 'narrow', 'wide', 'packs', 'nothing', 'air'];
+const WORST = ['rapid', 'solid', 'neck', 'plunge', 'loose', 'held', 'heavy', 'deep', 'narrow', 'wide', 'packs', 'nothing', 'air'];
 
 /** makeWhole()'s one program as checkLoad() takes it. text: its moves as LinuxCNC's interpreter gives them, for a conversational one */
 export function holdingsOf(part, w, text = null) {
   const mine = w.holdings.filter((h) => h.ok && !h.fixture), lines = (text || w.program).split('\n'), head = !text && /^[^(]*\bG21\b/m.test(w.program) ? 'G21\n' : '';
   const starts = text ? w.holdings.filter((h) => h.ok).map((_h, i) => (i ? lines.findIndex((l) => new RegExp(`^\\(HOLDING ${i + 1} OF`).test(l)) : 0)) : [];
   const own = (h) => { if (!text) return lines.slice(h.lines[0].stop, h.lines[0].to); const i = w.holdings.filter((q) => q.ok).indexOf(h); return lines.slice(starts[i], starts[i + 1] ?? lines.length); };
-  return { part: { ...part, setups: mine.map((h) => ({ name: h.setup, face: h.face, origin: h.origin })) }, all: { block: w.block, programs: mine.map((h) => ({ ok: true, n: h.n, side: h.side, face: h.face, program: head + own(h).join('\n') })) } };
+  return { part: { ...part, setups: mine.map((h) => ({ name: h.setup, face: h.face, origin: h.origin })) }, all: { block: w.block, programs: mine.map((h) => ({ ok: true, n: h.n, side: h.side, face: h.face, sawn: sawnOut(h.say), holds: !!h.how && h.how.kind === 'bolted', program: head + own(h).join('\n') })) } };
 }
-const MODULES = ['planner/part_make.js', 'planner/sides/part_whole.js', 'planner/grooves/part_undercut.js', 'planner/part_geom.js', 'planner/holes/part_holes.js', 'planner/part_cam.js', 'planner/speeds-and-feeds/part_materials.js', 'planner/tools/part_inserts.js', 'page/tools/tools.js', 'planner/tools/tool_forms.js'];
+const MODULES = ['planner/part_make.js', 'planner/part_program.js', 'planner/sides/part_whole.js', 'planner/grooves/part_undercut.js', 'planner/part_geom.js', 'planner/holes/part_holes.js', 'planner/part_cam.js', 'planner/speeds-and-feeds/part_materials.js', 'planner/tools/part_inserts.js', 'page/tools/tools.js', 'planner/tools/tool_forms.js'];
 export const modules = async (S) => Object.assign({}, ...await Promise.all(MODULES.map((f) => import(`${S.replace(/\/$/, '')}/${f}`))));
 /** plans a part from all sides and checks its program */
 export function checkPart(m, part, options, { dp = null, cell, made = null } = {}) {
@@ -318,7 +355,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     all[name] = { finds: r.finds, cuts: r.cuts, error: r.error, minutes: r.cuts.reduce((n, c) => n + c.minutes, 0) };
     console.log(`${r.error ? 'ERR ' : r.finds.length ? 'BAD ' : 'ok  '} ${name.padEnd(20)} ${r.error || `${r.cuts.length} cuts, ${all[name].minutes.toFixed(1)} min`} ${((performance.now() - t0) / 1000).toFixed(1)} s`);
     for (const f of r.finds) console.log(`     ${wordsOf(f)}`);
-    if (process.env.ALL) for (const c of r.cuts) console.log(`       H${c.holding} T${c.tool} ${c.title}: ${c.minutes.toFixed(2)} min, ${(c.air || 0).toFixed(2)} in the air, ${c.metal.toFixed(4)} cu in, load ${c.load.toFixed(2)}${c.most ? ` ${JSON.stringify(c.most)}` : ''}, ${c.hp.toFixed(2)} hp`);
+    if (process.env.ALL) for (const c of r.cuts) console.log(`       H${c.holding} T${c.tool} ${c.title}: ${c.minutes.toFixed(2)} min, ${(c.air || 0).toFixed(2)} in the air, ${c.metal.toFixed(4)} cu in, load ${c.load.toFixed(2)}${c.most ? ` ${JSON.stringify(c.most)}` : ''}, ${c.hp.toFixed(2)} hp${c.straight ? `, ${c.straight.toFixed(3)} straight down, line ${c.straightAt.join(' ')}` : ''}`);
   }
   if (process.env.OUT) fs.writeFileSync(process.env.OUT, JSON.stringify(all));
 }

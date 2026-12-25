@@ -7,6 +7,7 @@ import { heightsAt } from '../holes/part_holes.js';
 import { turnBetween, sideOf } from './part_sides.js';
 import { undercutsOf, inUndercut } from '../grooves/part_undercut.js';
 import { isSmall } from './part_piece.js';
+import { hypot3 } from '../length.js';
 
 /**
  * What is still uncut when all holdings are done: every cell of the block that is metal and none of the part. What the round of a cutter leaves in a corner is thin
@@ -23,10 +24,12 @@ export function leftOfWhole(res, first, block, maps, cells = 3e6) {
   for (const m of maps) {
     const { rows, shift } = turnBetween(res, first, m.setup), axis = rows.map((r) => [0, 1, 2].find((a) => Math.abs(r[a]) > 0.5));
     const X = rows.map((r, i) => Float64Array.from({ length: N[axis[i]] }, (_q, c) => r[axis[i]] * at(axis[i], c) + shift[i])), I = X[0].map((x) => Math.floor((x - m.lo[0]) / m.span[0] * m.w)), J = X[1].map((y) => Math.floor((y - m.lo[1]) / m.span[1] * m.h));
-    for (let q = 0; q < all; q++) {
+    const p = [0, 0, 0], [ai, aj, ak] = axis, K = X[2];
+    for (let l = 0, q = 0; l < N[2]; l++) for (let b = 0; b < N[1]; b++) for (let a = 0; a < A; a++, q++) {
       if (!metal[q]) continue;
-      const p = [q % A, Math.floor(q / A) % N[1], Math.floor(q / B)], i = I[p[axis[0]]], j = J[p[axis[1]]];
-      if (i >= 0 && j >= 0 && i < m.w && j < m.h && X[2][p[axis[2]]] > m.z[j * m.w + i]) metal[q] = 0;
+      p[0] = a; p[1] = b; p[2] = l;
+      const i = I[p[ai]], j = J[p[aj]];
+      if (i >= 0 && j >= 0 && i < m.w && j < m.h && K[p[ak]] > m.z[j * m.w + i]) metal[q] = 0;
     }
   }
   const box = [0, 1, 2].map((a) => [a ? (a === 1 ? v.Y0 : v.bottom) : v.X0, a ? (a === 1 ? v.Y1 : v.topZ) : v.X1]), R = Math.max(0.032, Math.min(0.25, 0.25 * Math.min(...box.map(([a, b]) => b - a))));
@@ -36,15 +39,16 @@ export function leftOfWhole(res, first, block, maps, cells = 3e6) {
   // (a T-slot or a groove under its mouth is no matter of heights: whether that is cut its own check says)
   const under = maps.map((m) => ({ slots: undercutsOf(res, m.setup), ...turnBetween(res, first, m.setup) })).filter((u) => u.slots.length), hollow = (p) => under.some((u) => inUndercut(u.slots, ...u.rows.map((r, i) => r[0] * p[0] + r[1] * p[1] + r[2] * p[2] + u.shift[i])));
   let [thick, into, intoAt] = [new Uint8Array(all), 0, null];
-  const cutBy = new Uint8Array(all);
+  const cutBy = new Uint8Array(all), [inX, inY] = [0, 1].map((a) => Uint8Array.from({ length: N[a] }, (_q, i) => (at(a, i) < box[a][0] || at(a, i) > box[a][1] ? 0 : 1)));
   for (let l = 0; l < N[2]; l++) for (let j = 0; j < N[1]; j++) for (let i = 0; i < N[0]; i++) {
-    const q = l * B + j * A + i, p = [at(0, i), at(1, j), at(2, l)];
+    const q = l * B + j * A + i;
     if (want[q] && !metal[q]) { cutBy[q] = 1; continue; }
-    if (!metal[q] || want[q] || [0, 1].some((a) => p[a] < box[a][0] || p[a] > box[a][1]) || (under.length && hollow(p))) continue;
+    if (!metal[q] || want[q] || !inX[i] || !inY[j] || (under.length && hollow([at(0, i), at(1, j), at(2, l)]))) continue;
     thick[q] = 1;
   }
   const inner = (map) => { const next = new Uint8Array(all); for (let l = 0; l < N[2]; l++) for (let j = 0; j < N[1]; j++) for (let i = 0; i < N[0]; i++) { const q = l * B + j * A + i; if (map[q]) next[q] = (!i || map[q - 1]) & (i === N[0] - 1 || map[q + 1]) & (!j || map[q - A]) & (j === N[1] - 1 || map[q + A]) & (!l || map[q - B]) & (l === N[2] - 1 || map[q + B]); } return next; };
-  for (const [q, c] of inner(cutBy).entries()) if (c) { const p = [at(0, q % A), at(1, Math.floor(q / A) % N[1]), at(2, Math.floor(q / B))]; if (!free(p)) { into += 1; intoAt ||= p; } }
+  const gone = inner(cutBy);
+  for (let q = 0; q < all; q++) if (gone[q]) { const p = [at(0, q % A), at(1, Math.floor(q / A) % N[1]), at(2, Math.floor(q / B))]; if (!free(p)) { into += 1; intoAt ||= p; } }
   const slab = (z) => z < box[2][0] - 0.2 * D[2] || z > box[2][1] + 0.2 * D[2], was = thick;
   // (in a round cutter's corner there are walls near by along two of the axes. What is left along one wall is no corner, however thin it is)
   const far = Math.ceil(R / Math.max(...D)) + 1, one = inner(was), corner = (q) => { const p = [q % A, Math.floor(q / A) % N[1], Math.floor(q / B)]; let on = 0; for (const [a, d] of [[0, 1], [1, A], [2, B]]) if ([-1, 1].some((w) => { for (let s = 1; s <= far; s++) { const c = p[a] + w * s; if (c < 0 || c >= N[a]) return false; if (want[q + w * s * d]) return true; } return false; })) on += 1; return on > 1; };
@@ -79,7 +83,7 @@ export function leftOfWhole(res, first, block, maps, cells = 3e6) {
     }
     if (n < 4) continue;
     // (what it lies against, on both sides along each axis: a corner's metal has the part on one side along two of them and room on the other)
-    const c0 = lo1.map((c, a) => (c + hi1[a]) / 2), near = cells.filter((q) => thick[q]).reduce((b, q) => { const d = Math.hypot(q % A - c0[0], Math.floor(q / A) % N[1] - c0[1], Math.floor(q / B) - c0[2]); return d < b[0] ? [d, q] : b; }, [Infinity, s])[1];
+    const c0 = lo1.map((c, a) => (c + hi1[a]) / 2), near = cells.filter((q) => thick[q]).reduce((b, q) => { const d = hypot3(q % A - c0[0], Math.floor(q / A) % N[1] - c0[1], Math.floor(q / B) - c0[2]); return d < b[0] ? [d, q] : b; }, [Infinity, s])[1];
     const against = [[0, 1], [1, A], [2, B]].map(([a, d]) => [-1, 1].map((w) => { let c = [near % A, Math.floor(near / A) % N[1], Math.floor(near / B)][a], q = near; while (c >= 0 && c < N[a] && was[q]) { c += w; q += w * d; } return c >= 0 && c < N[a] && want[q] === 1; }));
     // from which sides it is seen: nothing of the part is over it
     const mid = [s % A, Math.floor(s / A) % N[1], Math.floor(s / B)], sides = [];

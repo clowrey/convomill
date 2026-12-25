@@ -21,6 +21,7 @@ Finds what has to be cut, chooses the tools, and writes the program. Nothing her
 |---|---|
 | [part_geom.js](part_geom.js) | the finished part as numbers, whichever side is up |
 | [usual.js](usual.js) | what counts until somebody has said something else |
+| [length.js](length.js) | how long two or three numbers at right angles are, quicker |
 | [part_effort.js](part_effort.js) | how long it may look for something better |
 | [part_shelf.js](part_shelf.js) | keeps what was worked out, so that the next time is quicker |
 

@@ -8,6 +8,7 @@ import { undercutsOf, inUndercut } from '../grooves/part_undercut.js';
 import { withoutGrooves } from '../grooves/part_bore_groove.js';
 import { SIDES } from '../read-files/step_design.js';
 import { roundOver } from '../tools/tool_forms.js';
+import { hypot, hypot3 } from '../length.js';
 
 export const sideName = (face) => (SIDES.find(([f]) => f === face) || ['', 'Side'])[1];
 /** the ending of a side's program name; first: the first program's setup */
@@ -247,7 +248,7 @@ export function through({ rows, shift }, map, X, Y, Z) {
   P[a].forEach((v, i) => { high[a][i] = rows[2][a] * v + shift[2]; });
   return { add, high, off, z: map.z };
 }
-const works = new WeakMap();
+const works = new WeakMap(), heaped = new WeakMap();          // heaped: how high the metal is when these programs are done, by their list: a side is planned many times
 /**
  * What a side has to cut when the setups before it are done: the metal round and in the part that none of them sees from
  * above. Over the cells of viewOf(res, setup):
@@ -263,7 +264,12 @@ export function workFor(res, before, setup, made = null, ends = before.map((s) =
   const mine = works.get(res);
   if (!mine.has(key)) mine.set(key, look(res, before, setup, ends));
   const work = mine.get(key), maps = (made || []).map((m) => ({ ...m, setup: before.find((s) => s.name === m.setup) })).filter((m) => m.setup);
-  return { ...work, metal: made && maps.length === before.length ? highest(res, work.v, setup, maps) : null };
+  if (!made || maps.length !== before.length) return { ...work, metal: null };
+  if (!heaped.has(made)) heaped.set(made, []);
+  const list = heaped.get(made);
+  let was = list.find((q) => q.v === work.v && q.key === key);
+  if (!was) list.push(was = { v: work.v, key, metal: highest(res, work.v, setup, maps) });
+  return { ...work, metal: was.metal };
 }
 export const gridOf = (v) => {
   const nz = Math.max(20, Math.min(240, Math.ceil((v.topZ - v.bottom) / Math.max(v.cx, v.cy)))), cz = (v.topZ - v.bottom) / nz;
@@ -281,9 +287,11 @@ function look(res, before, setup, ends = []) {
     return (at && at.under(a, b, c)) || heightsAt(view.tri, a, b).some((h) => h > c);
   });
   // (under a hole that comes out in a pocket or a wider hole of the side across is that one's metal)
-  const rim = rimOf(res, setup), from = new Float32Array(n).fill(Infinity), to = new Float32Array(n).fill(-Infinity), some = new Uint8Array(n);
+  const rim = rimOf(res, setup), from = new Float32Array(n).fill(Infinity), to = new Float32Array(n).fill(-Infinity), some = new Uint8Array(n), at = new Int32Array(ways.length), up = new Float64Array(ways.length);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-    const c = j * nx + i, floor = height[c] > -Infinity ? height[c] : rim[c] < Infinity ? Math.max(rim[c], v.bottom) : v.bottom, low = Math.max(0, Math.ceil((floor - v.bottom) / cz - 0.5)), at = ways.map((w) => w.add[0][i] + w.add[1][j]), up = ways.map((w) => w.high[0][i] + w.high[1][j]), off = ways.some((w) => w.off[0][i] || w.off[1][j]);
+    const c = j * nx + i, floor = height[c] > -Infinity ? height[c] : rim[c] < Infinity ? Math.max(rim[c], v.bottom) : v.bottom, low = Math.max(0, Math.ceil((floor - v.bottom) / cz - 0.5));
+    let off = false;
+    for (let q = 0; q < ways.length; q++) { const w = ways[q]; at[q] = w.add[0][i] + w.add[1][j]; up[q] = w.high[0][i] + w.high[1][j]; if (w.off[0][i] || w.off[1][j]) off = true; }
     if (off) continue;
     let run = 0;
     const end = (k) => {                       // a run of `run` samples from the one numbered k up
@@ -325,8 +333,11 @@ function look(res, before, setup, ends = []) {
 /** the highest metal in each cell when these maps are cut into a block of the part's size */
 function highest(res, v, setup, maps) {
   const { nx, ny, height } = v, { nz, cz, X, Y, Z } = gridOf(v), ways = maps.map((m) => through(turnBetween(res, setup, m.setup), m, X, Y, Z)), out = new Float32Array(nx * ny);
+  const n = ways.length, at = new Int32Array(n), up = new Float64Array(n);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-    const c = j * nx + i, at = ways.map((w) => w.add[0][i] + w.add[1][j]), up = ways.map((w) => w.high[0][i] + w.high[1][j]), off = ways.some((w) => w.off[0][i] || w.off[1][j]);
+    const c = j * nx + i;
+    let off = false;
+    for (let q = 0; q < n; q++) { const w = ways[q]; at[q] = w.add[0][i] + w.add[1][j]; up[q] = w.high[0][i] + w.high[1][j]; if (w.off[0][i] || w.off[1][j]) off = true; }
     out[c] = height[c];
     for (let k = nz - 1; !off && k >= 0 && v.bottom + (k + 1) * cz > height[c]; k--) {
       let gone = false;
@@ -351,7 +362,7 @@ export function emptyUnder(res, v, setup, maps) {
     const R = r + 1.5 * Math.max(v.cx, v.cy), i0 = Math.floor((x - R - v.X0) / v.cx), i1 = Math.floor((x + R - v.X0) / v.cx), j0 = Math.floor((y - R - v.Y0) / v.cy), j1 = Math.floor((y + R - v.Y0) / v.cy);
     if (!ways.length || i0 < 0 || j0 < 0 || i1 >= v.nx || j1 >= v.ny) return z;
     let k = Math.min(nz - 1, Math.floor((z - v.bottom) / cz));
-    const from = k, all = (k) => { for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (Math.hypot(v.X0 + (i + 0.5) * v.cx - x, v.Y0 + (j + 0.5) * v.cy - y) <= R && !gone(i, j, k)) return false; return true; };
+    const from = k, all = (k) => { for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (hypot(v.X0 + (i + 0.5) * v.cx - x, v.Y0 + (j + 0.5) * v.cy - y) <= R && !gone(i, j, k)) return false; return true; };
     while (k >= 0 && all(k)) k -= 1;
     return k < 0 ? z : from - k < 3 ? z : Math.min(z, v.bottom + (k + 2) * cz);
   };
@@ -361,7 +372,7 @@ export function emptyUnder(res, v, setup, maps) {
 export function metalOver(v, metal, x, y, r) {
   let high = -Infinity;
   const R = r + 1.5 * Math.max(v.cx, v.cy), i0 = Math.max(0, Math.floor((x - R - v.X0) / v.cx)), i1 = Math.min(v.nx - 1, Math.floor((x + R - v.X0) / v.cx)), j0 = Math.max(0, Math.floor((y - R - v.Y0) / v.cy)), j1 = Math.min(v.ny - 1, Math.floor((y + R - v.Y0) / v.cy));
-  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (Math.hypot(v.X0 + (i + 0.5) * v.cx - x, v.Y0 + (j + 0.5) * v.cy - y) <= R) high = Math.max(high, metal[j * v.nx + i]);
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (hypot(v.X0 + (i + 0.5) * v.cx - x, v.Y0 + (j + 0.5) * v.cy - y) <= R) high = Math.max(high, metal[j * v.nx + i]);
   return high;
 }
 
@@ -407,7 +418,7 @@ export function cutHeights(p, cells = 500) {
     for (let j = j0; j <= j1; j++) {
       const dy = min[1] + (j + 0.5) * cy - y, half = Math.sqrt(Math.max(0, R * R - dy * dy)), i0 = Math.max(0, Math.ceil((x - half - min[0]) / cx - 0.5)), i1 = Math.min(w - 1, Math.floor((x + half - min[0]) / cx - 0.5));
       for (let i = i0; i <= i1; i++) {
-        const d = Math.hypot(min[0] + (i + 0.5) * cx - x, dy), up = shape === 'ball' ? R - Math.sqrt(Math.max(0, R * R - d * d)) : shape === 'bull' ? round - Math.sqrt(Math.max(0, round * round - Math.max(0, d - R + round) ** 2)) : shape === 'drill' || shape === 'chamfer' ? Math.max(0, d - tip) / slope : shape === 'round' ? roundOver({ small: 2 * tip, r: round, straight: 0 }, d) : 0;
+        const d = hypot(min[0] + (i + 0.5) * cx - x, dy), up = shape === 'ball' ? R - Math.sqrt(Math.max(0, R * R - d * d)) : shape === 'bull' ? round - Math.sqrt(Math.max(0, round * round - Math.max(0, d - R + round) ** 2)) : shape === 'drill' || shape === 'chamfer' ? Math.max(0, d - tip) / slope : shape === 'round' ? roundOver({ small: 2 * tip, r: round, straight: 0 }, d) : 0;
         if (low + up < z[j * w + i]) z[j * w + i] = low + up;
       }
     }
@@ -419,7 +430,7 @@ export function cutHeights(p, cells = 500) {
     if (!(t.R > 0) || t.shape === 'tslot') continue;
     const pace = Math.max(cell, Math.min(t.R / 3, 0.05));
     for (let i = 1; i < pts.length; i++) {
-      const [a, b] = [pts[i - 1], pts[i]], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / pace));
+      const [a, b] = [pts[i - 1], pts[i]], n = Math.max(1, Math.ceil(hypot3(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / pace));
       if (Math.min(a[2], b[2]) >= max[2]) continue;
       for (let k = 1; k <= n; k++) stamp(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, a[2] + (b[2] - a[2]) * k / n, t);
     }

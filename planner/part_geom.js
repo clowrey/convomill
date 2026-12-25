@@ -70,6 +70,12 @@ const threadOf = (face, res) => face.hole && (res.threads || []).findIndex((t) =
   return Math.hypot(v[0] - s * dx, v[1] - s * dy, v[2] - s * dz) < 1e-3 * (res.units === 'mm' ? 25.4 : 1);
 }) >= 0;
 
+/** only the box round it: placePart()'s bounds, in inches */
+export function boundsIn(res, setup) {
+  const k = res.units === 'mm' ? 1 / 25.4 : 1, { rows, zero } = setupFrame(setup, res.bounds), box = turnedBox(rows, res.bounds);
+  return { min: box.min.map((v, i) => (v - zero[i]) * k), max: box.max.map((v, i) => (v - zero[i]) * k) };
+}
+
 /** The part (part_engine's result) as a setup's program sees it, in the program's units:
  *  {mesh: x y z nx ny nz thread per vertex, index, edges, bounds, threads, engravings}. */
 export function placePart(res, setup, units) {

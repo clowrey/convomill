@@ -8,6 +8,7 @@ import { at, lengthOf, isArc, withBox, nearestOn, circle } from '../pockets/part
 import { chamferRuns, chamferPath, arcThrough } from './part_chamfer.js';
 import { roundIn, roundAt, roundOver } from '../tools/tool_forms.js';
 import { distances, tidy } from '../surfaces/part_surface.js';
+import { hypot } from '../length.js';
 
 const NEAR = 2e-4, TRUE = 6e-4;    // so near a circle a face has to be
 const SAME = 0.002;                // a cutter whose radius is this near makes the edge
@@ -33,7 +34,7 @@ function edgesOf(v, f, r) {
   const lo = f.hi - r, own = { index: f.index, lo, hi: f.hi, r }, pts = f.pts.filter((p) => p[2] > lo - NEAR), over = (z) => r - Math.sqrt(Math.max(0, r * r - Math.max(0, z - lo) ** 2));
   if (new Set(pts.map((p) => Math.round(p[2] * 1e3))).size < 3) return null;
   // near its top a hair of height is much to the side
-  const fits = (d, z) => { const h = Math.max(0, z - lo); return d > -TRUE && Math.abs(Math.hypot(r - Math.max(0, d), h) - r) < TRUE; };
+  const fits = (d, z) => { const h = Math.max(0, z - lo); return d > -TRUE && Math.abs(hypot(r - Math.max(0, d), h) - r) < TRUE; };
   // where it stands: the sides of its triangles that lie at that height, else the triangles cut just over it
   const z0 = lo + NEAR, segs = [], cuts = [];
   for (let t = f.t0 * 9; t < (f.t0 + f.t) * 9; t += 9) {
@@ -42,30 +43,30 @@ function edgesOf(v, f, r) {
     for (let i = 0; i < 3; i++) { const [a, b] = [t + i * 3, t + ((i + 1) % 3) * 3], [za, zb] = [v.tri[a + 2], v.tri[b + 2]]; if ((za < z0) === (zb < z0)) continue; const k = (z0 - za) / (zb - za); p.push([v.tri[a] + k * (v.tri[b] - v.tri[a]), v.tri[a + 1] + k * (v.tri[b + 1] - v.tri[a + 1])]); }
     if (p.length === 2) cuts.push(p);
   }
-  const lines = joined((f.hi - f.lo < r + NEAR && segs.length ? segs : cuts).filter(([p, q]) => Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-7));
+  const lines = joined((f.hi - f.lo < r + NEAR && segs.length ? segs : cuts).filter(([p, q]) => hypot(p[0] - q[0], p[1] - q[1]) > 1e-7));
   if (!lines.length) return null;
   const bands = [];
   for (const { pts: way, closed } of lines) {
     // all on a line, or on a circle: then it is that
     const [a, b] = [way[0], way[way.length - 1]], c = way.length > 2 ? circle(way) : null;
     if (!closed && way.length === 2) bands.push({ edge: { x0: a[0], y0: a[1], x1: b[0], y1: b[1] }, end: [true, true] });
-    else if (c && c[2] < 60 && way.every((p) => Math.abs(Math.hypot(p[0] - c[0], p[1] - c[1]) - c[2]) < 2.5e-4)) bands.push({ edge: arcThrough(closed ? finer(way) : way, ...c), end: [!closed, !closed] });
+    else if (c && c[2] < 60 && way.every((p) => Math.abs(hypot(p[0] - c[0], p[1] - c[1]) - c[2]) < 2.5e-4)) bands.push({ edge: arcThrough(closed ? finer(way) : way, ...c), end: [!closed, !closed] });
     else for (let i = 1; i < way.length; i++) bands.push({ edge: { x0: way[i - 1][0], y0: way[i - 1][1], x1: way[i][0], y1: way[i][1] }, end: [!closed && i === 1, !closed && i === way.length - 1] });
   }
   const boxed = bands.map((b) => withBox(b.edge)), side = new Float64Array(bands.length);
   /** how far a point is over the edge that is nearest to it: {i, d, s: on which side} */
   const where = (p) => { let m = null; boxed.forEach((e, i) => { const n = nearestOn(e, p[0], p[1]); if (!m || n.d < m.d) m = { i, ...n }; }); const e = boxed[m.i], q = at(e, m.t), l = lengthOf(e);
     // (where two edges meet in an inside corner a face goes on over the end of its foot: it is measured from the edge drawn on)
-    if ((m.t < 1e-9 && bands[m.i].end[0]) || (m.t > 1 - 1e-9 && bands[m.i].end[1])) m.d = isArc(e) ? Math.abs(Math.hypot(p[0] - e.cx, p[1] - e.cy) - e.r) : Math.abs((e.x1 - e.x0) * (p[1] - e.y0) - (e.y1 - e.y0) * (p[0] - e.x0)) / l;
-    const s = isArc(e) ? Math.sign(Math.hypot(p[0] - e.cx, p[1] - e.cy) - e.r) : Math.sign((e.x1 - e.x0) * (p[1] - q[1]) - (e.y1 - e.y0) * (p[0] - q[0])); return { ...m, s }; };
+    if ((m.t < 1e-9 && bands[m.i].end[0]) || (m.t > 1 - 1e-9 && bands[m.i].end[1])) m.d = isArc(e) ? Math.abs(hypot(p[0] - e.cx, p[1] - e.cy) - e.r) : Math.abs((e.x1 - e.x0) * (p[1] - e.y0) - (e.y1 - e.y0) * (p[0] - e.x0)) / l;
+    const s = isArc(e) ? Math.sign(hypot(p[0] - e.cx, p[1] - e.cy) - e.r) : Math.sign((e.x1 - e.x0) * (p[1] - q[1]) - (e.y1 - e.y0) * (p[0] - q[0])); return { ...m, s }; };
   for (const p of pts.length > 3000 ? pts.filter((_p, i) => i % Math.ceil(pts.length / 3000) === 0) : pts) { const w = where(p); if (!fits(w.d, p[2])) return null; if (p[2] > lo + 0.5 * r) side[w.i] += w.s; }
   // (a short piece that no point belongs to goes by those beside it: all the pieces of a way run on)
   const most = Math.sign(side.reduce((n, s, i) => n + (isArc(boxed[i]) ? 0 : s), 0)) || 1;
   if (bands.length > lines.length && side.some((s, i) => !isArc(boxed[i]) && s && Math.sign(s) !== most)) return null;
   return bands.map(({ edge }, i) => {
     const s = Math.sign(side[i]) || most;
-    if (isArc(edge)) return { ...own, edge, up: (x, y) => { const l = Math.hypot(x - edge.cx, y - edge.cy) || 1; return [s * (x - edge.cx) / l, s * (y - edge.cy) / l]; } };
-    const l = Math.hypot(edge.x1 - edge.x0, edge.y1 - edge.y0) || 1, u = [-s * (edge.y1 - edge.y0) / l, s * (edge.x1 - edge.x0) / l];
+    if (isArc(edge)) return { ...own, edge, up: (x, y) => { const l = hypot(x - edge.cx, y - edge.cy) || 1; return [s * (x - edge.cx) / l, s * (y - edge.cy) / l]; } };
+    const l = hypot(edge.x1 - edge.x0, edge.y1 - edge.y0) || 1, u = [-s * (edge.y1 - edge.y0) / l, s * (edge.x1 - edge.x0) / l];
     return { ...own, edge, up: () => u };
   });
 }
@@ -85,7 +86,7 @@ function joined(segs) {
     const half = pts.length >> 1;
     out.push({ closed, pts: closed ? [...lean(pts.slice(0, half + 1)), ...lean(pts.slice(half)).slice(1)] : lean(pts) });
   });
-  return out.filter((l) => l.closed || Math.hypot(l.pts[0][0] - l.pts[l.pts.length - 1][0], l.pts[0][1] - l.pts[l.pts.length - 1][1]) > 2e-3);
+  return out.filter((l) => l.closed || hypot(l.pts[0][0] - l.pts[l.pts.length - 1][0], l.pts[0][1] - l.pts[l.pts.length - 1][1]) > 2e-3);
 }
 
 /** the cutter as it is counted on, null where its words don't say enough or can't be true */
@@ -98,7 +99,7 @@ export const nearlyRound = (t, r) => { const q = roundIn(t.comment, t.diameter);
 function inOrder(at1) {
   const left = [...at1], out = [];
   for (let now = [0, 0]; left.length;) {
-    const far = (p) => Math.hypot(p.x - now[0], p.y - now[1]), least = Math.min(...left.map((p) => p.step)), p = left.filter((q) => q.step === least).reduce((a, b) => (far(b) < far(a) ? b : a));
+    const far = (p) => hypot(p.x - now[0], p.y - now[1]), least = Math.min(...left.map((p) => p.step)), p = left.filter((q) => q.step === least).reduce((a, b) => (far(b) < far(a) ? b : a));
     out.push(...left.splice(left.indexOf(p), 1));
     now = [p.path[p.path.length - 2].x ?? p.x, p.path[p.path.length - 2].y ?? p.y];
   }
@@ -159,7 +160,7 @@ function clearOfMetal(m, end, q, hi, gone) {
     for (let b = Math.max(0, j - n); b <= Math.min(ny - 1, j + n); b++) for (let a = Math.max(0, i - n); a <= Math.min(nx - 1, i + n); a++) {
       const c = b * nx + a;
       if (mark[c] < kind) continue;
-      const d = Math.max(0, Math.hypot(X0 + (a + 0.5) * cell - x, Y0 + (b + 0.5) * cell - y) - room);
+      const d = Math.max(0, hypot(X0 + (a + 0.5) * cell - x, Y0 + (b + 0.5) * cell - y) - room);
       if (d < R) high = Math.max(high, metal[c] - roundOver(q, d));
     }
     return high;
@@ -206,11 +207,11 @@ export function nearOnly(passes, spots, reach) {
   const cell = Math.max(0.02, reach / 3), cells = new Map(), key = (x, y) => `${Math.floor(x / cell)} ${Math.floor(y / cell)}`;
   for (const p of spots) { const k = key(...p); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(p); }
   const n = Math.ceil(reach / cell);
-  const near = ([x, y]) => { const [i, j] = [Math.floor(x / cell), Math.floor(y / cell)]; for (let b = j - n; b <= j + n; b++) for (let a = i - n; a <= i + n; a++) for (const p of cells.get(`${a} ${b}`) || []) if (Math.hypot(p[0] - x, p[1] - y) < reach) return true; return false; };
+  const near = ([x, y]) => { const [i, j] = [Math.floor(x / cell), Math.floor(y / cell)]; for (let b = j - n; b <= j + n; b++) for (let a = i - n; a <= i + n; a++) for (const p of cells.get(`${a} ${b}`) || []) if (hypot(p[0] - x, p[1] - y) < reach) return true; return false; };
   const out = [];
   for (const p of passes) {
     const pts = [p.pts[0]];
-    for (let i = 1; i < p.pts.length; i++) { const [a, b] = [p.pts[i - 1], p.pts[i]], m = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.02)); for (let k = 1; k <= m; k++) pts.push(k < m ? [0, 1, 2].map((c) => a[c] + (b[c] - a[c]) * k / m) : b); }
+    for (let i = 1; i < p.pts.length; i++) { const [a, b] = [p.pts[i - 1], p.pts[i]], m = Math.max(1, Math.ceil(hypot(b[0] - a[0], b[1] - a[1]) / 0.02)); for (let k = 1; k <= m; k++) pts.push(k < m ? [0, 1, 2].map((c) => a[c] + (b[c] - a[c]) * k / m) : b); }
     const yes = pts.map(near), from = p.closed ? yes.indexOf(false) : 0, N = pts.length;
     if (from < 0) { out.push(p); continue; }
     let now = null;

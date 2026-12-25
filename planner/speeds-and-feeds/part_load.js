@@ -17,7 +17,10 @@
 import { SHARES, speedsOf, powerAt } from '../part_cam.js';
 import { stampCuts } from '../check/part_check.js';
 import { distance } from '../pockets/part_offset.js';
+import { follow } from '../pockets/part_pockets.js';
+import { Tops } from '../check/tops.js';
 import { spend } from '../part_effort.js';
+import { hypot } from '../length.js';
 
 const MILLS = ['mill', 'rougher', 'bull', 'ball'], TAU = 2 * Math.PI;
 const MOST = 1.25;                // times what a slot of the usual depth takes: from there on it goes slower
@@ -46,12 +49,14 @@ export function standingOf(piece, heights) {
 /** one straight or round move from a to b as a function of 0 to 1, and how long it is */
 export function wayOf(a, m) {
   const b = [m.x ?? a[0], m.y ?? a[1], m.z ?? a[2]], dz = b[2] - a[2];
-  if (!(m.g > 1) || (!m.full && b[0] === a[0] && b[1] === a[1])) { const d = b.map((v, i) => v - a[i]); return { b, flat: Math.hypot(d[0], d[1]), long: Math.hypot(...d), at: (t) => a.map((v, i) => v + d[i] * t) }; }
-  const r = Math.hypot(a[0] - m.cx, a[1] - m.cy), w = Math.atan2(a[1] - m.cy, a[0] - m.cx);
+  if (!(m.g > 1) || (!m.full && b[0] === a[0] && b[1] === a[1])) { const d = b.map((v, i) => v - a[i]); return { b, flat: hypot(d[0], d[1]), long: Math.hypot(...d), at: (t) => a.map((v, i) => v + d[i] * t) }; }
+  const r = hypot(a[0] - m.cx, a[1] - m.cy), w = Math.atan2(a[1] - m.cy, a[0] - m.cx);
   let s = Math.atan2(b[1] - m.cy, b[0] - m.cx) - w;
   if (m.g === 3) while (s <= 1e-9) s += TAU; else while (s >= -1e-9) s -= TAU;
-  return { b, flat: Math.abs(s) * r, long: Math.hypot(s * r, dz), at: (t) => (t >= 1 ? b : [m.cx + r * Math.cos(w + s * t), m.cy + r * Math.sin(w + s * t), a[2] + dz * t]) };
+  return { b, flat: Math.abs(s) * r, long: hypot(s * r, dz), at: (t) => (t >= 1 ? b : [m.cx + r * Math.cos(w + s * t), m.cy + r * Math.sin(w + s * t), a[2] + dz * t]) };
 }
+
+const SPARE = 0.1;                // squares in which laps that were left out are looked up
 
 export function easeCuts(plan, o) {
   // (a pointed cutter in a V groove is no end mill: it takes little more than the groove's shape, in steps that were chosen for that)
@@ -67,6 +72,7 @@ export function easeCuts(plan, o) {
   const falls = () => { if (hollow) for (let q = 0; q < map.length; q++) if (map[q] <= hollow[q] + 1e-3) map[q] = min[2]; };
   falls();
   const early = was && cuts.some((c) => c.kind === 'pocket' && c.of && c.of.open) ? map.slice() : null;               // what the holdings before this one have left
+  const spared = new Map();           // where laps were left out as the other side has cut there: [x, y, the cutter's radius], by squares of SPARE
   let changed = 0, rough = Infinity;               // rough: how far down this holding still clears round the part
   const done = [], threads = cuts.filter((c) => ['tap', 'thread', 'npt'].includes(c.kind)).flatMap((c) => c.at);
   for (const c of cuts) {
@@ -74,22 +80,27 @@ export function easeCuts(plan, o) {
     if (!mills.includes(c)) { stampCuts(map, v, [c], max[2]); falls(); done.push(c); continue; }
     if (inBore(c)) { c.none = true; for (const q of cuts) if (q.kind === 'walls' && q.of === c.of) q.none = true; changed += 1; continue; }
     if (c.none) continue;
-    if (nothingLeft(c)) { c.none = true; changed += 1; continue; }
+    if (nothingLeft(c)) { if (was) for (const p of c.at) if (p.path) spare(p, c.tool.diameter / 2, () => true); c.none = true; changed += 1; continue; }
     for (const p of c.at) {
       if (!p.path) { stampCuts(map, v, [{ ...c, at: [p] }], max[2]); falls(); continue; }
-      const whole = p.path, less = c.close || c.last || c.use === 'ball' ? null : onceOnly(p.path, p, plan.clear, max[2]);         // (a tight size goes round again on purpose, and the cut that frees the part goes over its tabs)
+      let whole = p.path;
+      const less = c.close || c.last || c.use === 'ball' ? null : onceOnly(p.path, p, plan.clear, max[2]);         // (a tight size goes round again on purpose, and the cut that frees the part goes over its tabs)
       if (less) { p.path = less; changed += 1; }
       const work = idleOut(c, p) || cutAlready(c, p);
       if (work) { p.path = work; changed += 1; }
+      if (spared.size) { const gentle = gently(c, p); if (gentle) { p.path = gentle; changed += 1; } }
       if (['outline', 'trim'].includes(c.kind)) rough = Math.min(rough, lowest(p));
       let path = p.path, before = map.slice(), first = walk(map, c, p, path);
       // (what was left out may have been the sliver that a rapid after it goes over: then all of it stays as it was)
       if (path !== whole && first.rapid > 2e-5) {
+        whole = (spared.size && gently(c, { ...p, path: whole })) || whole;
         const left = map.slice(), other = (map.set(before), walk(map, c, p, whole));
         if (first.rapid > 1.05 * other.rapid + 2e-5) [path, p.path, first] = [whole, whole, other]; else map.set(left);
       }
+      // (and where metal stands in the way of a rapid move all the same, as a cutter before this one left out more than a hair there: over it, and down through it at feed)
+      if (first.rapid > 5e-6 || spared.size) { const left = map.slice(), safe = (map.set(before), overIt(c, p, path)); if (safe) { p.path = path = safe; changed += 1; first = walk(map, c, p, path); } else map.set(left); }
       if (work && !p.path.some((q) => q.g)) { p.idle = true; continue; }             // (nothing of it is left)
-      if (first.layers.length) { path = layered(path, first.layers, p, plan.clear); map.set(before); const again = walk(map, c, p, path); path = again.path || path; changed += 1; p.path = path; } else if (first.path) { p.path = first.path; changed += 1; }
+      if (first.layers.length) { path = layered(path, first.layers, p, plan.clear, min[2]); map.set(before); const again = walk(map, c, p, path); path = again.path || path; changed += 1; p.path = path; } else if (first.path) { p.path = first.path; changed += 1; }
       before = null;
     }
     if (c.at.some((p) => p.idle)) { c.at = c.at.filter((p) => !p.idle); if (!c.at.length) c.none = true; }
@@ -113,14 +124,14 @@ export function easeCuts(plan, o) {
       // (over the whole tool: how high it stands there, on the map of the block; a little more round it, as the squares are coarse)
       const R = Math.max(r, c.tool.diameter / 2) + 2 * Math.max(v.cx, v.cy) + 0.02;
       let high = -Infinity;
-      for (let j = Math.max(0, Math.floor((p.y - R - v.Y0) / v.cy)); j <= Math.min(h - 1, (p.y + R - v.Y0) / v.cy); j++) for (let i = Math.max(0, Math.floor((p.x - R - v.X0) / v.cx)); i <= Math.min(w - 1, (p.x + R - v.X0) / v.cx); i++) if (Math.hypot(v.X0 + (i + 0.5) * v.cx - p.x, v.Y0 + (j + 0.5) * v.cy - p.y) <= R) high = Math.max(high, map[j * w + i]);
+      for (let j = Math.max(0, Math.floor((p.y - R - v.Y0) / v.cy)); j <= Math.min(h - 1, (p.y + R - v.Y0) / v.cy); j++) for (let i = Math.max(0, Math.floor((p.x - R - v.X0) / v.cx)); i <= Math.min(w - 1, (p.x + R - v.X0) / v.cx); i++) if (hypot(v.X0 + (i + 0.5) * v.cx - p.x, v.Y0 + (j + 0.5) * v.cy - p.y) <= R) high = Math.max(high, map[j * w + i]);
       // (not a counterbore cutter: its pilot hangs under its edges, and goes into its hole at feed)
       if (high < p.from - 0.15 && high > p.z && c.use !== 'counterbore') { const from = high + 0.1; if (p.metal !== undefined) p.metal = Math.min(p.metal, high); if (p.top !== undefined) p.top = Math.min(p.top, high); p.from = from; any = true; }
-      const near = done.filter((q) => q.kind !== 'spot' && q.tool && q.at.some((e) => (e.path ? true : Math.hypot(e.x - p.x, e.y - p.y) < r + (q.d || q.tool.diameter) / 2)));
+      const near = done.filter((q) => q.kind !== 'spot' && q.tool && q.at.some((e) => (e.path ? true : hypot(e.x - p.x, e.y - p.y) < r + (q.d || q.tool.diameter) / 2)));
       if (!near.length) { keep.push(p); continue; }
       const n = 90, f = { nx: n, ny: n, cx: 2 * r / n, cy: 2 * r / n, X0: p.x - r, Y0: p.y - r }, fine = new Float32Array(n * n).fill(max[2]);
       stampCuts(fine, f, near, max[2]);
-      const low = Math.max(p.z + tip, threads.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 1e-3) ? -Infinity : plan.under ?? -Infinity) + 0.002, stays = (i) => fine[i] > low && Math.hypot((i % n + 0.5 - n / 2) * f.cx, ((i / n | 0) + 0.5 - n / 2) * f.cy) < r - 0.002;
+      const low = Math.max(p.z + tip, threads.some((q) => hypot(q.x - p.x, q.y - p.y) < 1e-3) ? -Infinity : plan.under ?? -Infinity) + 0.002, stays = (i) => fine[i] > low && hypot((i % n + 0.5 - n / 2) * f.cx, ((i / n | 0) + 0.5 - n / 2) * f.cy) < r - 0.002;
       let left = 0;
       for (let i = 0; i < fine.length; i++) if (stays(i)) left += 1;
       if (left > 10) keep.push(p); else any = true;             // (a ring that is still to be cut is hundreds of these squares, and a few at the rim are the stamp's own steps)
@@ -146,14 +157,14 @@ export function easeCuts(plan, o) {
       clearOf = (x, y, z) => {
         const d = distance(of.walls, x, y, R + 0.06), [i, j] = [Math.round(x / G), Math.round(y / G)];
         if (d > R + 0.05) return true;
-        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of been.get(`${i + a} ${j + b}`) || []) if (Math.abs(q[2] - z) < 1e-6 && gone - q[4] > 0.5 && q[3] <= d + 2e-4 && Math.hypot(q[0] - x, q[1] - y) < G) return by = true;
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of been.get(`${i + a} ${j + b}`) || []) if (Math.abs(q[2] - z) < 1e-6 && gone - q[4] > 0.5 && q[3] <= d + 2e-4 && hypot(q[0] - x, q[1] - y) < G) return by = true;
         return false;
-      }, mark = new Uint8Array(p.path.length), look = map.slice(), seen = new Int32Array(map.length);
+      }, mark = new Uint8Array(p.path.length), look = map.slice(), seen = new Int32Array(map.length), ways = [];
     let at = p.start && p.start.x != null ? [p.start.x, p.start.y, p.start.z ?? plan.clear] : [p.x, p.y, plan.clear], run = [], found = [], id = 0, any = false, gone = 0, by = false;
     // (from where the lap at this height goes down: that of the one over it)
     const levels = new Set([max[2]]), over = (z) => Math.min(...[...levels].filter((l) => l > z + 1e-6));
-    const close = () => { if (last && run.length && over(run.z) > rough + 1e-6) { run = []; found = []; id += 1; return; } if (run.length && !(of && found.length > (run.by || !was ? 0 : 3)) && !found.some((q) => { const i = q % w, j = (q / w) | 0; return i < far || j < far || i >= w - far || j >= h - far || [q - far, q + far, q - far * w, q + far * w].every((e) => seen[e] === id); })) { for (const no of run) mark[no] = 1; any = true; if (of) lows.set(run[run.length - 1], under(...run.end)); } run = []; found = []; id += 1; };
-    const under = (x, y) => { let high = min[2]; for (let j = Math.max(0, Math.floor((y - R - v.Y0) / v.cy) - 1); j <= Math.min(h - 1, (y + R - v.Y0) / v.cy + 1); j++) for (let i = Math.max(0, Math.floor((x - R - v.X0) / v.cx) - 1); i <= Math.min(w - 1, (x + R - v.X0) / v.cx + 1); i++) if (Math.hypot(v.X0 + (i + 0.5) * v.cx - x, v.Y0 + (j + 0.5) * v.cy - y) < R + 1.5 * Math.max(v.cx, v.cy)) high = Math.max(high, look[j * w + i]); return high; };
+    const close = () => { if (last && run.length && over(run.z) > rough + 1e-6) { run = []; found = []; id += 1; return; } if (run.length && !(of && found.length > (run.by || !was ? 0 : 3)) && !found.some((q) => { const i = q % w, j = (q / w) | 0; return i < far || j < far || i >= w - far || j >= h - far || [q - far, q + far, q - far * w, q + far * w].every((e) => seen[e] === id); })) { for (const no of run) mark[no] = 1; any = true; if (!of) ways.push(...run); if (of) lows.set(run[run.length - 1], under(...run.end)); } run = []; found = []; id += 1; };
+    const under = (x, y) => { let high = min[2]; for (let j = Math.max(0, Math.floor((y - R - v.Y0) / v.cy) - 1); j <= Math.min(h - 1, (y + R - v.Y0) / v.cy + 1); j++) for (let i = Math.max(0, Math.floor((x - R - v.X0) / v.cx) - 1); i <= Math.min(w - 1, (x + R - v.X0) / v.cx + 1); i++) if (hypot(v.X0 + (i + 0.5) * v.cx - x, v.Y0 + (j + 0.5) * v.cy - y) < R + 1.5 * Math.max(v.cx, v.cy)) high = Math.max(high, look[j * w + i]); return high; };
     id = 1;
     p.path.forEach((m, no) => {
       const way = wayOf(at, m), flat = m.g && way.flat > 0 && Math.abs(way.b[2] - at[2]) < 1e-9, steps = flat && of ? Math.ceil(way.flat / 0.05) : 0;
@@ -177,7 +188,34 @@ export function easeCuts(plan, o) {
       at = way.b;
     });
     close();
+    if (ways.length) { const left = new Set(ways); spare(p, R, (no) => left.has(no)); }
     return any ? without(p.path, mark, p, plan.clear, max[2], lows) : null;
+  }
+
+  /** a cutter of this radius does not go these moves of its way after all */
+  function spare(p, R, which) {
+    let from = p.start && p.start.x != null ? [p.start.x, p.start.y, p.start.z ?? plan.clear] : [p.x, p.y, plan.clear];
+    p.path.forEach((m, no) => { const way = wayOf(from, m); from = way.b; if (m.g && which(no)) for (let i = 0, n = Math.max(1, Math.ceil(way.flat / (0.5 * SPARE))); i <= n; i++) { const [x, y] = way.at(i / n), k = `${Math.round(x / SPARE)} ${Math.round(y / SPARE)}`; if (!spared.has(k)) spared.set(k, []); spared.get(k).push([x, y, R]); } });
+  }
+
+  /**
+   * What the holding from the other side has left where such laps, or all of a cut, were left out is thinner than a square of the map, and stands there still. A later cut that would go down there at rapid, as that lap
+   * would have cleared it, goes down at feed: from over the block, or from just over where it has been down before. -> the path like that, or null
+   */
+  function gently(c, p) {
+    const r = c.tool.diameter / 2, been = new Map(), out = [], near = (x, y) => { const [i, j] = [Math.round(x / SPARE), Math.round(y / SPARE)], far = Math.ceil(0.5 / SPARE); for (let a = -far; a <= far; a++) for (let b = -far; b <= far; b++) for (const q of spared.get(`${i + a} ${j + b}`) || []) if (Math.hypot(q[0] - x, q[1] - y) < q[2] + r) return true; return false; };
+    let at = p.start && p.start.x != null ? [p.start.x, p.start.y, p.start.z ?? plan.clear] : [p.x, p.y, plan.clear], any = false;
+    for (const m of p.path) {
+      const b = wayOf(at, m).b, down = !m.g && b[2] < at[2] - 1e-9 && b[2] < max[2] && Math.hypot(b[0] - at[0], b[1] - at[1]) < 1e-9;
+      if (down && near(b[0], b[1])) {
+        const k = `${b[0].toFixed(3)} ${b[1].toFixed(3)}`, top = Math.min(at[2], (been.get(k) ?? max[2]) + 0.02);
+        been.set(k, b[2]);
+        if (top > b[2] + 1e-6) { if (top < at[2] - 1e-6) out.push({ ...m, z: top }); out.push({ g: 1, z: b[2], f: 'down' }); any = true; at = b; continue; }
+      }
+      out.push(m);
+      at = b;
+    }
+    return any ? out : null;
   }
 
   /**
@@ -210,21 +248,56 @@ export function easeCuts(plan, o) {
     return any ? without(p.path, mark, p, plan.clear, max[2], lows) : null;
   }
 
+  /** A path whose rapid moves go over what stands on the map in their way, and down to their place at feed; null: nothing is in their way */
+  function overIt(c, p, path) {
+    // (over where the cut begins there is nothing in its way, as in the gap between two walls, though the map does not know that)
+    const R = c.tool.diameter / 2, begins = p.from ?? Infinity, side = 1.5 * Math.max(v.cx, v.cy), look = map.slice(), out = [], pace = Math.max(0.2 * R, 0.7 * Math.min(v.cx, v.cy));
+    let at = p.start && p.start.x != null ? [p.start.x, p.start.y, p.start.z ?? plan.clear] : [p.x, p.y, plan.clear], any = false;
+    /** how high it stands under the cutter there, over z by more than a trifle; cut: and it is taken away */
+    const under = (x, y, z, cut, R1 = R) => {
+      let [high, n] = [-Infinity, 0];
+      if (z > begins - 0.003 && !cut) return high;
+      for (let j = Math.max(0, Math.ceil((y - R1 - v.Y0) / v.cy - 0.5)); j <= Math.min(h - 1, (y + R1 - v.Y0) / v.cy - 0.5); j++) {
+        const dy = v.Y0 + (j + 0.5) * v.cy - y, half = Math.sqrt(Math.max(0, R1 * R1 - dy * dy));
+        for (let q = j * w + Math.max(0, Math.ceil((x - half - v.X0) / v.cx - 0.5)), e = j * w + Math.min(w - 1, Math.floor((x + half - v.X0) / v.cx - 0.5)); q <= e; q++) if (look[q] > z + 0.003 && !(hollow && hollow[q] >= look[q] - 0.003)) { n += 1; if (Math.min(look[q], begins) > high) high = Math.min(look[q], begins); if (cut) look[q] = z; }
+      }
+      spend((R / v.cx) ** 2 + 5);
+      return n ? high : -Infinity;
+    };
+    for (const m of path) {
+      const way = wayOf(at, m), b = way.b, low = Math.min(at[2], b[2]) < max[2] - 1e-9, n = low ? Math.max(1, Math.ceil(way.flat / pace)) : 0;
+      if (m.g || !low) { for (let i = 0; i <= n && low; i++) under(...way.at(i / n), true); out.push(m); at = b; continue; }
+      let high = -Infinity;
+      for (let i = 0; i <= n; i++) { const [x, y] = way.at(i / n); high = Math.max(high, under(x, y, Math.min(at[2], b[2]), false)); }
+      if (high === -Infinity || b[2] >= at[2] - 1e-9 && way.flat < 1e-9) {
+        // (close beside what stands there, where laps were left out: a hair of it is thinner than a square. Along there at feed)
+        const hair = high === -Infinity && spared.size > 0 && way.flat > 1e-9 && Math.abs(b[2] - at[2]) < 1e-9 && way.flat < 0.5 && [...Array(n + 1).keys()].some((i) => under(...way.at(i / n).slice(0, 2), b[2], false, R + side) > -Infinity);
+        out.push(hair ? { ...m, g: 1, f: 'cut' } : m); if (hair) any = true; at = b; continue;
+      }
+      const here = under(b[0], b[1], b[2], true), top = Math.max(b[2], here > -Infinity ? here + 0.02 : b[2] + 0.02);
+      if (way.flat > 1e-9) out.push({ g: 0, z: plan.clear }, { g: 0, x: b[0], y: b[1] });
+      out.push({ g: 0, z: Math.min(plan.clear, top) }, { g: 1, z: b[2], f: 'down' });
+      any = true;
+      at = b;
+    }
+    return any ? out : null;
+  }
+
   /** how deep a path cuts at a level; Infinity: nowhere */
   function lowest(p) { let low = Infinity, z = plan.clear; for (const q of p.path) { const from = z; z = q.z ?? z; if (q.g && z === from && (q.x !== undefined || q.y !== undefined)) low = Math.min(low, z); } return low; }
 
   /** a window that is only the end of what a drill has left from the other side, where a wider bore comes after it: the bore takes that. Only over a hole that is there, and a bore that begins over it */
-  function highIn(p, r) { let high = -Infinity; for (let j = Math.max(0, Math.floor((p.y - r - v.Y0) / v.cy)); j <= Math.min(h - 1, (p.y + r - v.Y0) / v.cy); j++) for (let i = Math.max(0, Math.floor((p.x - r - v.X0) / v.cx)); i <= Math.min(w - 1, (p.x + r - v.X0) / v.cx); i++) if (Math.hypot(v.X0 + (i + 0.5) * v.cx - p.x, v.Y0 + (j + 0.5) * v.cy - p.y) < r && map[j * w + i] > high) high = map[j * w + i]; return high; }
+  function highIn(p, r) { let high = -Infinity; for (let j = Math.max(0, Math.floor((p.y - r - v.Y0) / v.cy)); j <= Math.min(h - 1, (p.y + r - v.Y0) / v.cy); j++) for (let i = Math.max(0, Math.floor((p.x - r - v.X0) / v.cx)); i <= Math.min(w - 1, (p.x + r - v.X0) / v.cx); i++) if (hypot(v.X0 + (i + 0.5) * v.cx - p.x, v.Y0 + (j + 0.5) * v.cy - p.y) < r && map[j * w + i] > high) high = map[j * w + i]; return high; }
   function inBore(c) {
     if (!was || c.kind !== 'pocket' || !c.of || !c.of.box || c.at.some((p) => !p.path)) return false;
     const { x0, y0, x1, y1 } = c.of.box, x = (x0 + x1) / 2, y = (y0 + y1) / 2, own = (q) => q === c || (q.kind === 'walls' && q.of === c.of), later = cuts.slice(cuts.indexOf(c) + 1);
-    const bores = later.filter((q) => q.kind === 'bore' && !q.error && q.at.some((p) => Math.hypot(p.x - x, p.y - y) < 2e-3 && q.d > Math.max(x1 - x0, y1 - y0) + 0.01 && p.from >= highIn(p, q.d / 2)));
+    const bores = later.filter((q) => q.kind === 'bore' && !q.error && q.at.some((p) => hypot(p.x - x, p.y - y) < 2e-3 && q.d > Math.max(x1 - x0, y1 - y0) + 0.01 && p.from >= highIn(p, q.d / 2)));
     if (!bores.length || cuts.some((q) => own(q) && (q.error || q.at.some((p) => !p.path)))) return false;
     const without1 = map.slice(), withIt = map.slice();
     stampCuts(without1, v, bores, max[2]); stampCuts(withIt, v, [...cuts.filter(own), ...bores], max[2]);
     // (what the drill's hole is, is known here as finely as the piece's own map: a ring thinner than that is what the drill made)
     const rim = 1.6 * Math.max(was.span[0] / was.w, was.span[1] / was.h) + Math.max(v.cx, v.cy), r = Math.min(x1 - x0, y1 - y0) / 2;
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = j * w + i; if (without1[q] - Math.max(withIt[q], hollow ? hollow[q] : withIt[q]) > 0.002 && Math.hypot(v.X0 + (i + 0.5) * v.cx - x, v.Y0 + (j + 0.5) * v.cy - y) < r - rim) return false; }
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = j * w + i; if (without1[q] - Math.max(withIt[q], hollow ? hollow[q] : withIt[q]) > 0.002 && hypot(v.X0 + (i + 0.5) * v.cx - x, v.Y0 + (j + 0.5) * v.cy - y) < r - rim) return false; }
     return !!c.of.round || Math.abs(c.of.area - Math.PI * r * r) < 0.05 * c.of.area;
   }
 
@@ -237,11 +310,27 @@ export function easeCuts(plan, o) {
     const walls = c.kind === 'pocket' && c.of && cuts.find((q) => q.kind === 'walls' && q.of === c.of && !q.error);
     const bare = !!was && !walls && ((c.kind === 'pocket' && !!c.of && !!c.of.open) || (c.kind === 'trim' && cuts.some((q) => q.kind === 'edge' && !q.error)));
     if (!(walls || c.kind === 'bulk' || bare) || c.at.some((p) => !p.path)) return false;
+    if (cutsFor(c, bare)) return false;
     const look = map.slice(), far = Math.ceil((was ? 1.6 * Math.max(was.span[0] / was.w, was.span[1] / was.h) : 0) / Math.min(v.cx, v.cy)) + 2;
     stampCuts(look, v, [c], max[2]);
     const gone = (q) => map[q] - (bare && hollow ? Math.max(look[q], hollow[q]) : look[q]) > 0.002;
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = j * w + i; if (gone(q) && (c.kind === 'bulk' || bare || (i >= far && j >= far && i < w - far && j < h - far && gone(q - far) && gone(q + far) && gone(q - far * w) && gone(q + far * w)))) return false; }
     return true;
+  }
+
+  /** a quick look before that: does a flat end take off something for certain, well under it at some place of its way? (Most cuts do, and at their first places) */
+  function cutsFor(c, bare) {
+    const p = c.tool.profile || {}, R = c.tool.diameter / 2, side = Math.max(v.cx, v.cy), was1 = was ? 1.6 * Math.max(was.span[0] / was.w, was.span[1] / was.h) : 0, far = Math.ceil(was1 / Math.min(v.cx, v.cy)) + 2, wide = c.kind === 'bulk' || bare ? 0 : far;
+    if (p.shape === 'ball' || p.shape === 'bull' || p.tip_angle || c.form || c.lead || c.tool.use === 'insert' || (wide + 3) * side > R) return false;
+    let yes = false;
+    const gone = (q, z) => map[q] - (bare && hollow ? Math.max(z, hollow[q]) : z) > 0.0021;
+    for (const e of c.at) follow(e.path, (m) => {
+      if (yes || !m.g || m.z >= max[2]) return;
+      const i = Math.floor((m.x - v.X0) / v.cx), j = Math.floor((m.y - v.Y0) / v.cy), q = j * w + i;
+      if (i < far || j < far || i >= w - far || j >= h - far || !gone(q, m.z)) return;
+      yes = !wide || (gone(q - far, m.z) && gone(q + far, m.z) && gone(q - far * w, m.z) && gone(q + far * w, m.z));
+    }, Math.max(0.02, R / 2));
+    return yes;
   }
 
   /** along a path, the metal it takes off the map: {path: the same with its feeds held back, null: nothing to hold back, layers: [{from, to: moves, z, down: how deep}]} */
@@ -253,14 +342,44 @@ export function easeCuts(plan, o) {
     let peak = 0;                                       // the most it takes, in what a slot of the usual depth takes
     const out = [], runs = [], cutsAt = [];             // cutsAt: each move at feed with its marks, to be written once all are known
     let at = p.start && p.start.x != null ? [p.start.x, p.start.y, p.start.z ?? null] : [p.x, p.y, null], held = false, run = null, tail = [], rapid = 0;           // tail: what the last bins took, over the ends of moves
+    const tops = ball || round ? null : new Tops(w, h);
     const take = (x, y, z) => {
-      let [V, W] = [0, 0];
+      let V = 0, W = 0;
       const j0 = Math.max(0, Math.ceil((y - R - v.Y0) / v.cy - 0.5)), j1 = Math.min(h - 1, Math.floor((y + R - v.Y0) / v.cy - 0.5));
       for (let j = j0; j <= j1; j++) {
         const dy = v.Y0 + (j + 0.5) * v.cy - y, half = Math.sqrt(Math.max(0, R * R - dy * dy)), i0 = Math.max(0, Math.ceil((x - half - v.X0) / v.cx - 0.5)), i1 = Math.min(w - 1, Math.floor((x + half - v.X0) / v.cx - 0.5));
+        if (tops) {
+          const low = z < min[2] ? min[2] : z, low1 = Math.fround(low), o = j * w;
+          const { of8, of64 } = tops, o8 = j * tops.by8, o64 = j * tops.by64;
+          for (let i = i0; i <= i1;) {
+            const g = i >> 6, all = (g << 6) + 63, last = all < w - 1 ? all : w - 1;
+            if (of64[o64 + g] <= z) { i = last + 1; continue; }
+            const whole = i === g << 6 && i1 >= last, to = i1 < last ? i1 : last;
+            while (i <= to) {
+              const t = i >> 3, end8 = (t << 3) + 7, end = end8 < to ? end8 : to;
+              if (of8[o8 + t] <= z) { i = end8 + 1; continue; }
+              let high = -Infinity;
+              for (let q = o + i, e = o + end; q <= e; q++) {
+                let m = map[q];
+                if (m > z) {
+                  const d = m - (hollow && hollow[q] > low ? hollow[q] : low);
+                  if (m > low) map[q] = m = low1;
+                  if (d > 0) { V += d; W += d * d; }
+                }
+                if (m > high) high = m;
+              }
+              if (i === t << 3 && (end === end8 || end === w - 1)) of8[o8 + t] = high;
+              i = end + 1;
+            }
+            if (whole) tops.known(o8, o64, g, last);
+          }
+          continue;
+        }
         for (let q = j * w + i0, e = j * w + i1, dx = v.X0 + (i0 + 0.5) * v.cx - x; q <= e; q++, dx += v.cx) {
           if (!(map[q] > z)) continue;
           let low = z;
+          // (most of it is lower than the ball already: that is known without the root)
+          if (ball) { const k = z + R - map[q]; if (k > 0 && k * k > 1.000000001 * Math.max(0, R * R - dx * dx - dy * dy) + 1e-15) continue; }
           if (ball) low = z + R - Math.sqrt(Math.max(0, R * R - dx * dx - dy * dy)); else if (round) { const s = Math.max(0, Math.sqrt(dx * dx + dy * dy) - R + round); low = z + round - Math.sqrt(Math.max(0, round * round - s * s)); }
           if (low < min[2]) low = min[2];
           const d = map[q] - (hollow && hollow[q] > low ? hollow[q] : low);
@@ -314,25 +433,26 @@ export function easeCuts(plan, o) {
 const SAME = 5e-4;                // two ways no further apart than this are one
 /** A path without what it goes along twice at one depth; null: there is no such thing in it. (Where the way back is left out it goes over the top to where that ended) */
 export function onceOnly(path, p, clear, top) {
-  const H = 0.06, been = new Map(), key = (x, y) => `${Math.round(x / H)} ${Math.round(y / H)}`, again = new Uint8Array(path.length);
+  // (been: the bits of the way so far, x0 y0 x1 y1 z, by where their middles are. None is longer than BIT, so none that comes within SAME of a place has its middle more than a square away)
+  const BIT = 0.03, H = 0.55 * BIT, been = new Map(), keyOf = (i, j) => (i + 1048576) * 2097152 + j + 1048576, again = new Uint8Array(path.length);
   let at = p.start && p.start.x != null ? [p.start.x, p.start.y, p.start.z ?? clear] : [p.x, p.y, clear], any = 0;
   const near = (x, y, z) => {
-    const [i, j] = [Math.round(x / H), Math.round(y / H)];
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const [x0, y0, x1, y1, z0] of been.get(`${i + a} ${j + b}`) || []) {
-      if (Math.abs(z0 - z) > 1e-6) continue;
-      const [u, v] = [x1 - x0, y1 - y0], l = u * u + v * v, t = l ? Math.max(0, Math.min(1, ((x - x0) * u + (y - y0) * v) / l)) : 0;
-      if (Math.hypot(x - x0 - t * u, y - y0 - t * v) <= SAME) return true;
-    }
+    const i = Math.round(x / H), j = Math.round(y / H);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const list = been.get(keyOf(i + a, j + b)); if (list) for (let k = 0; k < list.length; k += 5) {
+      if (Math.abs(list[k + 4] - z) > 1e-6) continue;
+      const x0 = list[k], y0 = list[k + 1], u = list[k + 2] - x0, v = list[k + 3] - y0, l = u * u + v * v, t = l ? Math.max(0, Math.min(1, ((x - x0) * u + (y - y0) * v) / l)) : 0;
+      if (hypot(x - x0 - t * u, y - y0 - t * v) <= SAME) return true;
+    } }
     return false;
   };
   path.forEach((m, no) => {
     const way = wayOf(at, m), z = at[2];
     if (m.g && way.flat > 1e-6 && Math.abs(way.b[2] - z) < 1e-9) {
-      const r = m.g > 1 ? Math.hypot(at[0] - m.cx, at[1] - m.cy) : 0, n = Math.max(2, Math.ceil(way.flat / Math.min(H / 2, r ? Math.sqrt(8 * r * 5e-5) : H / 2)));
+      const r = m.g > 1 ? hypot(at[0] - m.cx, at[1] - m.cy) : 0, n = Math.max(2, Math.ceil(way.flat / Math.min(BIT, r ? Math.sqrt(8 * r * 5e-5) : BIT)));
       const pts = Array.from({ length: n + 1 }, (_v, i) => way.at(i / n));
       if (pts.every((q) => near(q[0], q[1], z))) { again[no] = 1; any += way.flat; }
       spend(20 * n);
-      for (const e of pts.slice(1).map((q, i) => [pts[i][0], pts[i][1], q[0], q[1], z])) { const k = key((e[0] + e[2]) / 2, (e[1] + e[3]) / 2); if (!been.has(k)) been.set(k, []); been.get(k).push(e); }
+      for (let i = 1; i < pts.length; i++) { const [p, q] = [pts[i - 1], pts[i]], k = keyOf(Math.round((p[0] + q[0]) / 2 / H), Math.round((p[1] + q[1]) / 2 / H)); if (!been.has(k)) been.set(k, []); been.get(k).push(p[0], p[1], q[0], q[1], z); }
     }
     at = way.b;
   });
@@ -365,8 +485,8 @@ function without(path, again, p, clear, top, lows = null) {
   return out;
 }
 
-/** the same path, with each of these stretches cut from the top down first */
-function layered(path, layers, p, clear) {
+/** the same path, with each of these stretches cut from the top down first. bottom: the block's: a cut that goes on below it finds its metal from there up */
+export function layered(path, layers, p, clear, bottom = -Infinity) {
   const out = [];
   let [x, y, z] = p.start && p.start.x != null ? [p.start.x, p.start.y, p.start.z ?? clear] : [p.x, p.y, clear];
   // (where it comes down onto the stretch: before that)
@@ -375,7 +495,7 @@ function layered(path, layers, p, clear) {
   path.forEach((m, i) => {
     const l = befores.get(i);
     if (l) {
-      const top = l.z + l.down, high = z;
+      const top = Math.max(l.z, bottom) + l.down, high = z;
       let last = top + 0.02;
       for (let k = 1; k < l.n; k++) {
         const down = top - l.down * k / l.n;

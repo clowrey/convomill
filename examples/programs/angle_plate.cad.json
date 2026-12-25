@@ -1919,7 +1919,7 @@
       3.25,
       3.8
      ],
-     "minutes": 8.108887659249985,
+     "minutes": 8.37455361577769,
      "changes": 3,
      "tools": [
       214,
@@ -2172,7 +2172,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 23.705525523972682,
+     "minutes": 23.971191480500387,
      "why": "",
      "words": "Begun from its top, turned 3 times, all of it made"
     },
@@ -2222,7 +2222,7 @@
    "10 mm end mill, carbide, sim tool"
   ]
  },
- "made_text": "dd2b4dff6ef518c3cb6b2b7d24f2bd5f4fd6aa79e7dd51c523b69e850d14d9c1",
+ "made_text": "982ce5a233b135f72a923f408536f12f45c2b4c0d755e111f9f43ab29ab4e5fc",
  "title": "Angle plate with a web: two legs at a right angle, two slots for clamping bolts in each, a hole in the web to hang it by",
  "example": true
 }

@@ -8,6 +8,7 @@ import { viewOf } from '../pockets/part_pockets.js';
 import { heightsAt } from '../holes/part_holes.js';
 import { blankSetup, otherFace } from '../part_geom.js';
 import { turnBetween, gridOf, mapOf, through, workFor } from './part_sides.js';
+import { hypot } from '../length.js';
 
 const PAST = 0.02;                 // how far a cutter goes out of the wall, besides what the look at it is not exact to
 const WIDE = 0.3;                 // a gap between two walls that is worth going through quickly
@@ -77,9 +78,12 @@ export function endsOf(res, setup, before, after, ends = [], holes = [], not = '
   const own = new Float32Array(nx * ny).fill(Infinity), open = new Uint8Array(nx * ny), floorOf = (c) => Math.max(height[c], v.bottom);
   const walls = [];                        // [{from: the end of a wall, next: where the one under it begins, over the cells}], from the lowest gap up
   let some = false;
+  const at = new Int32Array(ways.length), up = new Float64Array(ways.length);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-    const c = j * nx + i, floor = floorOf(c), low = Math.max(0, Math.ceil((floor - v.bottom) / cz - 0.5)), at = ways.map((w) => w.add[0][i] + w.add[1][j]), up = ways.map((w) => w.high[0][i] + w.high[1][j]);
-    if (low >= nz || ways.some((w) => w.off[0][i] || w.off[1][j])) continue;
+    const c = j * nx + i, floor = floorOf(c), low = Math.max(0, Math.ceil((floor - v.bottom) / cz - 0.5));
+    let off = low >= nz;
+    for (let q = 0; q < ways.length; q++) { const w = ways[q]; at[q] = w.add[0][i] + w.add[1][j]; up[q] = w.high[0][i] + w.high[1][j]; if (w.off[0][i] || w.off[1][j]) off = true; }
+    if (off) continue;
     let [run, below, nth] = [0, null, 0];
     for (let k = low; k <= nz; k++) {
       let gone = k === nz;
@@ -103,7 +107,7 @@ export function endsOf(res, setup, before, after, ends = [], holes = [], not = '
     if (own[c] < Infinity && own[c] - cz - PAST - floor > LEAST) { open[c] = 1; some = true; }
   }
   /** is it in a round hole? That one is drilled or bored by itself */
-  const inHole = (c) => holes.some((h) => Math.hypot(v.X0 + (c % nx + 0.5) * cx - h.x, v.Y0 + (Math.floor(c / nx) + 0.5) * cy - h.y) < h.levels[0].r + 1.5 * Math.max(cx, cy));
+  const inHole = (c) => holes.some((h) => hypot(v.X0 + (c % nx + 0.5) * cx - h.x, v.Y0 + (Math.floor(c / nx) + 0.5) * cy - h.y) < h.levels[0].r + 1.5 * Math.max(cx, cy));
   if (holes.length) says.own = own.map((z, c) => (inHole(c) ? z - cz - PAST : -Infinity));
   if (!some && !walls.length) return null;
   // cells side by side with about the same end are one cut

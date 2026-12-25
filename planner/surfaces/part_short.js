@@ -4,6 +4,7 @@
 // it than a share of the ridge that stays between two passes anyway, and no further to the side than a small part of the way to the
 // next pass. Every piece is looked at on the part itself, all along it.
 // Lengths are inches. No page here.
+import { hypot } from '../length.js';
 
 const DEEP = 2e-4;                 // so far into the part it may come between its points: less than the passes did when they said each of them
 const HAIR = 4e-4;                 // how exactly the part is measured (HAIR in part_surface.js)
@@ -44,7 +45,7 @@ export function piecesOf(pts, o) {
     const [x, y, z] = pts[i], t = band(x, y);
     under[i] = (i ? under[i - 1] : 0) + (z < t - 2e-5 ? 1 : 0);          // (so many up to here lie a hair in the part, as it is measured)
     Z[i] = z; lo[i] = Math.min(z, L); hi[i] = Math.max(H, z);
-    S[i] = i ? S[i - 1] + Math.hypot(x - pts[i - 1][0], y - pts[i - 1][1]) : 0;
+    S[i] = i ? S[i - 1] + hypot(x - pts[i - 1][0], y - pts[i - 1][1]) : 0;
   }
   // (both ends stay where they are)
   for (const i of [0, N - 1]) lo[i] = hi[i] = Z[i];
@@ -67,7 +68,7 @@ export function piecesOf(pts, o) {
   // the same along an arc: through both ends, and as near the points between them as one can be
   const round = (a, za, b) => {
     if (b < a + 2) return null;
-    const [ax, ay] = pts[a], dx = pts[b][0] - ax, dy = pts[b][1] - ay, l = Math.hypot(dx, dy);
+    const [ax, ay] = pts[a], dx = pts[b][0] - ax, dy = pts[b][1] - ay, l = hypot(dx, dy);
     if (l < 0.01) return null;
     const ux = dx / l, uy = dy / l;
     // how far it stands off its chord in the middle: as the point there does, then as all of them do

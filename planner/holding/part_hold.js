@@ -19,6 +19,7 @@ import { turnBetween } from '../sides/part_sides.js';
 import { stockIn } from '../part_program.js';
 import { viewOf, follow } from '../pockets/part_pockets.js';
 import { skinOf } from '../holes/part_holes.js';
+import { hypot } from '../length.js';
 
 /** a vise when nobody has said anything about it: an ordinary 6 in one. parallels: the heights there are; none said: an ordinary set, every 1/8 in. slots: how far the T-slots of its table are apart, only when somebody has said it */
 export const VISE = { open: 6, wide: 6, high: 1.75, stop: 'left', fixed: 'back', parallels: [] };
@@ -56,31 +57,43 @@ const without = (runs, a, b) => (runs.some(([p, q]) => a < q && b > p) ? runs.fl
  *  exact(axis, v): the very place of a side found at about v along an axis, or null. block: what it was at first, in the program of `first`; maps: [{setup: that itself, lo, span, w, h, z}], what each holding before this one left */
 export function pieceIn(res, first, block, maps, setup) {
   const cell = Math.max(0.001, ...maps.map((m) => Math.max(m.span[0] / m.w, m.span[1] / m.h))), box = stockIn(res, first, setup, block), turns = maps.map((m) => ({ m, ...turnBetween(res, setup, m.setup) }));
+  for (const t of turns) { t.up = [0, 1, 2].find((i) => Math.abs(t.rows[i][2]) > 0.5); t.way = t.rows[t.up][2] > 0 ? 1 : -1; }
+  // the lowest and the highest of each row of a map's cells that stand one over the other here
+  const rowsOf = (t) => {
+    if (!t.ends) { const { z, w, h } = t.m, n = t.up ? w : h, low = new Float32Array(n).fill(Infinity), high = new Float32Array(n).fill(-Infinity); for (let j = 0, q = 0; j < h; j++) for (let i = 0; i < w; i++, q++) { const o = t.up ? i : j; if (z[q] < low[o]) low[o] = z[q]; if (z[q] > high[o]) high[o] = z[q]; } t.ends = { low, high }; }
+    return t.ends;
+  };
+  // (asked millions of times: the turns as plain numbers)
+  const T = turns.map(({ m, rows, shift }) => ({ z: m.z, w: m.w, h: m.h, lo0: m.lo[0], lo1: m.lo[1], s0: m.span[0], s1: m.span[1], a0: rows[0][0], a1: rows[0][1], a2: rows[0][2], a3: shift[0], b0: rows[1][0], b1: rows[1][1], b2: rows[1][2], b3: shift[1], c0: rows[2][0], c1: rows[2][1], c2: rows[2][2], c3: shift[2] }));
+  const [x0, y0, z0] = box.min, [x1, y1, z1] = box.max;
   return { min: box.min, max: box.max, exact: (axis, v) => exactly(res, setup, box, axis, v, 1.3 * cell + 0.001), solid(x, y, z) {
-    if (x < box.min[0] || y < box.min[1] || z < box.min[2] || x > box.max[0] || y > box.max[1] || z > box.max[2]) return false;
-    for (const { m, rows, shift } of turns) {
-      const [a, b, c] = rows.map((r, i) => r[0] * x + r[1] * y + r[2] * z + shift[i]), i = Math.floor((a - m.lo[0]) / m.span[0] * m.w), j = Math.floor((b - m.lo[1]) / m.span[1] * m.h);
-      if (i >= 0 && j >= 0 && i < m.w && j < m.h && c > m.z[j * m.w + i]) return false;
+    if (x < x0 || y < y0 || z < z0 || x > x1 || y > y1 || z > z1) return false;
+    for (let n = 0; n < T.length; n++) {
+      const t = T[n], i = Math.floor((t.a0 * x + t.a1 * y + t.a2 * z + t.a3 - t.lo0) / t.s0 * t.w), j = Math.floor((t.b0 * x + t.b1 * y + t.b2 * z + t.b3 - t.lo1) / t.s1 * t.h);
+      if (i >= 0 && j >= 0 && i < t.w && j < t.h && t.c0 * x + t.c1 * y + t.c2 * z + t.c3 > t.z[j * t.w + i]) return false;
     }
     return true;
   }, column(x, y) {
     if (x < box.min[0] || y < box.min[1] || x > box.max[0] || y > box.max[1]) return [];
     let runs = [[box.min[2], box.max[2]]];
-    for (const { m, rows, shift } of turns) {
-      const at = rows.map((r, i) => r[0] * x + r[1] * y + shift[i]), cell = [0, 1].map((i) => Math.floor((at[i] - m.lo[i]) / m.span[i] * [m.w, m.h][i])), up = [0, 1, 2].find((i) => Math.abs(rows[i][2]) > 0.5), way = rows[up][2] > 0 ? 1 : -1;
+    for (let k = 0; k < T.length; k++) {
+      const { m, up, way } = turns[k], t = T[k], a0 = t.a0 * x + t.a1 * y + t.a3, a1 = t.b0 * x + t.b1 * y + t.b3, a2 = t.c0 * x + t.c1 * y + t.c3, c0 = Math.floor((a0 - t.lo0) / t.s0 * t.w), c1 = Math.floor((a1 - t.lo1) / t.s1 * t.h);
       if (up === 2) {               // (cut from this side, or from the one across from it: down to one height)
-        if (cell[0] < 0 || cell[1] < 0 || cell[0] >= m.w || cell[1] >= m.h) continue;
-        const z = (m.z[cell[1] * m.w + cell[0]] - at[2]) * way;
+        if (c0 < 0 || c1 < 0 || c0 >= m.w || c1 >= m.h) continue;
+        const z = (m.z[c1 * m.w + c0] - a2) * way;
         runs = way > 0 ? without(runs, z, Infinity) : without(runs, -Infinity, z);
         continue;
       }
       // (from beside: a row of its cells stands one over the other)
-      const other = cell[1 - up], n = [m.w, m.h][up], each = m.span[up] / n;
-      if (other < 0 || other >= [m.w, m.h][1 - up]) continue;
+      const other = up ? c0 : c1, n = up ? m.h : m.w, each = m.span[up] / n, off = up ? a1 : a0;
+      if (other < 0 || other >= (up ? m.w : m.h)) continue;
+      const { low, high } = rowsOf(turns[k]);
+      if (!(a2 > low[other])) continue;               // (nothing of it is gone there)
+      const all = a2 > high[other];
       for (let c = 0, from = -1; c <= n; c += 1) {
-        const gone = c < n && at[2] > m.z[up ? c * m.w + other : other * m.w + c];
-        if (gone && from < 0) from = c;
-        if (!gone && from >= 0) { const [a, b] = [from, c].map((q) => (m.lo[up] + q * each - at[up]) * way).sort((p, q) => p - q); runs = without(runs, a, b); from = -1; }
+        const gone = c < n && (all || a2 > m.z[up ? c * m.w + other : other * m.w + c]);
+        if (gone && from < 0) { from = c; if (all) c = n - 1; }
+        if (!gone && from >= 0) { const [a, b] = [from, c].map((q) => (m.lo[up] + q * each - off) * way).sort((p, q) => p - q); runs = without(runs, a, b); from = -1; }
       }
     }
     return runs;
@@ -253,7 +266,7 @@ function across(cuts, a, top, see) {
         const to = { x: m.x ?? x, y: m.y ?? y, z: m.z ?? z };
         if (Math.min(z, to.z) < top) {
           if (m.g > 1) {
-            const r = Math.hypot(x - m.cx, y - m.cy), w = Math.atan2(y - m.cy, x - m.cx), all = Math.atan2(to.y - m.cy, to.x - m.cx) - w, sweep = m.g === 3 ? (all <= 1e-9 ? all + 2 * Math.PI : all) : (all >= -1e-9 ? all - 2 * Math.PI : all), n = Math.max(2, Math.ceil(Math.abs(sweep) / 0.2));
+            const r = hypot(x - m.cx, y - m.cy), w = Math.atan2(y - m.cy, x - m.cx), all = Math.atan2(to.y - m.cy, to.x - m.cx) - w, sweep = m.g === 3 ? (all <= 1e-9 ? all + 2 * Math.PI : all) : (all >= -1e-9 ? all - 2 * Math.PI : all), n = Math.max(2, Math.ceil(Math.abs(sweep) / 0.2));
             for (let i = 0; i <= n; i++) { const t = w + sweep * i / n; see(a === 'x' ? m.cx + r * Math.cos(t) : m.cy + r * Math.sin(t), z + (to.z - z) * i / n, R); }
           } else {
             // only as far as it is lower than the jaws

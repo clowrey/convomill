@@ -3,7 +3,7 @@
 import { ofPocket } from './pockets/pocket_name.js';
 import { speedKind } from './speeds-and-feeds/machine_time.js';
 import { fewerTools, timesOf, totalOf, lessGood } from './other-ways/part_fewer.js';
-import { placePart, freshPart, toolsInOrder } from './part_geom.js';
+import { boundsIn, freshPart, toolsInOrder } from './part_geom.js';
 import { spent } from './part_effort.js';
 import { cleanCam, planPart, writeProgram } from './part_program.js';
 import { parseToolCommentProfile } from './tools/tool_comment.js';
@@ -112,6 +112,7 @@ function makeOne(part, o, say) {
   if (o.without) cam.without = o.without;
   if (o.last) cam.last = o.last;
   if (o.after) cam.after = o.after;
+  if (o.saw) cam.saw = o.saw;
   // (the times of a program; the tool that is in the spindle already is no change)
   const timed = (p, text) => { const t = timesOf(text, cam.machine), first = o.last && p.cuts.find((c) => !c.skip && c.tool && c.at.length); return first && first.tool.tool === o.last ? { ...t, changes: t.changes - 1 } : t; };
   // (a part that no vise holds is cut free by a ring with tabs, unless something else is said: part_free.js)
@@ -123,7 +124,7 @@ function makeOne(part, o, say) {
   if (tight) Object.assign(cam, { tight: true, fits: tight.fits });
   const out = { ok: false, program: '', kind: cam.out, setup: setup ? setup.name : o.setup, errors: [], warnings: [], tools: [], cuts: [] };
   if (!setup || (said && said.error)) { out.errors.push(setup ? said.error : `The part has no setup called ${o.setup}`); return out; }
-  const placed = placePart({ ...part, edges: part.edges || [] }, setup, 'inch');
+  const placed = { bounds: boundsIn(part, setup) };
   const block = o.block ? { ...o.block, estimated: false } : null;
   const ringed = cam.cutFree !== false && !cam.copies && setup === part.setups[0] && !mainSetups(part.setups)[1] && !(part.holding || []).some((h) => h.kind === 'vise' && h.setup === setup.name);
   // with cuts to leave out it is planned again, faster: the bar goes on from where it is
@@ -369,7 +370,7 @@ function heightsOf(plan) {
  */
 export function makeAll(part, o = {}, say = () => {}) {
   part = { ...withoutGrooves(part), everySide: true };
-  const first = part.setups[0], name = o.name || 'PART', bounds = placePart({ ...part, edges: [] }, first, 'inch').bounds, block = stockFor(bounds, o.block || null);
+  const first = part.setups[0], name = o.name || 'PART', bounds = boundsIn(part, first), block = stockFor(bounds, o.block || null);
   let shop = { tools: o.tools, free: o.free, job: o.job };
   // what a side took out of the library has a number for the sides after it, and that one is not free any more
   const taken = (p) => { const got = new Map((p.take || []).map((q) => [q.lib, q.tool])), gone = new Set(got.values()); if (got.size) shop = { tools: shop.tools.map((t) => { if (!got.has(t.lib)) return t; const { lib, ...rest } = t; return { ...rest, tool: got.get(lib), level: 'reserve' }; }), free: (shop.free || []).filter((n) => !gone.has(n)), job: shop.job && { ...shop.job, first: (shop.job.first || []).map((q) => got.get(q) ?? q) } }; return p; };
@@ -388,7 +389,7 @@ export function makeAll(part, o = {}, say = () => {}) {
   sides.forEach(({ face }, n) => {
     const setup = part.setups.find((s) => s.face === face) || { name: sideOf(first, face).toLowerCase(), face, origin: 'corner' }, other = face === is.face;
     all.setups.push(setup);
-    const mine = other ? stockIn(all, first, setup, is.block) : placePart({ ...part, edges: [] }, setup, 'inch').bounds;
+    const mine = other ? stockIn(all, first, setup, is.block) : boundsIn(part, setup);
     const piece = !other ? done.map((p) => ({ ...p.heights, setup: p.setup })) : is.left || (one.list && one.list.cuts.some((c) => c.skip)) ? one.heights : null;
     const made = taken(better(all, { ...o, ...shop, copies: null, clamps: null, over: {}, block: other ? { min: mine.min, max: mine.max } : null, setup: setup.name, name: nameFor(name, sideEnd(first, face), o.out === 'dp' ? 'dp' : 'ngc'), piece, partial: o.partial || (other && is.left), heights: true }, () => sides.slice(n + 1).map((s) => s.face),
       (share, words) => say(0.5 + (n + share) / sides.length / 2, words)));

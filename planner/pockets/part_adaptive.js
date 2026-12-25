@@ -7,7 +7,7 @@
 // cut along: there the cutter bites just as much as it should, round an island, into a corner or through a narrow place
 // alike. Then the map is brought up to date and the next edge is looked for, until nothing is left. Where such an edge
 // turns sharply (where it meets a wall) it is rounded, so that the cutter never runs head on into metal.
-import { at, lengthOf, part as pieceOf, distance, withBox, least, most } from './part_offset.js';
+import { at, lengthOf, part as pieceOf, distance, within, justOver, withBox, least, most } from './part_offset.js';
 import { distances, bulkPath, overPart } from '../surfaces/part_surface.js';
 import { stampCuts } from '../check/part_check.js';
 import { pathSeconds } from '../speeds-and-feeds/machine_time.js';
@@ -17,6 +17,7 @@ import { hangsOut, pen, turned, layersOf, floorOf, fence, rings, runsOf, leftBy,
 import { outOf, outlinePath } from '../outside/part_outline.js';
 import { lengthsOf } from '../tools/part_reach.js';
 import { LIGHT } from '../speeds-and-feeds/part_materials.js';
+import { hypot } from '../length.js';
 
 const TAU = 2 * Math.PI, FULL = 8;            // what a whole square counts under the cutter
 /** How much one bite may take at the most, of what a slot of the usual depth takes. Thin cutters (under 0.2 in) and long ones (7 1/2 diameters deep) only as much as easeCuts() lets
@@ -69,7 +70,7 @@ function discRows(r, h, nx, whole) {
   for (let b = -n; b <= n; b++) {
     let first = null, k = 0;
     for (let a = -n; a <= n; a++) {
-      const v = whole ? +(Math.hypot(a, b) * h < r) : Math.round(FULL * clamp((r - Math.hypot(a, b) * h) / h + 0.5, 0, 1));
+      const v = whole ? +(hypot(a, b) * h < r) : Math.round(FULL * clamp((r - hypot(a, b) * h) / h + 0.5, 0, 1));
       if (!v) continue;
       if (first === null) first = a;
       w.push(v); k += 1;
@@ -85,7 +86,7 @@ function ringOf(n, h) {
   const key = `${n} ${h}`;
   if (!around.has(key)) {
     const ring = [];
-    for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) if (Math.hypot(a, b) <= n) ring.push([a * h, b * h, Math.hypot(a, b) * h]);
+    for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) if (hypot(a, b) <= n) ring.push([a * h, b * h, hypot(a, b) * h]);
     if (around.size > 20) around.clear();
     around.set(key, ring.sort((p, q) => p[2] - q[2]));
   }
@@ -116,6 +117,14 @@ export function lightWay(g, o) {
   const E = new Int32Array(N), K = new Int32Array(N);
   const count = (c, sign) => { const { off, len, w } = under; for (let r = 0, k = 0; r < off.length; r++) { let q = c + off[r]; for (const e = q + len[r]; q < e; q++) E[q] += sign * w[k++]; } };
   const beside = (c, sign) => { for (let r = 0; r < wide.off.length; r++) { let q = c + wide.off[r]; for (const e = q + wide.len[r]; q < e; q++) K[q] += sign; } };
+  // The same for so many squares side by side, all gone at once: what they take from a square is a stretch of the disc's row, and those sums are known. to: E or K
+  const sumsOf = ({ len, w }, one) => { const S = new Int32Array(w.length + len.length); for (let r = 0, k = 0, s = 0; r < len.length; r++, s++) for (let t = 0; t < len[r]; t++, k++, s++) S[s + 1] = S[s] + (one ? 1 : w[k]); return S; }, sumE = sumsOf(under, false), sumK = sumsOf(wide, true);
+  const takeRow = (to, { off, len }, S, c, L) => {
+    for (let r = 0, s = 0; r < off.length; s += len[r] + 1, r++) {
+      const l = len[r];
+      for (let t = 1, q = c + off[r], e = l + L; t < e; t++, q++) to[q] -= S[s + (t < l ? t : l)] - (t > L ? S[s + t - L] : 0);
+    }
+  };
   // where some may be left all the same: a square is gone for certain when the cutter went well over its middle
   const maybe = new Uint8Array(N), SAFE = 0.6 * h;
   let [i0, i1, j0, j1, still, doubt] = [nx, 0, ny, 0, 0, 0];
@@ -135,34 +144,40 @@ export function lightWay(g, o) {
     spend(2 * (under.off.length + wide.off.length) * (i1 - i0 + 2 * pad) * (j1 - j0 + 1));
     /** to[c]: what a disc's squares c + off[r] ... count of map, for discs that are the same turned round */
     const all = (map, to, { off, len, w }, one) => {
+      // (where all of a disc's row lies in one stretch of metal it counts whole: such places are said once for each stretch, from where to where, and added up at the end)
+      const more = new Int32Array(N + 1), runs = [];
       for (let j = Math.max(0, j0 - pad); j <= Math.min(ny - 1, j1 + pad); j++) {
         const b = j * nx;
-        let any = 0;
-        for (let i = 0; i < nx; i++) { sum[i + 1] = sum[i] + map[b + i]; }
-        any = sum[nx];
-        if (!any) continue;
+        runs.length = 0;
+        for (let i = 0; i < nx; i++) { const v = map[b + i]; sum[i + 1] = sum[i] + v; if (v) { if (i && map[b + i - 1]) runs[runs.length - 1] = i; else runs.push(i, i); } }
+        if (!runs.length) continue;
         for (let r = 0, k = 0; r < off.length; k += len[r], r++) {
           // the squares of this row are each under the cutter where its middle is off[r] ... further on
           const m = Math.round(off[r] / nx), a = off[r] - m * nx, l = len[r], q = j + m;
           if (q < 0 || q >= ny) continue;
           let f = 0;
           if (!one) while (f < l && w[k + f] !== FULL) f += 1;
-          const e = one ? l : l - f;                              // from f to e all of it counts whole
-          let full = 0;
+          const e = one ? l : l - f, o = q * nx;                              // from f to e all of it counts whole
+          let full = 0, i = Math.max(0, i0 + a);
           for (let t = 0; t < l; t++) full += one ? 1 : w[k + t];
-          for (let i = Math.max(0, i0 + a), to1 = Math.min(nx - 1, i1 + a + l - 1), o = q * nx; i <= to1; i++) {
+          const last = Math.min(nx - 1, i1 + a + l - 1);
+          for (let n = 0; n < runs.length; n += 2) {
             // middle at i, squares at i - a - l + 1 ... i - a
-            const hi = i - a, lo = hi - l + 1, there = sum[hi < nx ? hi + 1 : nx] - sum[lo > 0 ? lo : 0];
-            // (none of them, or all: that is nearly everywhere, and known at once)
-            if (!there) continue;
-            if (there === l) { to[o + i] += full; continue; }
-            let v = 0;
-            if (e > f) { const x1 = Math.min(nx, hi - f + 1), x0 = Math.max(0, hi - e + 1); if (x1 > x0) v = (one ? 1 : FULL) * (sum[x1] - sum[x0]); }
-            if (!one) for (let t = 0; t < l; t++) { if (t === f && e > f) { t = e - 1; continue; } const x = hi - t; if (x >= 0 && x < nx && map[b + x]) v += w[k + t]; }
-            if (v) to[o + i] += v;
+            const from = runs[n] + a, whole = from + l - 1, end = runs[n + 1] + a, to1 = Math.min(last, end + l - 1);
+            if (i < from) i = from;
+            while (i <= to1) {
+              if (i >= whole && i <= end) { const t = Math.min(end, to1); more[o + i] += full; more[o + t + 1] -= full; i = t + 1; continue; }
+              const hi = i - a;
+              let v = 0;
+              if (e > f) { const x1 = Math.min(nx, hi - f + 1), x0 = Math.max(0, hi - e + 1); if (x1 > x0) v = (one ? 1 : FULL) * (sum[x1] - sum[x0]); }
+              if (!one) for (let t = 0; t < l; t++) { if (t === f && e > f) { t = e - 1; continue; } const x = hi - t; if (x >= 0 && x < nx && map[b + x]) v += w[k + t]; }
+              if (v) to[o + i] += v;
+              i += 1;
+            }
           }
         }
       }
+      for (let c = 0, now = 0; c < N; c++) { now += more[c]; if (now) to[c] += now; }
     };
     all(metal, E, under, false);
     all(maybe, K, wide, true);
@@ -191,11 +206,38 @@ export function lightWay(g, o) {
       visit(p, e);
     }
   };
+  // (of each row a stretch where the cutter has been already, and one where it has been with SAFE to spare: a step is a small part of its width, and all of that is gone)
+  const been = [0, 1].map(() => ({ from: new Int32Array(ny), to: new Int32Array(ny).fill(-1) }));
+  const onlyNew = ({ from, to }, p, e, visit) => {
+    if (p > e) return;
+    const j = Math.floor(p / nx), a = from[j], b = to[j];
+    if (b < a) { visit(p, e); from[j] = p; to[j] = e; return; }
+    if (p < a) visit(p, Math.min(e, a - 1));
+    if (e > b) visit(Math.max(p, b + 1), e);
+    if (p > b + 1 || e < a - 1) { from[j] = p; to[j] = e; } else { if (p < a) from[j] = p; if (e > b) to[j] = e; }
+  };
   /** the cutter at x, y: how many squares it takes */
   const take = (x, y) => {
     let got1 = 0;
-    each(x, y, R, (p, e) => { for (let c = p; c <= e; c++) { if (metal[c]) { metal[c] = 0; got1 += 1; count(c, -1); } loose[c] = 0; stays[c] = 0; } });
-    if (doubt) each(x, y, R - SAFE, (p, e) => { for (let c = p; c <= e; c++) if (maybe[c]) { maybe[c] = 0; doubt -= 1; beside(c, -1); } });
+    each(x, y, R, (p1, e1) => onlyNew(been[0], p1, e1, (p, e) => {
+      for (let c = p; c <= e; c++) {
+        if (!metal[c]) continue;
+        const from = c;
+        while (c <= e && metal[c]) { metal[c] = 0; c += 1; }
+        got1 += c - from;
+        if (c - from > 1) takeRow(E, under, sumE, from, c - from); else count(from, -1);
+      }
+      loose.fill(0, p, e + 1); stays.fill(0, p, e + 1);
+    }));
+    if (doubt) each(x, y, R - SAFE, (p1, e1) => onlyNew(been[1], p1, e1, (p, e) => {
+      for (let c = p; c <= e; c++) {
+        if (!maybe[c]) continue;
+        const from = c;
+        while (c <= e && maybe[c]) { maybe[c] = 0; c += 1; }
+        doubt -= c - from;
+        if (c - from > 1) takeRow(K, wide, sumK, from, c - from); else beside(from, -1);
+      }
+    }));
     still -= got1;
     spend(40 + got1 * under.all / 4);
     return got1;
@@ -203,9 +245,10 @@ export function lightWay(g, o) {
   /** metal that there is no light way into: it stays (o.leave says where), and so no place of the cutter's middle that touches it is one to go to any more */
   let seen1 = null;
   const giveUp = (x0, y0) => {
+    been[1].to.fill(-1);
     const list = [], span = [x0, x0, y0, y0], one = (seen1 ||= new Uint8Array(N));
     each(x0, y0, R, (p, e) => { for (let c = p; c <= e; c++) if (metal[c] && !one[c]) { one[c] = 1; list.push(c); } });
-    for (let n = 0; n < list.length; n++) for (const q of [list[n] - 1, list[n] + 1, list[n] - nx, list[n] + nx]) if (metal[q] && !one[q] && Math.hypot(X0 + (q % nx + 0.5) * h - x0, Y0 + (Math.floor(q / nx) + 0.5) * h - y0) < 2.5 * R) { one[q] = 1; list.push(q); }
+    for (let n = 0; n < list.length; n++) for (const q of [list[n] - 1, list[n] + 1, list[n] - nx, list[n] + nx]) if (metal[q] && !one[q] && hypot(X0 + (q % nx + 0.5) * h - x0, Y0 + (Math.floor(q / nx) + 0.5) * h - y0) < 2.5 * R) { one[q] = 1; list.push(q); }
     for (const c of list) one[c] = 0;
     for (const c of list) {
       const x = X0 + (c % nx + 0.5) * h, y = Y0 + (Math.floor(c / nx) + 0.5) * h;
@@ -236,7 +279,7 @@ export function lightWay(g, o) {
 
   /** may a rib stand beside the cutter there, or anywhere on the way */
   const rib = (x, y) => { let any = false; each(x, y, R + 0.71 * h, (p, e) => { for (let c = p; c <= e && !any; c++) if (loose[c]) any = true; }); return any; };
-  const ribs = (pts) => pts.some((b, i) => { const a = pts[i - 1] || b, n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (0.8 * h))); for (let k = 1; k <= n; k++) if (rib(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n)) return true; return false; });
+  const ribs = (pts) => pts.some((b, i) => { const a = pts[i - 1] || b, n = Math.max(1, Math.ceil(hypot(b[0] - a[0], b[1] - a[1]) / (0.8 * h))); for (let k = 1; k <= n; k++) if (rib(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n)) return true; return false; });
 
   // ---- curves on the map
   const next = new Int32Array(2 * N).fill(-1), into = new Uint8Array(2 * N), starts = [];
@@ -308,7 +351,7 @@ export function lightWay(g, o) {
     }
     return null;
   };
-  const seen = (a, b) => { const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (0.8 * h))); for (let i = 0; i <= n; i++) if (!clear(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n)) return false; return true; };
+  const seen = (a, b) => { const n = Math.max(1, Math.ceil(hypot(b[0] - a[0], b[1] - a[1]) / (0.8 * h))); for (let i = 0; i <= n; i++) if (!clear(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n)) return false; return true; };
   const cost = new Float32Array(N), back = new Int32Array(N), mark = new Int32Array(N);
   let turn = 0;
   const ROUND = [1, -1, nx, -nx, nx + 1, nx - 1, 1 - nx, -nx - 1];
@@ -352,8 +395,8 @@ export function lightWay(g, o) {
   };
   /** to a clear place, the quickest way: down there, or up and over */
   const goTo = (p) => {
-    if (pos && Math.hypot(p[0] - pos[0], p[1] - pos[1]) < 1e-9) return;
-    const w = pos && over(pos, p, 2 * o.up + 0.3 + Math.hypot(p[0] - pos[0], p[1] - pos[1]));
+    if (pos && hypot(p[0] - pos[0], p[1] - pos[1]) < 1e-9) return;
+    const w = pos && over(pos, p, 2 * o.up + 0.3 + hypot(p[0] - pos[0], p[1] - pos[1]));
     if (w) items.push({ k: 'link', pts: w, ...(ribs(w) ? { slow: o.quick || 1 } : {}) }); else { items.push({ k: 'hop', x: p[0], y: p[1], air: !o.gone && !stood[cellAt(...p)], slow: rib(...p) }); stats.hop += 1; }
     pos = p;
   };
@@ -364,17 +407,17 @@ export function lightWay(g, o) {
     const src = closed ? [...p, p[0]] : p, out = [src[0]];
     let need = h;
     for (let i = 1; i < src.length; i++) {
-      let a = src[i - 1], l = Math.hypot(src[i][0] - a[0], src[i][1] - a[1]);
+      let a = src[i - 1], l = hypot(src[i][0] - a[0], src[i][1] - a[1]);
       const b = src[i];
       while (l >= need) { const t = need / l; a = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; out.push(a); l -= need; need = h; }
       need -= l;
     }
-    const last = src[src.length - 1], e = out[out.length - 1], d = Math.hypot(last[0] - e[0], last[1] - e[1]);
+    const last = src[src.length - 1], e = out[out.length - 1], d = hypot(last[0] - e[0], last[1] - e[1]);
     if (closed) { if (d < 0.5 * h && out.length > 1) out.pop(); } else if (d > 0.3 * h || out.length < 2) out.push(last); else out[out.length - 1] = last;
     return out;
   };
   /** onto the nearest place where the cutter may be */
-  const settle = (p) => { for (let k = 0; k < 2; k++) { const r = smooth(room, p[0], p[1]); if (r >= 0) break; const gx = smooth(room, p[0] + h / 2, p[1]) - smooth(room, p[0] - h / 2, p[1]), gy = smooth(room, p[0], p[1] + h / 2) - smooth(room, p[0], p[1] - h / 2), l = Math.hypot(gx, gy) || 1; p[0] -= r * gx / l; p[1] -= r * gy / l; } return p; };
+  const settle = (p) => { for (let k = 0; k < 2; k++) { const r = smooth(room, p[0], p[1]); if (r >= 0) break; const gx = smooth(room, p[0] + h / 2, p[1]) - smooth(room, p[0] - h / 2, p[1]), gy = smooth(room, p[0], p[1] + h / 2) - smooth(room, p[0], p[1] - h / 2), l = hypot(gx, gy) || 1; p[0] -= r * gx / l; p[1] -= r * gy / l; } return p; };
   /** the map's little steps taken out */
   const calm = (p, closed, times) => {
     let a = p;
@@ -387,7 +430,7 @@ export function lightWay(g, o) {
     const n = p.length, w = Math.ceil(1.35 * Math.PI * r / h), good = new Uint8Array(n), mid = [], tol = 0.35 * h;
     if (n < 6) return null;
     for (let i = 0; i < n; i++) {
-      const a = closed ? p[(i + n - 2) % n] : p[Math.max(0, i - 2)], b = closed ? p[(i + 2) % n] : p[Math.min(n - 1, i + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      const a = closed ? p[(i + n - 2) % n] : p[Math.max(0, i - 2)], b = closed ? p[(i + 2) % n] : p[Math.min(n - 1, i + 2)], l = hypot(b[0] - a[0], b[1] - a[1]) || 1;
       const c = [p[i][0] - (b[1] - a[1]) / l * r, p[i][1] + (b[0] - a[0]) / l * r];
       mid.push(c);
       let fine = true;
@@ -405,17 +448,17 @@ export function lightWay(g, o) {
       if (closed ? k + q > n : k + q >= m) break;
       if (q > 1) {
         const j = (from + k + q) % n, c = [(mid[i][0] + mid[j][0]) / 2, (mid[i][1] + mid[j][1]) / 2];
-        if (Math.hypot(mid[i][0] - mid[j][0], mid[i][1] - mid[j][1]) > 0.4 * r + 2 * h) {
+        if (hypot(mid[i][0] - mid[j][0], mid[i][1] - mid[j][1]) > 0.4 * r + 2 * h) {
           // the disc does not touch both sides at once there: a smaller one for this corner
           const bit = [];
           for (let t = 0; t <= q; t++) bit.push(p[(from + k + t) % n]);
-          const small = r > 4 * h ? rolled(bit, 0.7 * r, false) : null, near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 2 * h;
+          const small = r > 4 * h ? rolled(bit, 0.7 * r, false) : null, near = (a, b) => hypot(a[0] - b[0], a[1] - b[1]) < 2 * h;
           out.push(...(small && small.length > 1 && near(small[0], p[i]) && near(small[small.length - 1], p[j]) ? small.slice(1, -1) : bit.slice(1, -1)));
         } else {
           const a = Math.atan2(p[i][1] - c[1], p[i][0] - c[0]);
           let s = Math.atan2(p[j][1] - c[1], p[j][0] - c[0]) - a;
           while (s < -0.3) s += TAU;
-          const ra = Math.hypot(p[i][1] - c[1], p[i][0] - c[0]), rb = Math.hypot(p[j][1] - c[1], p[j][0] - c[0]), nn = Math.max(1, Math.round(s * r / h));
+          const ra = hypot(p[i][1] - c[1], p[i][0] - c[0]), rb = hypot(p[j][1] - c[1], p[j][0] - c[0]), nn = Math.max(1, Math.round(s * r / h));
           for (let t = 1; t < nn; t++) { const u = t / nn, rr = ra + (rb - ra) * u; out.push([c[0] + rr * Math.cos(a + s * u), c[1] + rr * Math.sin(a + s * u)]); }
         }
       }
@@ -428,7 +471,7 @@ export function lightWay(g, o) {
 
   /** a quarter circle or less onto a way's first point from the left, beginning where it is clear */
   const comeOn = (p) => {
-    const a = p[0], b = p[Math.min(3, p.length - 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
+    const a = p[0], b = p[Math.min(3, p.length - 1)], l = hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
     // onto metal in a wide turn; where there is hardly any yet a short one will do
     const thin1 = smooth(E, a[0], a[1]) < some;
     for (const r of thin1 ? [0.3, 0.45, 0.2, 0.75] : [1.6, 1.1, 0.8, 0.6, 0.48, 0.36, 0.25]) for (const s of thin1 ? [0.9, 1.4] : r > 1 ? [1.4, 1.05, 0.7] : [2.8, 2.2, 1.7, 1.2]) {
@@ -488,7 +531,7 @@ export function lightWay(g, o) {
   /** away from the metal, to where nothing is beside it */
   const leave = () => {
     const q = clearNear(pos[0], pos[1], some);
-    if (!q) { items.push({ k: 'up' }); pos = null; } else if (Math.hypot(q[0] - pos[0], q[1] - pos[1]) > 1e-9) { items.push({ k: 'cut', pieces: [{ e: { x0: pos[0], y0: pos[1], x1: q[0], y1: q[1] }, s: o.quick || 1 }] }); pos = q; }
+    if (!q) { items.push({ k: 'up' }); pos = null; } else if (hypot(q[0] - pos[0], q[1] - pos[1]) > 1e-9) { items.push({ k: 'cut', pieces: [{ e: { x0: pos[0], y0: pos[1], x1: q[0], y1: q[1] }, s: o.quick || 1 }] }); pos = q; }
   };
   const dull = [];                             // where a way was begun that took nothing
 
@@ -521,7 +564,7 @@ export function lightWay(g, o) {
     let lead = null, start = null;
     if (run.closed) {
       // begin near the cutter, where there is room to come on
-      const n = p.length, near = pos ? p.reduce((m, q, i) => (Math.hypot(q[0] - pos[0], q[1] - pos[1]) < Math.hypot(p[m][0] - pos[0], p[m][1] - pos[1]) ? i : m), 0) : 0;
+      const n = p.length, near = pos ? p.reduce((m, q, i) => (hypot(q[0] - pos[0], q[1] - pos[1]) < hypot(p[m][0] - pos[0], p[m][1] - pos[1]) ? i : m), 0) : 0;
       for (let k = 0; k < n && !lead; k += Math.max(1, Math.floor(n / 16))) { const s = (near + k) % n, q = [...p.slice(s), ...p.slice(0, s)]; lead = comeOn(q); if (lead) p = q; }
       if (!lead) p = [...p.slice(near), ...p.slice(0, near)];
     } else {
@@ -548,8 +591,8 @@ export function lightWay(g, o) {
   };
 
   const from = o.start || [X0 + nx * h / 2, Y0 + ny * h / 2];
-  const near = (q) => { const a = pos || from; return Math.hypot(q[0] - a[0], q[1] - a[1]); };
-  const stale = (q) => dull.some((d) => Math.hypot(d[0] - q[0], d[1] - q[1]) < 3 * h);
+  const near = (q) => { const a = pos || from; return hypot(q[0] - a[0], q[1] - a[1]); };
+  const stale = (q) => dull.some((d) => hypot(d[0] - q[0], d[1] - q[1]) < 3 * h);
   /** the next stretch: near, and worth it. First beside the last way; all over only when there is nothing whole there */
   const best = () => {
     const near1 = fresh && 2 * (fresh[1] - fresh[0]) * (fresh[3] - fresh[2]) < (box[1] - box[0]) * (box[3] - box[2]) ? bestIn(fresh) : null;
@@ -633,7 +676,7 @@ export function lightWay(g, o) {
   if (!o.leave && loops.some(buried)) return null;
   for (const loop of loops) {
     const a = at(loop[0], 0), q = clearNear(...a, Infinity);
-    if (q) { goTo(q); if (Math.hypot(q[0] - a[0], q[1] - a[1]) > 1e-9) items.push({ k: 'cut', pieces: [{ e: { x0: q[0], y0: q[1], x1: a[0], y1: a[1] }, s: 1 }] }); } else items.push({ k: 'down', x: a[0], y: a[1] });
+    if (q) { goTo(q); if (hypot(q[0] - a[0], q[1] - a[1]) > 1e-9) items.push({ k: 'cut', pieces: [{ e: { x0: q[0], y0: q[1], x1: a[0], y1: a[1] }, s: 1 }] }); } else items.push({ k: 'down', x: a[0], y: a[1] });
     items.push({ k: 'cut', pieces: loop.map((e) => ({ e, s: o.quick || 1 })) });
     pos = at(loop[loop.length - 1], 1);
     leave();
@@ -653,7 +696,7 @@ function seenInMirror(g, { against, ...o }) {
 export function drawn(pts, tol, h) {
   const out = [], n = pts.length;
   const line = (i, j) => {
-    const [a, b] = [pts[i], pts[j]], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy);
+    const [a, b] = [pts[i], pts[j]], dx = b[0] - a[0], dy = b[1] - a[1], l = hypot(dx, dy);
     if (l < 1e-9) return null;
     for (let k = i + 1; k < j; k++) { const u = pts[k][0] - a[0], v = pts[k][1] - a[1], s = (u * dx + v * dy) / l; if (Math.abs(u * dy - v * dx) / l > tol || s < -tol || s > l + tol) return null; }
     return { x0: a[0], y0: a[1], x1: b[0], y1: b[1] };
@@ -662,12 +705,12 @@ export function drawn(pts, tol, h) {
     if (j - i < 3) return null;
     const a = pts[i], m = pts[(i + j) >> 1], b = pts[j], d = 2 * ((m[0] - a[0]) * (b[1] - a[1]) - (m[1] - a[1]) * (b[0] - a[0]));
     if (Math.abs(d) < 1e-10) return null;
-    const p = (m[0] - a[0]) ** 2 + (m[1] - a[1]) ** 2, q = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2, x = a[0] + (p * (b[1] - a[1]) - q * (m[1] - a[1])) / d, y = a[1] + (q * (m[0] - a[0]) - p * (b[0] - a[0])) / d, r = Math.hypot(a[0] - x, a[1] - y);
+    const p = (m[0] - a[0]) ** 2 + (m[1] - a[1]) ** 2, q = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2, x = a[0] + (p * (b[1] - a[1]) - q * (m[1] - a[1])) / d, y = a[1] + (q * (m[0] - a[0]) - p * (b[0] - a[0])) / d, r = hypot(a[0] - x, a[1] - y);
     if (r > 40 || r < 0.5 * h) return null;
     const a0 = Math.atan2(a[1] - y, a[0] - x);
     let [sw, last] = [0, a0];
     for (let k = i + 1; k <= j; k++) {
-      if (Math.abs(Math.hypot(pts[k][0] - x, pts[k][1] - y) - r) > tol) return null;
+      if (Math.abs(hypot(pts[k][0] - x, pts[k][1] - y) - r) > tol) return null;
       const t = Math.atan2(pts[k][1] - y, pts[k][0] - x);
       let w = t - last;
       w = w > Math.PI ? w - TAU : w < -Math.PI ? w + TAU : w;
@@ -729,15 +772,15 @@ export function minutesOf(moves, feed, shares, machine) {
   const list = [];
   for (const m of moves) {
     const [X, Y, Z] = [m.x ?? x, m.y ?? y, m.z ?? z], dz = z === null || Z === null ? 0 : Z - z, [dx, dy] = x === null || X === null ? [0, 0] : [X - x, Y - y], F = m.g ? feed * (shares[m.f] ?? 1) * (m.s ?? 1) : 0;
-    let l = Math.hypot(dx, dy);
+    let l = hypot(dx, dy);
     if (m.g > 1 && l) {
-      const r = Math.hypot(x - m.cx, y - m.cy), a = Math.atan2(y - m.cy, x - m.cx), b = Math.atan2(Y - m.cy, X - m.cx), side = m.g === 3 ? 1 : -1;
+      const r = hypot(x - m.cx, y - m.cy), a = Math.atan2(y - m.cy, x - m.cx), b = Math.atan2(Y - m.cy, X - m.cx), side = m.g === 3 ? 1 : -1;
       let w = b - a;
       if (m.g === 3) while (w < 1e-9) w += TAU; else while (w > -1e-9) w -= TAU;
-      const all = Math.hypot(w * r, dz), k = Math.abs(w) * r / all, way = (t) => [-Math.sin(t) * side * k, Math.cos(t) * side * k, dz / all];
+      const all = hypot(w * r, dz), k = Math.abs(w) * r / all, way = (t) => [-Math.sin(t) * side * k, Math.cos(t) * side * k, dz / all];
       list.push({ length: all, feed: F, radius: r, from: way(a), to: way(b) });
     } else {
-      l = Math.hypot(l, dz);
+      l = hypot(l, dz);
       if (l) { const way = [dx / l, dy / l, dz / l]; list.push({ length: l, feed: F, radius: 0, from: way, to: way }); }
     }
     [x, y, z] = [X, Y, Z];
@@ -762,7 +805,7 @@ export function regionMap(o) {
   const X0 = (box.x0 + box.x1) / 2 - nx * h / 2, Y0 = (box.y0 + box.y1) / 2 - ny * h / 2, on = new Uint8Array(nx * ny), metal = new Uint8Array(nx * ny), room = new Float32Array(nx * ny);
   const stands = nx * ny > 5e4 && o.raster ? o.raster({ nx, ny, cx: h, cy: h, X0, Y0 }) : null;
   for (let j = 0, c = 0; j < ny; j++) for (let i = 0; i < nx; i++, c++) { const x = X0 + (i + 0.5) * h, y = Y0 + (j + 0.5) * h; if (o.solid(x, y, stands ? stands[c] === 1 : undefined)) on[c] = 1; else if (o.metal(x, y, h / 2)) metal[c] = 1; }
-  o.along(h / 2, (x, y) => { const i = Math.floor((x - X0) / h), j = Math.floor((y - Y0) / h); if (i >= 0 && j >= 0 && i < nx && j < ny) on[j * nx + i] = 1; });
+  o.along(h / 2, (x, y) => { const i = Math.floor((x - X0) / h), j = Math.floor((y - Y0) / h); if (i >= 0 && j >= 0 && i < nx && j < ny) on[j * nx + i] = 1; }, [X0, Y0, X0 + nx * h, Y0 + ny * h]);
   const away = distances(on, nx, ny, h);
   for (let j = 0, c = 0; j < ny; j++) for (let i = 0; i < nx; i++, c++) {
     const x = X0 + (i + 0.5) * h, y = Y0 + (j + 0.5) * h;
@@ -785,7 +828,7 @@ function placeOf(p, o) {
   const beyond = (x, y) => x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1, mine = (x, y) => p.cells[p.cellAt(x, y)];
   const inside = !open ? () => Infinity : (x, y) => (!mine(x, y) ? -1 : !beyond(x, y) ? Infinity : Math.min(rim.x0 - (b.x0 - x), rim.x1 - (x - b.x1), rim.y0 - (b.y0 - y), rim.y1 - (y - b.y1)));
   const metal = (x, y, e) => x > s.x0 - e && x < s.x1 + e && y > s.y0 - e && y < s.y1 + e && (open || !beyond(x, y)) && !(o.nothing && o.nothing(x, y));
-  return { solid: p.solid, raster: p.raster, near, along: (step, visit) => { alongWalls(traced ? clamps : p.walls, step, visit); if (traced) p.near.along(step, visit); }, metal, inside, rim };
+  return { solid: p.solid, raster: p.raster, near, along: (step, visit, within) => { alongWalls(traced ? clamps : p.walls, step, visit); if (traced) p.near.along(step, visit, within); }, metal, inside, rim };
 }
 
 /**
@@ -815,7 +858,7 @@ export function lightPocket(p, o) {
 /** the same for what is round a part */
 function roundIt(p, o) {
   const s = o.stock, R = o.tool / 2, traced = p.traced && p.traced.yes;
-  return { solid: p.solid, raster: p.raster, near: traced ? p.near : (x, y) => (p.solid(x, y) ? 0 : distance(p.walls, x, y)), along: (step, visit) => (traced ? p.near.along(step, visit) : alongWalls(p.walls, step, visit)),
+  return { solid: p.solid, raster: p.raster, near: traced ? p.near : (x, y) => (p.solid(x, y) ? 0 : distance(p.walls, x, y)), along: (step, visit, within) => (traced ? p.near.along(step, visit, within) : alongWalls(p.walls, step, visit)),
     metal: (x, y, e) => x > s.x0 - e && x < s.x1 + e && y > s.y0 - e && y < s.y1 + e && !(o.made && o.made(x, y, 0)), inside: (x, y) => (p.outside(x, y) ? 1.45 * R - outOf(s, x, y) : -1) };
 }
 
@@ -915,7 +958,7 @@ export function lightRest(p, o) {
   }
   const place = p.outline ? roundIt(p, o) : placeOf(p, o), reach = was.reach.flat().map(withBox);
   // gone is all that lies under the big one somewhere
-  const stands = (x, y) => (!reach.length || distance(reach, x, y, 1.01 * B) > B) && (place.near(x, y, B + o.fin + 1e-3) < B + o.fin || !was.went(x, y));
+  const B1 = justOver(B), stands = (x, y) => (!reach.length || !within(reach, x, y, B1)) && (place.near(x, y, B + o.fin + 1e-3) < B + o.fin || !was.went(x, y));
   // (where a place ends in the middle of the metal its cutter stays in it, and what it touches beyond is known too)
   const apart1 = spots.some((a, i) => spots.some((b, j) => i < j && !(a.x0 > b.x1 || b.x0 > a.x1 || a.y0 > b.y1 || b.y0 > a.y1)));
   const leave = [], done = [], rim = 0.5 * R;                     // (what lies in a place that was cleared before is gone, but for its very rim)

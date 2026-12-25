@@ -651,7 +651,7 @@ export function planHoles(found, tools, opts) {
       // (touches(x, y): only where the cutter's middle is there)
       if (opts.tight && r.path) v.toSize = (s, was, pass, again = 0, touches = undefined) => {
         const w = wallsO(widthOf(last, v.tool), fin, r.cut ? false : undefined, 2 * s), run = was === null ? () => [...(r.cut ? lightRest(p, inLeft(v.tool, widthOf(last, v.tool), fin, r.cut)) || noWay() : []), ...wallPath(p, { ...w, fin: Math.max(1e-3, w.fin - s) })]
-          : () => wallPath(p, { ...wallsO(t, was, false, 2 * s), fin: was - s, pass, ...(touches ? { touches } : {}) }), { path } = checked(p, () => run(), t + 2 * s, from), first = path.find((m) => m.x !== undefined);
+          : () => wallPath(p, { ...wallsO(t, was, false, 2 * s), fin: was - s, pass, ...(touches ? { touches, stays: true } : {}) }), { path } = checked(p, () => run(), t + 2 * s, from), first = path.find((m) => m.x !== undefined);
         return [{ ...v.at[0], path: Array(1 + again).fill(path).flat(), x: first.x, y: first.y }];
       };
       if (!v.error) {
@@ -1243,12 +1243,18 @@ export function planHoles(found, tools, opts) {
     // for sharp inside corners a small one, but no smaller than fits the part's size
     const sharp = Math.min(0.25, Math.max(0.0625, 0.12 * Math.min(w, h)));
     const wavy = (t) => t.use === 'rougher', off5 = (t) => Math.abs(t.diameter - (opts.plate ? opts.plate.cutter : 0.5));
+    const canTab = through && s.min[2] > opts.bottom - 0.05;
+    // A frame may only stay round the part where something holds the two together until somebody saws it out: tabs, or the clamps on the frame. Where the same program cuts the rest from the other side, that side would
+    // take away the last that holds it, with the part loose in a frame that the vise holds: there all of what is round the part is cut away, from both sides
+    const framable = canTab || !(opts.both || opts.left != null) || (opts.guard || []).some((g) => / clamp /.test(g.name)), frames = (D) => framable && over > 1.5 * D;
+    // (whoever asks whether it would be the same with no side after this one: planned_once.js)
+    if (opts.saw && opts.both && !framable && opts.left == null && table.some((t) => over > 1.5 * t.diameter)) opts.saw.after = true;
     // Cut right through out of a bigger block, the part hangs in the rim by tabs. A cutter that leaves no rim leaves nothing to hold it: so none of those as long as a stout one here leaves one
     const rims = (t) => over > 1.5 * t.diameter, own = over1.edge && table.find((t) => t.tool === over1.edge.tool), framed = !(own && !rims({ diameter: own.diameter / 1.4 })) && through && !opts.plate && opts.tabs !== false && !(opts.guard || []).length && s.min[2] > opts.bottom - 0.05 && table.some((t) => t.use === 'mill' && t.diameter > 0.374 && rims(t) && staysOver(t, deep));
     const asked = (t) => !!over1.outline && over1.outline.tool === t.tool;
     const clearT = choose('outline', 'mill', (t) => staysOver(t, deep) && (!framed || rims(t) || asked(t)), (t) => (inserted(t) || wavy(t) ? 1e3 : 0) + off5(t) + long(t), (t) => wavy(t) || (clears(t) && !opts.plate && !partly('outline')), (t, b) => t.use === b.use && long(t) <= long(b) && off5(t) <= Math.max(opts.plate ? 1e-4 : 0.26, off5(b)));
     // out of a big block a slot is cut round the part first: a wider cutter would go down in what stands beside it
-    const tooWide = (t, by = clearT.tool) => !!by && over > 1.5 * by.diameter && t > 1.4 * by.diameter + 1e-6;
+    const tooWide = (t, by = clearT.tool) => !!by && frames(by.diameter) && t > 1.4 * by.diameter + 1e-6;
     const way1 = Math.min(p.narrow, bayOf(p)), gap = (t) => (t.diameter <= way1 - Math.min(0.01, 0.1 * t.diameter) ? 0 : t.diameter <= way1 + 5e-4 ? 5 : 10);
     const edgeT = choose('edge', 'mill', (t) => staysOver(t, deep), (t) => (p.corner === 0 ? Math.abs(t.diameter - sharp) : t.diameter <= 2 * p.corner + 1e-3 ? Math.abs(t.diameter - (clearT.tool ? clearT.tool.diameter : 0.5)) : 20 + t.diameter)
       + gap(t) + long(t) + (tooWide(t.diameter) ? 40 : 0), undefined, (t, b) => sharper(t, b, p.corner) && gap(t) <= gap(b) && long(t) <= long(b) && tooWide(t.diameter) <= tooWide(b.diameter), (t) => alongIt(t, 2 * (w + h), deep));
@@ -1266,7 +1272,6 @@ export function planHoles(found, tools, opts) {
 
     const stock = { x0: s.min[0], y0: s.min[1], x1: s.max[0], y1: s.max[1] }, tabTop = opts.bottom + 0.06, long1 = 2 * (w + h), known = new Map();
     // out of a big block the part would come loose in the last pass
-    const canTab = through && s.min[2] > opts.bottom - 0.05;
     const q = { ...p, z };
     // a bore that a slit opens is a part of what is round the part, seen from above: where this program has bored it, there is nothing left to do in it. In it (made): the whole cutter is
     const bored = [...cuts.values()].filter((c) => ['bore', 'ream'].includes(c.kind) && c.tool && !c.error && !skipped(c.key)).flatMap((c) => c.at.filter((e) => e.z <= z + 1e-3 && p.walls.some((w) => w.r && Math.abs(w.r - c.d / 2) < 3e-4 && Math.hypot(w.cx - e.x, w.cy - e.y) < 1e-3)).map((e) => ({ x: e.x, y: e.y, r: c.d / 2 })));
@@ -1274,13 +1279,13 @@ export function planHoles(found, tools, opts) {
     // how it goes with a cutter: a slot round the part when the block is much bigger, tabs in that
     const by = (t) => {
       if (known.has(t)) return known.get(t);
-      const D = t.diameter, fin = wavy(t) ? WAVY.fin : Math.min(0.01, D * 0.05), layer = wavy(t) ? WAVY.deep * mat.deep * D : layerOf(t), frame = over > 1.5 * D, tabs = canTab && frame && opts.tabs !== false ? (opts.plate ? opts.plate.tabs(p, D, fin) : tabsOf(p, 0.25, tabPair(b, 0.25, D / 2))) : null, side = inserted(t) ? layer : Math.min(1, 2 * mat.deep) * D, foot = roundOf(t);           // (a roughing end mill goes deeper at a time)
+      const D = t.diameter, fin = wavy(t) ? WAVY.fin : Math.min(0.01, D * 0.05), layer = wavy(t) ? WAVY.deep * mat.deep * D : layerOf(t), frame = frames(D), tabs = canTab && frame && opts.tabs !== false ? (opts.plate ? opts.plate.tabs(p, D, fin) : tabsOf(p, 0.25, tabPair(b, 0.25, D / 2))) : null, side = inserted(t) ? layer : Math.min(1, 2 * mat.deep) * D, foot = roundOf(t);           // (a roughing end mill goes deeper at a time)
       const o = { fin, from: top, gap: GAP, clear, ramp: mat.ramp, stock, frame, tabs, tabTop, against, ...(made ? { made } : {}) };
       known.set(t, { D, fin, left: fin + foot, foot, layer, frame, tabs, o, usual: { ...o, ...entersOf(t), tool: D, step: stepOf(t), deep: side, lane: layer }, area: Math.max(frame ? slotOf(t, shared(deep, layer)) : 0, stepOf(t) * shared(deep, side)) });
       return known.get(t);
     };
     const make = (cutter, key, run, first = cutter) => {
-      const k = JSON.stringify([key, cutter.diameter, passFor(cutter, 1.5 * cutter.diameter), z, top, clear, stuff, stock, ...(wavy(cutter) || wavy(first) ? [wavy(cutter), wavy(first)] : []), by(first).tabs, opts.guard, partly('outline'), ...(made ? [bored] : []), ...(inserted(first) ? [limitsOf(first), layerOf(first)] : [])]);
+      const k = JSON.stringify([key, cutter.diameter, passFor(cutter, 1.5 * cutter.diameter), z, top, clear, stuff, stock, ...(wavy(cutter) || wavy(first) ? [wavy(cutter), wavy(first)] : []), by(first).tabs, by(first).frame, opts.guard, partly('outline'), ...(made ? [bored] : []), ...(inserted(first) ? [limitsOf(first), layerOf(first)] : [])]);
       return kept([p], k, () => {
         try {
           const got = checked(q, run, cutter.diameter, top), { path } = got;
@@ -1541,7 +1546,8 @@ export function planHoles(found, tools, opts) {
     if (skipped(c.key)) { nowhere(); return; }
     const low = Math.max(round.state === 'cut' ? round.low : opts.bottom - 0.5, opts.jaws ? opts.jaws.top + 0.02 : -Infinity), b = opts.outline && opts.outline.box;
     // (a small cutter is short: deep beside what stands its holder would hit that, and no broken edge is worth it)
-    const staysClear = (t, x, y, z) => { const end = z + canStick(t).most; return end >= s.max[2] || !ringsOf(holderOf(t)).some((q) => end + q.up < s.max[2] && Array.from({ length: 16 }, (_v, i) => i * Math.PI / 8).some((a) => still.high(x + q.r * Math.cos(a), y + q.r * Math.sin(a)) > end + q.up + 0.005)); };
+    const holders = new Map(), holds = (t) => { if (!holders.has(t)) holders.set(t, { most: canStick(t).most, rings: ringsOf(holderOf(t)) }); return holders.get(t); };
+    const staysClear = (t, x, y, z) => { const { most, rings } = holds(t), end = z + most; return end >= s.max[2] || !rings.some((q) => end + q.up < s.max[2] && Array.from({ length: 16 }, (_v, i) => i * Math.PI / 8).some((a) => still.high(x + q.r * Math.cos(a), y + q.r * Math.sin(a)) > end + q.up + 0.005)); };
     const ways = (t, held = true) => {
       const room = round.state === 'cut' && round.big && !round.free ? 1.4 * round.D : Infinity, key = JSON.stringify(['broken', ...(round.free ? [metal, round.D] : []), wide, t.diameter, t.profile.tip_dia || 0, clear, low, room, waits, held && opts.guard, still.id]);
       if (!opts.chamfers.paths.has(key)) {

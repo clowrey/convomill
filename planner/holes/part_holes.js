@@ -3,13 +3,14 @@
 // Lengths here are inches in the setup's program coordinates, whatever the script's units are.
 import { setupFrame } from '../part_geom.js';
 import { least, most } from '../pockets/part_offset.js';
+import { hypot } from '../length.js';
 
 const NEAR = 2e-4;                 // the same place, or the same size
 const UP = { '+X': [1, 0, 0], '-X': [-1, 0, 0], '+Y': [0, 1, 0], '-Y': [0, -1, 0], '+Z': [0, 0, 1], '-Z': [0, 0, -1] };
 
 /** the largest angle (degrees) with no point of the round face in it: 180 for a slot's end */
 function gapAround(pts, x, y) {
-  const a = pts.filter((p) => Math.hypot(p[0] - x, p[1] - y) > NEAR).map((p) => Math.atan2(p[1] - y, p[0] - x)).sort((p, q) => p - q);
+  const a = pts.filter((p) => hypot(p[0] - x, p[1] - y) > NEAR).map((p) => Math.atan2(p[1] - y, p[0] - x)).sort((p, q) => p - q);
   if (a.length < 3) return 360;
   let gap = a[0] + 2 * Math.PI - a[a.length - 1];
   for (let i = 1; i < a.length; i++) gap = Math.max(gap, a[i] - a[i - 1]);
@@ -85,24 +86,37 @@ export function heightsAt(tri, x, y) {
   return out;
 }
 
+const skins = new WeakMap(), MOST_KEPT = 1e7;
+/** The points and triangles of a skin as they lie for a setup: worked out once for a part, whoever plans it (they hang on its own long lists of numbers, that nobody writes into: freshPart()) -> {sets: the points of each face with the lowest and the highest, tri} */
+function layOut(res, setup, put) {
+  const key = JSON.stringify([res.units, setup.face, setup.origin, res.bounds, res.faces.length]), list = skins.get(res.verts) || [], was = list.find((q) => q.key === key && q.tris === res.tris);
+  if (was) return was;
+  const sets = [], tri = new Float64Array(res.tris.length * 3);
+  let v0 = 0, t0 = 0;
+  for (const f of res.faces) {
+    const pts = [];
+    for (let i = 0; i < f.v; i++) pts.push(put([res.verts[(v0 + i) * 3], res.verts[(v0 + i) * 3 + 1], res.verts[(v0 + i) * 3 + 2]]));
+    for (let t = t0; t < t0 + f.t; t++) for (let j = 0; j < 3; j++) { const p = pts[res.tris[t * 3 + j]], o = (t * 3 + j) * 3; tri[o] = p[0]; tri[o + 1] = p[1]; tri[o + 2] = p[2]; }
+    const z = pts.map((p) => p[2]);
+    sets.push({ pts, lo: least(z), hi: most(z) });
+    v0 += f.v;
+    t0 += f.t;
+  }
+  const made = { key, tris: res.tris, sets, tri };
+  list.push(made);
+  for (let all = list.reduce((n, q) => n + q.tri.length, 0); all > MOST_KEPT && list.length > 1;) all -= list.shift().tri.length;
+  skins.set(res.verts, list);
+  return made;
+}
 /** the part's skin in a setup's program coordinates: its faces with their points, and all triangles in a row */
 export function skinOf(res, setup) {
   const k = res.units === 'mm' ? 1 / 25.4 : 1;
   const { rows, zero } = setupFrame(setup, res.bounds);
   const turn = (p) => rows.map((r) => r[0] * p[0] + r[1] * p[1] + r[2] * p[2]);
   const put = (p) => turn(p).map((v, i) => (v - zero[i]) * k);
-  const faces = [];
-  const tri = new Float64Array(res.tris.length * 3);
-  let v0 = 0, t0 = 0;
-  res.faces.forEach((f, index) => {
-    const pts = [];
-    for (let i = 0; i < f.v; i++) pts.push(put([res.verts[(v0 + i) * 3], res.verts[(v0 + i) * 3 + 1], res.verts[(v0 + i) * 3 + 2]]));
-    for (let t = t0; t < t0 + f.t; t++) for (let j = 0; j < 3; j++) tri.set(pts[res.tris[t * 3 + j]], (t * 3 + j) * 3);
-    const z = pts.map((p) => p[2]);
-    faces.push({ ...f, index, t0, pts, lo: least(z), hi: most(z) });
-    v0 += f.v;
-    t0 += f.t;
-  });
+  const { sets, tri } = layOut(res, setup, put);
+  let t0 = 0;
+  const faces = res.faces.map((f, index) => { const q = { ...f, index, t0, ...sets[index] }; t0 += f.t; return q; });
   return { faces, tri, turn, put, k };
 }
 
@@ -127,14 +141,14 @@ export function findHoles(res, setup) {
     if (f.type !== 'CYLINDER' || !f.hole || Math.abs(turn(f.axis.slice(3))[2]) < 1 - 1e-6) continue;
     const [x, y] = put(f.axis.slice(0, 3));
     const r = f.radius * k;
-    const w = walls.find((q) => Math.hypot(q.x - x, q.y - y) < NEAR && Math.abs(q.r - r) < NEAR && f.lo <= q.hi + NEAR && f.hi >= q.lo - NEAR);
+    const w = walls.find((q) => hypot(q.x - x, q.y - y) < NEAR && Math.abs(q.r - r) < NEAR && f.lo <= q.hi + NEAR && f.hi >= q.lo - NEAR);
     if (w) { w.pts.push(...f.pts); w.faces.push(f.index); w.lo = Math.min(w.lo, f.lo); w.hi = Math.max(w.hi, f.hi); }
     else walls.push({ x, y, r, lo: f.lo, hi: f.hi, pts: [...f.pts], faces: [f.index] });
   }
   const axes = [];
   for (const w of walls) {
     if (gapAround(w.pts, w.x, w.y) > 60 || w.hi - w.lo < NEAR) continue;
-    let a = axes.find((q) => Math.hypot(q.x - w.x, q.y - w.y) < NEAR);
+    let a = axes.find((q) => hypot(q.x - w.x, q.y - w.y) < NEAR);
     if (!a) axes.push(a = { x: w.x, y: w.y, levels: [] });
     a.levels.push({ type: 'cyl', r: w.r, top: w.hi, bottom: w.lo, faces: w.faces });
   }
@@ -142,11 +156,11 @@ export function findHoles(res, setup) {
   for (const f of faces) {
     if (f.type !== 'CONE' || f.hi - f.lo < NEAR) continue;
     for (const a of axes) {
-      const at = (z) => f.pts.filter((p) => Math.abs(p[2] - z) < NEAR).map((p) => Math.hypot(p[0] - a.x, p[1] - a.y));
+      const at = (z) => f.pts.filter((p) => Math.abs(p[2] - z) < NEAR).map((p) => hypot(p[0] - a.x, p[1] - a.y));
       const [up, down] = [at(f.hi), at(f.lo)];
       const [r, r2] = [Math.max(...up), Math.max(...down)];
       if (r <= r2 || Math.min(...up) < r - 10 * NEAR || Math.min(...down) < r2 - 10 * NEAR) continue;
-      if (f.pts.some((p) => Math.abs(Math.hypot(p[0] - a.x, p[1] - a.y) - (r2 + (r - r2) * (p[2] - f.lo) / (f.hi - f.lo))) > 10 * NEAR)) continue;
+      if (f.pts.some((p) => Math.abs(hypot(p[0] - a.x, p[1] - a.y) - (r2 + (r - r2) * (p[2] - f.lo) / (f.hi - f.lo))) > 10 * NEAR)) continue;
       const same = a.levels.find((l) => l.type === 'cone' && Math.abs(l.top - f.hi) < NEAR && Math.abs(l.bottom - f.lo) < NEAR);
       if (same) { same.faces.push(f.index); same.pts.push(...f.pts); }
       else a.levels.push({ type: 'cone', r, r2: r2 < 10 * NEAR ? 0 : r2, top: f.hi, bottom: f.lo, faces: [f.index], pts: [...f.pts] });
@@ -172,14 +186,14 @@ export function findHoles(res, setup) {
   function flareOf(h, last) {
     for (const f of faces) {
       if (f.type !== 'CONE' || Math.abs(f.hi - last.bottom) > NEAR * 5) continue;
-      const far = f.pts.map((p) => Math.hypot(p[0] - h.x, p[1] - h.y)), ends = [f.hi, f.lo].map((z) => far.filter((_q, i) => Math.abs(f.pts[i][2] - z) < NEAR)), [r, r2] = ends.map((e) => Math.max(...e));
+      const far = f.pts.map((p) => hypot(p[0] - h.x, p[1] - h.y)), ends = [f.hi, f.lo].map((z) => far.filter((_q, i) => Math.abs(f.pts[i][2] - z) < NEAR)), [r, r2] = ends.map((e) => Math.max(...e));
       if (ends.every((e) => e.length && Math.max(...e) - Math.min(...e) < 10 * NEAR) && Math.abs(r - last.r) < NEAR * 5 && r2 > r && f.hi - f.lo < 0.8 * (r2 - r)) return f.hi - f.lo;
     }
     return 0;
   }
   /** what is left of the drill's point under a hole that ends in another one: pieces of a cone round its axis, that no whole point is */
   function tipOf(h, last) {
-    const slope = 0.6009, on = (p) => Math.abs((last.bottom - p[2]) - (last.r - Math.hypot(p[0] - h.x, p[1] - h.y)) * slope) < 10 * NEAR;
+    const slope = 0.6009, on = (p) => Math.abs((last.bottom - p[2]) - (last.r - hypot(p[0] - h.x, p[1] - h.y)) * slope) < 10 * NEAR;
     return faces.filter((f) => f.type === 'CONE' && f.hi <= last.bottom + NEAR * 5 && f.pts.every(on)).map((f) => f.index);
   }
   const odd = [];
@@ -218,7 +232,7 @@ export function findHoles(res, setup) {
     const up = turn(UP[t.face])[2];
     if (!(up > 0.999 || (up < -0.999 && t.depth == null))) continue;
     const [x, y] = put(t.at);
-    const l = open.filter((h) => Math.hypot(h.x - x, h.y - y) < NEAR * 5).flatMap((h) => h.levels).find((q) => q.type === 'cyl' && !q.thread && Math.abs(q.r - t.drill * k / 2) < NEAR * 5);
+    const l = open.filter((h) => hypot(h.x - x, h.y - y) < NEAR * 5).flatMap((h) => h.levels).find((q) => q.type === 'cyl' && !q.thread && Math.abs(q.r - t.drill * k / 2) < NEAR * 5);
     const thread = { name: t.thread, ...(t.by_size ? { by_size: true } : {}), kind: t.kind, method: t.method || null, major: t.major * k, pitch: t.pitch * k, drill: t.drill * k,
       depth: t.depth == null ? null : t.depth * k, x, y, id };
     if (l) l.thread = thread;
@@ -229,7 +243,7 @@ export function findHoles(res, setup) {
     const up = turn(UP[t.face])[2];
     if (!(up > 0.999 || (up < -0.999 && t.depth == null))) continue;
     const [x, y, z] = put(t.at);
-    const l = open.filter((h) => Math.hypot(h.x - x, h.y - y) < NEAR * 5).flatMap((h) => h.levels).find((q) => q.type === 'cyl' && !q.thread && !q.ream && Math.abs(q.r - t.dia * k / 2) < NEAR);
+    const l = open.filter((h) => hypot(h.x - x, h.y - y) < NEAR * 5).flatMap((h) => h.levels).find((q) => q.type === 'cyl' && !q.thread && !q.ream && Math.abs(q.r - t.dia * k / 2) < NEAR);
     const ream = { name: t.name, ...(t.by_size ? { by_size: true } : {}), floor: t.depth == null ? null : z - t.depth * k, x, y };       // (floor: down to where it has its full size)
     if (l) l.ream = ream;
     else lost.push(ream);

@@ -226,7 +226,9 @@ const isHole = (p, holes) => holes.some((h) => h.levels.some((l) => oneBore(p, h
 
 /** a hole of findHoles, with how far a tool may come out of it; null: something stands inside of it, over the depth it would be cut to */
 function realHole(v, h) {
-  const under = (r, slope = 0) => {          // the highest of the part in a circle round its middle, less the rise of a point's cone
+  const known = (v.unders ||= new Map());          // (asked again for each plan and each drill)
+  const under = (r, slope = 0) => { const key = `${h.x} ${h.y} ${r} ${slope}`; if (!known.has(key)) { if (known.size > 2e4) known.clear(); known.set(key, highestIn(r, slope)); } return known.get(key); };
+  const highestIn = (r, slope) => {          // the highest of the part in a circle round its middle, less the rise of a point's cone
     let high = -Infinity;
     const j0 = Math.max(0, Math.floor((h.y - r - v.Y0) / v.cy)), j1 = Math.min(v.ny - 1, Math.floor((h.y + r - v.Y0) / v.cy)), i0 = Math.max(0, Math.floor((h.x - r - v.X0) / v.cx)), i1 = Math.min(v.nx - 1, Math.floor((h.x + r - v.X0) / v.cx));
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
@@ -245,13 +247,17 @@ const signs = new WeakMap();
 /** all that a table says of its tools, as one text: thousands of them are not said anew for each plan */
 const wordsOf = (table) => { if (!signs.has(table)) signs.set(table, String(new Sum().words(JSON.stringify([table.levels, table.exact, table.map((t) => [t.tool, t.diameter, t.comment, levelOf(t), !!t.named])])))); return signs.get(table); };
 
-const endings = new WeakMap(), owns = new WeakMap();
+const endings = new WeakMap(), owns = new WeakMap(), sameList = (a, b) => a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
+/** do both say the same of how far down its round holes have metal of its own, or nothing that is over the part's own floor there (uncut() in part_check.js; for a side also the pockets behind them)? */
+const harmless = (own, alone, v, main) => (own && alone ? sameList(own, alone) : [own, alone].every((o) => !o || (main && o.every((z, c) => z <= Math.max(v.height[c], v.bottom)))));
 /** where its cuts end behind walls, as another side makes the room there: made: the maps of those before it, after: the faces that come after it */
-function endingsOf(res, setup, made, after, holes) {
+function endingsOf(res, setup, made, after, holes, saw = null) {
   if (endings.has(setup)) return endings.get(setup);
   const main = mainSetups(res.setups), of = Array.isArray(made) ? made : [], before = res.setups.slice(0, res.setups.indexOf(setup)).filter((s) => (!main.includes(setup) || !main.includes(s)) && (!Array.isArray(made) || of.some((m) => m.setup === s.name)));          // (one that is left out has made no room)
   const maps = before.map((s) => of.find((m) => m.setup === s.name) || null);
   const says = {}, ends = endsOf(res, setup, before, after, maps.map((m) => (m && m.ends) || null), holes, main.includes(setup) ? otherFace(setup.face) : '', maps, says);
+  // (whoever asks whether it would be the same with nothing after it: planned_once.js)
+  if (saw && after.length) saw.ends.push(() => { const alone = {}, q = endsOf(res, setup, before, [], maps.map((m) => (m && m.ends) || null), holes, main.includes(setup) ? otherFace(setup.face) : '', maps, alone); return (ends || q ? !(ends && q && ends.key === q.key && sameList(ends.to, q.to) && sameList(ends.height, q.height)) : false) || !harmless(says.own, alone.own, viewOf(res, setup), main.includes(setup)); });
   endings.set(setup, ends);
   owns.set(setup, says.own);
   return ends;
@@ -262,6 +268,7 @@ function endingsOf(res, setup, made, after, holes) {
 export function planPart(res, setup, bounds, tools, cam, workpiece, say = () => {}, piece = null) {
   if (cam.copies) return planCopies(planPart, res, setup, bounds, tools, cam, workpiece, say, piece);
   const table = tableOf(tools);
+  if (cam.saw) cam.saw.plans = (cam.saw.plans || 0) + 1;
   say(0.02, 'Looking for its holes and pockets');
   const k = res.units === 'mm' ? 1 / 25.4 : 1;
   const { rows, zero } = setupFrame(setup, res.bounds);
@@ -278,18 +285,19 @@ export function planPart(res, setup, bounds, tools, cam, workpiece, say = () => 
   const missed = (s, h) => !!real && s === res.setups[0] && h.end === 'open' && h.gap === Infinity && real.hole(h.x, h.y, h.levels[h.levels.length - 1].bottom);
   // (a plain hole right through, far down beside a wall as this side sees it, and near the top for the opposite one, whose turn comes: a short drill makes it from there)
   const back = setup === res.setups[0] && (cam.after || []).includes(otherFace(setup.face)), others = [];
+  const saw = cam.saw || null, seen = (is) => { if (is && saw) saw.after = true; return is; };          // (did it matter that a side comes after this one?)
   const fromBack = (s, h) => {
     if (!back || s !== setup || h.end !== 'open' || h.gap !== Infinity || h.levels.length !== 1 || h.levels[0].type !== 'cyl' || h.levels[0].thread || h.levels[0].ream) return false;
     const l = h.levels[0], over = bounds.max[2] - l.top, under = l.bottom - bounds.min[2];
-    return over > under + 1 || (over > under + 0.25 && bounds.max[2] - l.bottom > 10 * l.r);
+    return seen(over > under + 1 || (over > under + 0.25 && bounds.max[2] - l.bottom > 10 * l.r));
   };
   // so it is with the holes in a side wall, seen through one in the wall across from it: each is made from outside, when both sides have their turn. But two in line are one stroke, which keeps them in line, as far as a drill reaches
   const main = mainSetups(res.setups), across = (s) => { const f = otherFace(s.face), n = res.setups.indexOf(s); return !main.includes(s) && (res.setups.some((q, i) => i > n && q.face === f) || (s === setup && (cam.after || []).includes(f))); };
-  const fromAcross = (s, h) => { if (h.levels[0].top > viewOf(res, s).topZ - 0.02 || !across(s)) return false; const v = viewOf(res, s), l = h.levels, low = l[l.length - 1]; return v.topZ - l[0].top > low.bottom - v.bottom + 0.25 && (v.topZ - low.bottom > 24 * low.r || !inLine(s, h)); };
+  const fromAcross = (s, h) => { if (h.levels[0].top > viewOf(res, s).topZ - 0.02 || !across(s)) return false; const v = viewOf(res, s), l = h.levels, low = l[l.length - 1]; return (s === setup && (cam.after || []).length ? seen : (is) => is)(v.topZ - l[0].top > low.bottom - v.bottom + 0.25 && (v.topZ - low.bottom > 24 * low.r || !inLine(s, h))); };
   const inLine = (s, h) => findHoles(res, s).holes.some((q) => q !== h && q.levels[0].top > h.levels[0].top + 0.02 && Math.hypot(q.x - h.x, q.y - h.y) < 0.002);
   const found = holesOfSetup(res, res.setups, setup, (s, h) => (missed(s, h) ? null : fromBack(s, h) || fromAcross(s, h) ? (s === setup && others.push(h), null) : realHole(viewOf(res, s), h)));
   found.missing = found.missing.map((t) => ({ ...t, side: sideOf(res.setups[0], t.face).toLowerCase() }));
-  const ends = endingsOf(res, setup, piece, cam.after || [], [...found.holes, ...found.elsewhere, ...others]);
+  const ends = endingsOf(res, setup, piece, cam.after || [], [...found.holes, ...found.elsewhere, ...others], saw);
   const pockets = pocketsOf(res, setup, guard, real, work, ends).filter((p) => !isHole(p, [...found.holes, ...found.elsewhere, ...others]) && !(work && work.ends && work.ends(p)));
   // (nor is it one of this side's, when all of it is seen through a round hole of its own and lies behind the last metal that is this side's to cut: the wall across from it is made from outside)
   const mine = !main.includes(setup) && owns.get(setup), behind = (p) => { let n = 0; for (let c = 0; c < p.cells.length; c++) if (p.cells[c]) { if (!(mine[c] > p.z + 0.04)) return false; n += 1; } return n > 0; };
@@ -308,7 +316,7 @@ export function planPart(res, setup, bounds, tools, cam, workpiece, say = () => 
   const ground = { view: viewOf(res, setup), stock: now, jaws, guard: held.map((c) => ({ ...boxOf(c.bolt ? { ...c, w: c.bolt, d: c.bolt } : c), top: c.z + c.h })), clamps, holders: cam.machine.holders };
   const bars = barsOf(setup, JSON.stringify([now, jaws, ground.guard, clamps, res.broken, cam.out, cam.material, cam.machine, cam.spindle, cam.maxRpm, cam.spot, cam.fast, cam.finish, cam.tabs, cam.threads, cam.partial, ...(cam.fits ? [cam.fits] : []), ...(cam.cutFree === undefined ? [] : [cam.cutFree]), cam.half || 0, cam.plate ? cam.plate.cutter : 0, cam.over, wordsOf(table)]));
   const marks = engravedHere(res, setup) ? engravingsOf(res, setup, { zero }, k) : [];
-  const opts = { ...cam, faced: !!(cam.half && cam.half.faced), ends, bars, say, quick: cam.out === 'ngc', stock: now, high: stock.max[2], later: setup !== res.setups[0], chamfers: chamfersOf(res, setup, !!real), curves: curvesOf(res, setup), bottom: bounds.min[2], top: bounds.max[2], clamps, pockets, jaws, mm: res.units === 'mm', broken: (res.broken || 0) * k, guard, undercuts: (o) => [...undercutCuts(res, setup, o), ...boreGrooveCuts(res, setup, o)], vees: (o) => veeCuts(res, setup, o),
+  const opts = { ...cam, faced: !!(cam.half && cam.half.faced), ends, bars, say, quick: cam.out === 'ngc', stock: now, high: stock.max[2], later: setup !== res.setups[0], chamfers: chamfersOf(res, setup, !!real), both: (cam.after || []).includes(otherFace(setup.face)), curves: curvesOf(res, setup), bottom: bounds.min[2], top: bounds.max[2], clamps, pockets, jaws, mm: res.units === 'mm', broken: (res.broken || 0) * k, guard, undercuts: (o) => [...undercutCuts(res, setup, o), ...boreGrooveCuts(res, setup, o)], vees: (o) => veeCuts(res, setup, o),
     ...outsideOf(res, setup, k, setup === res.setups[0] ? bounds.min[2] - stock.min[2] : stock.max[2] - bounds.max[2], cam.round ? bounds.max[2] - bounds.min[2] : real ? real.held : 0), stands: real && real.stands, below: real && real.below, gone: ends ? (x, y, z) => ends.under(x, y, z) || !!(work && work.gone(x, y, z)) : work && work.gone, metal: work && work.metal && ((x, y, r) => metalOver(work.v, work.metal, x, y, r)), empty: maps && maps.length ? emptyUnder(res, work.v, setup, maps) : null };
   opts.across = [0, 1].map((a) => bounds.max[a] - bounds.min[a]);
   opts.free = cam.cutFree === undefined || cam.half || cam.plate ? null : freeFor(cam.cutFree, { outline: opts.outline, held, vise: grip.length > 0, one: !mainSetups(res.setups)[1] && setup === res.setups[0] && !piece, high: bounds.max[2] - bounds.min[2], open: (cam.vise || {}).open });
@@ -319,6 +327,7 @@ export function planPart(res, setup, bounds, tools, cam, workpiece, say = () => 
   const round = outsideOf(res, setup, k, 0).outline;
   // (only when a side comes after this one, which has that metal to cut; the look at the whole piece finds it when none did)
   const into = (cam.after || []).length ? found.holes.filter((h) => h.end === 'open' && h.gap < Infinity).map((h) => { const l = h.levels[h.levels.length - 1]; return { x: h.x, y: h.y, r: l.r ?? l.r2, z: l.bottom }; }) : [];
+  if (into.length && saw) saw.after = true;
   const look = (plan, guard) => { const left = plan.errors.length ? [] : leftOf(res, setup, plan, { corner: round ? round.corner : Infinity, top: now.max[2], bottom: bounds.min[2], holes: setup === res.setups[0] && !others.length, under: real && real.under, work, ends, into, own: owns.get(setup) || null, rim: () => rimOf(res, setup), drop: curvesOf(res, setup).drop }); return guard.length ? beside({ ...plan, left }, guard) : left; };
   // (of two halves only the whole is looked at: part_moved.js)
   if (!cam.lazy) plan.left = cam.half ? [] : look(plan, guard);

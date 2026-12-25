@@ -1366,7 +1366,7 @@
       2.25,
       2.95
      ],
-     "minutes": 4.880176466571812,
+     "minutes": 4.901260667186969,
      "changes": 3,
      "tools": [
       214,
@@ -1506,7 +1506,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 28.652393808280237,
+     "minutes": 28.673478008895394,
      "why": "",
      "words": "Begun from its top, turned 2 times, all of it made"
     },
@@ -1568,7 +1568,7 @@
    "1/4-20 tap, sim tool, length 0"
   ]
  },
- "made_text": "dca4f6436f9d7f7a7f15bea6b900909eaa793cd1868767eee11ac594b3dfd11e",
+ "made_text": "72f09a5ebb423674512fa5f0c0e5dc0267f78dfefc884757d158423baa50bd1f",
  "title": "Square collet block: a bore right through with a seat at its mouth, a set screw, and a number at each of its four sides",
  "example": true
 }

@@ -7,6 +7,8 @@
 import { outsideCells, compareHeights } from '../part_geom.js';
 
 const TAB = 0.075;                 // a tab that holds the part in its stock is lower than this, and is sawn through (tabsOf)
+/** ... and of a part that is hardly thicker than that, what is as high as nearly all of it is no tab: nobody has cut there */
+const tabOf = (high) => (high > 0 ? Math.min(TAB, 0.8 * high) : TAB);
 const SMALL = 0.5;                 // the radius of the biggest cutter whose round corner can be what is left
 
 /** the lowest metal the first side left at a place of the second one's program and beside it; -Infinity: nothing there */
@@ -58,7 +60,7 @@ export function stillStands(piece, v, top) {
   const { nx, ny, cx, cy, X0, Y0, height } = v, n = nx * ny, mark = new Uint8Array(n), from = new Float32Array(n).fill(Infinity), out = outsideCells(height, nx, ny);
   const clear = (c) => { const i = c % nx, j = (c - i) / nx; for (let b = Math.max(0, j - 1); b <= Math.min(ny - 1, j + 1); b++) for (let a = Math.max(0, i - 1); a <= Math.min(nx - 1, i + 1); a++) if (height[b * nx + a] !== -Infinity) return false; return true; };
   let round = 0, any = false;
-  const stand = [];
+  const tab = tabOf(v.topZ - v.bottom), stand = [];
   for (let c = 0; c < n; c++) {
     if (height[c] !== -Infinity) continue;
     round += out[c];
@@ -71,7 +73,7 @@ export function stillStands(piece, v, top) {
   }
   const under = new Float32Array(n).fill(Infinity);
   places(mark, nx, ny, cx, cy, (cells, q) => {
-    if (isSmall(q, Math.max(cx, cy)) || (cells.some((c) => out[c]) && cells.every((c) => from[c] > top - TAB))) return;
+    if (isSmall(q, Math.max(cx, cy)) || (cells.some((c) => out[c]) && cells.every((c) => from[c] > top - tab))) return;
     any = true;
     for (const c of cells) under[c] = from[c];
   });
@@ -96,10 +98,24 @@ export function rimsOf(low, w, h) {
   return out;
 }
 
+/** A piece that was sawn out of its block: a copy of its map of heights without the frame, and without what is left of the tabs. v: the part as the same side sees it (viewOf()) */
+export function sawnOut(piece, v) {
+  const { w, h, lo, span, bottom } = piece, z = Float32Array.from(piece.z), n = w * h, go = [], mine = new Uint8Array(n), low = bottom - 1e-3, tab = tabOf(v.topZ - v.bottom);
+  for (let c = 0; c < n; c++) { const i = Math.floor((lo[0] + (c % w + 0.5) / w * span[0] - v.X0) / v.cx), j = Math.floor((lo[1] + (Math.floor(c / w) + 0.5) / h * span[1] - v.Y0) / v.cy); if (i >= 0 && j >= 0 && i < v.nx && j < v.ny && v.height[j * v.nx + i] > -Infinity) { mine[c] = 1; go.push(c); } }
+  const on = (c) => { if (!mine[c] && z[c] > v.bottom + tab) { mine[c] = 2; go.push(c); } };
+  while (go.length) { const c = go.pop(), i = c % w; if (i) on(c - 1); if (i < w - 1) on(c + 1); if (c >= w) on(c - w); if (c < n - w) on(c + w); }
+  // (more than tabs holds it: then nobody can saw it out, and it stays as it is)
+  for (let i = 0; i < w; i++) if (mine[i] === 2 || mine[n - 1 - i] === 2) return null;
+  for (let j = 0; j < h; j++) if (mine[j * w] === 2 || mine[j * w + w - 1] === 2) return null;
+  for (let c = 0; c < n; c++) if (!mine[c]) z[c] = Math.min(z[c], low);
+  return { ...piece, z };
+}
+
 /** how much of the way round the part, just outside of its box, is still solid (share, 0 to 1), and how high that stands
  *  (high): the tabs do not count. In the first side's own coordinates; from: only what stands higher than this counts */
 export function heldRound(piece, box, block, from = piece.bottom) {
   const own = { ...piece, rows: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], shift: [0, 0, 0] };
+  const tab = tabOf(box.max[2] - box.min[2]);
   let all = 0, solid = 0, high = -Infinity;
   for (const [a, side, sign] of [[0, 'min', -1], [0, 'max', 1], [1, 'min', -1], [1, 'max', 1]]) {
     const over = sign * (block[side][a] - box[side][a]), b = 1 - a, long = box.max[b] - box.min[b], n = Math.max(8, Math.ceil(long / 0.03));
@@ -110,7 +126,7 @@ export function heldRound(piece, box, block, from = piece.bottom) {
       p[a] = box[side][a] + sign * Math.min(0.03, over / 2);
       p[b] = box.min[b] + (i + 0.5) / n * long;
       const z = leftAt(own, ...p);
-      if (z > from + TAB) { solid += 1; high = Math.max(high, z); }
+      if (z > from + tab) { solid += 1; high = Math.max(high, z); }
     }
   }
   return { share: solid / all, high };

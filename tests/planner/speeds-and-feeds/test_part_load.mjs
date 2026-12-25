@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { checkLoad, checkPart, modules, wordsOf } from '../../../for-developers/check_load.mjs';
 import { cutAll, ofWhole } from '../../../for-developers/check_sides.mjs';
-import { easeCuts } from '../../../planner/speeds-and-feeds/part_load.js';
+import { easeCuts, layered } from '../../../planner/speeds-and-feeds/part_load.js';
 
 const m = await modules(new URL('../../..', import.meta.url).href);
 const TOOLS = fs.readFileSync(new URL('../../../linuxcnc/practice-machine/tool.tbl', import.meta.url), 'utf8').split('\n').map((l) => /^T(\d+) .*?D([\d.]+).*?;(.*)$/.exec(l)).filter(Boolean).map((q) => ({ tool: +q[1], diameter: +q[2], comment: q[3], profile: m.parseToolCommentProfile(q[3], +q[2]) }));
@@ -25,6 +25,22 @@ test('it sees a slot ploughed through solid metal, and none where that is done i
   assert.ok(bad.finds[0].bad > 5);
   const good = byHand(`T${MILL} M6\nS1200 M3\nG0 Z0.1\n(SLOT: 1)\n${[1, 2, 3, 4, 5, 6].map((n) => slot(-0.125 * n, 6)).join('')}`, 'steel');
   assert.equal(kinds(good), '', said(good));
+});
+
+test('a last lap that goes on below the block is cut in layers from where its metal begins, not from as far over the end of the cut', () => {
+  // the metal stands from -0.05 down to the bottom of the block at -0.08, and the lap goes to -0.1: three layers of 0.01
+  const lap = [{ g: 0, x: 0, y: 0 }, { g: 0, z: 0.1 }, { g: 1, z: -0.1, f: 'down' }, { g: 1, x: 1, y: 0, f: 'slot' }], downs = (bottom) => layered(lap, [{ from: 3, to: 3, z: -0.1, x: 0, y: 0, down: 0.03, n: 3 }], { x: 0, y: 0 }, 0.1, bottom).filter((m) => m.g && m.z !== undefined).map((m) => +m.z.toFixed(4));
+  assert.deepEqual(downs(-0.08), [-0.06, -0.07, -0.1]);
+  assert.deepEqual(downs(-0.2), [-0.08, -0.09, -0.1], 'with metal under it');
+});
+
+test('a thin cutter in a big block is weighed with squares fine enough for it: a light slice along a wall is none too much, one four times as wide is', () => {
+  // a slot is cut with it in layers, and then one of its walls is moved over by `wide`, all of its depth at once
+  const thin = tool(/^(carbide )?1\/16 end mill/i), at = (y, z, f) => `G0 X1 Y${y}\nG1 Z${z} F2\nG1 X1.6 F${f}\nG0 Z0.1\n`, slot = Array.from({ length: 10 }, (_v, n) => at(1, -0.0115 * (n + 1), 2)).join('');
+  const look = (wide) => byHand(`T${thin} M6\nS3750 M3\nG0 Z0.1\n(SLOT: 1)\n${slot}(WALLS: 1)\nG0 X1 Y1\nG1 Z-0.115 F5\nG1 Y${1 + wide} F1\nG1 X1.6 F2.6\nG0 Z0.1\n`, 'steel').finds.filter((f) => f.kind === 'heavy' && f.title === 'WALLS');
+  assert.deepEqual(look(0.007).map(wordsOf), []);
+  const bad = look(0.03);
+  assert.ok(bad.length === 1 && bad[0].bad > 2.5, bad.map(wordsOf).join());
 });
 
 test('it sees a tap that goes deeper than its hole, or without one, and what is cut twice', () => {
@@ -131,4 +147,34 @@ test('what clears an open pocket in a later holding leaves out where the block i
   assert.deepEqual(planned(1, [0.3, 0.6, 0.9, 1.4, 1.7]), [[0.3, 0.6, 0.9]]);
   assert.deepEqual(planned(1, [1.4, 1.7]), []);
   assert.deepEqual(planned(3, [0.3, 0.9, 1.4]), [[0.3, 0.9, 1.4]]);
+});
+
+test('a rapid move at depth from one place to the next goes over what still stands between them, and down there at feed', () => {
+  // two short slots, 0.6 apart, and the cutter goes from one to the other on their floor
+  const mill = TOOLS.find((t) => t.tool === MILL), z = -0.1, path = [{ g: 0, x: 0.5, y: 1 }, { g: 0, z: 0.1 }, { g: 1, z, f: 'down' }, { g: 1, x: 0.8, y: 1, f: 'slot' }, { g: 0, x: 2, y: 1 }, { g: 1, x: 2.3, y: 1, f: 'slot' }, { g: 0, z: 0.1 }];
+  const plan = { cuts: [{ use: 'mill', kind: 'pocket', key: 'a', tool: mill, rpm: 3750, feed: 20, of: {}, at: [{ x: 0.5, y: 1, z, path }] }], now: { min: [0, 0, -0.75], max: [3, 2, 0] }, clear: 0.1, errors: [] };
+  easeCuts(plan, { mat: m.MATERIALS.aluminum, limit: 3750, spindle: m.cleanSpindle(SHOP.spindle), standing: null });
+  let [x, low] = [0.5, 0.1];
+  const downs = [];
+  for (const q of plan.cuts[0].at[0].path) {
+    assert.ok(q.g || low > 0 || q.x === undefined || q.x === x, JSON.stringify(q));          // (never along at rapid down there)
+    if (q.z !== undefined && q.z < 0) { assert.ok(q.g, JSON.stringify(q)); downs.push(+(q.x ?? x).toFixed(2)); }
+    x = q.x ?? x; low = q.z ?? low;
+  }
+  assert.deepEqual([...new Set(downs)], [0.5, 2]);
+});
+
+test('what was left out as another holding has cut there: the next cutter goes down there at feed', () => {
+  // the first holding has cut all but the left third of the block; a wide cutter would go over all of it again, a thin one comes after it
+  const min = [0, 0, -0.5], max = [3, 2, 0], w = 300, h = 200, z = -0.52, wide = TOOLS.find((t) => t.tool === MILL), thin = tool(/^(carbide )?1\/4 end mill/i), heights = Float32Array.from({ length: w * h }, (_v, q) => (q % w < 100 ? 0 : min[2] - 0.1));
+  const lap = (r) => [{ g: 0, x: 1.4 + r, y: -0.4 }, { g: 0, z: 0.1 }, { g: 1, z, f: 'down' }, { g: 1, y: 2.4, f: 'cut' }, { g: 0, z: 0.1 }], at = (path) => [{ x: path[0].x, y: path[0].y, z, path }];
+  const plan = { cuts: [{ use: 'mill', kind: 'outline', key: 'outline', tool: wide, rpm: 3750, feed: 20, at: at(lap(0)) }, { use: 'mill', kind: 'trim', key: 'outline rest 1', tool: TOOLS.find((t) => t.tool === thin), rpm: 3750, feed: 20, at: at([{ g: 0, x: 1.3, y: 1 }, { g: 0, z: -0.5 }, { g: 1, z, f: 'cut' }, { g: 1, x: 0.9, f: 'cut' }, { g: 0, z: 0.1 }]) },
+    { use: 'mill', kind: 'edge', key: 'edge', tool: TOOLS.find((t) => t.tool === thin), rpm: 3750, feed: 20, at: at([{ g: 0, x: 0.8, y: -0.4 }, { g: 0, z: 0.1 }, { g: 1, z, f: 'down' }, { g: 1, y: 2.4, f: 'wall' }, { g: 0, z: 0.1 }]) }], now: { min, max }, clear: 0.1, errors: [] };
+  easeCuts(plan, { mat: m.MATERIALS.aluminum, limit: 3750, spindle: m.cleanSpindle(SHOP.spindle), standing: () => ({ w, h, z: heights, up: new Float32Array(w * h).fill(-1e9), lo: min, span: [3, 2, 0.5] }) });
+  const rest = plan.cuts.find((c) => c.key === 'outline rest 1');
+  assert.ok(!plan.cuts.some((c) => c.key === 'outline' && c.at[0].path.some((q) => q.g && q.y === 2.4)), 'the lap in the air is left out');
+  // (at rapid no lower than it has been there at feed before)
+  let been = 0;
+  for (const q of rest.at[0].path) if (q.z !== undefined) { assert.ok(q.g || q.z > been, JSON.stringify([q, been])); if (q.g) been = Math.min(been, q.z); }
+  assert.ok(been < -0.51);
 });

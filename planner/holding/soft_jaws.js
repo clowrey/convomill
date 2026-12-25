@@ -23,6 +23,7 @@ import { blankSetup, otherFace } from '../part_geom.js';
 import { offsetLoops, traceLoops, isArc, at, heading, lengthOf, distance, withBox } from '../pockets/part_offset.js';
 import { heightsAt } from '../holes/part_holes.js';
 import { barsBox, gapCut } from './jaws_block.js';
+import { hypot } from '../length.js';
 export { barsBox, gapCut };
 
 export const SETUP = 'soft jaws';
@@ -49,7 +50,24 @@ function within(pts, x, y) {
   return on;
 }
 /** is a place inside one of these outlines */
-export const insideOf = (loops) => { const all = loops.map((l) => drawn(l)); return (x, y) => all.some((p) => within(p, x, y)); };
+export const insideOf = (loops) => { const all = loops.map((l) => inRows(drawn(l))); return (x, y) => all.some((is) => is(x, y)); };
+/** within() for many places: only the sides that reach over a place's height are looked at */
+function inRows(pts) {
+  const n = pts.length;
+  if (n < 24) return (x, y) => within(pts, x, y);
+  let [y0, y1] = [Infinity, -Infinity];
+  for (const p of pts) { if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
+  const N = Math.min(400, n), high = (y1 - y0) / N || 1, row = (y) => Math.max(0, Math.min(N - 1, Math.floor((y - y0) / high))), rows = Array.from({ length: N }, () => []);
+  for (let i = 0, j = n - 1; i < n; j = i, i += 1) { const [a, b] = [pts[i], pts[j]]; for (let r = row(Math.min(a[1], b[1])), e = row(Math.max(a[1], b[1])); r <= e; r++) rows[r].push(a[0], a[1], b[0], b[1]); }
+  const S = rows.map((r) => Float64Array.from(r));
+  return (x, y) => {
+    if (y < y0 || y > y1) return false;
+    const s = S[row(y)];
+    let on = false;
+    for (let k = 0; k < s.length; k += 4) if ((s[k + 1] > y) !== (s[k + 3] > y) && x < (s[k + 2] - s[k]) * (y - s[k + 1]) / (s[k + 3] - s[k + 1]) + s[k]) on = !on;
+    return on;
+  };
+}
 /** only the outer ones: what is inside another is a hole of the part, and the jaws have nothing there */
 function outer(loops) {
   const all = loops.map((l) => ({ l, pts: drawn(l) })).filter((q) => Math.abs(areaOf(q.pts)) > 1e-3);
@@ -90,7 +108,7 @@ function pocketFor(res, setup, deep, R, more) {
   if (!own) return { why: "its outline can't be followed" };
   const r = (size > 1.5 ? 0.16 : size > 0.75 ? 0.08 : 0.05) * more, sharp = cornersOf(own, r);
   let loops = own;
-  if (sharp.length) { const here = insideOf(own); loops = traced((x, y) => here(x, y) || sharp.some(([a, b]) => Math.hypot(x - a, y - b) < r), box.map((w, i) => w + (i < 2 ? -r : r))); if (!loops.length) return { why: "its corners can't be drilled out" }; }
+  if (sharp.length) { const here = insideOf(own); loops = traced((x, y) => here(x, y) || sharp.some(([a, b]) => hypot(x - a, y - b) < r), box.map((w, i) => w + (i < 2 ? -r : r))); if (!loops.length) return { why: "its corners can't be drilled out" }; }
   const turn = turnBetween(res, under, setup);
   return { loops: loops.map((l) => l.map((e) => moved(e, turn))), sides: own.map((l) => l.map((e) => moved(e, turn))), corners: sharp.map(([x, y]) => [0, 1].map((i) => turn.rows[i][0] * x + turn.rows[i][1] * y + turn.shift[i])), r, v, turn };
 }
@@ -106,7 +124,7 @@ function cornersOf(loops, r) {
       if (n > 1 && bend(heading(e, 1), heading(next, 0)) > 0.35) out.push(at(e, 1));
     });
   }
-  return out.filter((p, i) => !out.slice(0, i).some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.5 * r));
+  return out.filter((p, i) => !out.slice(0, i).some((q) => hypot(p[0] - q[0], p[1] - q[1]) < 0.5 * r));
 }
 /** how much of the outline, the round holes in its corners aside, has a straight side of the part behind it, HOLDS high or more: 0 to 1 */
 function straight(p, deep) {
@@ -116,7 +134,7 @@ function straight(p, deep) {
   for (const loop of p.sides) {
     const inside = insideOf([loop]);
     for (const e of loop) for (let k = Math.max(1, Math.round(lengthOf(e) / 0.05)), i = 0; i < k; i++) {
-      const q = at(e, (i + 0.5) / k), a = at(e, Math.max(0, (i + 0.4) / k)), l = Math.hypot(q[0] - a[0], q[1] - a[1]) || 1, side = [-(q[1] - a[1]) / l, (q[0] - a[0]) / l], s = inside(q[0] + side[0] * 0.004, q[1] + side[1] * 0.004) ? 1 : -1;
+      const q = at(e, (i + 0.5) / k), a = at(e, Math.max(0, (i + 0.4) / k)), l = hypot(q[0] - a[0], q[1] - a[1]) || 1, side = [-(q[1] - a[1]) / l, (q[0] - a[0]) / l], s = inside(q[0] + side[0] * 0.004, q[1] + side[1] * 0.004) ? 1 : -1;
       const [x, y] = back(q[0] + s * side[0] * 0.006, q[1] + s * side[1] * 0.006), zs = heightsAt(v.tri, x, y).slice().sort((c, d) => c - d);
       let high = 0;
       for (let j = 0; j + 1 < zs.length; j += 2) high = Math.max(high, Math.min(zs[j + 1], v.topZ) - Math.max(zs[j], z0));
@@ -232,7 +250,7 @@ export function barsMesh(s, { open = 0, fixed = 'back' } = {}) {
     add(flat(strips(rings, (q) => q.bar && !q.pocket), s.top, true), off);
     add(flat(strips(rings, (q) => q.bar && q.pocket), s.floor, true), off);
     // its own sides stand up to the pocket where that is open to them, so they are drawn in short pieces
-    rect.forEach((p, i) => { const q = rect[(i + 1) % 4], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.04)); for (let j = 0; j < n; j++) { const [c, d, m] = [j / n, (j + 1) / n, (j + 0.5) / n].map((t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); add(wall(c, d, s.bottom, inside(...m) ? s.floor : s.top), off); } });
+    rect.forEach((p, i) => { const q = rect[(i + 1) % 4], n = Math.max(1, Math.ceil(hypot(q[0] - p[0], q[1] - p[1]) / 0.04)); for (let j = 0; j < n; j++) { const [c, d, m] = [j / n, (j + 1) / n, (j + 0.5) / n].map((t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); add(wall(c, d, s.bottom, inside(...m) ? s.floor : s.top), off); } });
     for (const { pts } of pocket) { const way = areaOf(pts) > 0; pts.forEach((p0, i) => {
       // (only as far as it is in this bar)
       const q0 = pts[(i + 1) % pts.length], d = q0[a] - p0[a], cut = (v) => (Math.abs(d) < 1e-12 ? (p0[a] > min[a] && p0[a] < max[a] ? null : NaN) : (v - p0[a]) / d), t = [cut(min[a]), cut(max[a])];
@@ -247,10 +265,10 @@ export function barsMesh(s, { open = 0, fixed = 'back' } = {}) {
 // ------------------------------------------------------------------ looked at once they are cut
 /** (a map of heights is too coarse for that: a corner stands off by as little as a hundredth when a cutter does not get through the neck of the round hole there) */
 export function cornersOpen(s, paths) {
-  const round = (e) => isArc(e) && Math.abs(e.r - s.r) < 1e-3 && s.corners.some((c) => Math.hypot(c[0] - e.cx, c[1] - e.cy) < 2e-3);
+  const round = (e) => isArc(e) && Math.abs(e.r - s.r) < 1e-3 && s.corners.some((c) => hypot(c[0] - e.cx, c[1] - e.cy) < 2e-3);
   const all = [...s.corners.map((p) => [...p, 1e-4]), ...s.loops.flatMap((l) => l.filter((e) => !round(e)).flatMap((e) => { const n = Math.max(1, Math.ceil(lengthOf(e) / 0.05)); return Array.from({ length: n }, (_q, i) => [...at(e, (i + 0.5) / n), 0.0015]); }))], open = all.map(() => false);
   for (const c of paths) {
-    const R = c.tool ? c.tool.diameter / 2 : 0, been = (x1, y1, z, by) => { if (z < s.floor + 0.002) all.forEach(([x, y, e], i) => { if (!open[i] && Math.hypot(x1 - x, y1 - y) < by + e) open[i] = true; }); };
+    const R = c.tool ? c.tool.diameter / 2 : 0, been = (x1, y1, z, by) => { if (z < s.floor + 0.002) all.forEach(([x, y, e], i) => { if (!open[i] && hypot(x1 - x, y1 - y) < by + e) open[i] = true; }); };
     // (a bore is all of its circle)
     for (const p of c.at) if (!p.path) been(p.x, p.y, p.z, Math.max(R, (c.d || 0) / 2)); else follow(p.start && p.start.x != null ? [{ g: 0, x: p.start.x, y: p.start.y, z: p.start.z }, ...p.path] : p.path, (m) => been(m.x, m.y, m.z, R), 0.01);
   }

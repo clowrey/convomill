@@ -6,6 +6,7 @@
 // their ends: all of them are cut where they cross each other, and what is d from the walls is kept.
 
 import { spend } from '../part_effort.js';
+import { hypot } from '../length.js';
 const TAU = 2 * Math.PI;
 /** the least and the most of a list of any length (Math.min(...list) can't take a very long one) */
 export const least = (list) => { let m = Infinity; for (const v of list) if (v < m) m = v; return m; };
@@ -52,15 +53,39 @@ export function nearestOn(e, x, y) {
     const [dx, dy] = [e.x1 - e.x0, e.y1 - e.y0];
     const l = dx * dx + dy * dy;
     const t = l ? Math.max(0, Math.min(1, ((x - e.x0) * dx + (y - e.y0) * dy) / l)) : 0;
-    return { t, d: Math.hypot(x - e.x0 - dx * t, y - e.y0 - dy * t) };
+    return { t, d: hypot(x - e.x0 - dx * t, y - e.y0 - dy * t) };
   }
-  const v = Math.hypot(x - e.cx, y - e.cy);
+  const v = hypot(x - e.cx, y - e.cy);
   const s = Math.sign(e.sw), w = Math.abs(e.sw);
   const u = v < 1e-12 ? 0 : turnOf((Math.atan2(y - e.cy, x - e.cx) - e.a0) * s);
   if (u <= w) return { t: u / w, d: Math.abs(v - e.r) };
   const [a, b] = [at(e, 0), at(e, 1)];
-  const [da, db] = [Math.hypot(x - a[0], y - a[1]), Math.hypot(x - b[0], y - b[1])];
+  const [da, db] = [hypot(x - a[0], y - a[1]), hypot(x - b[0], y - b[1])];
   return da <= db ? { t: 0, d: da } : { t: 1, d: db };
+}
+/** how far that is: nearestOn().d */
+function gapOn(e, x, y) {
+  if (e.r === undefined) {
+    const x0 = e.x0, y0 = e.y0, dx = e.x1 - x0, dy = e.y1 - y0, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / l)) : 0;
+    return hypot(x - x0 - dx * t, y - y0 - dy * t);
+  }
+  return nearestOn(e, x, y).d;
+}
+/** Pieces in a row of numbers, for what is asked a million times: PIECE of each: a line's x, y, way in x, way in y and the square of its length; or an arc's cx, cy, r, a0, sw and where it begins and ends */
+const PIECE = 9;
+function inRow(M, k, e) {
+  if (!isArc(e)) { const dx = e.x1 - e.x0, dy = e.y1 - e.y0; M[k] = e.x0; M[k + 1] = e.y0; M[k + 2] = dx; M[k + 3] = dy; M[k + 4] = dx * dx + dy * dy; return; }
+  const [a, b] = [at(e, 0), at(e, 1)];
+  M[k] = e.cx; M[k + 1] = e.cy; M[k + 2] = e.r; M[k + 3] = e.a0; M[k + 4] = e.sw; M[k + 5] = a[0]; M[k + 6] = a[1]; M[k + 7] = b[0]; M[k + 8] = b[1];
+}
+/** nearestOn().d for an arc there; where it is no nearer than best: Infinity, or that */
+function arcGap(M, k, x, y, best) {
+  const a = x - M[k], b = y - M[k + 1], r = M[k + 2], v = hypot(a, b);
+  if (v - r > best + 1e-9 || r - v > best + 1e-9) return Infinity;
+  const sw = M[k + 4], w = Math.abs(sw), u = w >= TAU || v < 1e-12 ? 0 : turnOf((Math.atan2(b, a) - M[k + 3]) * Math.sign(sw));
+  if (u <= w) return Math.abs(v - r);
+  const p = hypot(x - M[k + 5], y - M[k + 6]), q = hypot(x - M[k + 7], y - M[k + 8]);
+  return p <= q ? p : q;
 }
 /** boxes in boxes, to find the nearest of many things soon: boxOf(i) -> [x0, y0, x1, y1] for i < n */
 export function boxTree(n, boxOf) {
@@ -80,7 +105,7 @@ export function boxTree(n, boxOf) {
 }
 /**
  * Lines and arcs in boxes like that, in flat lists, for what is asked a million times. N: five numbers of each: a line's x, y, way in x, way in y and
- * the square of its length; walls: the pieces themselves, where some are arcs (theirs are cx, cy, r), else null
+ * the square of its length; walls: the pieces themselves, where some are arcs (N is null then), else null
  * -> near(x, y, most): how far the nearest is, no more than most; near.within(x, y, r): is one nearer than r?
  */
 export function nearIndex(n, boxOf, N, walls = null) {
@@ -95,18 +120,18 @@ export function nearIndex(n, boxOf, N, walls = null) {
   lay(boxTree(n, boxOf));
   // (a node k has its two at K[k] and K[k + 1], its box at B[2 k], its pieces from F[k] to T[k])
   const B = Float64Array.from(box), K = Int32Array.from(kid), F = Int32Array.from(from), T = Int32Array.from(to), stack = new Int32Array(200), gaps = new Float64Array(200);
-  const M = new Float64Array(n * 5), arc = new Uint8Array(n), own = walls && order.map((i) => walls[i]);
-  order.forEach((i, k) => { for (let a = 0; a < 5; a++) M[k * 5 + a] = N[i * 5 + a]; if (walls && isArc(walls[i])) arc[k] = 1; });
+  const L = walls ? PIECE : 5, M = new Float64Array(n * L), arc = new Uint8Array(n);
+  order.forEach((i, k) => { if (walls) { inRow(M, k * L, walls[i]); if (isArc(walls[i])) arc[k] = 1; } else for (let a = 0; a < 5; a++) M[k * 5 + a] = N[i * 5 + a]; });
   const gap = (k, x, y) => { const b = 2 * k, a = x < B[b] ? B[b] - x : x > B[b + 2] ? x - B[b + 2] : 0, c = y < B[b + 1] ? B[b + 1] - y : y > B[b + 3] ? y - B[b + 3] : 0; return a * a + c * c; };
   /** how far piece i is; where it is no nearer than best: anything from there on */
   const far = (i, x, y, best) => {
-    const k = i * 5;
-    if (arc[i]) { const a = x - M[k], b = y - M[k + 1], r = M[k + 2], v = Math.sqrt(a * a + b * b); return v - r > best + 1e-9 || r - v > best + 1e-9 ? Infinity : nearestOn(own[i], x, y).d; }
+    const k = i * L;
+    if (arc[i] === 1) return arcGap(M, k, x, y, best);
     const x0 = M[k], y0 = M[k + 1], dx = M[k + 2], dy = M[k + 3], l = M[k + 4];
     let t = l ? ((x - x0) * dx + (y - y0) * dy) / l : 0;
     if (t < 0) t = 0; else if (t > 1) t = 1;
     const a = x - x0 - dx * t, b = y - y0 - dy * t, s = a * a + b * b;
-    return s > best * best * (1 + 1e-12) + 1e-30 ? Infinity : walls ? Math.hypot(a, b) : Math.sqrt(s);
+    return s > best * best * (1 + 1e-12) + 1e-30 ? Infinity : walls ? hypot(a, b) : Math.sqrt(s);
   };
   let last = 0;                                // the nearest to the place before this one is a good first guess
   const look = (x, y, most, first) => {
@@ -138,30 +163,63 @@ export function inBoxes(q, x, y, r, out = []) {
   if (q.ids) out.push(...q.ids); else { inBoxes(q.a, x, y, r, out); inBoxes(q.b, x, y, r, out); }
   return out;
 }
-function wallIndex(walls) {
-  const N = new Float64Array(walls.length * 5);
-  walls.forEach((e, i) => { if (isArc(e)) N.set([e.cx, e.cy, e.r], i * 5); else { const [dx, dy] = [e.x1 - e.x0, e.y1 - e.y0]; N.set([e.x0, e.y0, dx, dy, dx * dx + dy * dy], i * 5); } });
-  return nearIndex(walls.length, (i) => walls[i].box || withBox(walls[i]).box, N, walls);
+const wallIndex = (walls) => nearIndex(walls.length, (i) => walls[i].box || withBox(walls[i]).box, null, walls);
+/** the same for a few of them, where a look at each is quicker than boxes in boxes */
+function fewIndex(walls) {
+  const n = walls.length, M = new Float64Array(n * PIECE), arc = new Uint8Array(n), B = new Float64Array(n * 4);
+  walls.forEach((e, i) => { inRow(M, i * PIECE, e); if (isArc(e)) arc[i] = 1; B.set(e.box || [-Infinity, -Infinity, Infinity, Infinity], i * 4); });
+  return (x, y, most) => {
+    let d = most;
+    for (let i = 0, k = 0, b = 0; i < n; i++, k += PIECE, b += 4) {
+      // cheap look first: far pieces can't be the nearest
+      if (B[b] - x > d || x - B[b + 2] > d || B[b + 1] - y > d || y - B[b + 3] > d) continue;
+      let g;
+      if (arc[i] === 1) g = arcGap(M, k, x, y, d); else {
+        const x0 = M[k], y0 = M[k + 1], dx = M[k + 2], dy = M[k + 3], l = M[k + 4];
+        let t = l ? ((x - x0) * dx + (y - y0) * dy) / l : 0;
+        if (t < 0) t = 0; else if (t > 1) t = 1;
+        g = hypot(x - x0 - dx * t, y - y0 - dy * t);
+      }
+      if (g < d) d = g;
+    }
+    return d;
+  };
 }
-const trees = new WeakMap();
+const trees = new WeakMap(), FEW = 40;
+let now = null;                     // the pieces that were asked for the last time: it is mostly the same ones
+/** what is known of these pieces, looked up or begun */
+function asked(walls) {
+  const n = walls.length;
+  // (a list that was changed since is looked at anew)
+  if (!(now && now.walls === walls && now.n === n && now.first === walls[0] && now.mid === walls[n >> 1] && now.last === walls[n - 1])) {
+    let t = trees.get(walls);
+    if (!t || t.n !== n || t.first !== walls[0] || t.mid !== walls[n >> 1] || t.last !== walls[n - 1]) { t = { walls: null, n, first: walls[0], mid: walls[n >> 1], last: walls[n - 1], near: null, asked: 0 }; trees.set(walls, t); }
+    if (now) now.walls = null;
+    now = t;
+    now.walls = walls;
+  }
+  spend(n > FEW ? 16 : 3 + n);
+  if (!now.near) { if (n > FEW) now.near = wallIndex(walls); else if ((now.asked += 1) > 6 && n) now.near = fewIndex(walls); }
+  return now.near;
+}
+/** is one of these pieces nearer to a place than r? What distance(walls, x, y) < r says, sooner: the first one that is ends it */
+export function within(walls, x, y, r) {
+  const near = asked(walls);
+  if (near && near.within) return near.within(x, y, r);
+  if (near) return near(x, y, r) < r;
+  for (const e of walls) if (!(e.box && Math.max(e.box[0] - x, x - e.box[2], e.box[1] - y, y - e.box[3]) > r) && gapOn(e, x, y) < r) return true;
+  return false;
+}
+/** the next number over r: what is no further than r is nearer than that */
+export const justOver = (r) => r * (1 + 2 ** -52);
 /** how far a place is from the nearest of these pieces, and no more than most */
 export function distance(walls, x, y, most = Infinity) {
+  const near = asked(walls);
+  if (near) return near(x, y, most);
   let d = most;
-  if (walls.length > 40) {
-    // (a list that was changed since is looked at anew)
-    let t = trees.get(walls);
-    if (!t || t.n !== walls.length || t.first !== walls[0] || t.mid !== walls[t.n >> 1] || t.last !== walls[t.n - 1]) {
-      t = { n: walls.length, first: walls[0], mid: walls[walls.length >> 1], last: walls[walls.length - 1], near: wallIndex(walls) };
-      trees.set(walls, t);
-    }
-    spend(16);
-    return t.near(x, y, d);
-  }
-  spend(3 + walls.length);
   for (const e of walls) {
-    // cheap look first: far pieces can't be the nearest
     if (e.box && Math.max(e.box[0] - x, x - e.box[2], e.box[1] - y, y - e.box[3]) > d) continue;
-    d = Math.min(d, nearestOn(e, x, y).d);
+    d = Math.min(d, gapOn(e, x, y));
   }
   return d;
 }
@@ -177,7 +235,7 @@ export function withBox(e) {
 /** walls with the hair-wide gaps between pieces that should meet closed: a line's end is moved, between two arcs comes a
  *  piece of its own: a seam, that says nothing of the shape */
 export function joinUp(walls, gap = 6e-4) {
-  const out = walls.map((w) => { const { box, ...e } = w; return e; }), apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const out = walls.map((w) => { const { box, ...e } = w; return e; }), apart = (a, b) => hypot(a[0] - b[0], a[1] - b[1]);
   const ends = out.flatMap((w, k) => (isArc(w) ? (Math.abs(w.sw) > TAU - 1e-6 ? [] : [0, 1]) : [0, 1]).map((t) => ({ k, t, p: at(w, t) })));
   // the ends by where they are: only those in the cells round one can be near it
   const cells = new Map(), key = (i, j) => i * 1e7 + j, cell = (p) => [Math.floor(p[0] / gap), Math.floor(p[1] / gap)];
@@ -221,14 +279,14 @@ function crossings(a, b) {
     const [l, c] = isArc(a) ? [b, a] : [a, b];
     const [dx, dy] = heading(l, 0);
     const s = (c.cx - l.x0) * dx + (c.cy - l.y0) * dy;
-    const h = Math.hypot(l.x0 + dx * s - c.cx, l.y0 + dy * s - c.cy);
+    const h = hypot(l.x0 + dx * s - c.cx, l.y0 + dy * s - c.cy);
     if (h > c.r + E) return out;
     const q = Math.sqrt(Math.max(0, c.r * c.r - h * h));
     for (const w of q < 1e-6 ? [0] : [-q, q]) add(l.x0 + dx * (s + w), l.y0 + dy * (s + w));
     return out;
   }
   const [dx, dy] = [b.cx - a.cx, b.cy - a.cy];
-  const d = Math.hypot(dx, dy);
+  const d = hypot(dx, dy);
   if (d < 1e-7 && Math.abs(a.r - b.r) < 1e-6) alike();
   if (d < 1e-7 || d > a.r + b.r + E || d < Math.abs(a.r - b.r) - E) return out;
   const s = (d * d + a.r * a.r - b.r * b.r) / (2 * d);
@@ -256,7 +314,7 @@ export function offsetLoops(walls, d, blocked, close = SAME) {
     }
     for (const t of [0, 1]) {
       const p = at(e, t), h = heading(e, t);
-      const same = ends.find((q) => Math.hypot(q.p[0] - p[0], q.p[1] - p[1]) < close);
+      const same = ends.find((q) => hypot(q.p[0] - p[0], q.p[1] - p[1]) < close);
       if (same) { same.n += 1; same.smooth = same.n === 2 && Math.abs(same.h[0] * h[1] - same.h[1] * h[0]) < Math.max(1e-6, Math.min(1e-3, close / 2 / d)); } else ends.push({ p, h, n: 1, smooth: false });
     }
   }
@@ -291,17 +349,17 @@ export function offsetLoops(walls, d, blocked, close = SAME) {
   const uniq = [];
   for (const e of open) {
     const [a, m, b] = [0, 0.5, 1].map((t) => at(e, t));
-    const near = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < close;
+    const near = (p, q) => hypot(p[0] - q[0], p[1] - q[1]) < close;
     if (!uniq.some((u) => near(u.m, m) && ((near(u.a, a) && near(u.b, b)) || (near(u.a, b) && near(u.b, a))))) uniq.push({ e, a, m, b });
   }
   let broken = false;
   while (uniq.length) {
     const { e } = uniq.pop();
     const loop = [e], start = at(e, 0);
-    for (let end = at(e, 1); Math.hypot(end[0] - start[0], end[1] - start[1]) > close;) {
+    for (let end = at(e, 1); hypot(end[0] - start[0], end[1] - start[1]) > close;) {
       let best = null;
       for (const u of uniq) for (const [q, back] of [[u.a, false], [u.b, true]]) {
-        const g = Math.hypot(q[0] - end[0], q[1] - end[1]);
+        const g = hypot(q[0] - end[0], q[1] - end[1]);
         if (g < close && (!best || g < best.g)) best = { u, back, g };
       }
       if (!best) { broken = true; break; }
@@ -361,15 +419,15 @@ export function traceLoops(g, full, stands) {
   for (const first of [...next.keys()]) {
     if (!next.has(first)) continue;
     const pts = [];
-    for (let e = first; next.has(e);) { const p = point(e), l = pts[pts.length - 1]; if (!l || Math.hypot(p[0] - l[0], p[1] - l[1]) > 1e-6) pts.push(p); const n = next.get(e); next.delete(e); e = n; }
-    if (pts.length > 1 && Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) < 1e-6) pts.pop();
+    for (let e = first; next.has(e);) { const p = point(e), l = pts[pts.length - 1]; if (!l || hypot(p[0] - l[0], p[1] - l[1]) > 1e-6) pts.push(p); const n = next.get(e); next.delete(e); e = n; }
+    if (pts.length > 1 && hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) < 1e-6) pts.pop();
     if (pts.length > 7) out.push(drawn(between(corners(pts, Math.max(cx, cy), stands), stands)));
   }
   return out;
 }
 /** closed points along an outline, each about a cell from the next: with the corners between them -> [[x, y, corner]] */
 function corners(pts, cell, stands) {
-  const n = pts.length, P = (i) => pts[((i % n) + n) % n], out = [], way = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+  const n = pts.length, P = (i) => pts[((i % n) + n) % n], out = [], way = (a, b) => { const l = hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
   const turn = (u, v) => Math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1]);
   for (let i = 0; i < n; i++) {
     out.push(P(i));
@@ -390,7 +448,7 @@ function corners(pts, cell, stands) {
 function between(pts, stands) {
   const out = [];
   const put = (a, b, deep) => {
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const l = hypot(b[0] - a[0], b[1] - a[1]);
     if (deep > 5 || l < 1e-3) return;
     // from the middle outward where it stands, else inward (it is on the left), but not over to something else
     const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], side = stands(...m) ? 1 : -1, n = [side * (b[1] - a[1]) / l, -side * (b[0] - a[0]) / l], on = (t) => stands(m[0] + n[0] * t, m[1] + n[1] * t) === (side > 0);
@@ -420,7 +478,7 @@ function drawn(pts, e = DRAWN) {
     if (!c || c[2] > 60) return null;
     const ang = (p) => Math.atan2(p[1] - c[1], p[0] - c[0]);
     let sw = 0;
-    for (let k = i + 1; k <= j; k++) { let d = ang(q[k]) - ang(q[k - 1]); d = d > Math.PI ? d - TAU : d < -Math.PI ? d + TAU : d; if (sw && Math.sign(d) !== Math.sign(sw) && Math.abs(d) * c[2] > e) return null; sw += d; if (Math.abs(Math.hypot(q[k][0] - c[0], q[k][1] - c[1]) - c[2]) > e) return null; }
+    for (let k = i + 1; k <= j; k++) { let d = ang(q[k]) - ang(q[k - 1]); d = d > Math.PI ? d - TAU : d < -Math.PI ? d + TAU : d; if (sw && Math.sign(d) !== Math.sign(sw) && Math.abs(d) * c[2] > e) return null; sw += d; if (Math.abs(hypot(q[k][0] - c[0], q[k][1] - c[1]) - c[2]) > e) return null; }
     if (Math.abs(sw) > 5) return null;
     return { cx: c[0], cy: c[1], r: c[2], a0: ang(q[i]), sw };
   };

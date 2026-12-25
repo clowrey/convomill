@@ -3,9 +3,10 @@
 // clear them. Lengths are inches in the setup's program coordinates. No page and no GPU here.
 import { skinOf, heightsAt } from '../holes/part_holes.js';
 import { distances } from '../surfaces/part_surface.js';
-import { at, lengthOf, heading, part, isArc, withBox, distance, offsetLoops, nearestOn, nearestOnLoop, startAt, flipLoop, circle, joinUp, traceLoops, DRAWN, boxTree, nearIndex, inBoxes, flip, least as leastOf, most as mostOf } from './part_offset.js';
+import { at, lengthOf, heading, part, isArc, withBox, distance, offsetLoops, nearestOn, nearestOnLoop, startAt, flipLoop, circle, joinUp, traceLoops, DRAWN, boxTree, nearIndex, inBoxes, flip, least as leastOf, most as mostOf, within, justOver } from './part_offset.js';
 import { spend } from '../part_effort.js';
 import { exact } from '../part_shelf.js';
+import { hypot, hypot3 } from '../length.js';
 
 const TAU = 2 * Math.PI;
 const NEAR = 2e-4;
@@ -46,10 +47,10 @@ function section(skin, z, upright, cones, isUp) {
     let round = upright.get(f.index) || cones.get(f.index), flat = f.type === 'PLANE';
     if (!round && !flat) {
       // other faces are often cut in a line or a circle too: a fillet along an edge, a dome
-      const pts = segs.flat(), a = pts[0], b = pts.reduce((m, p) => (Math.hypot(p[0] - a[0], p[1] - a[1]) > Math.hypot(m[0] - a[0], m[1] - a[1]) ? p : m)), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      const pts = segs.flat(), a = pts[0], b = pts.reduce((m, p) => (hypot(p[0] - a[0], p[1] - a[1]) > hypot(m[0] - a[0], m[1] - a[1]) ? p : m)), l = hypot(b[0] - a[0], b[1] - a[1]) || 1;
       flat = pts.every((p) => Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) / l < 5e-5);
       const c = !flat && segs.length > 2 && circle(pts);
-      if (c && c[2] < 50 && pts.every((p) => Math.abs(Math.hypot(p[0] - c[0], p[1] - c[1]) - c[2]) < 2e-4)) round = { x: c[0], y: c[1], r: c[2] };
+      if (c && c[2] < 50 && pts.every((p) => Math.abs(hypot(p[0] - c[0], p[1] - c[1]) - c[2]) < 2e-4)) round = { x: c[0], y: c[1], r: c[2] };
     }
     if (round) {
       const { x, y } = round, r = round.at ? round.at(z) : round.r;
@@ -65,14 +66,14 @@ function section(skin, z, upright, cones, isUp) {
       for (const [a, b] of arcs) out.push({ cx: x, cy: y, r, a0: a, sw: Math.min(TAU, b - a) });
     } else if (flat) {
       // one straight cut, perhaps in several runs
-      const far = segs.flat().reduce((m, p) => { const d = Math.hypot(p[0] - segs[0][0][0], p[1] - segs[0][0][1]); return d > m.d ? { d, p } : m; }, { d: 0, p: segs[0][1] }).p;
+      const far = segs.flat().reduce((m, p) => { const d = hypot(p[0] - segs[0][0][0], p[1] - segs[0][0][1]); return d > m.d ? { d, p } : m; }, { d: 0, p: segs[0][1] }).p;
       const o = segs[0][0];
-      const l = Math.hypot(far[0] - o[0], far[1] - o[1]) || 1;
+      const l = hypot(far[0] - o[0], far[1] - o[1]) || 1;
       const u = [(far[0] - o[0]) / l, (far[1] - o[1]) / l];
       const s = (p) => (p[0] - o[0]) * u[0] + (p[1] - o[1]) * u[1];
       for (const [a, b] of joined(segs.map(([p, q]) => [s(p), s(q)]), 1e-6)) if (b - a > 1e-6) out.push({ x0: o[0] + u[0] * a, y0: o[1] + u[1] * a, x1: o[0] + u[0] * b, y1: o[1] + u[1] * b });
     } else {
-      for (const [p, q] of segs) if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-7) out.push({ x0: p[0], y0: p[1], x1: q[0], y1: q[1] });
+      for (const [p, q] of segs) if (hypot(p[0] - q[0], p[1] - q[1]) > 1e-7) out.push({ x0: p[0], y0: p[1], x1: q[0], y1: q[1] });
     }
     // what is no upright wall is only there at this height
     if (isUp && !isUp.get(f.index)) for (let i = first; i < out.length; i++) { out[i].slant = true; if (under) out[i].under = true; }
@@ -120,7 +121,7 @@ export function findPockets(res, setup, clamps = [], windows = true, round = fal
   for (const f of faces) {
     if (isUp.get(f.index) || f.hi - f.lo < NEAR || f.hi > topZ - NEAR || f.hi < bottom + NEAR || floors.some((q) => Math.abs(q.z - f.hi) < NEAR)) continue;
     const rim = f.pts.filter((p) => p[2] > f.hi - NEAR);
-    if (rim.length < 2 || !upright.some((u) => Math.abs(u.lo - f.hi) < NEAR && u.pts.filter((p) => p[2] < u.lo + NEAR && rim.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < NEAR)).length > 1)) continue;
+    if (rim.length < 2 || !upright.some((u) => Math.abs(u.lo - f.hi) < NEAR && u.pts.filter((p) => p[2] < u.lo + NEAR && rim.some((q) => hypot(p[0] - q[0], p[1] - q[1]) < NEAR)).length > 1)) continue;
     const seeds = [];
     for (let t = f.t0 * 9; t < (f.t0 + f.t) * 9; t += 9) over(t, (c, z) => { if (height[c] <= z + NEAR && z <= f.hi) seeds.push(c); });
     if (seeds.length) floors.push({ z: f.hi, seeds, through: false, soft: true });
@@ -222,7 +223,7 @@ export function findPockets(res, setup, clamps = [], windows = true, round = fal
       p.shadow = !plain;
       p.soft = !plain || own.some((w) => w.slant);               // a hollow runs up from its floor: a ball end mill makes its corners
       p.rect = isOpen || close.length ? null : rectangle(own, box);
-      p.round = !isOpen && own.length && own.every((w) => isArc(w) && Math.hypot(w.cx - own[0].cx, w.cy - own[0].cy) < NEAR && Math.abs(w.r - own[0].r) < NEAR) ? { x: own[0].cx, y: own[0].cy, r: own[0].r } : null;
+      p.round = !isOpen && own.length && own.every((w) => isArc(w) && hypot(w.cx - own[0].cx, w.cy - own[0].cy) < NEAR && Math.abs(w.r - own[0].r) < NEAR) ? { x: own[0].cx, y: own[0].cy, r: own[0].r } : null;
       out.push(p);
     }
   }
@@ -236,14 +237,14 @@ const beside = (w, stands) => [0.02, 0.2, 0.35, 0.5, 0.65, 0.8, 0.98].some((t) =
 function whole(walls) {
   const E = 1e-5, size = walls.map(lengthOf), holds = (q, w) => {
     if (isArc(q) !== isArc(w)) return false;
-    if (isArc(q)) { if (Math.hypot(q.cx - w.cx, q.cy - w.cy) > E || Math.abs(q.r - w.r) > E) return false; const e = E / q.r, d = (((w.a0 - q.a0 + e) % TAU) + TAU) % TAU - e; return q.sw > TAU - e || d + w.sw <= q.sw + e; }
+    if (isArc(q)) { if (hypot(q.cx - w.cx, q.cy - w.cy) > E || Math.abs(q.r - w.r) > E) return false; const e = E / q.r, d = (((w.a0 - q.a0 + e) % TAU) + TAU) % TAU - e; return q.sw > TAU - e || d + w.sw <= q.sw + e; }
     const l = lengthOf(q) || 1, [ux, uy] = [(q.x1 - q.x0) / l, (q.y1 - q.y0) / l];
     return [[w.x0, w.y0], [w.x1, w.y1]].every(([x, y]) => { const [a, b] = [x - q.x0, y - q.y0], s = a * ux + b * uy; return Math.abs(a * uy - b * ux) < E && s > -E && s < l + E; });
   };
   return walls.filter((w, i) => !walls.some((q, j) => i !== j && (size[j] > size[i] + 1e-9 || (Math.abs(size[j] - size[i]) <= 1e-9 && j < i)) && holds(q, w)));
 }
 
-const views = new WeakMap();
+const views = new WeakMap(), seenFrom = new WeakMap();          // seenFrom: the heights and the walls of a skin, by its triangles: the same for all parts that lie like that
 /** a setup's look at the part from above: its height over a grid, and the exact outline of all that stands over a height */
 export function viewOf(res, setup) {
   if (!views.has(res)) views.set(res, new Map());
@@ -278,8 +279,12 @@ function look(res, setup) {
       }
     }
   };
-  const height = new Float32Array(nx * ny).fill(-Infinity);
-  for (let t = 0; t < tri.length; t += 9) over(t, (c, z) => { if (z > height[c]) height[c] = z; });
+  let known = seenFrom.get(tri);
+  if (!known) {
+    seenFrom.set(tri, known = { height: new Float32Array(nx * ny).fill(-Infinity), walls: new Map() });
+    for (let t = 0; t < tri.length; t += 9) over(t, (c, z) => { if (z > known.height[c]) known.height[c] = z; });
+  }
+  const { height } = known;
 
   const upright = new Map();
   for (const f of faces) {
@@ -292,11 +297,11 @@ function look(res, setup) {
   for (const f of faces) {
     if (f.type !== 'CONE' || f.hi - f.lo < NEAR) continue;
     const [low, high] = [f.lo, f.hi].map((z) => f.pts.filter((p) => Math.abs(p[2] - z) < NEAR));
-    const tip = (q) => (q.length && q.every((p) => Math.hypot(p[0] - q[0][0], p[1] - q[0][1]) < NEAR) ? [q[0][0], q[0][1], 0] : q.length > 2 ? circle(q) : null);
+    const tip = (q) => (q.length && q.every((p) => hypot(p[0] - q[0][0], p[1] - q[0][1]) < NEAR) ? [q[0][0], q[0][1], 0] : q.length > 2 ? circle(q) : null);
     const [a, b] = [tip(low), tip(high)];
-    if (!a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) > 5 * NEAR) continue;
+    if (!a || !b || hypot(a[0] - b[0], a[1] - b[1]) > 5 * NEAR) continue;
     const [x, y] = a[2] > b[2] ? a : b, r = (z) => a[2] + (b[2] - a[2]) * (z - f.lo) / (f.hi - f.lo);
-    if (f.pts.every((p) => Math.abs(Math.hypot(p[0] - x, p[1] - y) - r(p[2])) < 5 * NEAR)) cones.set(f.index, { x, y, at: r });
+    if (f.pts.every((p) => Math.abs(hypot(p[0] - x, p[1] - y) - r(p[2])) < 5 * NEAR)) cones.set(f.index, { x, y, at: r });
   }
   const straight = (f) => upright.has(f.index) || (f.type === 'PLANE' && f.hi - f.lo > NEAR && (() => {
     const [a, b, c] = [tri.subarray(f.t0 * 9, f.t0 * 9 + 3), tri.subarray(f.t0 * 9 + 3, f.t0 * 9 + 6), tri.subarray(f.t0 * 9 + 6, f.t0 * 9 + 9)];
@@ -308,6 +313,10 @@ function look(res, setup) {
   const breaks = [...new Set(faces.flatMap((f) => [f.lo, f.hi]).map((z) => Math.round(z * 1e5) / 1e5))].sort((a, b) => a - b);
   /** everything that stands higher than z, as walls: the outlines at every height above it */
   const wallsOver = (z) => {
+    if (!known.walls.has(z)) { if (known.walls.size > 60) known.walls.clear(); known.walls.set(z, wallsAt(z)); }
+    return known.walls.get(z).map((w) => ({ ...w }));
+  };
+  const wallsAt = (z) => {
     const seen = new Set(), walls = [];
     const zs = [z, ...breaks.filter((b) => b > z + NEAR)];                // (rounded: the top one may be a hair over the part)
     for (let i = 1; i < zs.length; i++) {
@@ -424,10 +433,11 @@ export function nearShadow(res, v, z, stands) {
   near.border = (x, y, most = Infinity) => { if (!root) start(); return root(x, y, most); };
   /** is its border nearer than r? */
   near.beside = (x, y, r) => { if (!root) start(); return root.within(x, y, r); };
-  /** visit(x, y) all along its border, in steps of c */
-  near.along = (c, visit) => {
+  /** visit(x, y) all along its border, in steps of c; within: [x0, y0, x1, y1]: what lies outside of that may be left out */
+  near.along = (c, visit, within = null) => {
     if (!root) start();
-    for (let i = 0; i < S.length; i += 4) { const n = Math.max(1, Math.ceil(Math.max(Math.abs(S[i + 2] - S[i]), Math.abs(S[i + 3] - S[i + 1])) / c)); for (let k = 0; k <= n; k++) visit(S[i] + (S[i + 2] - S[i]) * k / n, S[i + 1] + (S[i + 3] - S[i + 1]) * k / n); }
+    const [x0, y0, x1, y1] = within ? [within[0] - c, within[1] - c, within[2] + c, within[3] + c] : [-Infinity, -Infinity, Infinity, Infinity];
+    for (let i = 0; i < S.length; i += 4) { if ((S[i] < x0 && S[i + 2] < x0) || (S[i] > x1 && S[i + 2] > x1) || (S[i + 1] < y0 && S[i + 3] < y0) || (S[i + 1] > y1 && S[i + 3] > y1)) continue; const n = Math.max(1, Math.ceil(Math.max(Math.abs(S[i + 2] - S[i]), Math.abs(S[i + 3] - S[i + 1])) / c)); for (let k = 0; k <= n; k++) visit(S[i] + (S[i + 2] - S[i]) * k / n, S[i + 1] + (S[i + 3] - S[i + 1]) * k / n); }
   };
   return near;
 }
@@ -462,7 +472,7 @@ export function tightest(p) {
     for (let j = i + 1; j < ends.length; j++) {
       const [[a, h], [b, g]] = [ends[i], ends[j]];
       if (ends.length > 200 && b[0] - a[0] > 2e-5) break;
-      if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 2e-5) continue;
+      if (hypot(a[0] - b[0], a[1] - b[1]) > 2e-5) continue;
       const c = h[0] * g[0] + h[1] * g[1];             // -1: straight on
       if (c < -0.985) continue;
       // hollow when the way between the two walls is free and the way behind them is not
@@ -495,7 +505,7 @@ export function tightestCurve(p) {
   /** the line that goes on where this one ends, and which of its ends is there; null: none, or more than one */
   const next = (w, t) => {
     const [x, y] = at(w, t), [i, j] = [Math.round(x / 1e-4), Math.round(y / 1e-4)], found = [];
-    for (let a = i - 1; a <= i + 1; a += 1) for (let b = j - 1; b <= j + 1; b += 1) for (const q of ends.get(`${a} ${b}`) || []) if (q[0] !== w && Math.hypot(at(...q)[0] - x, at(...q)[1] - y) < SAME) found.push(q);
+    for (let a = i - 1; a <= i + 1; a += 1) for (let b = j - 1; b <= j + 1; b += 1) for (const q of ends.get(`${a} ${b}`) || []) if (q[0] !== w && hypot(at(...q)[0] - x, at(...q)[1] - y) < SAME) found.push(q);
     return found.length === 1 ? found[0] : null;
   };
   const way = (w, t) => heading(w, 0).map((v) => (t ? v : -v)), free = (x, y) => !p.blocked(x, y) && (!p.outside || p.outside(x, y));          // (as it is gone along toward its end t)
@@ -533,7 +543,7 @@ export function narrowest(p) {
   const nearestTo = (w) => {
     if (!isArc(w) || walls.length > 300) return [];
     const more = new Set();
-    for (const q of walls) { if (q === w || q.clamp || q.seam) continue; const s = nearestOn(q, w.cx, w.cy), [a, b] = at(q, s.t); if (Math.hypot(a - w.cx, b - w.cy) < w.r + e) continue; const turn = ((Math.atan2(b - w.cy, a - w.cx) - w.a0) * Math.sign(w.sw) % TAU + TAU) % TAU; if (turn < Math.abs(w.sw)) more.add(turn / Math.abs(w.sw)); }
+    for (const q of walls) { if (q === w || q.clamp || q.seam) continue; const s = nearestOn(q, w.cx, w.cy), [a, b] = at(q, s.t); if (hypot(a - w.cx, b - w.cy) < w.r + e) continue; const turn = ((Math.atan2(b - w.cy, a - w.cx) - w.a0) * Math.sign(w.sw) % TAU + TAU) % TAU; if (turn < Math.abs(w.sw)) more.add(turn / Math.abs(w.sw)); }
     return [...more];
   };
   let least = Infinity, thin = Infinity;
@@ -552,7 +562,7 @@ export function narrowest(p) {
             if (half < 0) continue;
             for (const s of [along - Math.sqrt(half), along + Math.sqrt(half)]) { const [a, b] = [x + u * s, y + v * s]; if (s > e && nearestOn(q, a, b).d < 1e-6) hit(s, (a - q.cx) / q.r, (b - q.cy) / q.r); }
           } else {
-            const [dx, dy] = [q.x1 - q.x0, q.y1 - q.y0], den = u * dy - v * dx, l = Math.hypot(dx, dy);
+            const [dx, dy] = [q.x1 - q.x0, q.y1 - q.y0], den = u * dy - v * dx, l = hypot(dx, dy);
             if (Math.abs(den) < 1e-9 * l) continue;
             const s = ((q.x0 - x) * dy - (q.y0 - y) * dx) / den, k = ((q.x0 - x) * v - (q.y0 - y) * u) / den;
             if (k > -1e-6 && k < 1 + 1e-6) hit(s, -dy / l, dx / l);
@@ -615,7 +625,7 @@ export function rectangle(walls, b) {
   if (r > Math.min(w, h) / 2 + NEAR) return null;
   const on = (x, y) => {
     const dx = Math.max(b.x0 + r - x, x - (b.x1 - r), 0), dy = Math.max(b.y0 + r - y, y - (b.y1 - r), 0);
-    if (dx > 0 && dy > 0) return Math.abs(Math.hypot(dx, dy) - r) < NEAR;
+    if (dx > 0 && dy > 0) return Math.abs(hypot(dx, dy) - r) < NEAR;
     return Math.min(Math.abs(x - b.x0), Math.abs(x - b.x1), Math.abs(y - b.y0), Math.abs(y - b.y1)) < NEAR;
   };
   if (!walls.every((q) => q.seam || (!isArc(q) || Math.abs(q.r - r) < NEAR) && [0, 0.2, 0.5, 0.8, 1].every((t) => on(...at(q, t))))) return null;
@@ -661,7 +671,7 @@ export function kept(of, key, run) {
 /** whether a place is inside of those curves, or on one */
 function insideOf(q, x, y) {
   q.flat ||= q.loops.flat().map(withBox);
-  if (distance(q.flat, x, y, 3e-3) < 2e-3) return true;
+  if (within(q.flat, x, y, 2e-3)) return true;
   q.lines ||= rowsOf(q.loops.flat().flatMap((e) => { const n = isArc(e) ? Math.max(2, Math.ceil(lengthOf(e) / 0.01)) : 1; return Array.from({ length: n }, (_v, i) => [...at(e, i / n), ...at(e, (i + 1) / n)]); }));
   const { rows, y0, high } = q.lines, r = Math.floor((y - y0) / high);
   let inside = false;
@@ -924,7 +934,7 @@ export function clearPath(p, o) {
   setReached(p, d0, first);
   const room = roomIn(p, f);
   const safe = (a, b, d) => {
-    const n = Math.max(1, Math.ceil(Math.hypot(a[0] - b[0], a[1] - b[1]) / 0.02));
+    const n = Math.max(1, Math.ceil(hypot(a[0] - b[0], a[1] - b[1]) / 0.02));
     for (let i = 0; i <= n; i++) { const [x, y] = [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]; if (room(x, y) < d - 1e-5 || f.blocked(x, y)) return false; }
     return true;
   };
@@ -946,9 +956,9 @@ export function clearPath(p, o) {
   let above = [], mark = 0;
   const free = (a, b) => {
     if (!p.open) return true;
-    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / (R / 2))), F = o.flat ? o.flat / 2 : R, r = F - 0.004, x0 = Math.min(a[0], b[0]) - 2 * R, x1 = Math.max(a[0], b[0]) + 2 * R, y0 = Math.min(a[1], b[1]) - 2 * R, y1 = Math.max(a[1], b[1]) + 2 * R;
+    const L = hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / (R / 2))), F = o.flat ? o.flat / 2 : R, r = F - 0.004, x0 = Math.min(a[0], b[0]) - 2 * R, x1 = Math.max(a[0], b[0]) + 2 * R, y0 = Math.min(a[1], b[1]) - 2 * R, y1 = Math.max(a[1], b[1]) + 2 * R;
     const segs = above.filter((q) => Math.min(q[0], q[2]) < x1 && Math.max(q[0], q[2]) > x0 && Math.min(q[1], q[3]) < y1 && Math.max(q[1], q[3]) > y0);
-    const cutAt = (x, y) => segs.some(([c, d, e, g]) => { const l = (e - c) ** 2 + (g - d) ** 2, t = l ? Math.max(0, Math.min(1, ((x - c) * (e - c) + (y - d) * (g - d)) / l)) : 0; return Math.hypot(x - c - t * (e - c), y - d - t * (g - d)) < F; });
+    const cutAt = (x, y) => segs.some(([c, d, e, g]) => { const l = (e - c) ** 2 + (g - d) ** 2, t = l ? Math.max(0, Math.min(1, ((x - c) * (e - c) + (y - d) * (g - d)) / l)) : 0; return hypot(x - c - t * (e - c), y - d - t * (g - d)) < F; });
     for (let i = 0; i <= n; i++) for (let k = 0; k < 12; k++) if (!cutAt(a[0] + (b[0] - a[0]) * i / n + r * Math.cos(k * Math.PI / 6), a[1] + (b[1] - a[1]) * i / n + r * Math.sin(k * Math.PI / 6))) return false;
     return true;
   };
@@ -1000,7 +1010,7 @@ export function clearPath(p, o) {
     };
     /** on along a curve that is cut already, to a place on it */
     const onTo = (loop, q) => {
-      if (Math.hypot(go.pos[0] - q[0], go.pos[1] - q[1]) < 1e-6) return;
+      if (hypot(go.pos[0] - q[0], go.pos[1] - q[1]) < 1e-6) return;
       const s = nearestOnLoop(loop, go.pos[0], go.pos[1]), way = startAt(loop, s.i, s.t), n = nearestOnLoop(way, q[0], q[1]);
       for (const e of way.slice(0, n.i)) go.along(e, 'cut');
       if (n.t > 1e-9) go.along(part(way[n.i], 0, n.t), 'cut');
@@ -1033,7 +1043,7 @@ export function clearPath(p, o) {
 }
 
 /**
- * What a bigger cutter before this one left to it: {went(x, y): its middle was here, left(q): metal stands under this one at q,
+ * What a bigger cutter before this one left to it: {went(x, y): its middle was here, left(q): metal stands under this one at q, bare(q): none does for certain, not even the hair that left() takes for none,
  * runs(d): the stretches of the curves at d from the walls that have some, reach: the curves its middle went round}
  * o: {tool, fin, rough: its diameter, left: what it left on the walls, cleared: its diameter as it really went}
  */
@@ -1047,19 +1057,21 @@ export function leftBy(p, o) {
     found ||= reachedBy(p, big + rest) || { loops: rings(p, fence(p, big + rest, big), big + rest), lines: null };
     return insideOf(found, x, y);
   };
-  if (!(o.rough > o.tool + 1e-6)) return { went, left: () => false, runs: () => [], reach: [] };
+  if (!(o.rough > o.tool + 1e-6)) return { went, left: () => false, bare: () => true, runs: () => [], reach: [] };
   const R1 = o.rough / 2, f1 = fence(p, R1 + rest, R1), reach = rings(p, f1, R1 + rest), f = fence(p, R + o.fin, R);
   // metal is left under the cutter unless the whole of it is under some place the big one went
   const room1 = roomIn(p, f1);
   // (curves found place by place are drawn a hair further out: that hair is no metal to go back for)
   const hair = p.traced && p.traced.yes ? 4 * DRAWN : 1e-4, under = reach.flat().map(withBox), wide = R1 - R + hair;
-  const left = (q) => { const d = room1(q[0], q[1]); return (d < R1 + rest - 1e-6 || f1.blocked(...q) || !went(...q)) && !(under.length && distance(under, q[0], q[1], 2 * wide + 1e-3) <= wide); };
+  // (how far off its curves one is asked: at 0 or less none is that near, but for a place on them)
+  const beside = (q, far) => { const d = room1(q[0], q[1]); return !(d < R1 + rest - 1e-6 || f1.blocked(...q) || !went(...q)) || (under.length > 0 && (far > 0 ? within(under, q[0], q[1], justOver(far)) : distance(under, q[0], q[1], 2 * wide + 1e-3) <= far)); };
+  const left = (q) => !beside(q, wide), bare = (q) => beside(q, R1 - R - 3e-4);
   const runs = (d) => rings(p, f, d).flatMap((loop) => {
     // (a little longer at both ends; where these meet it goes all the way round)
     const more = Math.min(0.04, o.tool), some = runsOf(loop, (x, y) => (!o.touches || o.touches(x, y)) && left([x, y]), more), long = (l) => l.reduce((n, e) => n + lengthOf(e), 0);
     return some.length && some.reduce((n, r) => n + long(r.pieces), 0) > 0.95 * long(loop) ? [{ pieces: loop, closed: true }] : some;
   });
-  return { went, left, runs, reach };
+  return { went, left, bare, runs, reach };
 }
 
 /**
@@ -1073,7 +1085,7 @@ export function leftBy(p, o) {
 export function wallPath(p, o) {
   const R = o.tool / 2;
   const moves = [], go = pen(moves);
-  const zEnd = floorOf(p), rest = o.left ?? o.fin, before1 = leftBy(p, o), { went, left } = before1;
+  const zEnd = floorOf(p), rest = o.left ?? o.fin, before1 = leftBy(p, o), { went, left, bare } = before1;
   const hold = { tabs: o.tabs, tabTop: o.tabTop, R };
   // down beside the wall: quickly where the metal is gone, else at feed from the top of it
   const enter = (q, down, slow, above = o.from + o.gap) => { const by = behind(hold, down), z = onTab(hold, down, ...q, by) ? o.tabTop : down, low = z === down && onTab(hold, down, ...q, by, by) ? o.tabTop + 0.02 : z + Math.min(0.05, 0.01 + R); if (go.pos) go.up(o.clear); go.over(...q); if (o.sure && !o.sure(...q)) go.down(z + 0.05); else go.up(slow ? Math.max(above, low, z + 0.02) : low); go.down(z); };
@@ -1090,7 +1102,7 @@ export function wallPath(p, o) {
     const spots = [];
     for (const r of runs) {
       const m = at(r.pieces[Math.floor(r.pieces.length / 2)], 0.5);
-      const s = spots.find((q) => Math.hypot(q.m[0] - m[0], q.m[1] - m[1]) < 2 * o.rough);
+      const s = spots.find((q) => hypot(q.m[0] - m[0], q.m[1] - m[1]) < 2 * o.rough);
       if (s) s.runs.push(r); else spots.push({ m, runs: [r] });
     }
     for (const s of spots) {
@@ -1104,7 +1116,7 @@ export function wallPath(p, o) {
         for (const r of some) {
           const q = at(r.pieces[0], 0);
           const thin = o.from - z < 0.1 && o.tool > 0.1;       // no deeper than it takes no time to go all the way at feed
-          enter(q, z, thin || r.closed || o.fin < (o.left ?? 0) - 1e-6 || left(q), left(q) ? over : undefined);       // nearer to the wall than the big one was
+          enter(q, z, thin || r.closed || o.fin < (o.left ?? 0) - 1e-6 || !bare(q), bare(q) ? undefined : over);       // nearer to the wall than the big one was, or where it left a sliver
           trace(go, r.pieces, 'cut', z, hold);
         }
       }
@@ -1118,6 +1130,7 @@ export function wallPath(p, o) {
   if (!walls.length) throw new Error('the cutter does not fit in it');
   if (!p.outline) setReached(p, R, found);
   const room = roomIn(p, f), free = (x, y) => room(x, y) >= R - 1e-6 && !f.blocked(x, y) && (!o.within || o.within(x, y));
+  // o.stays: metal stands on the walls beside such a stretch as well, for a cut of its own: nowhere down there at rapid
   // o.arcs: both ends of such a stretch lie on a wall that is made already, or where no more than the usual stays on it. It comes to that and leaves it along a quarter circle; and quickly
   // down only where all of the cutter is clear of what the one before it left (near a sharp corner the other wall's is there, too)
   const besides = (pieces, z) => {
@@ -1135,7 +1148,7 @@ export function wallPath(p, o) {
         // stock that is to size already on some sides: only where it isn't
         const some = runsOf(whole, o.touches, 0.04);
         if (!some.length) continue;
-        if (!some[0].closed) { for (const r of some) { const { come, leave } = o.arcs ? besides(r.pieces, z) : {}, q = come ? at(come, 0) : at(r.pieces[0], 0), stands = o.touches(...q) || (!!o.arcs && (!come || (!o.only && room(...q) < R + rest - 1e-6))); enter(q, z, stands, above); if (come) go.along(come, 'wall'); trace(go, r.pieces, 'wall', z, hold); if (leave) go.along(leave, 'wall'); } continue; }
+        if (!some[0].closed) { for (const r of some) { const { come, leave } = o.arcs ? besides(r.pieces, z) : {}, q = come ? at(come, 0) : at(r.pieces[0], 0), stands = !!o.stays || o.touches(...q) || (!!o.arcs && (!come || (!o.only && room(...q) < R + rest - 1e-6))); enter(q, z, stands, above); if (come) go.along(come, 'wall'); trace(go, r.pieces, 'wall', z, hold); if (leave) go.along(leave, 'wall'); } continue; }
         loop = some[0].pieces;
       }
       // start where there is room to come on and off the wall along a quarter circle, on a long piece
@@ -1157,7 +1170,7 @@ export function wallPath(p, o) {
         if (a) { from = { i, t, p: [s[0] - side * h[1] * a, s[1] + side * h[0] * a], s }; break; }
       }
       const start = on ? at(on.come, 0) : from ? from.p : at(loop[0], 0);
-      const same = go.pos && Math.hypot(go.pos[0] - start[0], go.pos[1] - start[1]) < 0.25 && Math.abs(go.z - z) < 1e-9;
+      const same = go.pos && hypot(go.pos[0] - start[0], go.pos[1] - start[1]) < 0.25 && Math.abs(go.z - z) < 1e-9;
       if (same && walls.length === 1) go.line(start[0], start[1], 'wall'); else { const stands = left(start) || !went(...start); enter(start, z, stands || room(...start) < R + rest - 1e-6, stands ? above : undefined); }
       if (on) go.along(on.come, 'wall');
       if (from) go.line(from.s[0], from.s[1], 'wall');
@@ -1170,21 +1183,23 @@ export function wallPath(p, o) {
 }
 
 /** Follow a path in short steps: visit({x, y, z, g, f, line}) */
-export function follow(moves, visit, step = 0.02) {
-  let [x, y, z] = [null, null, null];
+export const follow = (moves, visit, step = 0.02) => steps(moves, (x, y, z, g, f, line) => visit({ x, y, z, g, f, line }), step);
+/** the same with plain numbers, for what goes over millions of them: go(x, y, z, g, f, line) */
+export function steps(moves, go, step = 0.02) {
+  let x = null, y = null, z = null;
   moves.forEach((m, line) => {
-    const [tx, ty, tz] = [m.x ?? x, m.y ?? y, m.z ?? z];
-    if (x === null || z === null || m.g === 0) { if (tx !== null && tz !== null) { const n = x === null || z === null ? 1 : Math.max(1, Math.ceil(Math.hypot(tx - x, ty - y, tz - z) / step)); for (let i = 1; i <= n; i++) visit({ x: x === null ? tx : x + (tx - x) * i / n, y: y === null ? ty : y + (ty - y) * i / n, z: z === null ? tz : z + (tz - z) * i / n, g: 0, line }); } } else if (m.g === 1) {
-      const n = Math.max(1, Math.ceil(Math.hypot(tx - x, ty - y, tz - z) / step));
-      for (let i = 1; i <= n; i++) visit({ x: x + (tx - x) * i / n, y: y + (ty - y) * i / n, z: z + (tz - z) * i / n, g: 1, f: m.f, line });
+    const tx = m.x ?? x, ty = m.y ?? y, tz = m.z ?? z;
+    if (x === null || z === null || m.g === 0) { if (tx !== null && tz !== null) { const n = x === null || z === null ? 1 : Math.max(1, Math.ceil(hypot3(tx - x, ty - y, tz - z) / step)); for (let i = 1; i <= n; i++) go(x === null ? tx : x + (tx - x) * i / n, y === null ? ty : y + (ty - y) * i / n, z === null ? tz : z + (tz - z) * i / n, 0, undefined, line); } } else if (m.g === 1) {
+      const n = Math.max(1, Math.ceil(hypot3(tx - x, ty - y, tz - z) / step));
+      for (let i = 1; i <= n; i++) go(x + (tx - x) * i / n, y + (ty - y) * i / n, z + (tz - z) * i / n, 1, m.f, line);
     } else {
-      const r = Math.hypot(x - m.cx, y - m.cy), a = Math.atan2(y - m.cy, x - m.cx);
+      const r = hypot(x - m.cx, y - m.cy), a = Math.atan2(y - m.cy, x - m.cx);
       let w = Math.atan2(ty - m.cy, tx - m.cx) - a;
       if (m.g === 3) { while (w <= 1e-9) w += TAU; } else while (w >= -1e-9) w -= TAU;
       const n = Math.max(2, Math.ceil(Math.abs(w) * r / step));
-      for (let i = 1; i <= n; i++) visit({ x: m.cx + r * Math.cos(a + w * i / n), y: m.cy + r * Math.sin(a + w * i / n), z: z + (tz - z) * i / n, g: m.g, f: m.f, line });
+      for (let i = 1; i <= n; i++) go(m.cx + r * Math.cos(a + w * i / n), m.cy + r * Math.sin(a + w * i / n), z + (tz - z) * i / n, m.g, m.f, line);
     }
-    [x, y, z] = [tx, ty, tz];
+    x = tx; y = ty; z = tz;
   });
 }
 
@@ -1197,13 +1212,13 @@ export function checkPath(p, moves, tool, from) {
   // the same way again a layer deeper has been looked at
   // (with a tiny cutter these are millions, and most of the work there is: then one is looked up as slowly as a hundred squares of a map are looked at)
   let looks = 0;
-  const seen = new Set(), known = (m) => { looks += seen.size < 1e5 ? 20 : 130; const k = (Math.round(m.x * 1e5) + 33554432) * 134217728 + Math.round(m.y * 1e5) + 33554432; if (seen.has(k)) return true; seen.add(k); return false; };
-  follow(moves, (m) => {
-    if (m.z < low - 1e-6) throw new Error('its path went below the floor');
-    if (!(m.z < from) || known(m)) return;
-    if (p.free && rim.some(([a, b]) => !p.free(m.x + a, m.y + b))) throw new Error('its path went over the part');
-    const gap = near(m.x, m.y);
-    if (gap < tool / 2 - 2e-4 || p.blocked(m.x, m.y)) throw Object.assign(new Error('its path touched a wall'), { by: tool / 2 - gap });
+  const seen = new Set(), known = (x, y) => { looks += seen.size < 1e5 ? 20 : 130; const k = (Math.round(x * 1e5) + 33554432) * 134217728 + Math.round(y * 1e5) + 33554432; if (seen.has(k)) return true; seen.add(k); return false; };
+  steps(moves, (x, y, z) => {
+    if (z < low - 1e-6) throw new Error('its path went below the floor');
+    if (!(z < from) || known(x, y)) return;
+    if (p.free) for (const q of rim) if (!p.free(x + q[0], y + q[1])) throw new Error('its path went over the part');
+    const gap = near(x, y);
+    if (gap < tool / 2 - 2e-4 || p.blocked(x, y)) throw Object.assign(new Error('its path touched a wall'), { by: tool / 2 - gap });
   });
   spend(looks);
   return moves;

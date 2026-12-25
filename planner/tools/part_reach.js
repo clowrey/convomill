@@ -85,7 +85,14 @@ function lengthsIn1(tool) {
  *  that is, as thick as the head when nobody has said}. Its neck stands in the slot's mouth (part_undercut.js), its shank has no room there */
 export function neckOf(tool) { const text = String((tool && tool.comment) || ''), D = Number(tool && tool.diameter) || 0, n = find('neck', text, D, (v) => v > 0.2 * D && v < FAR * D), s = shankIn(text, D); return { neck: n ? n.v : 0, shank: s ? s.v : D }; }
 /** how long it is all over, as its comment says ("3 oal"); 0: nobody has said */
-export function longOf(tool) { const D = Number(tool && tool.diameter) || 0, n = find('all', String((tool && tool.comment) || ''), D, (v) => v > Math.max(0.4, 0.5 * D) && v < 40); return n ? n.v : 0; }
+export function longOf(tool) {
+  if (!tool) return longIn(tool);
+  let r = longs.get(tool);
+  if (!r || r.d !== tool.diameter || r.c !== tool.comment) longs.set(tool, r = { d: tool.diameter, c: tool.comment, long: longIn(tool) });
+  return r.long;
+}
+const longs = new WeakMap();
+function longIn(tool) { const D = Number(tool && tool.diameter) || 0, n = find('all', String((tool && tool.comment) || ''), D, (v) => v > Math.max(0.4, 0.5 * D) && v < 40); return n ? n.v : 0; }
 /** does the comment say anything a tool can be chosen by */
 const tells = (l) => l.said || l.neck || l.wide;
 /** how deep a pass may be: no deeper than the edges are long, where that is known */

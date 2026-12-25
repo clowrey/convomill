@@ -48,6 +48,15 @@ test('a small part with broken edges: the chamfer that is asked for is no fault 
   assert.ok(cut(lines.map((l, i) => (i < at ? l.replace(/\bY(-?\d*\.?\d+)/, (_all, y) => `Y${(+y + 0.02).toFixed(4)}`) : l)).join('\n')) > 100, 'walls 0.02 off');
 });
 
+test('letters are meant to be cut into the part: as deep and as wide as they were asked for, and no deeper', () => {
+  const part = { ...read('part_engrave'), broken: 0 }, engraved = part.engravings, tools = [...MILLS, tool(22, 0.5, '[CHAMFER 90] spot drill')], m = make.makeProgram(part, { tools, partial: true }), b = geom.placePart({ ...part, edges: [] }, part.setups[0], 'inch').bounds, deep = Math.max(...engraved.map((e) => e.depth));
+  assert.ok(m.cuts.some((c) => c.tool === 22), JSON.stringify(m.cuts.map((c) => c.title)));
+  const cut = (by, engravings = engraved) => cutAll(mods, { ...part, engravings }, { programs: [{ ...m, side: 'Top', face: '+Z', program: m.program.split('\n').map((l, i, all) => (by && i > all.findIndex((q) => /^T22\b/.test(q)) ? l.replace(/Z(-\d*\.?\d+)/, (_q, z) => `Z${(z - by).toFixed(4)}`) : l)).join('\n') }], block: b }, tools, { cell: Math.min(0.0125, deep / 2.5) }).gouge;
+  assert.equal(cut(0), 0);
+  assert.ok(cut(0.05) > 100, 'too deep');
+  assert.ok(cut(0, []) > 100, 'nobody asked for letters');
+});
+
 test('a slot into a bore that a later side makes: a program for each side cuts it too, a little into where the bore will be', () => {
   const { part, options } = read('part_walls').into_bore, o = { ...options, tools: WALLS, partial: true, few: false }, a = make.makeAll(part, o), w = makeWhole(part, o);
   assert.deepEqual([a.ok, a.programs.map((p) => p.side), a.check.done, a.check.words], [true, ['Top', 'Front', 'Right'], true, 'All of it is made']);
