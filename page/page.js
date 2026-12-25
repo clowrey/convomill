@@ -82,6 +82,7 @@ import { tightLines } from '../planner/tight-sizes/tight_text.js';
 import { holesSaid, edgesSaid, textSaid, sizesToCheck, forMaterial, otherTools } from '../planner/read-program/part_cuts.js';
 import { readDxf, dxfBehind, scriptOf, saidOf, lacking, askRows, readRows, waitBuild, pictureOf, newBuild, isBegun, buildBehind, buildBox, sendAlong, createDraft, pythonOf, plateSize, stopping, warnings, writtenAnew, createSheet, createSets, createSmall } from './next_later.js';
 import { bringAll } from './later.js';
+import { createBreath } from './breath.js';
 import { STILL, goodLine, unasked, whenStill } from './part-engine/soon.js';
 import { known as builderKnown } from './part-engine/part_engine.js';
 import { programOf } from './program/moves.js';
@@ -346,6 +347,7 @@ $('hide').onclick = () => side($('main').classList.contains('noside'));
 // ------------------------------------------------------------------ 3D view and time line
 let run = null, loads = null, cutAt = 0;          // the big view (next_run.js), and where the view is, 0 to 1 of the cutting time
 const stage = createStage($('view3d'), {
+  early: window.firstLook ? window.firstLook.take() : null,          // (the online copy has the part in the view already: first_look.js)
   vise: () => viseHere(((typeof tools === 'object' && tools && tools.machine) || {}).vise, window.publicCopy),
   // (the display took the 3D view away and gave it back: a check that could not look at the cut meanwhile looks now)
   onLife(is, missed) {
@@ -545,7 +547,7 @@ async function loadProgram() {
   const got = programOf(await get('/api/program?short=1'));
   if (got.result && got.result.segments.length > 50000) await nextFrame();        // (a million moves: what was touched meanwhile is answered first)
   if (no !== loadNo) return;
-  const other = !program || program.title !== got.title, had = !!program;
+  const other = !program || program.title !== got.title, had = !!program, anew = had && (other || program.version !== got.version);
   // somebody opened another program, or the assistant's part is there: what was begun is over, and what of it is no program is kept
   if (begun.on && had && (other || (begun.sent && got.version !== program.version && hasCuts(got)))) { if (begun.sent) { keep.set('new.words', ''); ideaPic = null; } else if (!(drawing && drawing.busy) && !nest.working) putAside(begun.kind, begun.step); begun.end(); }
   const left = other && had && hasCuts() ? { name: program.file || program.title, place: begun.on || aside ? stoodAs && stoodAs.of === program && stoodAs : where() } : null;
@@ -556,6 +558,8 @@ async function loadProgram() {
   if (other && had) before1.was(left && left.name, left && left.place, program.file || program.title);
   useTools(toolsOf(((program || {}).result || {}).segments));
   if (hasCuts()) keep.set('opened', JSON.stringify([program.file || program.title, ...openedBefore().filter((n) => n !== (program.file || program.title))].slice(0, 12)));
+  // (who has opened something else, or changed this one, knows what the page is for)
+  if (hasCuts() && (anew || (!had && openedBefore().length > 1))) welcome.done();
   heldKey = key;
   gtext.load({ title: got.title || '', gcode: got.gcode, made: got.is_dp ? 'the conversational program' : '', locked: !!state && state.prog_inhibit === 'PI1' });
   // a G-code program was opened: the text was of the one before it
@@ -572,10 +576,12 @@ async function loadProgram() {
   steps = sections.flatMap((s) => s.steps);
   shown = current = null;
   if (playing) play(false);
-  if (!preview && (!begun.on || !aside || (!drawing && !nest.open))) useProgram();
+  // (which holdings it has is known with its part. The first one comes into the view with them: else it would be drawn twice, and the first time not as it is)
+  const several = holdingsIn(program.gcode).length > 0, may = () => !preview && (!begun.on || !aside || (!drawing && !nest.open));
+  if (several && !had && !wholeNow()) { const of = program; await Promise.race([part.known().catch(() => {}), new Promise((r) => { setTimeout(r, 1500); })]); if (program !== of || no !== loadNo) return; }
+  if (may()) useProgram();
   if (other && had) { const at = before1.take(program.file || program.title); if (at) { asThen = { ...at, of: program }; seeAgain(asThen); setTimeout(() => { asThen = null; }, 8000); } }
-  // (which holdings it has is known with its part)
-  if (holdingsIn(program.gcode).length) { const of = program; part.known().catch(() => {}).then(() => { if (program === of && !preview && !aside && wholeNow() !== drawnWhole) { useProgram(); if (part.placed) showsPart(part.placed); if (view === 'ready') showSeat(); } }); }
+  if (several) { const of = program; part.known().catch(() => {}).then(() => { if (program === of && !preview && !aside && wholeNow() !== drawnWhole) { useProgram(); if (part.placed) showsPart(part.placed); if (view === 'ready') showSeat(); } }); }
   renderSteps();
   const wp = block();
   const same = JSON.stringify([String(program.file || program.title).toUpperCase(), wp && wp.min, wp && wp.max]);
@@ -599,7 +605,7 @@ async function loadProgram() {
   bodies.load().catch(() => {});
   runs.load().catch(() => {});
   if (jobs.any) jobs.load();           // (it may be one of today's jobs that was made again)
-  if (!had) bringBuild();
+  if (!had) { bringBuild(); setTimeout(() => window.dispatchEvent(new Event('page-stands')), 0); }          // (online-copy/offline.js begins with its Python then)
   // nothing is there to be cut yet: a new part, or one that was open last
   if (!had && !hasCuts() && !(program.title && program.gcode) && !begun.on && !typing) begun.open();
 }
@@ -607,7 +613,7 @@ function useProgram() {
   firstOnly = false;
   aside = blank = false;
   stage.askFace(null);
-  stage.setSource(hasCuts() ? { ...program, turns: holdingsIn(program.gcode).length > 1, whole: (drawnWhole = wholeNow()), before: earlier.of === program ? earlier.cuts : null } : null);
+  stage.setSource(hasCuts() ? { ...program, turns: holdingsIn(program.gcode).length > 1, whole: (drawnWhole = wholeNow()), before: earlier.of === program ? earlier.cuts : null } : null, { home: true });
   stage.goHome();
   if (asThen) seeAgain(asThen);          // (its holdings are known a moment later than the program)
   hudAt = -1;
@@ -2626,6 +2632,8 @@ function tabsHold() {
   return { n, share: n * (0.25 + (t ? t.diameter : 0.5)) / ((ringNow() ? 0.75 : 1) * 2 * (max[0] - min[0] + max[1] - min[1])) };
 }
 let checkNo = 0;           // only the newest check counts
+let checkedOnce = false;
+const breath = createBreath({ held: () => !!playing });
 async function checkCut() {
   if (aside) { checkNo += 1; verdict = null; checking = false; return; }          // once the program is in the view again
   const no = (checkNo += 1);
@@ -2644,11 +2652,25 @@ async function checkCut() {
   if (aside) return;
   // what was shown in between, such as a part being built, is not what it is held against
   if (made && part.placed && (stage.part !== part.placed || wholeNow())) showsPart(part.placed);
-  const r = made || part.placed ? stage.check() : null;
+  // (a program for the whole part is looked at holding by holding: that takes a phone some seconds, so it is done in steps, and the page answers between them)
+  const byHolding = !!wholeNow() && !!(made || part.placed);
+  if (byHolding) {
+    checking = true;
+    renderCard();
+    // (who comes to the online copy for the first time wants to turn the part and to see it cut: that comes first)
+    if (window.publicCopy && !checkedOnce) await breath.still(2500);
+    checkedOnce = true;
+    if (no === checkNo && !stage.busy && !aside) await stage.checkSoon(breath);
+    if (no === checkNo && !stage.busy && !aside && wholeNow()) await wholeCheck.lookSoon(breath);
+    if (no !== checkNo) return;
+    checking = false;
+    if (stage.busy || aside) { renderCard(); return; }
+  }
+  const r = !byHolding && (made || part.placed) ? stage.check() : null;
   answer = await measured().catch((e) => { console.warn('example:', e); return null; });
   if (no !== checkNo) return;
   if (rest.length && wanted && wanted.example && ai && ai.state === 'IDLE' && !$('ai-text').value) $('ai-text').value = rest[0];
-  if (wholeNow() && (made || part.placed)) {
+  if (byHolding && wholeNow()) {
     const left = await wholeCheck.left();
     if (no !== checkNo) return;
     verdict = wholeCheck.judge(clamps.judge(wholeVerdict(wholeNow(), left)));

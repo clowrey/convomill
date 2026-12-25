@@ -14,5 +14,6 @@ How the piece is held, and that no cutter runs into it.
 | [part_moved.js](part_moved.js) | clamps that are moved halfway |
 | [part_free.js](part_free.js) | a part that no vise holds: a ring is left round it, and at the end it is cut free |
 | [soft_jaws.js](soft_jaws.js) | jaws with the part's own shape |
+| [jaws_block.js](jaws_block.js) | their two bars as one block, for the 3D view |
 
 Drawn in the 3D view by [simulator/vise-and-clamps](../../simulator/vise-and-clamps/).

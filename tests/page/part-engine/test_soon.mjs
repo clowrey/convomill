@@ -9,6 +9,8 @@ test('a slow line, or one that is paid for, is told from a good one and from one
   for (const bad of [{ saveData: true }, { type: 'cellular' }, { effectiveType: '3g' }]) assert.equal(goodLine({ ...good, ...bad }, fast), false, JSON.stringify(bad));
   assert.equal(goodLine(good, 3e5), false, 'the page itself came slowly');
   assert.deepEqual([goodLine(undefined, null), goodLine({ ...good, downlink: 1.45 }, null), goodLine(undefined, fast)], [null, null, true], 'Chrome says 1.45 before it has measured anything');
+  // a phone on a quick line that does not say whether it is Wi-Fi: nobody knows, and 50 MB are not fetched on a guess
+  assert.deepEqual([goodLine(undefined, fast, true), goodLine({ type: 'wifi', effectiveType: '4g' }, fast, true), goodLine({ type: 'cellular' }, fast, true), goodLine(undefined, 3e5, true)], [null, true, false, false]);
   // how fast the page came: files that came at the same time count once, and what the browser had already not at all
   const file = (requestStart, responseEnd, transferSize) => ({ requestStart, responseEnd, transferSize });
   assert.equal(speedOf([file(100, 200, 200000), file(100, 200, 200000), file(150, 300, 200000), file(1000, 1001, 0)]), 3e6);

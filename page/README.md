@@ -27,6 +27,8 @@ The page has three steps, **1 Part**, **2 Cuts** and **3 Program**. Each has a f
 |---|---|
 | [link.js](link.js) | the stream of the machine's state |
 | [later.js](later.js)<br>[next_later.js](next_later.js) | what is fetched after the first picture, so that the page opens fast |
+| [first_look.js](first_look.js) | the part in the view before all the rest is there: only in the online copy |
+| [breath.js](breath.js) | long work in steps, so that the page answers in between |
 | [add_ons.js](add_ons.js) | what a shop has beside the page, in a folder `add-ons/` at the top |
 | [login.html](login.html)<br>[login_page.js](login_page.js) | the page to log in |
 | [login.js](login.js) | the small sign that says whether you may only look or also run the machine |

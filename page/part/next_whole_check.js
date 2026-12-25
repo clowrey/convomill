@@ -6,18 +6,19 @@ import { intoVise, unlike, partIn } from '../../planner/read-program/whole_now.j
 import { placesOf, ofMany } from '../../planner/several-parts/part_copies.js';
 
 const upper = (t) => t.charAt(0).toUpperCase() + t.slice(1), lower = (t) => (/^T\d/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
-/** The checks of all holdings: [{k, h, under: checkUndercuts()'s or null, failed}]. o: {res: the part, whole, stations, segments, tools} */
-export function underAll({ res, whole, stations, segments, tools }) {
-  const all = partIn(res, whole), out = [];
+/** The checks of all holdings, as underAll() has them, one with each step */
+export function* underEach({ res, whole, stations, segments, tools }) {
+  const all = partIn(res, whole);
   for (const s of stations) {
     if (s.h.fixture || stations.findIndex((q) => q.h === s.h) !== s.k) continue;      // (one that is made part by part is the same each time)
     const setup = all.setups.find((q) => q.face === s.h.face), mine = segments.slice(s.from, s.to), row = { k: s.k, h: s.h, under: null };
     // (what another holding gets to straight from above is none of this one's)
     try { row.under = checkUndercuts({ res: { ...all, setups: [...all.setups.filter((q) => q !== setup), setup] }, setup, segments: mine, tools, block: s.k ? null : { min: s.box.min, max: s.box.max }, places: placesOf(s.h.copies) }); } catch (e) { console.warn('undercut:', e); row.under = { failed: true }; }
-    out.push(row);
+    yield row;
   }
-  return out;
 }
+/** The checks of all holdings: [{k, h, under: checkUndercuts()'s or null, failed}]. o: {res: the part, whole, stations, segments, tools} */
+export const underAll = (o) => [...underEach(o)];
 /** the names of the cuts that were left out of a holding, as that has them: the first one's have no side in front (keyIn() in part_whole.js) */
 export const keysOf = (keys, h, first) => keys.filter((k) => (h.face === first ? !/^J?[+-][XYZ] /.test(k) : k.startsWith(`${h.face} `))).map((k) => (h.face === first ? k : k.slice(3)));
 
@@ -25,15 +26,19 @@ export const keysOf = (keys, h, first) => keys.filter((k) => (h.face === first ?
  *  worker(what, ...): leftAway() in make_away.js, stage, show(what)} */
 export function createWholeCheck(ctx) {
   let of = [], found = null, anew = { of: null, check: null };
-  /** what is found holding by holding, for the program and the part that are there now */
-  function look() {
+  let todo = null;          // what has to be looked at for `found`, null: nothing, or it was
+  function news() {
     const p = ctx.program(), whole = ctx.whole(), res = ctx.made(), key = [p, whole, res, p ? JSON.stringify(ctx.tools().map((t) => t.comment)) : ''];
-    if (of.length && key.every((v, i) => v === of[i])) return found;
+    if (of.length && key.every((v, i) => v === of[i])) return;
     of = key;
     found = null;
-    if (!p || !p.result || !whole || !res) return found;
-    const o = { res, whole, stations: ctx.stations(), segments: p.result.segments, tools: ctx.tools() };
-    found = { rows: underAll(o), vise: intoVise(o.stations, o.segments, o.tools), unlike: unlike(o.stations, o.segments) };
+    todo = p && p.result && whole && res ? { res, whole, stations: ctx.stations(), segments: p.result.segments, tools: ctx.tools() } : null;
+  }
+  const foundOf = (o, rows) => ({ rows, vise: intoVise(o.stations, o.segments, o.tools), unlike: unlike(o.stations, o.segments) });
+  /** what is found holding by holding, for the program and the part that are there now */
+  function look() {
+    news();
+    if (todo) { const o = todo; todo = null; found = foundOf(o, underAll(o)); }
     return found;
   }
   /** brings a place of one holding into view */
@@ -47,6 +52,15 @@ export function createWholeCheck(ctx) {
   const by = (h) => (h.fixture ? 'Where the soft jaws are cut' : `With its ${h.side.toLowerCase()} up`);
   return {
     look, show,
+    /** look() in steps, each after breath() */
+    async lookSoon(breath) {
+      news();
+      const o = todo, rows = [];
+      if (!o) return;
+      for (const row of underEach(o)) { rows.push(row); await breath(); if (todo !== o) return; }
+      found = foundOf(o, rows);
+      todo = null;
+    },
     /** what was found under the ledges in the holding at this place, for COMPARE's words: all of them at the last one, where it shows the whole piece */
     unders(k) { const r = look(), rows = r ? r.rows : [], last = k === ctx.stations().length - 1; return rows.filter((q) => q.under && (last || q.k === k)).map((q) => q.under); },
     /** The check that came with the plan, or the one of the program as it is since somebody changed it: {check, anew: true}; {check, stale: true}: it could not be worked out */

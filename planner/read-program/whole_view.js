@@ -4,77 +4,11 @@
 //
 // Each holding is drawn in its own program's coordinates, as the machine shows them while it cuts it. The vise stands still in the room, so the camera goes
 // along by how far the one zero is from the other (`off`): nothing seems to jump.
-import { placesOf } from '../several-parts/part_copies.js';
 import { shareAtSeg } from './next_steps.js';
-import { barsBox, gapCut } from '../holding/soft_jaws.js';
+import { holdingsIn, stationsOf, endedIn, at, back, chain, moved, NONE } from './holdings.js';
+export { holdingsIn, stationsOf, endedIn, at, back, chain };
 
-const HOLDING = /^\s*\(HOLDING (\d+) OF (\d+): (.*?)(?:, PART (\d+) OF (\d+))?\)\s*$/, WAIT = /^\s*(?:N\d+\s*)?M0?0(?!\d)/i;
 export const TURN_SECONDS = 2;
-
-/** the holdings as the G-code says them, one entry for each time one is made: [{n, of, words, part, parts, line, stop: the line of its M0, 0: the first}]; [] for any other program */
-export function holdingsIn(gcode) {
-  const text = String(gcode || '');
-  if (text !== read.text) read = { text, list: linesWithHoldings(text) };          // (asked for with every state of the machine)
-  return read.list.map((h) => ({ ...h }));
-}
-let read = { text: '', list: [] };
-function linesWithHoldings(text) {
-  const out = [];
-  if (!text.includes('(HOLDING ')) return out;
-  text.split('\n').forEach((l, i) => {
-    const m = HOLDING.exec(l), last = out[out.length - 1];
-    if (m) out.push({ n: Number(m[1]), of: Number(m[2]), words: m[3].charAt(0) + m[3].slice(1).toLowerCase(), part: Number(m[4] || 0), parts: Number(m[5] || 0), line: i + 1, stop: 0 });
-    else if (last && !last.stop && out.length > 1 && WAIT.test(l)) last.stop = i + 1;
-  });
-  return out;
-}
-
-// ------------------------------------------------------------------ turns, as {rows, shift}: a point p is at rows * p + shift there
-export const at = ({ rows, shift }, p) => rows.map((r, i) => r[0] * p[0] + r[1] * p[1] + r[2] * p[2] + shift[i]);
-const NONE = { rows: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], shift: [0, 0, 0] };
-export function back({ rows, shift }) { const r = [0, 1, 2].map((i) => rows.map((q) => q[i])); return { rows: r, shift: r.map((q) => -(q[0] * shift[0] + q[1] * shift[1] + q[2] * shift[2])) }; }
-/** first a, then b */
-export const chain = (a, b) => ({ rows: b.rows.map((r) => [0, 1, 2].map((i) => r[0] * a.rows[0][i] + r[1] * a.rows[1][i] + r[2] * a.rows[2][i])), shift: at(b, a.shift) });
-const moved = (x, y) => ({ rows: NONE.rows, shift: [x, y, 0] });
-
-/**
- * The parts of the program as they are shown, in the order they are cut. program: {gcode, result}; whole: what is kept with it (keptWhole() in part_whole_text.js)
- * -> [{h: the holding, k, part, line, stop, from, to: its moves, box: what is in the vise then, before: [{h, from, to, box, rows, shift}]: the moves of the holdings before it that
- *      cut this piece, and where a point of this one is there, off: how much further its zero is than the one's before it, turn: from the one before to this one}]; [] when it is no such program, or its text is another one by now
- */
-export function stationsOf(program, whole) {
-  const found = program && whole && Array.isArray(whole.holdings) ? holdingsIn(program.gcode) : [], segs = (program && program.result && program.result.segments) || [], made = found.length ? whole.holdings.filter((h) => h.ok) : [];
-  if (!found.length || found.some((q) => !made[q.n - 1])) return [];
-  const steps = [NONE];              // from the first holding's program to that of each
-  for (const h of made.slice(1)) steps.push(h.turn ? chain(steps[steps.length - 1], h.turn) : steps[steps.length - 1]);
-  const zeros = [];                  // where each one's zero is in the room, as the first one's program has it
-  made.forEach((h, i) => {
-    const ref = made.findIndex((q) => q.zero && h.zero && h.zero.add && q.zero.wcs === h.zero.from), low = (q) => (q.how && q.how.lies ? q.how.lies.z : q.box.min[2]), mid = (q, a) => (q.box.min[a] + q.box.max[a]) / 2;
-    // (where it is not known it stands in the same middle, on the same height)
-    zeros.push(!i ? [0, 0, 0] : ref >= 0 && ref < i ? h.zero.add.map((v, a) => v + zeros[ref][a]) : [0, 1, 2].map((a) => zeros[i - 1][a] + (a === 2 ? low(made[i - 1]) - low(h) : mid(made[i - 1], a) - mid(h, a))));
-  });
-  let seg = 0;
-  const out = found.map((q, k) => {
-    const h = made[q.n - 1], next = found[k + 1], from = seg;
-    while (next && seg < segs.length && Number(segs[seg].line) <= next.stop) seg += 1;
-    if (!next) seg = segs.length;
-    return { h, k, part: q.part, line: q.line, stop: q.stop, from, to: seg, box: h.copies && h.block ? h.block : h.box };
-  });
-  for (const s of out) {
-    const i = s.h.n - 1, here = s.h.copies ? placesOf(s.h.copies)[0] : [0, 0], mine = chain(moved(-here[0], -here[1]), back(steps[i]));
-    if (s.h.fixture) s.before = [{ h: s.h, from: 0, to: 0, box: barsBox(s.h.shape), ...gapCut(s.h.shape), ...NONE }];
-    else s.before = made.slice(0, i).map((h, j) => {
-      if (h.fixture) return null;
-      const w = out.find((q) => q.h === h && (q.part || 1) === (h.times > 1 ? s.part || 1 : 1)) || out.find((q) => q.h === h), place = h.copies ? placesOf(h.copies)[Math.max(0, (s.part || 1) - 1)] || [0, 0] : [0, 0];
-      return w && { h, from: w.from, to: w.to, box: w.box, ...chain(chain(mine, steps[j]), moved(...place)) };
-    }).filter(Boolean);
-    const was = out[s.k - 1];
-    s.off = was ? zeros[i].map((v, a) => v - zeros[was.h.n - 1][a]) : [0, 0, 0];
-    // (a plate that is cut up, or the next part of a row: nothing turns that is one piece in both)
-    s.turn = !was ? null : was.h === s.h || (s.h.times > 1 && was.h.copies) ? NONE : chain(chain(moved(-(was.h.copies ? placesOf(was.h.copies)[0][0] : 0), -(was.h.copies ? placesOf(was.h.copies)[0][1] : 0)), chain(back(steps[was.h.n - 1]), steps[i])), moved(...here));
-  }
-  return out;
-}
 
 /** the holding after the k-th that looks at what is underneath there, so that the same program cuts that later; null: none does */
 export function underneath(stations, k) {
@@ -82,15 +16,6 @@ export function underneath(stations, k) {
   for (const s of stations.slice(k + 1)) { rows = chain({ rows, shift: [0, 0, 0] }, { rows: s.turn.rows, shift: [0, 0, 0] }).rows; if (!s.h.fixture && rows[2][2] < -0.999) return s; }
   return null;
 }
-/** What the holdings after the first cut of its piece, each as the first one's program has it: [{from, to, box, rows, shift}], a point of the first one at rows * p + shift there. So all of
- *  the cuts can be drawn at once, the top up. null: they can't, for the first one cuts a plate with several parts, or there are too many of them (most: as many as stock_hd.js draws) */
-export function endedIn(stations, most = 5) {
-  const first = stations[0], mine = !first ? [] : stations.slice(1).filter((s) => !s.h.fixture && (s.part || 1) === (first.part || 1)), out = [];
-  if (!mine.length || first.h.copies || mine.length > most) return null;
-  for (const s of mine) { const b = s.before.find((q) => q.h === first.h && q.from === first.from); if (!b) return null; out.push({ from: s.from, to: s.to, box: s.box, ...back(b) }); }
-  return out;
-}
-
 /** what is to be seen of all holdings when the view is fitted: every piece, every vise, and the piece on its way from one to the next, as the k-th has it: [{min, max}]. vises: visesOf(), or null: only the pieces and their ways */
 export function roomOf(stations, vises, k, all = false) {
   const zeros = [];

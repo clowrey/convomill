@@ -239,8 +239,12 @@ def with_first(html: str, mark: str) -> str:
     import server
     script = '<script src="offline.js"></script>'
     assert html.count(script) == 1, "update with_first()"
-    html = html.replace(script, f'<script src="offline.js" data-first="first/" data-mark="{mark}" data-program="{server.DEFAULT_PROGRAM}"></script>')
-    return html.replace("</head>", f'<link rel="preload" as="fetch" crossorigin href="first/{server.DEFAULT_PROGRAM}.json">\n<link rel="preconnect" href="{CDN}">\n</head>', 1)
+    look, all_of = (f'<script type="module" src="{folders.address_of(n)}"></script>' for n in ("first_look.js", "page.js"))
+    assert html.count(all_of) == 1, "update with_first()"
+    html = html.replace(all_of, look)                       # (it brings page.js when the part is seen)
+    html = html.replace(script, f'<script defer src="offline.js" data-first="first/" data-mark="{mark}" data-program="{server.DEFAULT_PROGRAM}"></script>')
+    # (defer: the page is seen while its scripts still come. They keep their order)
+    return html.replace("</head>", f'<link rel="preload" as="script" href="offline.js">\n<link rel="preload" as="fetch" crossorigin href="first/{server.DEFAULT_PROGRAM}.json">\n<link rel="preconnect" href="{CDN}">\n</head>', 1)
 
 
 def words_in(v) -> set[str]:

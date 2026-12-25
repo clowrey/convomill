@@ -39,7 +39,7 @@ The assistant is not in this copy.
 5. For a part of your own press **+ New**, then *Just a block of metal* to build one, or *A drawing or 3D model* to bring one in.
 
 To make or change a part, your browser fetches about 50 MB once (Python and a CAD library, from jsDelivr and PyPI, each file checked) and keeps it.
-On a quick line it does that by itself soon after you open the page, else when you need it.
+On a computer with a quick line it does that by itself soon after you open the page, else when you need it.
 Some parts need 16 MB more.
 
 ## What it can do

@@ -135,7 +135,7 @@
   const IDLE_MS = 200;             // between ticks once nothing has changed and nobody asked for anything
   const IDLE_AFTER_MS = 1500;
   const SHOWN_MS = 6000;
-  /** o: {pyodide: its folder, begin: null, or {program, seed}: what the page shows already (offline.js), load(src): a script, say(kind, text): kind note | step | log | warn, onState(json)} -> {request(method, path, body) -> {status, type, body: its bytes}} */
+  /** o: {pyodide: its folder, begin: null, or {program, seed}: what the page shows already (offline.js), dear: true: the line is paid for by the megabyte, load(src): a script, say(kind, text): kind note | step | log | warn, onState(json)} -> {request(method, path, body) -> {status, type, body: its bytes}} */
   self.startOfflineHost = async (o) => {
     const t0 = performance.now(), coming = fetch('bundle.json').then((r) => r.json());
     coming.catch(() => {});
@@ -179,7 +179,7 @@
     }
     loop();
     const others = async () => { if (await rest.all()) o.say('note', 'all programs are here'); else setTimeout(others, REST_AGAIN_MS); };
-    setTimeout(others, REST_MS);
+    if (!o.dear) setTimeout(others, REST_MS);          // (else each comes when it is opened)
     return {
       request(method, path, body) {
         const said = host.answer(method, path, body), bytes = said.get(2), at = bytes.getBuffer('u8');

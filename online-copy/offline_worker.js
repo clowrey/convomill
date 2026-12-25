@@ -4,7 +4,7 @@ let host = null;
 onmessage = async ({ data: m }) => {
   if (m.start) {
     try {
-      host = await startOfflineHost({ pyodide: m.start, begin: m.begin, load: async (src) => importScripts(src), say: (kind, text) => postMessage({ kind, text }), onState: (state) => postMessage({ state }) });
+      host = await startOfflineHost({ pyodide: m.start, begin: m.begin, dear: m.dear, load: async (src) => importScripts(src), say: (kind, text) => postMessage({ kind, text }), onState: (state) => postMessage({ state }) });
       postMessage({ ready: true });
     } catch (e) {
       postMessage({ failed: String((e && e.message) || e) });

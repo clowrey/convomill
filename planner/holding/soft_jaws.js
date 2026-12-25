@@ -22,6 +22,8 @@ import { turnBetween } from '../sides/part_sides.js';
 import { blankSetup, otherFace } from '../part_geom.js';
 import { offsetLoops, traceLoops, isArc, at, heading, lengthOf, distance, withBox } from '../pockets/part_offset.js';
 import { heightsAt } from '../holes/part_holes.js';
+import { barsBox, gapCut } from './jaws_block.js';
+export { barsBox, gapCut };
 
 export const SETUP = 'soft jaws';
 /** what stands in front of the names of their cuts, and of the face in what is left out: 'J-Z' */
@@ -159,13 +161,6 @@ export function planJaws(res, setup, piece, { vise, prefer = 'Y', R = 0.375, rel
   return { why };
 }
 const tidy = (e) => Object.fromEntries(Object.entries(isArc(e) ? { cx: e.cx, cy: e.cy, r: e.r, a0: e.a0, sw: e.sw } : { x0: e.x0, y0: e.y0, x1: e.x1, y1: e.y1 }).map(([k, v]) => [k, +v.toFixed(7)]));
-/** both bars and the spacer as one block, as they go in: {min, max} */
-export function barsBox(s) {
-  const a = s.jaws === 'Y' ? 1 : 0, min = [0, 0, s.bottom], max = [0, 0, s.raw];
-  [min[a], max[a]] = s.at;
-  [min[1 - a], max[1 - a]] = s.along;
-  return { min, max };
-}
 /** how the vise holds them, as inVise() says it of a piece: they stand on its bed */
 export function barsHeld(s, vise) {
   const a = s.jaws === 'Y' ? 1 : 0, on = [0, 0, s.bottom];
@@ -289,12 +284,4 @@ export function intoBars(s, heights) {
     if (inside(x, y)) { if (z < s.floor - 0.002) out.floor = Math.max(out.floor, s.floor - z); } else if (distance(edge, x, y, 1) > cell) out.wall = Math.max(out.wall, s.top - z);
   }
   return out;
-}
-/** What the view cuts out of the block of both bars before anything else: the way between them, as one pass of a cutter that is as wide. {segments, tool} */
-export function gapCut(s) {
-  const a = s.jaws === 'Y' ? 1 : 0, p = [0, 0, s.bottom], q = [0, 0, s.bottom];
-  p[a] = q[a] = (s.at[0] + s.at[1]) / 2;
-  p[1 - a] = s.along[0] - s.gap;
-  q[1 - a] = s.along[1] + s.gap;
-  return { segments: [{ index: 0, type: 'feed', start: p, end: q, tool: 9999, line: 0, feed_ipm: 20 }], tool: { tool: 9999, diameter: s.gap, comment: '', profile: { shape: 'flat' } } };
 }

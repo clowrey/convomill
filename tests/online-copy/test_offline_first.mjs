@@ -17,10 +17,10 @@ const FILE = { mark: 'm1', seed: 1000, program: 'a.dp', state: STATE, answers: {
 
 /** offline.js in a page of its own. kept: what is in the browser's IndexedDB, told: in its localStorage, files: what the host has, mark: what the page names (null: a page that waits),
  * late: how many timers are over before the store answers, as on a phone that is busy (then all timers are over at once) */
-function open({ kept = {}, told = {}, session = {}, files = { 'f/a.dp.json': FILE }, mark = 'm1', late = 0 } = {}) {
+function open({ kept = {}, told = {}, session = {}, files = { 'f/a.dp.json': FILE }, mark = 'm1', late = 0, line = undefined } = {}) {
   const then = async (f) => { await null; for (let i = 0; i < late; i += 1) await new Promise((r) => { setTimeout(r); }); f(); };
   const heard = {}, said = [], added = [], g = {
-    performance, console: { log() {}, warn() {}, error() {} }, setTimeout: late ? (f, _ms, ...a) => setTimeout(f, 0, ...a) : setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {}, Response, Event, EventTarget, MessageEvent, atob, Uint8Array, JSON, navigator: { userAgent: 'x' }, localStorage: told, location: { reload: () => said.push('reload') }, sessionStorage: { getItem: (k) => session[k] ?? null, setItem: (k, v) => { session[k] = v; }, removeItem: (k) => { delete session[k]; } }, encodeURIComponent,
+    performance, console: { log() {}, warn() {}, error() {} }, setTimeout: late ? (f, _ms, ...a) => setTimeout(f, 0, ...a) : setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {}, Response, Event, EventTarget, MessageEvent, atob, Uint8Array, JSON, navigator: { userAgent: 'x', connection: line }, localStorage: told, location: { reload: () => said.push('reload') }, sessionStorage: { getItem: (k) => session[k] ?? null, setItem: (k, v) => { session[k] = v; }, removeItem: (k) => { delete session[k]; } }, encodeURIComponent,
     addEventListener: (n, f) => { (heard[n] ||= []).push(f); }, dispatchEvent: (e) => { said.push(e.type); for (const f of heard[e.type] || []) f(e); }, EventSource: class {},
     fetch: async (u) => (files[u] ? new Response(JSON.stringify(files[u])) : new Response('<!doctype html>', { status: 200 })),
     indexedDB: { open: () => { const r = {}; then(() => { r.result = { close() {}, transaction: () => { const tr = { objectStore: () => ({ getAllKeys: () => ({ result: Object.keys(kept) }), get: (k) => ({ result: kept[k] }) }) }; queueMicrotask(() => tr.oncomplete()); return tr; } }; r.onsuccess(); }); return r; } },
@@ -31,7 +31,7 @@ function open({ kept = {}, told = {}, session = {}, files = { 'f/a.dp.json': FIL
   g.window = g;
   vm.createContext(g);
   vm.runInContext(code, g);
-  return { g, said, heard, msg, screen: () => !!added[0] && added[0].isConnected, overlay: () => added[0], press: () => heard.pointerdown.forEach((f) => f({})),
+  return { g, said, heard, msg, stands: () => (heard['page-stands'] || []).forEach((f) => f({})), screen: () => !!added[0] && added[0].isConnected, overlay: () => added[0], press: () => heard.pointerdown.forEach((f) => f({})),
     /** the service is there, and answers with its own */
     async boots(state) { await soon(); g.worker.onmessage({ data: { state: JSON.stringify(state) } }); g.worker.onmessage({ data: { ready: true } }); await soon(); },
     answers() { for (const m of g.worker.sent.splice(0)) if (m.id) g.worker.onmessage({ data: { id: m.id, answer: { status: 200, type: 'application/json', body: JSON.stringify({ from: 'service', what: m.what }) } } }); } };
@@ -45,6 +45,8 @@ test('the page has its answers at once, and the service takes over without a wor
   assert.equal(await (await p.g.fetch('/api/small')).text(), 'PNG');
   assert.deepEqual([got, p.screen()], [[STATE], false]);
   await soon();
+  assert.equal(p.g.worker, undefined, 'Python does not begin before the page stands');
+  p.stands(); await soon();
   assert.deepEqual(JSON.parse(JSON.stringify(p.g.worker.sent[0].begin)), { program: 'a.dp', seed: 1000 }, 'the service begins with the same program and numbers');
   await p.boots({ ...STATE, t: 77.5 });
   assert.equal(got.length, 1, 'the same state is no news');
@@ -54,6 +56,19 @@ test('the page has its answers at once, and the service takes over without a wor
   assert.equal((await (await again).json()).from, 'service');
   p.g.worker.onmessage({ data: { state: JSON.stringify({ ...STATE, prog_version: 1002 }) } });
   assert.equal(got.at(-1).prog_version, 1002);
+});
+
+test('over a line that is paid for by the megabyte Python waits for the first touch, or for something that only it can say', async () => {
+  for (const line of [{ saveData: true }, { type: 'cellular' }]) {
+    const p = open({ line });
+    listen(p); await soon(); p.stands(); await soon();
+    assert.equal(p.g.worker, undefined);
+    p.press(); await soon();
+    assert.deepEqual([p.g.worker.sent[0].dear, p.g.worker.sent[0].begin.program], [true, 'a.dp'], 'and the programs of the examples come one by one');
+  }
+  const p = open({ line: { type: 'cellular' } });
+  p.g.fetch('/api/history?name=x'); await soon();
+  assert.equal(p.g.worker.sent[0].dear, true);
 });
 
 test('what only the service can do waits for it, and is said when somebody asked for it', async () => {
@@ -82,6 +97,8 @@ test('on a slow line the empty page says that it loads, and only then', async ()
 });
 
 test('a page with a script missing loads once more, and then says so', async () => {
+  const look = open(); look.heard['page-missing'][0]();          // (page.js did not come: first_look.js says so)
+  assert.deepEqual(look.said, ['reload']);
   const session = {}, fails = (p, what) => p.heard.error[0]({ target: what }), script = { type: 'module', src: 'page.js' };
   const one = open({ session });
   fails(one, { src: 'picture.webp' });
@@ -99,7 +116,7 @@ test('a page with a script missing loads once more, and then says so', async () 
 test('somebody who comes back sees what is theirs', async () => {
   const b = { ...FILE, program: 'b.ngc' }, files = { 'f/a.dp.json': FILE, 'f/b.ngc.json': b };
   const last = open({ kept: { last: 'b.ngc' }, files });
-  listen(last); await soon();
+  listen(last); await soon(); last.stands(); await soon();
   assert.equal(last.g.worker.sent[0].begin.program, 'b.ngc');
   assert.equal(last.screen(), false);
   for (const [why, o] of Object.entries({
@@ -130,7 +147,7 @@ test('a phone that is busy with its scripts hears of its store late, and shows t
 
 test('when Python does not start it is said as before, over the picture', async () => {
   const p = open(), got = listen(p);
-  await soon();
+  await soon(); p.stands(); await soon();
   p.g.worker.onmessage({ data: { failed: 'no WebAssembly' } });
   await assert.rejects(p.g.fetch('/api/cmd', { method: 'POST', body: '{}' }));
   assert.equal(p.screen(), true);

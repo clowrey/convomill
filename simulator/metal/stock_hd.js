@@ -1584,8 +1584,9 @@ export const MOST_KINDS = 4;             // kinds of the ray tracer that are kep
 const IDLE_MS = 8000;                    // the height map (128 MB for a square block) is given back when nobody has asked for it so long
 /** so many pieces of `corners` each in one draw call */
 export const mapBatch = (corners) => Math.max(1, Math.floor(MAP_CORNERS / corners));
-/** wait: ms that the ray tracer waits for the first program, so that the kind which that one needs is built first; 0: the plain one at once */
-export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () => {}, wait = 0 } = {}) {
+/** wait: ms that the ray tracer waits for the first program, so that the kind which that one needs is built first; 0: the plain one at once. heights: only heights are asked of it (heightField(), piece), it draws nothing: no ray tracer.
+ *  hold: the ray tracer is not begun before go(): while a display builds that long shader, whoever asks it for a short one waits behind it */
+export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () => {}, wait = 0, heights = false, hold = false } = {}) {
   if (!hdSupported(gl)) return null;
   const sh = (type, src, deferred) => {
     const s = gl.createShader(type);
@@ -1682,6 +1683,7 @@ export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () =>
   let turns = false;              // the program says that it has several holdings: the first of them may be loaded alone, the next ones follow
   const able = (heads, list = built, wide = !!before) => kindsFor(heads, wide).map((k) => list[k]).find(Boolean);
   function prepareNow() {
+    if (hold) return;
     begun = true;
     if (gone()) return;
     const wide = !!before || turns, heads = headed && !able(true, failed, wide), there = (h) => able(h, built, wide) || able(h, making, wide), one = (h) => (there(h) || (!headed && there(true)) ? [] : [kindsFor(h, wide)[0]]);
@@ -1696,7 +1698,7 @@ export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () =>
   // page long after the first one is there, so that nobody waits for it then
   function prepareRest() { const t = setTimeout(() => { if (!Object.values(making).some(Boolean) && !built.before && !usedAt.before && !failed.before && !gone()) prepare('before').then(ready, () => {}); }, REST_MS); if (t.unref) t.unref(); }
   /** a program has come: with all that belongs to it, and as it is in a moment (a program with turns comes in two steps) */
-  function prepareSoon() { if (within) return; begun = true; clearTimeout(asks); asks = setTimeout(prepareNow, 15); }
+  function prepareSoon() { if (within || heights) return; begun = true; clearTimeout(asks); asks = setTimeout(prepareNow, 15); }
   /** what the picture is drawn with now, or null: from the height map. COMPARE is about heights seen from above: under a ledge it would take the floor for a cut that is too deep */
   function tracerNow(teeth = false) {
     if (teeth) return (headed && built['teeth heads']) || built.teeth || null;
@@ -2018,7 +2020,7 @@ export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () =>
     lastMs = performance.now() - start;
   }
 
-  if (!wait) prepareNow(); else setTimeout(() => { if (!begun && !gone()) prepareNow(); }, wait);
+  if (heights) { /* nothing to prepare */ } else if (!wait) prepareNow(); else setTimeout(() => { if (!begun && !gone()) prepareNow(); }, wait);
 
   return {
     get active() { return active && !!inst; },
@@ -2102,6 +2104,10 @@ export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () =>
     /** the view is taken away, or made anew: nothing here is used any more */
     get gone() { return gone(); },
     destroy() { dead = true; clearTimeout(asks); clearTimeout(idle); inst = null; active = false; },
+    /** the ray tracer may begin (hold) */
+    go() { if (!hold) return; hold = false; if (inst) prepareSoon(); else prepareNow(); },
+    /** the height map is given back now, and not only after a while */
+    rest() { clearTimeout(idle); if (!gone()) dropMap(); },
     clear() { edition += 1; sides = false; dropBefore(); dropProgram(); exactReady = false; inst = null; headed = false; key = ''; drawnFull = -1; },
     /** a program: {key, bounds, segments, toolTable, toolProfiles, before, turns: it has several holdings}. before: the program that cut the other side of
      *  the piece first, or a list of those that cut other sides of it, the same way, each with {rows, shift}: a point p of this program is at rows * p + shift in that one */

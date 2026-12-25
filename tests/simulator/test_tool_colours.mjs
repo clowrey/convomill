@@ -22,5 +22,5 @@ test('list, paths and cut take their colours from one place', () => {
   const read = (f) => readFileSync(fileNamed(f), 'utf8');
   assert.match(read('page.js'), /PALETTE\[slotOf\(tool\)\]/);
   assert.match(read('stock_hd.js'), /slotOf\(s\.tool\) \+ 1/);
-  assert.match(read('next_stage.js'), /viewer\.setToolSlots\(slotOf\)/);
+  assert.match(read('view_start.js'), /viewer\.setToolSlots\(slotOf\)/);
 });

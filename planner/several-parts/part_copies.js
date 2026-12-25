@@ -9,7 +9,9 @@
 //   turned: the plate was cut from its first side and is turned over as a whole: where its parts are now, from part_whole.js}
 import { tabsOf, tabPair } from '../outside/part_outline.js';
 import { clampsAt, boxOf, placeClamps, clampOn, blockWords, ROOM } from '../holding/part_clamps.js';
+import { placesOf } from './part_places.js';
 import { withoutShared } from './part_shared.js';
+export { placesOf };
 
 const RIM = 0.25, LEAST = 0.1;     // what stands round all of them in a plate, and the least of it that still holds
 const HELD = ROOM + 0.52;          // the rim where clamps stand, besides what the cutters reach
@@ -33,11 +35,6 @@ export function cleanCopies(c) {
   const way = c.way === 'vises' ? 'vises' : 'plate', at = Array.isArray(c.from) ? c.from.map((v) => (Math.abs(Number(v)) < 1000 ? Number(v) : 0)) : [];
   return { way, nx, ny, count, gapX: num(c.gapX, 0, 100), gapY: num(c.gapY, 0, 100), stepX: num(c.stepX, 0, 1000), stepY: num(c.stepY, 0, 1000),
     ...(way === 'plate' && c.turned ? { turned: c.turned } : {}), from: way === 'plate' && at.length === 2 ? at : [0, 0], wcs: way === 'vises' && c.wcs === true, given: way === 'plate' && c.given === true };
-}
-/** where each of them is, from where the part was planned: [[x, y]], left to right, the front row first */
-export function placesOf(c) {
-  if (!c) return [[0, 0]];
-  return Array.from({ length: c.count }, (_v, n) => (c.wcs ? [0, 0] : [c.from[0] + (n % c.nx) * c.stepX, c.from[1] + Math.floor(n / c.nx) * c.stepY]));
 }
 /** how to lay so many of w x h, d apart, so that the plate is about square: {nx, ny} */
 export function arrange(count, w, h, d = 0.75) {

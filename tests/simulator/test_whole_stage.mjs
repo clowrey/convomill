@@ -16,17 +16,17 @@ const log = globalThis.stageLog = { carried: [0, 0, 0], results: [], boxes: [], 
 const STUBS = {
   'viewer.js': `export const PALETTE = ['#fff']; export function createViewer() { const L = globalThis.stageLog, no = () => {}; return { gl: {}, canvas: {}, setView: no, fit: no, redraw: no, requestRedraw: no, setAlso: no, lookAt: (p, o) => { L.look = p; }, rayAt: no, setTool: (t) => { L.tool = t; },
     setResult: (r, o) => { L.results.push([r, o]); }, setWorkpiece: (w) => { L.block = w; }, highlightSegments: (q) => { L.highlighted = q; }, setSolidPainter: (p) => { L.painter = p; }, setSolidOptions: (o) => { L.options = { ...L.options, ...o }; }, setToolPosition: (p) => { L.pos = p; }, carry: (v) => { L.carried = L.carried.map((q, i) => q + v[i]); } }; }`,
-  'stock_hd.js': `export function createStockHd() { const L = globalThis.stageLog; if (L.flat) return null; return (L.hd = { key: '', active: true, setActive() {}, clear() { this.key = ''; }, set(s) { this.src = s; this.key = s.key; }, target(i, f) { this.at = [i, f]; }, setCompare(c) { this.against = c; }, wholeReady: true, others: '', colours: '', othersReady: true, async prepareOthers() {}, get frame() { return { lo: [0, 0, 0], span: [1, 1, 1] }; }, bounds: null, version: 1, heightField: () => ({}), piece: null, draw(f) { L.drawn = f; } }); }`,
+  'stock_hd.js': `export function createStockHd() { const L = globalThis.stageLog; if (L.flat) return null; return (L.hd = { key: '', active: true, setActive() {}, clear() { this.key = ''; }, set(s) { this.src = s; this.key = s.key; }, target(i, f) { this.at = [i, f]; }, setCompare(c) { this.against = c; }, wholeReady: true, others: '', colours: '', othersReady: true, async prepareOthers() {}, get frame() { return { lo: [0, 0, 0], span: [1, 1, 1] }; }, bounds: null, version: 1, heightField: () => ({}), piece: null, rest() {}, draw(f) { L.drawn = f; } }); }`,
   'part_view.js': `export function createPartView() { return (globalThis.stageLog.part = { active: true, set(p) { this.placed = p; }, maps: () => ({}), field: (lo, span) => ({ lo, span }), compare: () => ({ gouge: 0, left: 0, at: globalThis.stageLog.hd.key }), draw() {} }); }`,
   'whole_compare.js': `export const SIDES_MOST = 6; export function createWholeMaps() { return { make: (key, layers) => ({ sides: layers() }) }; }`,
   'clamp_view.js': `export function createClampView() { return { set(b) { globalThis.stageLog.boxes = b; }, draw() {} }; } export function dragBoxes() {}`,
   'holder_view.js': `export function createHolderView() { const L = globalThis.stageLog; return (L.holder = { set(rows, up) { this.rows = rows; this.up = up; }, at(p) { this.tip = p; }, bad(on) { this.red = on; }, draw() {} }); }`,
 };
-module.registerHooks({ resolve: (s, c, next) => (STUBS[s.split('/').pop()] && /next_stage\.js$/.test(c.parentURL) ? { url: stub(STUBS[s.split('/').pop()]), shortCircuit: true } : next(s, c)) });
+module.registerHooks({ resolve: (s, c, next) => (STUBS[s.split('/').pop()] && /(next_stage|view_start)\.js$/.test(c.parentURL) ? { url: stub(STUBS[s.split('/').pop()]), shortCircuit: true } : next(s, c)) });
 let frames = [], now = 0;
 globalThis.requestAnimationFrame = (f) => { frames.push(f); return frames.length; };
 const tick = (ms = 16) => { now += ms; const all = frames; frames = []; for (const f of all) f(now); };
-const { createStage } = await import('../../simulator/next_stage.js'), { holdingHud } = await import('../../page/part/next_whole_hud.js');
+const { createStage } = await import('../../simulator/next_stage.js'), { signOf } = await import('../../simulator/view_start.js'), { holdingHud } = await import('../../page/part/next_whole_hud.js');
 
 const TOOLS = [[1, 0.125, '1/8 end mill'], [3, 0.25, '1/4 end mill'], [5, 0.375, '3/8 end mill'], [7, 0.5, '1/2 end mill'], [22, 0.5, '[CHAMFER 90] spot drill'], [24, 0.201, '[DRILL 118] #7'], [23, 0.257, '[DRILL 118] F'], [28, 0.25, '[DRILL 118] 1/4'], [26, 0.25, '1/4-20 tap'], [27, 0.18, '[TSLOT H0.04 N0.12] single-point thread mill'], [30, 0.25, '[BALL] 1/4 ball end mill']]
   .map(([tool, diameter, comment]) => ({ tool, diameter, comment, profile: parseToolCommentProfile(comment, diameter) }));
@@ -300,4 +300,58 @@ test('a display that can\'t draw what is cut does not call the ways of the cutte
   flat.goHome();
   tick();
   assert.deepEqual([flat.home, flat.homeDone, holdingHud({ stage: flat })], [true, false, '1. In the vise, top up']);
+});
+test('a program that is opened finished is drawn once, all of its cuts at once', () => {
+  const own = createStage({}), sets = [], set = log.hd.set;
+  log.hd.set = function (s) { sets.push(s); set.call(this, s); };
+  own.setPart(placePart(part, part.setups[0], 'inch'), (h) => placePart(part, { name: h.setup, face: h.face, origin: h.origin }, 'inch'));
+  own.setSource(program, { home: true });
+  own.goHome();
+  tick(); tick();
+  assert.deepEqual([own.at, own.home, sets.length], [0, true, 1]);
+  assert.match(sets[0].key, /:0:whole$/);
+  assert.equal(sets[0].before.length, 2);
+  // and as when it goes there from its last holding
+  const other = createStage({}), last = []; log.hd.set = function (s) { last.push(s); this.src = s; this.key = s.key; };
+  other.setPart(placePart(part, part.setups[0], 'inch'), (h) => placePart(part, { name: h.setup, face: h.face, origin: h.origin }, 'inch'));
+  other.setSource(program); other.goHome(); tick(); tick();
+  const plain = (s) => JSON.stringify(s).replaceAll(/next:\d+/g, 'next');
+  assert.equal(plain(last.at(-1)), plain(sets[0]));
+});
+test('what the first look has in the view already is taken as it is, and only when it is this very program', async () => {
+  for (const [version, times] of [[1, 0], [2, 1]]) {
+    const p = { ...program, version }, own = createStage({}), hd = log.hd, viewer = own.viewer, sets = [];
+    let went = 0; hd.go = () => { went += 1; };
+    hd.key = 'first:0:whole';
+    hd.set = function (s) { sets.push(s.key); this.key = s.key; };
+    const taken = createStage({}, { early: { viewer, hd, sign: signOf({ ...program, version: 1 }, whole), pressed: () => version === 1 } });
+    assert.equal(taken.viewer, viewer);
+    taken.setSource(p, { home: true }); taken.goHome();
+    tick(); tick();
+    assert.deepEqual([sets.length, went], [times, 0], `version ${version}`);
+    await new Promise((r) => { setTimeout(r, 100); });
+    assert.equal(went, version === 1 ? 0 : 1, 'somebody pressed a button: that comes first');
+    await new Promise((r) => { setTimeout(r, 600); });
+    assert.equal(went, 1, 'the long shader is begun behind it, once');
+    // from there on as ever
+    taken.scrubTo(null); tick();
+    assert.equal(sets.length, times + 1);
+  }
+});
+test('the check of all holdings in steps finds what the one at once finds, and leaves the picture alone', async () => {
+  const own = createStage({}), hd = log.hd, places = (h) => placePart(part, { name: h.setup, face: h.face, origin: h.origin }, 'inch');
+  own.setPart(placePart(part, part.setups[0], 'inch'), places);
+  own.setSource(program, { home: true }); own.goHome(); tick();
+  const key = hd.key; let breaths = 0;
+  log.steps = [];
+  await own.checkSoon(async () => { breaths += 1; tick(); assert.equal(hd.key, key); });
+  assert.ok(breaths > 9, `${breaths}`);
+  assert.equal(hd.key, key);
+  const rows = own.checkAll();
+  assert.equal(hd.key, key, 'the answer was there: nothing was drawn for it');
+  assert.deepEqual(rows.map((r) => r.k), [0, 1, 2]);
+  // changed meanwhile: no answer is kept, and the next question is about the new one
+  own.setSource({ ...program }, { home: true }); own.goHome(); tick();
+  await own.checkSoon(async () => { own.setSource({ ...program }, { home: true }); own.goHome(); });
+  const now = hd.key; assert.equal(own.checkAll().length, 3); assert.notEqual(hd.key, now);
 });

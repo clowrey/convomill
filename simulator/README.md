@@ -8,6 +8,7 @@ What shows the part and cuts it on the screen. Nothing here moves a machine. The
 |---|---|
 | [viewer.js](viewer.js) | the 3D view: turning, zooming, the paths of the tools |
 | [next_stage.js](next_stage.js) | part, metal, vise and tool together, at any moment of the time line |
+| [view_start.js](view_start.js) | how the view begins: its viewer, the metal, and the first picture |
 | [view_menu.js](view_menu.js) | the menu *View* |
 | [simspeed.js](simspeed.js) | how fast the simulation runs, and the space bar |
 | [tool_colours.js](tool_colours.js) | which color a tool has |

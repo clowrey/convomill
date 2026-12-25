@@ -65,6 +65,8 @@
     if (m) m.textContent = 'Part of this page did not arrive. Please load it again';
   }
 
+  window.addEventListener('page-missing', halfThere);          // (first_look.js)
+
   const overlay = document.createElement('div');
   overlay.id = 'offline-boot';
   overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;' +
@@ -111,6 +113,8 @@
     if (f) lastState = JSON.stringify(f.state); else if (!booted) showOverlay();
     return f;
   });
+  // the part is in the view before the page's own scripts are there (page/first_look.js)
+  if (made) window.firstAnswer = async (url) => { const f = await first, a = f && f.answers[url]; return a ? JSON.parse(a[2]) : null; };
   // on a slow line the page stands empty for some seconds: it says why, until it has its first state
   const slow = () => { const m = !streams.size && !overlay.isConnected && document.getElementById('msg'); if (m && !m.textContent) m.textContent = 'Loading the first part'; };
   if (made) setTimeout(slow, 700);
@@ -119,6 +123,7 @@
   let pressed = -Infinity, waiting = 0;
   for (const n of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(n, () => { pressed = performance.now(); }, true);
   async function service() {
+    begin();
     const said = !booted && performance.now() - pressed < 1500;
     if (said && (waiting += 1) === 1) window.dispatchEvent(new Event('service-waits'));
     try { return await ready; } finally { if (said && (waiting -= 1) === 0) window.dispatchEvent(new Event('service-here')); }
@@ -149,7 +154,7 @@
   const onText = (kind, text) => (kind === 'step' ? step(text) : kind === 'warn' ? console.warn('[py]', text) : kind === 'log' ? console.log('[py]', text) : note(text));
 
   /** Python in a worker: {request}; rejects when there can be none */
-  function inWorker(begin) {
+  function inWorker(from) {
     return new Promise((res, rej) => {
       const w = new Worker('offline_worker.js');
       const calls = new Map();
@@ -165,12 +170,12 @@
           res({ request: (...what) => new Promise((ok, no) => { calls.set(id += 1, { res: ok, rej: no }); w.postMessage({ id, what }); }) });
         }
       };
-      w.postMessage({ start: PYODIDE, begin });
+      w.postMessage({ start: PYODIDE, begin: from, dear });
     });
   }
-  async function inPage(begin) {
+  async function inPage(from) {
     await loadScript('offline_host.js');
-    return window.startOfflineHost({ pyodide: PYODIDE, begin, load: loadScript, say: onText, onState });
+    return window.startOfflineHost({ pyodide: PYODIDE, begin: from, dear, load: loadScript, say: onText, onState });
   }
 
   const watchdog = setInterval(() => {
@@ -180,17 +185,26 @@
     save();
   }, 5000);
 
+  // The page and its picture come before Python's 10 MB: it begins when the page stands (page.js: 'page-stands'), on a quick line when the part is seen, or as soon as something is asked for that only it can say. Over a line
+  // that is paid for by the megabyte it waits for the first touch
+  const line = navigator.connection, dear = !!line && (line.saveData || line.type === 'cellular');
+  let begin = () => {};
+  const wanted = new Promise((r) => { begin = r; });
+  // (a quick line has nothing else to do from the first picture on: what the page needs is here)
+  const quick = () => performance.getEntriesByType('resource').some((q) => made && q.name.includes(`/${made.first}`) && q.transferSize > 50000 && q.transferSize / (q.responseEnd - q.requestStart) > 2000);
+  if (!dear) window.addEventListener('part-seen', () => { if (quick()) begin(); }, { once: true });
+  for (const n of dear ? ['pointerdown', 'keydown'] : ['page-stands']) window.addEventListener(n, () => begin(), { once: true, capture: true });
+  if (!dear) setTimeout(() => begin(), 12000);
   const ready = (async () => {
-    // the page and its picture come before Python's 10 MB
-    const f = await first, begin = f && { program: f.program, seed: f.seed };
-    if (f && document.readyState !== 'complete') await new Promise((r) => { window.addEventListener('load', r, { once: true }); setTimeout(r, 6000); });
+    const f = await first, from = f && { program: f.program, seed: f.seed };
+    if (f) await wanted;
     note('start: ' + navigator.userAgent.replace(/^.*\) /, ''));
     let host;
     try {
-      host = await inWorker(begin);
+      host = await inWorker(from);
     } catch (e) {
       note('no worker (' + (e && e.message ? e.message : e) + '): Python runs in the page');
-      host = await inPage(begin);
+      host = await inPage(from);
     }
     booted = true;
     note('ready');

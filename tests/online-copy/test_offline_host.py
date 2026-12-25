@@ -148,7 +148,7 @@ class OfflineBuildTest(unittest.TestCase):
             # the new page is the start page; the older one is still there as current.html, and nothing leads to it
             start = (out / "index.html").read_text(encoding="utf-8")
             for html in (start, (out / "next.html").read_text(encoding="utf-8")):
-                self.assertRegex(html, rf'<script src="offline.js" data-first="first/" [^>]*></script>\n<script type="module" src="{folders.address_of("page.js")}"></script>')
+                self.assertRegex(html, rf'<script defer src="offline.js" data-first="first/" [^>]*></script>\n<script type="module" src="{folders.address_of("first_look.js")}"></script>')          # (that one brings page.js)
                 self.assertNotIn('current.html', html)
                 self.assertNotRegex(html, r'(src|href)="\.?/')
             self.assertIn('href="current.html"', (out / "classic.html").read_text(encoding="utf-8"))
