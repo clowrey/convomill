@@ -111,6 +111,7 @@ export function skinOf(res, setup) {
  *   {type: 'cyl', r, top, bottom, faces, thread?, ream?}        thread, ream: the declaration, lengths in inches
  *   {type: 'cone', r, r2, top, bottom, faces}            r at its top, r2 at its bottom (0: a drill's point)
  * end: 'open' (gap: how far below the next surface is; Infinity if none), 'flat' or 'point'.
+ * mouth: a wide bore that opens wider and wider underneath, with nothing of the part under its wall.
  * flare: where it comes out it opens into the point of a drill that made a wider hole from the other side: so far below its end that hole is wide. An end mill cuts that one flat, down to there
  *   only, so this hole has to go on as far or a thin ring stays between the two; left out where there is none.
  * tip: the faces that are left of its drill's point, where it ends in something else, as in a hole that crosses it (its end is 'point' then, too: the drill makes them); left out where there are none.
@@ -205,6 +206,9 @@ export function findHoles(res, setup) {
     h.end = h.gap < NEAR * 10 ? 'flat' : 'open';
     const flare = h.end === 'open' && last.type === 'cyl' ? flareOf(h, last) : 0;
     if (flare) h.flare = flare;
+    // (a wide bore that opens in a long rounding or cone: all round it there is nothing under its wall, and right beside that the part goes on further down. Not one that comes out over open space, as in the flange of an angle)
+    const under = (r) => Array.from({ length: 24 }, (_q, i) => i * Math.PI / 12).map((t) => heightsAt(tri, h.x + r * Math.cos(t), h.y + r * Math.sin(t)).filter((z) => z < last.bottom - NEAR * 10));
+    if (h.end === 'open' && h.gap === Infinity && last.type === 'cyl' && last.r > 0.25 && under(0.99 * last.r).every((zs) => !zs.length) && under(last.r + 0.02).every((zs) => zs.length)) h.mouth = true;
     return true;
   });
 

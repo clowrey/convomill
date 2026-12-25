@@ -17,12 +17,13 @@ import { pieceIn } from '../holding/part_hold.js';
 export const FIND = { gap: 0.3, allow: 0.3, little: 0.0015, much: 0.05, turned: 0.002, apart: 1 };
 const CELLS = 220;
 
-/** The piece as heights seen from above. piece: {min, max, solid(x, y, z)} as part_hold.js's pieceIn() gives it. What hangs over is taken for solid below. */
+/** The piece as heights seen from above. piece: {min, max, solid(x, y, z), column(x, y)} as part_hold.js's pieceIn() gives it; without column() it is felt for in steps, which go past a thin wall in a high piece. What hangs over is taken for solid below. */
 export function heightsOfPiece(piece) {
   const { min, max, solid } = piece, cell = Math.max(max[0] - min[0], max[1] - min[1]) / CELLS, w = Math.max(2, Math.round((max[0] - min[0]) / cell)), h = Math.max(2, Math.round((max[1] - min[1]) / cell));
   const z = new Float32Array(w * h).fill(min[2]), high = max[2] - 1e-4, deep = high - min[2], N = Math.max(8, Math.min(60, Math.ceil(deep / 0.03)));
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const x = min[0] + (i + 0.5) / w * (max[0] - min[0]), y = min[1] + (j + 0.5) / h * (max[1] - min[1]);
+    if (piece.column) { const runs = piece.column(x, y); z[j * w + i] = runs.length ? runs[runs.length - 1][1] : min[2]; continue; }
     let up = high, down = null;
     if (solid(x, y, high)) { z[j * w + i] = max[2]; continue; }
     for (let n = 1; n < N; n++) { const q = high - n / N * deep; if (solid(x, y, q)) { down = q; break; } up = q; }

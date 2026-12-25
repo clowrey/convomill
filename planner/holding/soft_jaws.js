@@ -31,7 +31,8 @@ export const jawsFace = (face) => `J${face}`;
 const BIGGER = 0.0012;             // the pocket, all round
 const WALL = 0.4;                  // the least that stands behind the pocket
 const FACED = 0.05;                // comes off their top
-const HOLDS = 0.1;                 // so much of a straight side at least has to touch
+const HOLDS = 0.1;                 // so much of a straight side at least has to touch (or nearly all that is in the jaws, where that is less)
+const LEAST = 0.075;               // the least that a piece sits in them
 const TAU = 2 * Math.PI;
 
 // ------------------------------------------------------------------ outlines
@@ -120,19 +121,20 @@ function straight(p, deep) {
       let high = 0;
       for (let j = 0; j + 1 < zs.length; j += 2) high = Math.max(high, Math.min(zs[j + 1], v.topZ) - Math.max(zs[j], z0));
       n += 1;
-      if (high > HOLDS) good += 1;
+      if (high > Math.min(HOLDS, 0.9 * deep)) good += 1;
     }
   }
   return n ? good / n : 0;
 }
 
 // ------------------------------------------------------------------ the bars
-/** o: {vise: cleanVise()'s, prefer: 'X' | 'Y': as the piece was held before, R: the radius of the biggest cutter that went round it, relief: how many times as wide as usual the corners are drilled out, mm, len(v): a length in words} */
-export function planJaws(res, setup, piece, { vise, prefer = 'Y', R = 0.375, relief = 1, mm = false, len = (v) => `${+v.toFixed(3)} in` }) {
+/** o: {vise: cleanVise()'s, prefer: 'X' | 'Y': as the piece was held before, R: the radius of the biggest cutter that went round it, relief: how many times as wide as usual the corners are drilled out, reach: how deep it may sit at the most so that the way round it still meets the one from the other side, mm, len(v): a length in words} */
+export function planJaws(res, setup, piece, { vise, prefer = 'Y', R = 0.375, relief = 1, mm = false, reach = Infinity, len = (v) => `${+v.toFixed(3)} in` }) {
   const under = blankSetup(res, otherFace(setup.face)), v = viewOf(res, under), turn = turnBetween(res, under, setup), low = turn.rows[2][2] * v.topZ + turn.shift[2], tall = v.topZ - v.bottom, size = Math.min(v.X1 - v.X0, v.Y1 - v.Y0);
   // (a quarter of its height, more for a wide one: it is pushed at its rim)
-  const step = mm ? 1 / 25.4 : 1 / 16, most = Math.min(0.75, 0.5 * tall), first = Math.min(Math.floor(most / step + 1e-6), Math.max(2, Math.round(Math.min(0.3125, Math.max(0.125, tall / 4, size / 16)) / step))) * step;
-  if (first < 2 * step - 1e-9) return { why: 'it is too thin' };
+  // (deeper than the other side has cut round it, a web of the block would stay all round: then in finer steps, but no less than LEAST: what sits in them like that comes out)
+  const usual = mm ? 1 / 25.4 : 1 / 16, less = reach < 2 * usual && reach >= LEAST, step = less ? usual / 2 : usual, least = less ? LEAST : 2 * usual, far = reach < least ? Infinity : reach, most = Math.min(0.75, 0.5 * tall, far), first = Math.min(Math.floor(most / step + 1e-6), Math.max(Math.ceil(least / step - 1e-6), Math.round(Math.min(0.3125, Math.max(0.125, tall / 4, size / 16)) / step))) * step;
+  if (first < least - 1e-9) return { why: 'it is too thin' };
   let pocket = null, deep = 0, why = 'it is too thin';
   for (let d = first; d <= most + 1e-9; d += step) {
     const p = pocketFor(res, setup, d, R, relief);
@@ -145,7 +147,7 @@ export function planJaws(res, setup, piece, { vise, prefer = 'Y', R = 0.375, rel
   // (what is held is narrower than what hangs over it, as with a hub under a plate: deeper, as far as it goes straight on and a little stays free under the plate)
   const same = (p, q) => { const [a, b] = [boxOf(p.loops), boxOf(q.loops)]; return p.loops.length === q.loops.length && [0, 1].every((i) => Math.abs(a.min[i] - b.min[i]) < 2e-3 && Math.abs(a.max[i] - b.max[i]) < 2e-3); };
   const first1 = boxOf(pocket.loops), hangs = Math.max(v.X1 - v.X0 - first1.max[0] + first1.min[0], v.Y1 - v.Y0 - first1.max[1] + first1.min[1]) > 0.5;
-  for (let d = deep + step; hangs && d <= Math.min(0.75, 0.7 * tall) + 1e-9; d += step) {
+  for (let d = deep + step; hangs && d <= Math.min(0.75, 0.7 * tall, far) + 1e-9; d += step) {
     const [p, on] = [pocketFor(res, setup, d, R, relief), pocketFor(res, setup, d + 0.05, R, relief)];
     if (p.why || on.why || !same(p, pocket) || !same(on, pocket) || straight(p, d) < 0.4) break;
     [pocket, deep] = [p, d];

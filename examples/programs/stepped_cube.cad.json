@@ -229,19 +229,19 @@
     "title": "BORE 0.800",
     "kind": "bore",
     "n": 1,
-    "z": -1.83,
+    "z": -2.2800000000000002,
     "tool": 7,
     "size": [
      0.8
     ],
     "rpm": 3750,
-    "feed": 37.5,
+    "feed": 37,
     "skip": false,
     "must": false,
     "group": "bore",
     "plan": [
      3750,
-     37.5
+     37
     ],
     "choices": [
      1,
@@ -306,7 +306,9 @@
      8,
      152
     ],
-    "notes": [],
+    "notes": [
+     "reaches 2.280 down, over 4 times the tool's diameter"
+    ],
     "holding": 1
    },
    {
@@ -735,7 +737,7 @@
     "title": "OUTLINE 2.250 \u00d7 2.250",
     "kind": "outline",
     "n": 1,
-    "z": -0.2999999713897705,
+    "z": -0.30000000000000004,
     "tool": 7,
     "rpm": 3750,
     "feed": 47,
@@ -830,7 +832,7 @@
     "title": "FINISH THE OUTLINE 2.250 \u00d7 2.250",
     "kind": "edge",
     "n": 1,
-    "z": -0.2999999713897705,
+    "z": -0.30000000000000004,
     "tool": 7,
     "rpm": 3750,
     "feed": 37.5,
@@ -1155,7 +1157,7 @@
     "title": "BORE 0.800",
     "kind": "bore",
     "n": 1,
-    "z": -1.8300000000000003,
+    "z": -2.2800000000000002,
     "tool": 153,
     "size": [
      0.8
@@ -1428,7 +1430,7 @@
     "title": "BORE 0.800",
     "kind": "bore",
     "n": 1,
-    "z": -1.8300000000000003,
+    "z": -2.2800000000000007,
     "tool": 153,
     "size": [
      0.8
@@ -2007,10 +2009,25 @@
   "tools": [
    {
     "tool": 7,
-    "out": 2,
-    "deep": 1.97,
+    "out": 2.31,
+    "deep": 2.28,
     "wall": 1.97,
-    "say": "its edges must be 1.38 in long"
+    "say": "its edges must be 1.83 in long",
+    "short": {
+     "key": "bore 0.800",
+     "need": 2.31,
+     "most": 2.25,
+     "sure": false,
+     "long": false,
+     "name": "Collet chuck, small",
+     "at": [
+      0.0173,
+      0.0173,
+      -2.28
+     ],
+     "what": "part",
+     "nose": false
+    }
    },
    {
     "tool": 245,
@@ -2021,10 +2038,10 @@
    },
    {
     "tool": 153,
-    "out": 1.86,
-    "deep": 1.83,
-    "wall": 1.38,
-    "say": ""
+    "out": 2.31,
+    "deep": 2.28,
+    "wall": 1.83,
+    "say": "its edges must be 1.83 in long"
    }
   ],
   "whole": {
@@ -2118,7 +2135,7 @@
       2.25,
       2.25
      ],
-     "minutes": 7.172671547191947,
+     "minutes": 7.875651777983567,
      "changes": 2,
      "tools": [
       7,
@@ -2152,7 +2169,7 @@
       "thin": false,
       "lies": {
        "z": -2.2499988769531245,
-       "share": 0.6006944444444444,
+       "share": 0.667953667953668,
        "holds": true
       },
       "over": 1.4999988769531245,
@@ -2358,7 +2375,7 @@
       2.25,
       2.25
      ],
-     "minutes": 4.624646053690408,
+     "minutes": 5.672702776404441,
      "changes": 1,
      "tools": [
       153
@@ -2477,7 +2494,7 @@
       2.25,
       2.25
      ],
-     "minutes": 4.624646053690408,
+     "minutes": 5.672702776404441,
      "changes": 0,
      "tools": [
       153
@@ -2510,7 +2527,7 @@
       "thin": false,
       "lies": {
        "z": -2.2499988769531254,
-       "share": 0.6006944444444444,
+       "share": 0.667953667953668,
        "holds": true
       },
       "over": 1.4999988769531254,
@@ -2629,7 +2646,7 @@
       "thin": false,
       "lies": {
        "z": -2.2499988769531254,
-       "share": 0.6006944444444444,
+       "share": 0.667953667953668,
        "holds": true
       },
       "over": 1.4999988769531254,
@@ -2732,7 +2749,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 22.934944284043905,
+     "minutes": 25.73403796026359,
      "why": "",
      "words": "Begun from its top, turned 5 times, all of it made"
     },
@@ -2742,7 +2759,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 7.172671547191947,
+     "minutes": 7.875651777983567,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2770,7 +2787,7 @@
    "16 mm end mill, carbide, sim tool"
   ]
  },
- "made_text": "43c6b3f9744f63c052487166f0789a1260151d7ecb57e3d5dfccb03d36f2cd19",
+ "made_text": "3b69c023581ebb5737e2744295119431e29a9bc5fb603ae2a86964b547646adb",
  "title": "Stepped cube: the same bores, one in the other, from all six sides until they meet",
  "example": true
 }

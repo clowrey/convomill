@@ -5,7 +5,7 @@
 // part is cut away from outside in: every cut comes in from the air. Out of a big block a slot is cut round the
 // part's box first, and the rest (corners, notches) from that slot in.
 import { at, lengthOf, heading, isArc, withBox, distance, nearestOn, startAt, joinUp, flip, traceLoops, offsetLoops } from '../pockets/part_offset.js';
-import { viewOf, nearShadow, plainWalls, rings, runsOf, trace, onTab, behind, around, pen, turned, openSide, layersOf, tightest, narrowest, rectangle } from '../pockets/part_pockets.js';
+import { viewOf, nearShadow, plainWalls, rings, runsOf, trace, onTab, behind, around, pen, turned, openSide, layersOf, tightest, tightestCurve, narrowest, rectangle } from '../pockets/part_pockets.js';
 
 const NEAR = 2e-4;
 const TAU = 2 * Math.PI;
@@ -67,7 +67,7 @@ export function findOutline(res, setup) {
   }
   const box = { x0: X0, y0: Y0, x1: X1, y1: Y1 };
   const p = { outline: true, shadow, near: nearShadow(res, v, v.bottom, (x, y) => inBox(x, y) && stands(x, y)), traced: { yes: false }, walls, blocked, solid: (x, y, known) => inBox(x, y) && (known === undefined ? stands(x, y) : known), raster: stands.raster, outside: (x, y) => !inBox(x, y) || !!mine[cellAt(x, y)], box, bare: cells.length * cx * cy };
-  p.corner = tightest(p);
+  p.corner = Math.min(tightest(p), tightestCurve(p));
   p.narrow = narrowest(p).narrow;
   p.free = p.outside;
   p.cell = Math.max(cx, cy);

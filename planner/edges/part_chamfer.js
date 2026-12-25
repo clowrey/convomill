@@ -30,6 +30,7 @@ export function arcThrough(pts, x, y, r) {
  *   upright: the faces that are walls here; other: slanted or rounded ones that are no such band; some: rounded ones seen
  *   for less than half, such as a rounded side below its widest place
  */
+const OPEN = 0.2;           // so much of a round face that looks up, with nothing over it, is this side's to cut, however much more of it looks down
 const STEEP = 0.05;         // so steep a piece of a round face is hidden by the next one now and then, though nothing lies over the face
 function slantsOf(res, setup) {
   const { faces, tri, isUp } = viewOf(res, setup);
@@ -63,8 +64,9 @@ function slantsOf(res, setup) {
       while (all < places && gone >= (all + 0.5) * looked / places) { all += 1; if (y) seen += 1; }
     }
     // (half of a closed body looks up, give or take a hair; a few pieces along its rim do of a face that looks down; and what something lies over for half of it is another side's)
-    const share = all ? seen / all * (flat ? 1 : up / area) : 0;
-    if (share < 0.48 || seen <= all / 2) { if (share > 0.04 && !flat) some.push(f.index); continue; }
+    // (a shaft that lies, with a keyway or a flat on top, looks up for less than half: all of that is in the open, and no other side gets to it)
+    const share = all ? seen / all * (flat ? 1 : up / area) : 0, open = !flat && over > OPEN * area && seen > 0.9 * all;
+    if ((share < 0.48 && !open) || seen <= all / 2) { if (share > 0.04 && !flat) some.push(f.index); continue; }
     const at0 = f.pts.filter((p) => p[2] < f.lo + NEAR), at1 = f.pts.filter((p) => p[2] > f.hi - NEAR);
     const high = f.hi - f.lo;
     let band = null;

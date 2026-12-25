@@ -32,6 +32,7 @@ export function standingOf(piece, heights) {
   const top = heights(piece), { min, max, solid } = piece, { w, h } = top, up = new Float32Array(w * h).fill(-1e9), low = min[2] + 1e-3, deep = max[2] - low, N = Math.max(8, Math.min(60, Math.ceil(deep / 0.03)));
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const x = min[0] + (i + 0.5) / w * (max[0] - min[0]), y = min[1] + (j + 0.5) / h * (max[1] - min[1]);
+    if (piece.column) { const runs = piece.column(x, y); if (!runs.length) up[j * w + i] = max[2]; else if (runs[0][0] > low) up[j * w + i] = runs[0][0]; continue; }
     if (solid(x, y, low)) continue;
     let [a, b] = [low, null];
     for (let n = 1; n <= N; n++) { const z = low + (n - 1e-3) / N * deep; if (solid(x, y, z)) { b = z; break; } a = z; }

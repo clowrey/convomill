@@ -470,6 +470,57 @@ export function tightest(p) {
       if (inside(a[0] + m[0] / l * 1e-3, a[1] + m[1] / l * 1e-3) && !inside(a[0] - m[0] / l * 1e-3, a[1] - m[1] / l * 1e-3)) return 0;
     }
   }
+  // (a wall may also end somewhere along another one, as an arm's side on a round boss that goes on under it: a corner all the same)
+  // (Of the outline only: among a pocket's walls are pieces from many heights that end on each other where there is no corner at all)
+  if (p.outline && ends.length <= 400) for (const [a, h, w] of ends) for (const q of p.walls) {
+    if (q === w || q.clamp || q.seam) continue;
+    const s = nearestOn(q, ...a);
+    if (s.d > 2e-5 || (!(isArc(q) && Math.abs(q.sw) > TAU - 1e-6) && Math.min(s.t, 1 - s.t) * lengthOf(q) < 1e-4)) continue;
+    const g0 = heading(q, s.t);
+    for (const g of [g0, g0.map((v) => -v)]) {
+      if (h[0] * g[0] + h[1] * g[1] < -0.985) continue;
+      const m = [h[0] + g[0], h[1] + g[1]], l = Math.hypot(...m) || 1;
+      if (inside(a[0] + m[0] / l * 1e-3, a[1] + m[1] / l * 1e-3) && !inside(a[0] - m[0] / l * 1e-3, a[1] - m[1] / l * 1e-3)) return 0;
+    }
+  }
+  return r;
+}
+
+/** The same for walls that are drawn as a free curve, such as the lobes of a cycloid gear, and come as many short lines that hardly bend from one to the next: how tightly such a chain
+ *  bends inward, over a third of a radian of it at least (what bends less than that is no corner to a cutter). Infinity: there is none */
+export function tightestCurve(p) {
+  const SAME = 2e-5, MOST = 0.3, OVER = 0.35, lines = p.walls.filter((w) => !w.clamp && !w.seam && !isArc(w) && lengthOf(w) > 1e-6), key = (x, y) => `${Math.round(x / 1e-4)} ${Math.round(y / 1e-4)}`, ends = new Map();
+  if (lines.length < 6) return Infinity;
+  for (const w of lines) for (const t of [0, 1]) { const k = key(...at(w, t)); if (!ends.has(k)) ends.set(k, []); ends.get(k).push([w, t]); }
+  /** the line that goes on where this one ends, and which of its ends is there; null: none, or more than one */
+  const next = (w, t) => {
+    const [x, y] = at(w, t), [i, j] = [Math.round(x / 1e-4), Math.round(y / 1e-4)], found = [];
+    for (let a = i - 1; a <= i + 1; a += 1) for (let b = j - 1; b <= j + 1; b += 1) for (const q of ends.get(`${a} ${b}`) || []) if (q[0] !== w && Math.hypot(at(...q)[0] - x, at(...q)[1] - y) < SAME) found.push(q);
+    return found.length === 1 ? found[0] : null;
+  };
+  const way = (w, t) => heading(w, 0).map((v) => (t ? v : -v)), free = (x, y) => !p.blocked(x, y) && (!p.outside || p.outside(x, y));          // (as it is gone along toward its end t)
+  let r = Infinity;
+  for (const w of lines) {
+    // (each chain is seen from both of its ends: one of the ways round is enough)
+    let [now, t, turn, sign, long] = [w, 1, 0, 0, 0];
+    const spots = [];
+    for (let n = 0; n < 200 && turn < OVER; n += 1) {
+      const go = next(now, t);
+      if (!go) break;
+      const [h, g] = [way(now, t), way(go[0], 1 - go[1])], bend = Math.atan2(h[0] * g[1] - h[1] * g[0], h[0] * g[0] + h[1] * g[1]), least = Math.min(lengthOf(now), lengthOf(go[0]));
+      if (Math.abs(bend) > MOST || Math.abs(bend) < 1e-4 || (sign && Math.sign(bend) !== sign)) break;
+      sign = Math.sign(bend);
+      long += spots.length ? lengthOf(now) : least / 2;
+      turn += Math.abs(bend);
+      spots.push([at(now, t), h]);
+      if (turn >= OVER) long += least / 2;
+      [now, t] = [go[0], 1 - go[1]];
+    }
+    if (turn < OVER || long / turn >= r) continue;
+    // the side that it bends to is free: it is hollow
+    const [[x, y], [hx, hy]] = spots[spots.length >> 1], e = 1e-3 * sign;
+    if (free(x - hy * e, y + hx * e) && !free(x + hy * e, y - hx * e)) r = long / turn;
+  }
   return r;
 }
 
@@ -478,10 +529,17 @@ export function narrowest(p) {
   const walls = p.walls, ts = walls.length > 300 ? [0.5] : [0.15, 0.5, 0.85], e = 1e-3;
   // walls of other things in the part (a hole beside it) are not in question: the way has to begin in this one
   const here = (x, y, u, v) => !p.cells || [0.5, 1, 1.6].some((s) => { const [a, b] = [x + u * s * p.cell, y + v * s * p.cell], q = p.bounds; return a < q.x0 || a > q.x1 || b < q.y0 || b > q.y1 ? !!p.open : !!p.cells[p.cellAt(a, b)]; });
+  // (where a boss comes nearest to a wall or to another boss: that is seldom at the places looked at along it)
+  const nearestTo = (w) => {
+    if (!isArc(w) || walls.length > 300) return [];
+    const more = new Set();
+    for (const q of walls) { if (q === w || q.clamp || q.seam) continue; const s = nearestOn(q, w.cx, w.cy), [a, b] = at(q, s.t); if (Math.hypot(a - w.cx, b - w.cy) < w.r + e) continue; const turn = ((Math.atan2(b - w.cy, a - w.cx) - w.a0) * Math.sign(w.sw) % TAU + TAU) % TAU; if (turn < Math.abs(w.sw)) more.add(turn / Math.abs(w.sw)); }
+    return [...more];
+  };
   let least = Infinity, thin = Infinity;
   for (const w of walls) {
     if (w.clamp || w.seam || lengthOf(w) < 1e-3) continue;
-    for (const t of ts) {
+    for (const t of [...ts, ...nearestTo(w)]) {
       const [x, y] = at(w, t), [hx, hy] = heading(w, t);
       for (const [u, v] of [[-hy, hx], [hy, -hx]]) {
         if (p.blocked(x + u * e, y + v * e) || !here(x, y, u, v)) continue;

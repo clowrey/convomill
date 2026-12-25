@@ -49,7 +49,10 @@ const AWAY = 0.05;                 // a piece only sits deeper than it must wher
 const THIN = 0.08;                 // a finished wall thinner than this is not squeezed
 const STOUT = 0.2;                 // nor one thinner than this only to have more of the piece in the jaws: with a hollow behind it, it bends
 
-/** The piece as a holding finds it: {min, max: the box round it, solid(x, y, z)} in the program of `setup`.
+/** runs of metal along a line, [[from, to]] from below, without what lies between a and b */
+const without = (runs, a, b) => (runs.some(([p, q]) => a < q && b > p) ? runs.flatMap(([p, q]) => (a >= q || b <= p ? [[p, q]] : [[p, a], [b, q]].filter(([u, v]) => v - u > 1e-9))) : runs);
+
+/** The piece as a holding finds it: {min, max: the box round it, solid(x, y, z), column(x, y): the metal over a place, [[from, to]] from below: a thin wall in a high piece is seen there, too} in the program of `setup`.
  *  exact(axis, v): the very place of a side found at about v along an axis, or null. block: what it was at first, in the program of `first`; maps: [{setup: that itself, lo, span, w, h, z}], what each holding before this one left */
 export function pieceIn(res, first, block, maps, setup) {
   const cell = Math.max(0.001, ...maps.map((m) => Math.max(m.span[0] / m.w, m.span[1] / m.h))), box = stockIn(res, first, setup, block), turns = maps.map((m) => ({ m, ...turnBetween(res, setup, m.setup) }));
@@ -60,6 +63,27 @@ export function pieceIn(res, first, block, maps, setup) {
       if (i >= 0 && j >= 0 && i < m.w && j < m.h && c > m.z[j * m.w + i]) return false;
     }
     return true;
+  }, column(x, y) {
+    if (x < box.min[0] || y < box.min[1] || x > box.max[0] || y > box.max[1]) return [];
+    let runs = [[box.min[2], box.max[2]]];
+    for (const { m, rows, shift } of turns) {
+      const at = rows.map((r, i) => r[0] * x + r[1] * y + shift[i]), cell = [0, 1].map((i) => Math.floor((at[i] - m.lo[i]) / m.span[i] * [m.w, m.h][i])), up = [0, 1, 2].find((i) => Math.abs(rows[i][2]) > 0.5), way = rows[up][2] > 0 ? 1 : -1;
+      if (up === 2) {               // (cut from this side, or from the one across from it: down to one height)
+        if (cell[0] < 0 || cell[1] < 0 || cell[0] >= m.w || cell[1] >= m.h) continue;
+        const z = (m.z[cell[1] * m.w + cell[0]] - at[2]) * way;
+        runs = way > 0 ? without(runs, z, Infinity) : without(runs, -Infinity, z);
+        continue;
+      }
+      // (from beside: a row of its cells stands one over the other)
+      const other = cell[1 - up], n = [m.w, m.h][up], each = m.span[up] / n;
+      if (other < 0 || other >= [m.w, m.h][1 - up]) continue;
+      for (let c = 0, from = -1; c <= n; c += 1) {
+        const gone = c < n && at[2] > m.z[up ? c * m.w + other : other * m.w + c];
+        if (gone && from < 0) from = c;
+        if (!gone && from >= 0) { const [a, b] = [from, c].map((q) => (m.lo[up] + q * each - at[up]) * way).sort((p, q) => p - q); runs = without(runs, a, b); from = -1; }
+      }
+    }
+    return runs;
   } };
 }
 /** the first metal on the way from p along axis a (way: 1 or -1), or null; to: where that way ends */

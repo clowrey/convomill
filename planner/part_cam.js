@@ -74,6 +74,7 @@ export function widthsOf(p) {
     return snap(hi) - snap(lo);
   });
 }
+const SHARP = 0.5;                      // corners that are drawn sharp keep the radius of no bigger a cutter than this, unless that would be too long for how deep they are
 const BREAK = 0.03;                     // how far a drill's full diameter goes out of the bottom
 /** the lead at a reamer's end, the short 45° taper that cuts: over that length the hole hasn't its full size yet */
 export const reamLead = (d) => Math.min(0.06, d / 4);
@@ -405,8 +406,8 @@ export function planHoles(found, tools, opts) {
   // where the metal is that a bore starts in, and how deep it goes; is there room below for a drill's point
   const metalOf = (q) => (q.entry < q.lt ? q.entry : Math.max(q.lt, q.l.top));
   // how far out of the bottom: under a reamer, as far as its end goes; where a wider hole meets it with a drill's point, as far as that is wide.
-  // Where the hole opens in a chamfer underneath, out of that as well: else a skin stays that the next side has to cut out
-  const outOfEdge = (q) => { const more = q.gap === Infinity && opts.bottom !== undefined ? q.l.bottom - opts.bottom : 0; return more > 1e-4 && more < 0.13 ? more : 0; };
+  // Where the hole opens in a chamfer underneath, out of that as well: else a skin stays that the next side has to cut out, or under a wide bore with a long rounding a lump in its middle that no side cuts
+  const outOfEdge = (q) => { const more = q.gap === Infinity && opts.bottom !== undefined ? q.l.bottom - opts.bottom : 0; return more > 1e-4 && (more < 0.13 || q.mouth) ? more : 0; };
   // Under a thread as far as its tap has to go, where the block goes on under the part
   const pastOf = (q) => Math.max((q.ream ? q.ream.past : BREAK) + outOfEdge(q), q.flare ? q.flare + 0.01 + outOfEdge(q) : 0, q.forTap || 0);
   // (how far down the piece goes on under where a hole ends: the block under the part, and what a side that comes later takes away there)
@@ -540,7 +541,7 @@ export function planHoles(found, tools, opts) {
     const long = (t) => (t.diameter * 4 < deep ? 3 : 0), roomy1 = (t) => (t.diameter <= 0.7 * p.room ? 0 : t.diameter <= p.room - 0.01 ? 1 : 2);
     const roundIt = () => (p.space ||= spaceOf(p.box, (x, y) => !!p.cells[p.cellAt(x, y)], () => true)).round;
     // the walls' cutter: the biggest that goes into the corners; the clearing one: with room to turn, which of those is seen below
-    const wallT = choose('walls ' + id, 'mill', fits, (t) => (t.diameter <= (p.corner === 0 || (p.soft && !p.mouth && !p.vee) ? 0.3 * p.room : 2 * p.corner + 1e-3) ? -t.diameter : 20 + t.diameter) + gap(t) + long(t), undefined, (t, b) => sharper(t, b, p.soft && !p.mouth && !p.vee ? 0 : p.corner) && gap(t) <= gap(b) && long(t) <= long(b), (t) => alongIt(t, roundIt(), Math.max(0, high)));
+    const wallT = choose('walls ' + id, 'mill', fits, (t) => (t.diameter <= (p.corner === 0 ? Math.min(0.3 * p.room, Math.max(SHARP, high / 4)) : p.soft && !p.mouth && !p.vee ? 0.3 * p.room : 2 * p.corner + 1e-3) ? -t.diameter : 20 + t.diameter) + gap(t) + long(t), undefined, (t, b) => sharper(t, b, p.soft && !p.mouth && !p.vee ? 0 : p.corner) && gap(t) <= gap(b) && long(t) <= long(b), (t) => alongIt(t, roundIt(), Math.max(0, high)));
     const clearT = choose('pocket ' + id, 'mill', fits, (t) => (inserted(t) ? 1e3 : 0) + (t.diameter <= 0.7 * p.room ? -t.diameter : t.diameter <= p.room - 0.01 ? 10 + t.diameter : 15 + t.diameter) + long(t), clears, (t, b) => inserted(t) === inserted(b) && roomy1(t) <= roomy1(b) && long(t) <= long(b));
     // where the block goes on outside its open side, what clears it goes out only a little: a wider cutter would run into the block there
     const [s0, s1] = [opts.stock.min, opts.stock.max], goesOn = p.open ? Math.max(p.open.x0 ? p.bounds.x0 - s0[0] : 0, p.open.x1 ? s1[0] - p.bounds.x1 : 0, p.open.y0 ? p.bounds.y0 - s0[1] : 0, p.open.y1 ? s1[1] - p.bounds.y1 : 0) : 0;
@@ -575,7 +576,7 @@ export function planHoles(found, tools, opts) {
       const k = JSON.stringify([key, cutter.diameter, passFor(cutter, 1.5 * cutter.diameter), from, top, clear, stuff, stock, up ? [up.r, up.left, up.rough, up.fin] : 0]);        // (with how the one around it was cleared: that may be another cutter the next time)
       return kept([p], k, () => { try { return checked(p, run, trueD(cutter.diameter), from); } catch (e) { return { error: e.message }; } });
     };
-    const set = (q, r) => { if (r.error) q.error ||= `This pocket can't be worked out: ${r.error}`; else { const first = r.path.find((m) => m.x !== undefined); Object.assign(q.at[0], { path: r.path, x: first.x, y: first.y }); } };
+    const set = (q, r) => { if (r.error) q.error ||= /does not fit in it$/.test(r.error) ? (q.tool && p.narrow > q.tool.diameter ? `No way was found into it for T${q.tool.tool}: what stands in it leaves too little room` : `${q.tool ? `T${q.tool.tool}` : 'The end mill'} does not fit in it${Number.isFinite(p.narrow) ? `: at its narrowest it is ${size(p.narrow)} wide` : ''}`) : /went over the part$/.test(r.error) ? 'No way was found through it that keeps clear of the part: try another tool for it' : `This pocket can't be worked out: ${r.error}`; else { const first = r.path.find((m) => m.x !== undefined); Object.assign(q.at[0], { path: r.path, x: first.x, y: first.y }); } };
     // clearing with this tool, in rings or lightly, and the walls after that
     const by = (d, t = null) => ({ ...o, ...(t && entersOf(t)), tool: trueD(d), fin: leaves(d), sure: up && ((x, y) => clearedUnder(up.p, up.rough, x, y, trueD(d) / 2 + (up.fin || 0))) });
     const rings = (t) => make(t, inserted(t) ? `clear ${JSON.stringify([limitsOf(t), layerOf(t)])}` : 'clear', () => looked(t, clearPath(p, { ...by(t.diameter, t), step: stepOf(t), deep: layerOf(t) }), from, stock)), leftBy1 = (t) => leaves(t.diameter) + roundOf(t);
@@ -805,7 +806,7 @@ export function planHoles(found, tools, opts) {
       const mustMill = end === 'step' || (end === 'flat' && !l.thread && mill.tool);
       // an end mill instead of the drill: the cut keeps the drill's name (key), so that the drill can be picked again
       const rather = !mustMill && !l.drilled && (byHand(d) || (end === 'open' && !ream && !!mill.tool && ratherMilled(d)));
-      const job = { l, at, lt, d, ream, end, gap, cone: isPoint(l, next), stays, drilled: !!l.drilled, under: end === 'open' ? h.under : null, flare: end === 'open' ? h.flare : 0, entry, rather, milled: mustMill || rather || !(drill.tool || (l.thread && !mill.tool)), pilot: false, inner: 0, floor: end === 'point' && next && next.type === 'cone' && next.r2 > 0 && !isPoint(l, next) ? next.bottom : null };
+      const job = { l, at, lt, d, ream, end, gap, cone: isPoint(l, next), stays, drilled: !!l.drilled, under: end === 'open' ? h.under : null, flare: end === 'open' ? h.flare : 0, mouth: end === 'open' && !!h.mouth, entry, rather, milled: mustMill || rather || !(drill.tool || (l.thread && !mill.tool)), pilot: false, inner: 0, floor: end === 'point' && next && next.type === 'cone' && next.r2 > 0 && !isPoint(l, next) ? next.bottom : null };
       if (l.thread && end === 'open' && !l.drilled) { job.tapped = tapRoom(l, gap, job.milled || !drill.tool ? 0 : tip(drill.tool)); job.forTap = job.tapped.past; }
       job.key = (job.milled && !rather ? 'bore ' : 'drill ') + dia(d);
       jobs.push(job);
@@ -1802,18 +1803,28 @@ export function planHoles(found, tools, opts) {
       if (opts.plain || !usual || low0 < r.lo - usual.diameter / 2) return;
       const was = restOn(r, usual, low0);
       // (more than 0.1 in is no strip but metal that nobody has cleared there: a ball would go through it for a long time, and the plan says that it stays)
-      if (!counts(was.rest) || was.rest.by > 0.1) return;
-      const long = (list) => list.reduce((n, p) => { for (let i = 1; i < p.pts.length; i++) n += Math.hypot(...[0, 1, 2].map((a) => p.pts[i][a] - p.pts[i - 1][a])); return n; }, 0), first = long(waysOver(r, usual, null, low0));
+      // (none: all of it lies lower than that, as the hollow under an arm)
+      const none = was.end === Infinity;
+      if (!none && !counts(was.rest)) return;
       const deep = opts.below && opts.left != null && round.state === 'cut' && !round.tabbed && !round.big ? Math.max(opts.bottom - 0.02, opts.jaws ? opts.jaws.top + 0.02 : -Infinity) : low0;
+      if (none || was.rest.by > 0.1) {
+        // (but a shaft that lies, between its flanges, or a lever that gets thinner: it is as wide as this only somewhere else, and what stands beside it is cleared first, as it is over it, when nothing is outside of that)
+        const u = deep < low0 - 0.1 ? restOn(r, usual, deep) : null;
+        if (u && u.end < Infinity && !(u.rest && u.rest.by > (none ? 0.05 : 0.25 * was.rest.by))) { lower.deep.add(r); lowered.push(r.name); }
+        return;
+      }
+      const long = (list) => list.reduce((n, p) => { for (let i = 1; i < p.pts.length; i++) n += Math.hypot(...[0, 1, 2].map((a) => p.pts[i][a] - p.pts[i - 1][a])); return n; }, 0), first = long(waysOver(r, usual, null, low0));
       const price = (t) => ([...cuts.values(), ...phases.flatMap((p) => [...p.groups.values()].map((g) => ({ tool: g.best })))].some((q) => q.tool === t) ? 0 : CHANGE + (levels ? cost(t) - CHANGE : 0)), seen = new Set();
       const others = [...balls, ...(onlyBalls(r) || !levelAll(r) ? [] : bulls)].filter((t) => 1.1 * cornerOf(t) < cornerOf(usual)).map((t) => [t, price(t)]).sort((a, b) => a[1] - b[1] || cornerOf(b[0]) - cornerOf(a[0])).filter(([t]) => !seen.has(nameOf(t)) && seen.add(nameOf(t)) && clearOf(q.view, r, t)).filter((_t, i, l) => i < 6 || i > l.length - 7);
       let best = null;
       const look = (o) => { const by = counts(o.rest, true) ? o.rest.by : 0; if (by > 0.25 * was.rest.by) return; if (!best || by < best.by - 0.002 || (by < best.by + 0.002 && o.time < best.time)) best = { ...o, by }; };
-      for (const low of new Set([low0, deep])) {
-        const u = low === low0 ? was : restOn(r, usual, low), more = low === low0 ? 0 : (long(waysOver(r, usual, null, low)) - first) / feedOf(usual);
-        if (low !== low0) look({ low, rest: u.rest, time: more });
+      // (further down with the cutter that is in is the least there is to do: looked at first, it spares the look at all of the others, as none is fetched in less time)
+      const downs = [...new Set([low0, deep])].map((low) => ({ low, u: low === low0 ? was : restOn(r, usual, low), more: low === low0 ? 0 : (long(waysOver(r, usual, null, low)) - first) / feedOf(usual) }));
+      for (const { low, u, more } of downs) if (low !== low0) look({ low, rest: u.rest, time: more });
+      for (const { low, u, more } of downs) {
         if (!counts(u.rest, true)) continue;
-        for (const [t, p] of others) { const from = u.end + 0.01, way = long(waysOver(r, t, usual, low, from)); if (way) look({ low, rest: restOn(r, t, low).rest, time: more + p + way / feedOf(t), strip: { tool: t, from } }); }
+        // (one that takes all of it is there: what costs as much to fetch and goes over it slower can't be done sooner)
+        for (const [t, p] of others) { if (best && best.by < 0.002 && (more + p >= best.time || (best.strip && more + p >= best.fixed && cover(t) <= cover(best.strip.tool)))) continue; const from = u.end + 0.01, way = long(waysOver(r, t, usual, low, from)); if (way) look({ low, rest: restOn(r, t, low).rest, time: more + p + way / feedOf(t), fixed: more + p, strip: { tool: t, from } }); }
       }
       if (!best) return;
       if (best.low < low0 - 1e-6) lower.deep.add(r);
@@ -1851,7 +1862,7 @@ export function planHoles(found, tools, opts) {
     function waysOver(r, t, big, low, from = null) {
       const R = t.diameter / 2, flat = flatOf(t), drop = dropOf(q.drop, t), k = JSON.stringify([t.diameter, flat, low, cusp, big && big.diameter, big && flatOf(big), ...(from === null ? [] : [from])]);
       r.passes ||= new Map();
-      if (!r.passes.has(k)) r.passes.set(k, alone(q.drop, () => { const all = passesOf(r, drop, R, low, cusp, flat); return big ? afterBall(all, drop, R, big.diameter / 2, from ?? low, flat, { flat: flatOf(big), drop: dropOf(q.drop, big) }, from !== null) : all; }));
+      if (!r.passes.has(k)) r.passes.set(k, alone(q.drop, () => { const all = big ? waysOver(r, t, null, low) : passesOf(r, drop, R, low, cusp, flat); return big ? afterBall(all, drop, R, big.diameter / 2, from ?? low, flat, { flat: flatOf(big), drop: dropOf(q.drop, big) }, from !== null) : all; }));
       return r.passes.get(k);
     }
     /** the metal that the cuts before the curved faces leave over a region. Null: not known, as one of them can't be made */
@@ -2087,7 +2098,7 @@ export function planHoles(found, tools, opts) {
             // (the bigger ball got everywhere: this one, the last, still takes what stands all the same, as beside a wall where no pass goes)
             const nothing = !ways[i][k].length && g.after.has(p) && !onlyEnds(p) && !(p.first && p.first.has(c.key));
             if (!nothing && !ways[i][k].length && (g.after.has(p) || onlyEnds(p) || p.faces.every((f) => shaped.partly.has(f.index)))) return;               // the bigger ball, or the pointed cutter, got everywhere
-            if (!nothing && !ways[i][k].length) { const { by } = ways[i][k]; if (!by || !some) { r.at.push(spot); r.error ||= by ? inTheWay(by) : `The ball can't get to it${p.thick ? ', and the shank of a thinner one would hit the part' : ''}`; } return; }
+            if (!nothing && !ways[i][k].length) { const { by } = ways[i][k]; if (!by || !some) { r.at.push(spot); r.error ||= by ? inTheWay(by) : `No ball end mill gets to it from here${p.thick ? ': the shank of a thin enough one would hit the part' : ': the part is over it, or it lies lower than a cutter may go'}`; } return; }
             try {
               const o = { R, deep: mat.deep * R, edge: passFor(c.tool, Infinity), clear, ramp: isBall(c.tool) ? 3 * mat.ramp : mat.ramp, drop: dropOf(q.drop, c.tool), flat: flatOf(c.tool), ok: okay(R), why: why(R), low, cusp, against, feed: feedOf(c.tool), rapid: machine && machine.rapid }, path = nothing ? [] : surfacePath(ways[i][k], m, o), rest = (p.first && p.first.has(c.key)) ? [] : round1(leftOver(p, restOf(p, m, dropOf(q.drop, c.tool), R, low, cusp, cornerOf(c.tool)), c), R);
               if (rest.length) path.push(...surfacePath(rest, m, o)); else if (nothing) return;

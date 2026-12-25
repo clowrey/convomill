@@ -158,6 +158,27 @@ export function neverWords(never) {
   const holes = never.filter((q) => q.type === 'CYLINDER' && q.slant).length, what = [holes ? (holes > 1 ? 'holes at an angle' : 'a hole at an angle') : '', never.some((q) => !q.slant) ? 'an undercut' : ''].filter(Boolean).join(' and ');
   return `No side gets to all of it: ${what} can't be cut with the part square in the vise.`;
 }
+/** A part that lies aslant in its drawing, as it does in the machine it was drawn for: its large flat faces are square to each other, and to nothing else. In words, with what to do; '' when it lies straight */
+export function asDrawn(res) {
+  const by = [], v = res.verts, t = res.tris;
+  let [t0, v0, all] = [0, 0, 0];
+  for (const f of res.faces) {
+    if (f.type === 'PLANE') for (let i = t0; i < t0 + f.t; i += 1) {
+      const [a, b, c] = [0, 1, 2].map((j) => 3 * (v0 + t[3 * i + j])), u = [0, 1, 2].map((k) => v[b + k] - v[a + k]), w = [0, 1, 2].map((k) => v[c + k] - v[a + k]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n);
+      if (l < 1e-12) continue;
+      all += l;
+      const e = n.map((q) => q / l), same = by.find((q) => Math.abs(q.n[0] * e[0] + q.n[1] * e[1] + q.n[2] * e[2]) > 0.9999);
+      if (same) same.area += l; else if (by.length < 60) by.push({ n: e, area: l });
+    }
+    t0 += f.t;
+    v0 += f.v;
+  }
+  by.sort((a, b) => b.area - a.area);
+  if (!by.length || by[0].area < 0.35 * all) return '';
+  const off = ({ n }) => Math.acos(Math.min(1, Math.max(...n.map(Math.abs)))) * 180 / Math.PI, straight = by.filter((q) => off(q) < 0.3).reduce((s, q) => s + q.area, 0), square = by.filter((q) => { const d = Math.abs(q.n.reduce((s, x, i) => s + x * by[0].n[i], 0)); return d > 0.999 || d < 0.02; }).reduce((s, q) => s + q.area, 0);
+  if (off(by[0]) < 0.5 || straight > 0.4 * all || square < 0.7 * all) return '';
+  return `It lies aslant in its drawing: its largest flat face leans by ${+off(by[0]).toFixed(1)} degrees. Turn it there so that this face lies flat, save it again, and all of it is easier to hold and to cut`;
+}
 /** the part's lowest places over the cells of viewOf(res, setup); Infinity: nothing there */
 function lowest(res, setup) {
   const back = blankSetup(res, otherFace(setup.face)), v = viewOf(res, setup), w = viewOf(res, back), { rows, shift } = turnBetween(res, setup, back), low = new Float32Array(v.nx * v.ny).fill(Infinity);

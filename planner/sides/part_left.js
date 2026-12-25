@@ -1,7 +1,7 @@
 // part_left.js - what is still uncut when the last side of a part is done: every program's heights cut out of the block, held against the part, and the same in
 // words, with why. For one program of all sides (makeWhole() in part_whole.js) and for a program for each side (makeAll() in part_make.js).
 // No page and no GPU here (tested with node --test); lengths are inches in the first side's program.
-import { setupFrame } from '../part_geom.js';
+import { setupFrame, otherFace } from '../part_geom.js';
 import { viewOf } from '../pockets/part_pockets.js';
 import { heightsAt } from '../holes/part_holes.js';
 import { turnBetween, sideOf } from './part_sides.js';
@@ -11,7 +11,7 @@ import { isSmall } from './part_piece.js';
 /**
  * What is still uncut when all holdings are done: every cell of the block that is metal and none of the part. What the round of a cutter leaves in a corner is thin
  * and does not count, nor what stands beside the part's own box, which comes off with the stock.
- * -> {cell, places: [{at: [x, y, z] in the first program, size: [x, y, z], under: it is a slab on the part's own top or under it, sides: the faces from which it is seen}], round: cells in inside corners that a round cutter leaves, into: cells that are gone out of the part, deeper than one}
+ * -> {cell, places: [{at: [x, y, z] in the first program, size: [x, y, z], under: it is a slab on the part's own top or under it, sides: the faces from which it is seen, core: how big it is where it is thick, full: how much of that box it fills, against: for each axis whether the part is right beside it on its lower and on its upper side}], round: cells in inside corners that a round cutter leaves, into: cells that are gone out of the part, deeper than one}
  */
 export function leftOfWhole(res, first, block, maps, cells = 3e6) {
   const v = viewOf(res, first), size = [0, 1, 2].map((a) => block.max[a] - block.min[a]), cell = Math.max(0.003, Math.cbrt(size[0] * size[1] * size[2] / cells)), N = size.map((s) => Math.max(3, Math.round(s / cell))), D = size.map((s, a) => s / N[a]), at = (a, i) => block.min[a] + (i + 0.5) * D[a];
@@ -64,21 +64,27 @@ export function leftOfWhole(res, first, block, maps, cells = 3e6) {
   const places = [], seen = new Uint8Array(all);
   for (let s = 0; s < all; s++) {
     if (!thick[s] || seen[s]) continue;
-    const go = [s], lo = [Infinity, Infinity, Infinity], hi = [-1, -1, -1];
-    let [n, high] = [0, 0];
+    const go = [s], lo = [Infinity, Infinity, Infinity], hi = [-1, -1, -1], lo1 = [...lo], hi1 = [...hi];          // (lo1, hi1, m: of what is thick alone, without the squares along the walls beside it)
+    let [n, high, m] = [0, 0, 0];
     seen[s] = 1;
+    const cells = [];
     while (go.length) {
       const q = go.pop(), p = [q % A, Math.floor(q / A) % N[1], Math.floor(q / B)];
       n += 1;
+      cells.push(q);
       if (slab(at(2, p[2]))) high += 1;
+      if (thick[q]) { m += 1; for (const a of [0, 1, 2]) { lo1[a] = Math.min(lo1[a], p[a]); hi1[a] = Math.max(hi1[a], p[a]); } }
       for (const a of [0, 1, 2]) { lo[a] = Math.min(lo[a], p[a]); hi[a] = Math.max(hi[a], p[a]); }
       for (const [a, d] of [[0, 1], [1, A], [2, B]]) for (const w of [-1, 1]) { const c = p[a] + w; if (c >= 0 && c < N[a] && was[q + w * d] && !seen[q + w * d]) { seen[q + w * d] = 1; go.push(q + w * d); } }
     }
     if (n < 4) continue;
+    // (what it lies against, on both sides along each axis: a corner's metal has the part on one side along two of them and room on the other)
+    const c0 = lo1.map((c, a) => (c + hi1[a]) / 2), near = cells.filter((q) => thick[q]).reduce((b, q) => { const d = Math.hypot(q % A - c0[0], Math.floor(q / A) % N[1] - c0[1], Math.floor(q / B) - c0[2]); return d < b[0] ? [d, q] : b; }, [Infinity, s])[1];
+    const against = [[0, 1], [1, A], [2, B]].map(([a, d]) => [-1, 1].map((w) => { let c = [near % A, Math.floor(near / A) % N[1], Math.floor(near / B)][a], q = near; while (c >= 0 && c < N[a] && was[q]) { c += w; q += w * d; } return c >= 0 && c < N[a] && want[q] === 1; }));
     // from which sides it is seen: nothing of the part is over it
     const mid = [s % A, Math.floor(s / A) % N[1], Math.floor(s / B)], sides = [];
     for (const [a, d] of [[0, 1], [1, A], [2, B]]) for (const w of [-1, 1]) { let open = true; for (let c = mid[a] + w, q = s + w * d; c >= 0 && c < N[a] && open; c += w, q += w * d) if (want[q]) open = false; if (open) sides.push([a, w]); }
-    places.push({ at: mid.map((c, a) => +at(a, c).toFixed(3)), size: lo.map((c, a) => +((hi[a] - c + 1) * D[a]).toFixed(3)), under: high > 0.15 * n, high: at(2, mid[2]) > box[2][1], n, sides });
+    places.push({ at: mid.map((c, a) => +at(a, c).toFixed(3)), size: lo.map((c, a) => +((hi[a] - c + 1) * D[a]).toFixed(3)), core: lo1.map((c, a) => (hi1[a] - c + 1) * D[a]), full: m / lo1.reduce((v, c, a) => v * (hi1[a] - c + 1), 1), against, under: high > 0.15 * n, high: at(2, mid[2]) > box[2][1], n, sides });
   }
   const turn = ({ rows, shift }, p) => rows.map((r, i) => r[0] * p[0] + r[1] * p[1] + r[2] * p[2] + shift[i]);
   /** is a place of the first program cut in this one? e: so many cells round it count, too */
@@ -122,14 +128,21 @@ export function sharpKept(cuts) {
 }
 /** the same in words: {done, words, left: [{text, at, size, side}], corners: true when a cutter leaves its radius in inside corners, known: places that COMPARE sees and that are no fault: butOf()} */
 export function checked(r, way, res, own, mm, leave = []) {
+  let rounds = 0;
   const { first, never } = way, holdings = way.holdings.filter((h) => !h.fixture), rows = setupFrame(first, res.bounds).rows, len = (v) => (v * (mm ? 25.4 : 1)).toFixed(mm ? 1 : 3), left = [];
   const faceOf = ([a, w]) => { const m = rows[a].map((q) => Math.round(q * w)), i = m.findIndex((q) => q); return `${m[i] > 0 ? '+' : '-'}${'XYZ'[i]}`; };
-  for (const p of r.places.slice(0, 12)) {
+  // (a thin web beside the part, open above and below, where both sides went round it)
+  const ways = [first.face, otherFace(first.face)].every((f) => holdings.some((h) => h.made.ok && h.face === f && (h.made.cuts || []).some((c) => /OUTLINE/.test(c.title || '')))), web = (p) => ways && !!p.against && !p.against[2][0] && !p.against[2][1] && p.core[2] < 0.25;
+  for (const p of r.places) {
+    if (left.length > 11) break;
     const from = p.sides.filter(([a, w]) => !p.under || (a === 2 && w === (p.high ? 1 : -1))).map(faceOf), been = holdings.filter((h) => h.made.ok && from.includes(h.face)), side = (from[0] && sideOf(own, from[0])) || '', skip = been.some((h) => h.made.list && h.made.list.cuts.some((c) => c.skip && !c.error));
     const not = been.flatMap((h) => h.made.warnings.filter((w) => /^Not made: |stays uncut|too long|no tool/i.test(w)));
     // (a sharp inside corner keeps the radius of the cutter that goes round there: that is said, with how big it is)
-    const round = been.map((h) => { const up = (p.sides.find((s) => faceOf(s) === h.face) || [2])[0], wide = Math.max(...[0, 1, 2].filter((a) => a !== up).map((a) => p.size[a])); return (h.made.cuts || h.made.list.cuts.filter((c) => !c.skip)).map((c) => ({ c, m: /inside corners keep the cutter's radius, ([\d.]+)/.exec([...(c.notes || [])].join('; ')) })).find((q) => q.m && wide < q.m[1] / (mm ? 25.4 : 1) + 2 * r.cell); }).find(Boolean);
-    const why = round ? `T${round.c.tool} leaves its radius, ${round.m[1]}${mm ? ' mm' : ''}, in the sharp inside corner` : !from.length ? 'no side gets to it' : !been.length ? `its ${from.map((f) => sideOf(own, f).toLowerCase()).slice(0, 2).join(' or ')} is ${from.some((f) => leave.includes(f)) ? 'left out' : 'not cut'}` : skip ? 'a cut is left out' : not.length ? not[0].replace(/^Not made: /, '') : 'no cutter here gets into it';
+    let inCorner = false;
+    const round = been.map((h) => { const up = (p.sides.find((s) => faceOf(s) === h.face) || [2])[0], wide = Math.max(...[0, 1, 2].filter((a) => a !== up).map((a) => (p.core || p.size)[a])); return (h.made.cuts || h.made.list.cuts.filter((c) => !c.skip)).map((c) => ({ c, m: /inside corners keep the cutter's radius, ([\d.]+)/.exec([...(c.notes || [])].join('; ')) })).find((q) => q.m && wide < q.m[1] / (mm ? 25.4 : 1) + 2 * r.cell && ((inCorner = !!p.against && [0, 1, 2].every((a) => a === up || p.against[a][0] !== p.against[a][1])) || true)); }).find(Boolean);
+    // (it lies in a corner, with room on its other two sides, and is what a cutter of up to half an inch leaves there: no fault, on a thin part as little as on a thick one)
+    if (round && !skip && round.m[1] / (mm ? 25.4 : 1) <= 0.2505 && inCorner && p.full < 0.85) { rounds += 1; continue; }
+    const why = round ? `T${round.c.tool} leaves its radius, ${round.m[1]}${mm ? ' mm' : ''}, in the sharp inside corner` : !from.length ? 'no side gets to it' : !been.length ? `its ${from.map((f) => sideOf(own, f).toLowerCase()).slice(0, 2).join(' or ')} is ${from.some((f) => leave.includes(f)) ? 'left out' : 'not cut'}` : (skip && !not.some((w) => /^Not made: /.test(w))) ? 'a cut is left out' : not.length ? (not.find((w) => /^Not made: /.test(w)) || not[0]).replace(/^Not made: /, '') : web(p) ? `it is gripped so high from both sides that the two ways round it don't meet. Take a block ${mm ? '6 mm' : '1/4 in'} higher` : 'no cutter here gets into it';
     left.push({ text: `${p.under ? `${len(p.size[2])} is left on it` : `${p.size.map(len).join(' × ')} is left`} at X${len(p.at[0])} Y${len(p.at[1])} Z${len(p.at[2])}: ${why}`, at: p.at, size: p.size, side });
   }
   // (thinner than a cell: the last of the two that go round the part has looked at both)
@@ -146,7 +159,7 @@ export function checked(r, way, res, own, mm, leave = []) {
   for (const c of holdings.flatMap((h) => (h.made.ok && h.made.list ? h.made.list.cuts.filter((q) => q.kind === 'under' && q.skip) : []))) left.push({ text: `The ${c.title.toLowerCase().replace(/^t-/, 'T-').replace(/ [\d.].*$/, '')} is not made${c.error ? `: ${c.error}` : ': it is left out'}`, at: null, size: null, side: '' });
   // (corners that are drawn rounder than the cutter that goes round there: too little of it for a cell, and not as it is drawn)
   for (const h of left.length ? [] : holdings.filter((q) => q.made.ok)) for (const w of h.made.warnings) if (ROUNDER.test(w)) left.push({ text: w, at: null, size: null, side: h.side });
-  const bad = holdings.filter((h) => !h.made.ok), done = !left.length && !never && !bad.length, corners = holdings.some((h) => h.made.ok && h.made.warnings.some((w) => /leaves its radius in the inside corners/.test(w) || (r.round > 9 && /stays uncut/.test(w))) || (h.made.ok && !!h.made.list && !!sharpKept(h.made.list.cuts)));
+  const bad = holdings.filter((h) => !h.made.ok), done = !left.length && !never && !bad.length, corners = rounds > 0 || holdings.some((h) => h.made.ok && h.made.warnings.some((w) => /leaves its radius in the inside corners/.test(w) || (r.round > 9 && /stays uncut/.test(w))) || (h.made.ok && !!h.made.list && !!sharpKept(h.made.list.cuts)));
   const known = holdings.filter((h) => h.made.ok).flatMap((h) => (h.made.known || []).filter((q) => q.ream || corners).map((q) => ({ face: h.face, ...q })));
   return { done, cell: r.cell, left, ...(corners ? { corners } : {}), ...(known.length ? { known } : {}), words: done ? `All of it is made${butOf({ corners, known })}` : [...bad.map((h) => `The ${h.side.toLowerCase()} is not made: ${h.made.errors[0]}`), ...left.slice(0, 1).map((q) => q.text), never].filter(Boolean)[0], ...(r.into ? { into: r.into, intoAt: r.intoAt } : {}) };
 }

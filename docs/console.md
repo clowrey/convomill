@@ -657,7 +657,7 @@ the catalog with the part and its stock block, loads it and shows COMPARE. Two k
   the place and 2 in, a drill however deep; what is only seen from further away is taken when no other side is nearer. A hole right through
   is made from one side. A thread or a fit that goes in part of the way is made from its own side. The opposite side comes first (what stands
   under the part, round it or in it), so that the others start from the part's own size. A T-slot, a dovetail or a groove in a wall is cut from the side its mouth is on
-  (`part_undercut.js`). What no side gets to, such as a hole at an angle or another undercut, is said.
+  (`part_undercut.js`). What no side gets to, such as a hole at an angle or another undercut, is said; so is a part that lies aslant in its drawing (`asDrawn()`).
 - *Its script* has a `setup()` more for each side, those of the sides made before it first. The first program's script stays the
   beginning of all of them: when it changes, or a program whose cuts a side counts on, that side is **made for the part as it was**.
 - *Its plan* (`workFor()`): the metal that none of the setups before it sees from above is this one's work: a pocket of the top that is open at the
