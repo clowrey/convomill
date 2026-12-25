@@ -1,0 +1,4 @@
+#cat-list > h3 { margin: 14px 2px 8px; font: 600 13px var(--sans); color: var(--dim); } #cat-list > h3:first-child { margin-top: 4px; }
+#cat-list .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; padding: 0 2px 6px; }
+#cat-list .card { display: grid; gap: 4px; min-width: 0; min-height: 0; padding: 4px 4px 7px; font-size: 13px; white-space: normal; line-height: 1.25; } #cat-list .card.now { border-color: var(--go); }
+#cat-list .card .pic { width: 100%; height: auto; aspect-ratio: 58 / 44; } #cat-list .others { width: 100%; margin: 8px 0; text-align: left; }

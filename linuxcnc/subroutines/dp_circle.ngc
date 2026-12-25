@@ -1,0 +1,225 @@
+(info: dp_circle - circle mill: tool on the line, inside, outside or pocket; Z passes, finish pass, helix)
+o<dp_circle> sub
+#<cx> = #1 (=0 Centre X)
+#<cy> = #2 (=0 Centre Y)
+#<dia> = #3 (=2 Diameter)
+#<z> = #4 (=-0.25 Depth Z)
+#<r1> = #5 (=0.1 Ref plane 1)
+#<r2> = #6 (=0.5 Ref plane 2)
+#<type> = #7 (=1 Type 0-3)
+#<dir> = #8 (=0 Dir 0=climb)
+#<f> = #9 (=10 Feed)
+#<fp> = #10 (=0 Plunge feed)
+#<peck> = #11 (=0 Depth/pass)
+#<fin> = #12 (=0 Finish stock)
+#<ff> = #13 (=0 Finish feed)
+#<step> = #14 (=0 Stepover)
+#<helix> = #15 (=0 Helix 1=on)
+(Types: 0 tool centre on the circle, 1 inside, 2 outside, 3 pocket. Climb = CCW for 0 1 3, CW for 2.)
+(Z passes: equal steps of at most peck from r1 to z. Every contour starts at 6 o'clock -Y: plunge,)
+(or a helix, then the full circle, matching the classic control.)
+(Pocket: plunge or helix at centre, then concentric circles outwards joined by -Y radial feeds.)
+(fin > 0: the passes stay fin off the wall and one finish contour at depth z follows, at feed ff.)
+(stepover is capped at 0.85 x tool diameter; r2 below r1 is raised to r1, as in dp_hole.)
+(End: G0 Z r2, then G0 back to the XY the tool had on entry, like the original control.)
+
+#<ex> = #<_x>
+#<ey> = #<_y>
+#<dp_abs> = #<_absolute>
+#<dp_plane> = #<_plane>
+G90 G17
+
+#<top> = #<r1>
+o401 if [#<r2> GT #<r1>]
+  #<top> = #<r2>
+o401 endif
+(#5410 is in the machine's units also after G20 or G21: td is the tool diameter in the program's)
+#<td> = [#5410 * [1 + 24.4 * #<_metric>] / [1 + 24.4 * [#<_metric_machine> EQ 1]]]
+#<tr> = [#<td> / 2]
+#<rad> = [#<dia> / 2]
+
+(input checks, before any motion)
+o402 if [[#<type> LT 0] OR [#<type> GT 3] OR [#<type> NE FIX[#<type>]]]
+  (abort, dp_circle: type must be 0 1 2 or 3)
+o402 endif
+o403 if [[#<dir> NE 0] AND [#<dir> NE 1]]
+  (abort, dp_circle: dir must be 0 climb or 1 conventional)
+o403 endif
+o404 if [#<dia> LE 0]
+  (abort, dp_circle: diameter must be > 0)
+o404 endif
+o405 if [#<z> GE #<r1>]
+  (abort, dp_circle: depth z must be below r1)
+o405 endif
+o406 if [#<f> LE 0]
+  (abort, dp_circle: feed must be > 0)
+o406 endif
+o407 if [[#<fp> LT 0] OR [#<ff> LT 0] OR [#<peck> LT 0] OR [#<fin> LT 0] OR [#<step> LT 0]]
+  (abort, dp_circle: plunge feed, finish feed, peck, finish stock and stepover must be >= 0)
+o407 endif
+o408 if [[#<type> GT 0] AND [#<tr> LE 0]]
+  (abort, dp_circle: the tool has no diameter in the tool table)
+o408 endif
+o409 if [#<fp> EQ 0]
+  #<fp> = #<f>
+o409 endif
+o410 if [#<ff> EQ 0]
+  #<ff> = #<f>
+o410 endif
+
+(s: contour direction, 1 = CCW G3, -1 = CW G2. io: 1 inside, -1 outside)
+#<s> = 1
+#<io> = 1
+o411 if [#<type> EQ 2]
+  #<s> = -1
+  #<io> = -1
+o411 endif
+o412 if [#<dir> EQ 1]
+  #<s> = [0 - #<s>]
+o412 endif
+
+(rc: tool-centre radius of the finished wall, rr: radius of the roughing passes)
+o413 if [#<type> EQ 0]
+  #<fin> = 0
+  #<rc> = #<rad>
+o413 elseif [#<type> EQ 2]
+  #<rc> = [#<rad> + #<tr>]
+o413 else
+  #<rc> = [#<rad> - #<tr>]
+  o414 if [#<rc> LE 0.000001]
+    (abort, dp_circle: the circle is not bigger than the tool)
+  o414 endif
+  o415 if [[#<rc> - #<fin>] LE 0.000001]
+    (abort, dp_circle: finish stock leaves no room for the roughing passes)
+  o415 endif
+o413 endif
+#<rr> = [#<rc> - #<io> * #<fin>]
+
+#<hel> = 0
+o419 if [[#<helix> NE 0] AND [#<type> NE 2]]
+  #<hel> = 1
+o419 endif
+
+(pocket rings and the pocket helix radius)
+#<st> = #<step>
+o420 if [#<st> EQ 0]
+  #<st> = [0.6 * #<td>]
+o420 endif
+o460 if [[#<st> GT 0] AND [#<st> LT [0.05 * #<td>]]]
+  #<st> = [0.05 * #<td>]
+o460 endif
+o421 if [#<st> GT [0.85 * #<td>]]
+  #<st> = [0.85 * #<td>]
+o421 endif
+#<nr> = 1
+#<rh> = [0.5 * #<tr>]
+o422 if [#<type> EQ 3]
+  #<nr> = FUP[#<rr> / #<st> - 0.0001]
+  o423 if [#<nr> LT 1]
+    #<nr> = 1
+  o423 endif
+  o424 if [#<rh> GT #<rr>]
+    #<rh> = #<rr>
+  o424 endif
+o422 endif
+
+(Z passes)
+#<np> = 1
+o425 if [#<peck> GT 0]
+  #<np> = FUP[[#<r1> - #<z>] / #<peck> - 0.0001]
+  o426 if [#<np> LT 1]
+    #<np> = 1
+  o426 endif
+o425 endif
+#<dz> = [[#<r1> - #<z>] / #<np>]
+
+(start point of every pass: centre for pocket plunge, 6 o'clock -Y otherwise)
+#<sx> = #<cx>
+#<sy> = [#<cy> - #<rr>]
+#<hr> = #<rr>
+o427 if [#<type> EQ 3]
+  #<sy> = #<cy>
+  o428 if [#<hel> EQ 1]
+    #<sy> = [#<cy> - #<rh>]
+    #<hr> = #<rh>
+  o428 endif
+o427 endif
+
+#<k> = 1
+#<zk> = #<r1>
+o430 while [#<k> LE #<np>]
+  #<zk> = [#<r1> - #<k> * #<dz>]
+  o431 if [#<k> EQ #<np>]
+    #<zk> = #<z>
+  o431 endif
+  o432 if [#<k> EQ 1]
+    o433 if [#<_z> LT #<top>]
+      G0 Z#<top>
+    o433 endif
+    G0 X#<sx> Y#<sy>
+    G0 Z#<r1>
+  o432 else
+    o450 if [#<hel> EQ 1]
+      G1 X#<sx> Y#<sy> F#<f>
+    o450 else
+      G0 Z#<r1>
+      G0 X#<sx> Y#<sy>
+    o450 endif
+  o432 endif
+  o434 if [#<hel> EQ 1]
+    (one helix turn from 6 o'clock down to this pass, then one flat turn)
+    o435 if [#<s> GT 0]
+      G3 X#<cx> Y[#<cy> - #<hr>] Z#<zk> I0 J#<hr> F#<fp>
+      G3 X#<cx> Y[#<cy> - #<hr>] I0 J#<hr> F#<f>
+    o435 else
+      G2 X#<cx> Y[#<cy> - #<hr>] Z#<zk> I0 J#<hr> F#<fp>
+      G2 X#<cx> Y[#<cy> - #<hr>] I0 J#<hr> F#<f>
+    o435 endif
+  o434 else
+    G1 Z#<zk> F#<fp>
+  o434 endif
+  o436 if [#<type> EQ 3]
+    #<j> = 1
+    o437 while [#<j> LE #<nr>]
+      #<rj> = [#<rr> * #<j> / #<nr>]
+      G1 X#<cx> Y[#<cy> - #<rj>] F#<f>
+      o438 if [#<s> GT 0]
+        G3 X#<cx> Y[#<cy> - #<rj>] I0 J#<rj> F#<f>
+      o438 else
+        G2 X#<cx> Y[#<cy> - #<rj>] I0 J#<rj> F#<f>
+      o438 endif
+      #<j> = [#<j> + 1]
+    o437 endwhile
+  o436 elseif [#<hel> EQ 0]
+    (full circle from 6 o'clock -Y, no synthetic lead arcs)
+    o440 if [#<s> GT 0]
+      G3 X#<cx> Y[#<cy> - #<rr>] I0 J#<rr> F#<f>
+    o440 else
+      G2 X#<cx> Y[#<cy> - #<rr>] I0 J#<rr> F#<f>
+    o440 endif
+  o436 endif
+  #<k> = [#<k> + 1]
+o430 endwhile
+
+(finish pass at full depth, starting at 6 o'clock -Y)
+o444 if [[#<fin> GT 0] AND [#<type> GT 0]]
+  G1 X#<cx> Y[#<cy> - #<rc>] F#<ff>
+  o446 if [#<s> GT 0]
+    G3 X#<cx> Y[#<cy> - #<rc>] I0 J#<rc> F#<ff>
+  o446 else
+    G2 X#<cx> Y[#<cy> - #<rc>] I0 J#<rc> F#<ff>
+  o446 endif
+o444 endif
+
+G0 Z#<top>
+G0 X#<ex> Y#<ey>
+
+o490 if [#<dp_plane> EQ 180]
+  G18
+o490 elseif [#<dp_plane> EQ 190]
+  G19
+o490 endif
+o491 if [#<dp_abs> EQ 0]
+  G91
+o491 endif
+o<dp_circle> endsub

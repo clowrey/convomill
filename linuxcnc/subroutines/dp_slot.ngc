@@ -1,0 +1,187 @@
+(info: dp_slot - angled obround or capsule flat-bottom slot with Z passes and finish pass)
+o<dp_slot> sub
+#<cx> = #1 (=0 Center X)
+#<cy> = #2 (=0 Center Y)
+#<length> = #3 (=2.0 Overall length)
+#<wid> = #4 (=0.5 Slot width)
+#<z> = #5 (=-0.25 Depth Z)
+#<r1> = #6 (=0.1 Ref plane 1)
+#<r2> = #7 (=0.5 Ref plane 2)
+#<rot> = #8 (=0 Rotation deg)
+#<dz> = #9 (=0.1 Z step)
+#<step> = #10 (=0 XY stepover)
+#<fin> = #11 (=0 Finish stock)
+#<f> = #12 (=16 Feed rate)
+#<fp> = #13 (=6 Plunge feed)
+#<ff> = #14 (=0 Finish feed)
+#<dir> = #15 (=0 0=CCW 1=CW)
+
+#<dp_abs> = #<_absolute>
+#<dp_plane> = #<_plane>
+G90 G17
+
+(#5410 is in the machine's units also after G20 or G21: td is the tool diameter in the program's)
+#<td> = [#5410 * [1 + 24.4 * #<_metric>] / [1 + 24.4 * [#<_metric_machine> EQ 1]]]
+#<tr> = [#<td> / 2]
+o1401 if [#<tr> LE 0]
+  (abort, dp_slot: tool has no diameter in the tool table)
+o1401 endif
+o1402 if [[#<length> LE 0] OR [#<wid> LE 0] OR [#<length> LT #<wid>]]
+  (abort, dp_slot: length must be >= width and both > 0)
+o1402 endif
+o1403 if [[#<wid> / 2] LT #<tr>]
+  (abort, dp_slot: slot width is narrower than tool diameter)
+o1403 endif
+o1404 if [#<z> GE #<r1>]
+  (abort, dp_slot: depth Z must be below ref plane r1)
+o1404 endif
+o1405 if [[#<dz> LT 0] OR [#<step> LT 0] OR [#<ff> LT 0] OR [#<f> LE 0] OR [#<fp> LE 0] OR [#<fin> LT 0]]
+  (abort, dp_slot: feeds must be > 0 and dz, step, fin, ff >= 0)
+o1405 endif
+o1406 if [[#<dir> NE 0] AND [#<dir> NE 1]]
+  (abort, dp_slot: dir must be 0 or 1)
+o1406 endif
+
+#<ff_eff> = #<ff>
+o1407 if [#<ff_eff> LE 0]
+  #<ff_eff> = #<f>
+o1407 endif
+#<eff_step> = #<step>
+o1408 if [#<eff_step> LE 0]
+  #<eff_step> = [0.6 * [#<td>]]
+o1408 endif
+o1440 if [#<eff_step> GT [0.85 * #<td>]]
+  #<eff_step> = [0.85 * #<td>]
+o1440 endif
+#<top> = #<r1>
+o1409 if [#<r2> GT #<top>]
+  #<top> = #<r2>
+o1409 endif
+
+#<hl> = [[#<length> - #<wid>] / 2]
+#<hw_fin> = [#<wid> / 2 - #<tr>]
+#<hw_rgh> = [#<hw_fin> - #<fin>]
+o1410 if [#<hw_rgh> LT 0]
+  #<hw_rgh> = 0
+o1410 endif
+
+#<nl> = 1
+o1411 if [#<dz> GT 0]
+  #<nl> = FUP[[#<r1> - #<z>] / #<dz> - 0.0001]
+  o1412 if [#<nl> LT 1]
+    #<nl> = 1
+  o1412 endif
+o1411 endif
+
+#<ca> = COS[#<rot>]
+#<sa> = SIN[#<rot>]
+#<s> = -1
+o1413 if [#<dir> EQ 1]
+  #<s> = 1
+o1413 endif
+
+#<sx0> = [#<cx> - #<hl> * #<ca>]
+#<sy0> = [#<cy> - #<hl> * #<sa>]
+#<sx1> = [#<cx> + #<hl> * #<ca>]
+#<sy1> = [#<cy> + #<hl> * #<sa>]
+
+o1414 if [#<_z> LT #<top>]
+  G0 Z#<top>
+o1414 endif
+G0 X#<sx0> Y#<sy0>
+o1415 if [#<top> GT #<r1>]
+  G0 Z#<r1>
+o1415 endif
+
+#<k> = 1
+o1420 while [#<k> LE #<nl>]
+  #<zp> = [#<r1> - [#<r1> - #<z>] * #<k> / #<nl>]
+  o1421 if [#<hl> GT 0.0001]
+    G1 X#<sx1> Y#<sy1> Z#<zp> F#<fp>
+    G1 X#<sx0> Y#<sy0> F#<f>
+  o1421 else
+    G1 Z#<zp> F#<fp>
+  o1421 endif
+
+  o1422 if [#<hw_rgh> GT 0.0001]
+    #<nr> = FUP[#<hw_rgh> / #<eff_step> - 0.0001]
+    o1423 if [#<nr> LT 1]
+      #<nr> = 1
+    o1423 endif
+    #<j> = 1
+    o1424 while [#<j> LE #<nr>]
+      #<rj> = [#<hw_rgh> * #<j> / #<nr>]
+      #<p1x> = [#<cx> + #<hl> * #<ca> + #<s> * #<rj> * #<sa>]
+      #<p1y> = [#<cy> + #<hl> * #<sa> - #<s> * #<rj> * #<ca>]
+      #<p2x> = [#<cx> - #<hl> * #<ca> + #<s> * #<rj> * #<sa>]
+      #<p2y> = [#<cy> - #<hl> * #<sa> - #<s> * #<rj> * #<ca>]
+      #<p3x> = [#<cx> - #<hl> * #<ca> - #<s> * #<rj> * #<sa>]
+      #<p3y> = [#<cy> - #<hl> * #<sa> + #<s> * #<rj> * #<ca>]
+      #<p4x> = [#<cx> + #<hl> * #<ca> - #<s> * #<rj> * #<sa>]
+      #<p4y> = [#<cy> + #<hl> * #<sa> + #<s> * #<rj> * #<ca>]
+      G1 X#<p2x> Y#<p2y> F#<f>
+      o1426 if [#<dir> EQ 0]
+        G3 X#<p3x> Y#<p3y> I[0 - #<s> * #<rj> * #<sa>] J[#<s> * #<rj> * #<ca>]
+      o1426 else
+        G2 X#<p3x> Y#<p3y> I[0 - #<s> * #<rj> * #<sa>] J[#<s> * #<rj> * #<ca>]
+      o1426 endif
+      o1427 if [#<hl> GT 0.0001]
+        G1 X#<p4x> Y#<p4y> F#<f>
+      o1427 endif
+      o1428 if [#<dir> EQ 0]
+        G3 X#<p1x> Y#<p1y> I[#<s> * #<rj> * #<sa>] J[0 - #<s> * #<rj> * #<ca>]
+      o1428 else
+        G2 X#<p1x> Y#<p1y> I[#<s> * #<rj> * #<sa>] J[0 - #<s> * #<rj> * #<ca>]
+      o1428 endif
+      o1425 if [#<hl> GT 0.0001]
+        G1 X#<p2x> Y#<p2y> F#<f>
+      o1425 endif
+      #<j> = [#<j> + 1]
+    o1424 endwhile
+    G1 X#<sx0> Y#<sy0> F#<f>
+  o1422 endif
+  #<k> = [#<k> + 1]
+o1420 endwhile
+
+o1430 if [[#<fin> GT 0.0001] AND [#<hw_fin> GT 0.0001]]
+  #<rj> = #<hw_fin>
+  #<p1x> = [#<cx> + #<hl> * #<ca> + #<s> * #<rj> * #<sa>]
+  #<p1y> = [#<cy> + #<hl> * #<sa> - #<s> * #<rj> * #<ca>]
+  #<p2x> = [#<cx> - #<hl> * #<ca> + #<s> * #<rj> * #<sa>]
+  #<p2y> = [#<cy> - #<hl> * #<sa> - #<s> * #<rj> * #<ca>]
+  #<p3x> = [#<cx> - #<hl> * #<ca> - #<s> * #<rj> * #<sa>]
+  #<p3y> = [#<cy> - #<hl> * #<sa> + #<s> * #<rj> * #<ca>]
+  #<p4x> = [#<cx> + #<hl> * #<ca> - #<s> * #<rj> * #<sa>]
+  #<p4y> = [#<cy> + #<hl> * #<sa> + #<s> * #<rj> * #<ca>]
+  G1 X#<p2x> Y#<p2y> F#<ff_eff>
+  o1432 if [#<dir> EQ 0]
+    G3 X#<p3x> Y#<p3y> I[0 - #<s> * #<rj> * #<sa>] J[#<s> * #<rj> * #<ca>]
+  o1432 else
+    G2 X#<p3x> Y#<p3y> I[0 - #<s> * #<rj> * #<sa>] J[#<s> * #<rj> * #<ca>]
+  o1432 endif
+  o1433 if [#<hl> GT 0.0001]
+    G1 X#<p4x> Y#<p4y> F#<ff_eff>
+  o1433 endif
+  o1434 if [#<dir> EQ 0]
+    G3 X#<p1x> Y#<p1y> I[#<s> * #<rj> * #<sa>] J[0 - #<s> * #<rj> * #<ca>]
+  o1434 else
+    G2 X#<p1x> Y#<p1y> I[#<s> * #<rj> * #<sa>] J[0 - #<s> * #<rj> * #<ca>]
+  o1434 endif
+  o1431 if [#<hl> GT 0.0001]
+    G1 X#<p2x> Y#<p2y> F#<ff_eff>
+  o1431 endif
+  G1 X#<cx> Y#<cy> F#<ff_eff>
+o1430 else
+  G1 X#<cx> Y#<cy> F#<f>
+o1430 endif
+
+G0 Z#<top>
+o1490 if [#<dp_plane> EQ 180]
+  G18
+o1490 elseif [#<dp_plane> EQ 190]
+  G19
+o1490 endif
+o1491 if [#<dp_abs> EQ 0]
+  G91
+o1491 endif
+o<dp_slot> endsub

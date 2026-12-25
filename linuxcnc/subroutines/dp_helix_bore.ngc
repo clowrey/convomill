@@ -1,0 +1,128 @@
+(info: dp_helix_bore - continuous helical ramp bore with flat floor cleanup and finish pass)
+o<dp_helix_bore> sub
+#<cx> = #1 (=0 Center X)
+#<cy> = #2 (=0 Center Y)
+#<dia> = #3 (=1.5 Bore diameter)
+#<z> = #4 (=-0.5 Depth Z)
+#<r1> = #5 (=0.1 Ref plane 1)
+#<r2> = #6 (=0.5 Ref plane 2)
+#<pitch> = #7 (=0.08 Z step per turn)
+#<fin> = #8 (=0.01 Finish wall stock)
+#<f> = #9 (=18 Feed rate)
+#<fp> = #10 (=10 Helix ramp feed)
+#<ff> = #11 (=0 Finish feed)
+#<dir> = #12 (=0 0=CCW climb 1=CW)
+
+#<dp_abs> = #<_absolute>
+#<dp_plane> = #<_plane>
+G90 G17
+
+(#5410 is in the machine's units also after G20 or G21: td is the tool diameter in the program's)
+#<td> = [#5410 * [1 + 24.4 * #<_metric>] / [1 + 24.4 * [#<_metric_machine> EQ 1]]]
+#<tr> = [#<td> / 2]
+o2201 if [#<tr> LE 0]
+  (abort, dp_helix_bore: tool has no diameter in the tool table)
+o2201 endif
+#<r_fin> = [#<dia> / 2 - #<tr>]
+o2202 if [#<r_fin> LE 0.001]
+  (abort, dp_helix_bore: bore diameter must exceed tool diameter)
+o2202 endif
+o2203 if [#<z> GE #<r1>]
+  (abort, dp_helix_bore: depth Z must be below ref plane r1)
+o2203 endif
+o2204 if [[#<pitch> LE 0] OR [#<fin> LT 0] OR [#<ff> LT 0] OR [#<f> LE 0] OR [#<fp> LE 0]]
+  (abort, dp_helix_bore: pitch and feeds must be > 0 and finish/ff >= 0)
+o2204 endif
+o2205 if [[#<dir> NE 0] AND [#<dir> NE 1]]
+  (abort, dp_helix_bore: dir must be 0 or 1)
+o2205 endif
+
+#<r_rgh> = [#<r_fin> - #<fin>]
+o2206 if [#<r_rgh> LE 0.001]
+  #<r_rgh> = #<r_fin>
+  #<fin> = 0
+o2206 endif
+#<ff_eff> = #<ff>
+o2207 if [#<ff_eff> LE 0]
+  #<ff_eff> = #<f>
+o2207 endif
+#<top> = #<r1>
+o2208 if [#<r2> GT #<top>]
+  #<top> = #<r2>
+o2208 endif
+
+#<nturns> = FUP[[#<r1> - #<z>] / #<pitch> - 0.0001]
+o2209 if [#<nturns> LT 1]
+  #<nturns> = 1
+o2209 endif
+
+#<r_core> = #<r_rgh>
+o2240 if [#<r_core> GT [0.85 * #<tr>]]
+  #<r_core> = [0.85 * #<tr>]
+o2240 endif
+
+o2210 if [#<_z> LT #<top>]
+  G0 Z#<top>
+o2210 endif
+G0 X[#<cx> + #<r_core>] Y#<cy>
+o2211 if [#<top> GT #<r1>]
+  G0 Z#<r1>
+o2211 endif
+
+#<k> = 1
+o2220 while [#<k> LE #<nturns>]
+  #<zp> = [#<r1> - [#<r1> - #<z>] * #<k> / #<nturns>]
+  o2221 if [#<dir> EQ 0]
+    G3 X[#<cx> + #<r_core>] Y#<cy> Z#<zp> I[0 - #<r_core>] J0 F#<fp>
+  o2221 else
+    G2 X[#<cx> + #<r_core>] Y#<cy> Z#<zp> I[0 - #<r_core>] J0 F#<fp>
+  o2221 endif
+  #<k> = [#<k> + 1]
+o2220 endwhile
+
+o2222 if [#<dir> EQ 0]
+  G3 X[#<cx> + #<r_core>] Y#<cy> I[0 - #<r_core>] J0 F#<f>
+o2222 else
+  G2 X[#<cx> + #<r_core>] Y#<cy> I[0 - #<r_core>] J0 F#<f>
+o2222 endif
+
+o2241 if [#<r_rgh> GT [#<r_core> + 0.0005]]
+  #<rad_step> = [0.65 * [#<td>]]
+  #<nr> = FUP[[#<r_rgh> - #<r_core>] / #<rad_step> - 0.0001]
+  o2242 if [#<nr> LT 1]
+    #<nr> = 1
+  o2242 endif
+  #<j> = 1
+  o2243 while [#<j> LE #<nr>]
+    #<rj> = [#<r_core> + [#<r_rgh> - #<r_core>] * #<j> / #<nr>]
+    G1 X[#<cx> + #<rj>] Y#<cy> F#<f>
+    o2244 if [#<dir> EQ 0]
+      G3 X[#<cx> + #<rj>] Y#<cy> I[0 - #<rj>] J0 F#<f>
+    o2244 else
+      G2 X[#<cx> + #<rj>] Y#<cy> I[0 - #<rj>] J0 F#<f>
+    o2244 endif
+    #<j> = [#<j> + 1]
+  o2243 endwhile
+o2241 endif
+
+o2230 if [#<fin> GT 0.0001]
+  G1 X[#<cx> + #<r_fin>] Y#<cy> F#<ff_eff>
+  o2231 if [#<dir> EQ 0]
+    G3 X[#<cx> + #<r_fin>] Y#<cy> I[0 - #<r_fin>] J0
+  o2231 else
+    G2 X[#<cx> + #<r_fin>] Y#<cy> I[0 - #<r_fin>] J0
+  o2231 endif
+o2230 endif
+
+G1 X#<cx> Y#<cy> F#<f>
+G0 Z#<top>
+
+o2290 if [#<dp_plane> EQ 180]
+  G18
+o2290 elseif [#<dp_plane> EQ 190]
+  G19
+o2290 endif
+o2291 if [#<dp_abs> EQ 0]
+  G91
+o2291 endif
+o<dp_helix_bore> endsub

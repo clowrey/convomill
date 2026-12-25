@@ -1,0 +1,12 @@
+# Headless HAL tool-change wiring for convomill-native / classic control panel.
+# Replaces LIB:axis_manualtoolchange.hal (which pops up a separate Tk dialog window).
+# Tool prepare is looped in practice-machine.hal / convomill-ethercat.hal; tool-change is
+# answered inside LinuxCNCBackend when the operator presses CYCLE START on the console/CAN.
+
+unlinkp iocontrol.0.tool-change
+unlinkp iocontrol.0.tool-changed
+unlinkp iocontrol.0.tool-prep-number
+
+net dp-tool-change <= iocontrol.0.tool-change
+net dp-tool-changed => iocontrol.0.tool-changed
+net dp-tool-number <= iocontrol.0.tool-prep-number

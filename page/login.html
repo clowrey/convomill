@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ConvoMill: log in</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='3' y='3' width='58' height='58' rx='13' fill='%23fbbf24'/%3E%3Cpath d='M43 19.7a16.5 16.5 0 1 0 0 24.6' fill='none' stroke='%2318191c' stroke-width='11.5' stroke-linecap='round'/%3E%3Ccircle cx='43' cy='44.3' r='7.6' fill='%23ecebe6' stroke='%2318191c' stroke-width='2.6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="page.css">
+<style>
+  html, body { overflow: auto; }
+  body { display: grid; align-content: center; justify-items: center; gap: 14px; min-height: 100%; height: auto; padding: 16px; }
+  main { width: min(400px, 100%); display: grid; gap: 14px; padding: 22px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+  h1 { margin: 0; font-size: 21px; } p { margin: 0; } form { display: grid; gap: 10px; }
+  label { display: grid; gap: 5px; color: var(--dim); } label.tick { display: flex; align-items: center; gap: 10px; color: var(--text); } label.tick input { min-height: 0; width: 20px; height: 20px; flex: none; }
+  input { font-size: 16px; min-height: 46px; width: 100%; } button, .btn { min-height: 46px; justify-content: center; }
+  .user { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+  #note { color: var(--bad); } #note:empty { display: none; } #note.good { color: var(--text); } code { font-family: var(--mono); font-size: 14px; }
+  #stops { display: flex; gap: 10px; width: min(400px, 100%); } #stops button { flex: 1; }
+</style>
+</head>
+<body>
+<main>
+  <svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="13" fill="#fbbf24"/><path d="M43 19.7a16.5 16.5 0 1 0 0 24.6" fill="none" stroke="#18191c" stroke-width="11.5" stroke-linecap="round"/><circle cx="43" cy="44.3" r="7.6" fill="#ecebe6" stroke="#18191c" stroke-width="2.6"/></svg>
+  <h1 id="title">ConvoMill</h1>
+  <p id="says">One moment</p>
+  <form id="in" hidden>
+    <input class="user" type="text" name="username" autocomplete="username" value="mill" tabindex="-1" aria-hidden="true" readonly>
+    <label>Password<input id="word" type="password" name="password" autocomplete="current-password" autocapitalize="off" enterkeyhint="go" required></label>
+    <button class="solid">Log in</button>
+  </form>
+  <form id="new" hidden>
+    <input class="user" type="text" name="username" autocomplete="username" value="mill" tabindex="-1" aria-hidden="true" readonly>
+    <label id="old-box" hidden>The password until now<input id="old" type="password" autocomplete="current-password" autocapitalize="off"></label>
+    <label>New password, at least 8 characters<input id="new-word" type="password" name="password" autocomplete="new-password" minlength="8" autocapitalize="off" required></label>
+    <label>The same once more<input id="again" type="password" autocomplete="new-password" autocapitalize="off" required></label>
+    <label class="tick"><input id="looking" type="checkbox">Looking takes the password as well</label>
+    <p class="dim">It is asked for on every computer and phone that opens this page. Without HTTPS it can be read by whoever listens on the network when it is typed there: take one that you use nowhere else.</p>
+    <button class="solid">Set the password</button>
+  </form>
+  <p id="note" role="alert"></p>
+  <a id="on" class="btn" href="/" hidden>To the machine</a>
+  <button id="change" class="quiet" hidden>Change the password</button>
+  <button id="out" class="quiet" hidden>Log out</button>
+  <button id="out-all" class="quiet" hidden title="On every computer and phone">Log out everywhere</button>
+</main>
+<div id="stops"><button id="b-stop">Stop</button><button id="b-estop" title="Stops everything at once. It works without logging in.">E-STOP</button></div>
+<script type="module" src="login_page.js"></script>
+</body>
+</html>

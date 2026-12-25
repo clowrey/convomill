@@ -1,0 +1,517 @@
+T1 P1 D0.125 Z0 ;1/8 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)
+T2 P2 D0.1875 Z0 ;3/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)
+T3 P3 D0.25 Z0 ;1/4 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)
+T4 P4 D0.3125 Z0 ;5/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)
+T5 P5 D0.375 Z0 ;3/8 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)
+T6 P6 D0.4375 Z0 ;7/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)
+T7 P7 D0.5 Z0 ;1/2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)
+T8 P8 D0.5625 Z0 ;9/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)
+T9 P9 D0.625 Z0 ;5/8 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)
+T10 P10 D0.6875 Z0 ;11/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)
+T11 P11 D0.75 Z0 ;3/4 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)
+T12 P12 D0.8125 Z0 ;13/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)
+T13 P13 D0.875 Z0 ;7/8 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)
+T14 P14 D0.9375 Z0 ;15/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)
+T15 P15 D1.0 Z0 ;1 in end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)
+T16 P16 D0.2 Z0 ;0.2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)
+T17 P17 D0.4 Z0 ;0.4 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)
+T18 P18 D0.6 Z0 ;0.6 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)
+T19 P19 D0.8 Z0 ;0.8 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)
+T20 P20 D1.0 Z0 ;1 in end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)
+T21 P21 D0.3125 Z0 ;sim tool, length 0: 60-deg single-point thread mill (1/4-18 NPT, NPT14BLK)
+T22 P22 D0.5 Z0 ;[CHAMFER 90] 1/2 90-deg spot drill, sim tool, length 0
+T23 P23 D0.257 Z0 ;[DRILL 118] F drill (5/16-18 tap drill), sim tool, length 0
+T24 P24 D0.201 Z0 ;[DRILL 118] #7 drill (1/4-20 tap drill), sim tool, length 0
+T25 P25 D0.266 Z0 ;[DRILL 118] H drill (1/4 clearance), sim tool, length 0
+T26 P26 D0.25 Z0 ;1/4-20 tap, sim tool, length 0
+T27 P27 D0.18 Z0 ;[TSLOT H0.04 N0.12] single-point thread mill, 3 flute, sim tool, length 0
+T28 P28 D0.75 Z0 ;[CHAMFER 82] 3/4 82-deg countersink, sim tool, length 0
+T29 P29 D0.125 Z0 ;[BALL] 1/8 ball end mill, carbide, sim tool, length 0
+T30 P30 D0.25 Z0 ;[BALL] 1/4 ball end mill, carbide, sim tool, length 0
+T31 P31 D0.5 Z0 ;[BALL] 1/2 ball end mill, carbide, sim tool, length 0
+T32 P32 D0.3125 Z0 ;5/16-18 tap, sim tool, length 0
+T101 P101 D0.03125 Z0 ;1/32 end mill, 2 flute, carbide, sim tool
+T102 P102 D0.04688 Z0 ;3/64 end mill, 2 flute, carbide, sim tool
+T103 P103 D0.0625 Z0 ;1/16 end mill, 2 flute, carbide, sim tool
+T104 P104 D0.07812 Z0 ;5/64 end mill, 2 flute, carbide, sim tool
+T105 P105 D0.09375 Z0 ;3/32 end mill, 2 flute, carbide, sim tool
+T106 P106 D0.10938 Z0 ;7/64 end mill, 2 flute, carbide, sim tool
+T107 P107 D0.14062 Z0 ;9/64 end mill, 2 flute, carbide, sim tool
+T108 P108 D0.15625 Z0 ;5/32 end mill, 2 flute, carbide, sim tool
+T109 P109 D0.17188 Z0 ;11/64 end mill, 2 flute, carbide, sim tool
+T110 P110 D0.20312 Z0 ;13/64 end mill, 2 flute, carbide, sim tool
+T111 P111 D0.21875 Z0 ;7/32 end mill, 2 flute, carbide, sim tool
+T112 P112 D0.23438 Z0 ;15/64 end mill, 2 flute, carbide, sim tool
+T113 P113 D0.28125 Z0 ;9/32 end mill, 2 flute, carbide, sim tool
+T114 P114 D0.34375 Z0 ;11/32 end mill, 2 flute, carbide, sim tool
+T115 P115 D0.40625 Z0 ;13/32 end mill, 2 flute, carbide, sim tool
+T116 P116 D0.46875 Z0 ;15/32 end mill, 2 flute, carbide, sim tool
+T117 P117 D1.125 Z0 ;1 1/8 end mill, 4 flute, carbide, sim tool
+T118 P118 D1.25 Z0 ;1 1/4 end mill, 4 flute, carbide, sim tool
+T119 P119 D1.5 Z0 ;1 1/2 end mill, 4 flute, carbide, sim tool
+T120 P120 D2 Z0 ;2 in end mill, 4 flute, carbide, sim tool
+T133 P133 D0.01969 Z0 ;0.5 mm end mill, carbide, sim tool
+T134 P134 D0.0315 Z0 ;0.8 mm end mill, carbide, sim tool
+T135 P135 D0.03937 Z0 ;1 mm end mill, carbide, sim tool
+T136 P136 D0.05906 Z0 ;1.5 mm end mill, carbide, sim tool
+T137 P137 D0.07874 Z0 ;2 mm end mill, carbide, sim tool
+T138 P138 D0.09843 Z0 ;2.5 mm end mill, carbide, sim tool
+T139 P139 D0.11811 Z0 ;3 mm end mill, carbide, sim tool
+T140 P140 D0.1378 Z0 ;3.5 mm end mill, carbide, sim tool
+T141 P141 D0.15748 Z0 ;4 mm end mill, carbide, sim tool
+T142 P142 D0.17717 Z0 ;4.5 mm end mill, carbide, sim tool
+T143 P143 D0.19685 Z0 ;5 mm end mill, carbide, sim tool
+T144 P144 D0.21654 Z0 ;5.5 mm end mill, carbide, sim tool
+T145 P145 D0.23622 Z0 ;6 mm end mill, carbide, sim tool
+T146 P146 D0.27559 Z0 ;7 mm end mill, carbide, sim tool
+T147 P147 D0.31496 Z0 ;8 mm end mill, carbide, sim tool
+T148 P148 D0.35433 Z0 ;9 mm end mill, carbide, sim tool
+T149 P149 D0.3937 Z0 ;10 mm end mill, carbide, sim tool
+T150 P150 D0.43307 Z0 ;11 mm end mill, carbide, sim tool
+T151 P151 D0.47244 Z0 ;12 mm end mill, carbide, sim tool
+T152 P152 D0.55118 Z0 ;14 mm end mill, carbide, sim tool
+T153 P153 D0.62992 Z0 ;16 mm end mill, carbide, sim tool
+T154 P154 D0.70866 Z0 ;18 mm end mill, carbide, sim tool
+T155 P155 D0.7874 Z0 ;20 mm end mill, carbide, sim tool
+T156 P156 D0.86614 Z0 ;22 mm end mill, carbide, sim tool
+T157 P157 D0.98425 Z0 ;25 mm end mill, carbide, sim tool
+T161 P161 D0.03125 Z0 ;[BALL] 1/32 ball end mill, carbide, sim tool
+T162 P162 D0.04688 Z0 ;[BALL] 3/64 ball end mill, carbide, sim tool
+T163 P163 D0.0625 Z0 ;[BALL] 1/16 ball end mill, carbide, sim tool
+T164 P164 D0.09375 Z0 ;[BALL] 3/32 ball end mill, carbide, sim tool
+T165 P165 D0.15625 Z0 ;[BALL] 5/32 ball end mill, carbide, sim tool
+T166 P166 D0.1875 Z0 ;[BALL] 3/16 ball end mill, carbide, sim tool
+T167 P167 D0.3125 Z0 ;[BALL] 5/16 ball end mill, carbide, sim tool
+T168 P168 D0.375 Z0 ;[BALL] 3/8 ball end mill, carbide, sim tool
+T169 P169 D0.625 Z0 ;[BALL] 5/8 ball end mill, carbide, sim tool
+T170 P170 D0.75 Z0 ;[BALL] 3/4 ball end mill, carbide, sim tool
+T171 P171 D1 Z0 ;[BALL] 1 in ball end mill, carbide, sim tool
+T173 P173 D0.03937 Z0 ;[BALL] 1 mm ball end mill, carbide, sim tool
+T174 P174 D0.05906 Z0 ;[BALL] 1.5 mm ball end mill, carbide, sim tool
+T175 P175 D0.07874 Z0 ;[BALL] 2 mm ball end mill, carbide, sim tool
+T176 P176 D0.11811 Z0 ;[BALL] 3 mm ball end mill, carbide, sim tool
+T177 P177 D0.15748 Z0 ;[BALL] 4 mm ball end mill, carbide, sim tool
+T178 P178 D0.19685 Z0 ;[BALL] 5 mm ball end mill, carbide, sim tool
+T179 P179 D0.23622 Z0 ;[BALL] 6 mm ball end mill, carbide, sim tool
+T180 P180 D0.31496 Z0 ;[BALL] 8 mm ball end mill, carbide, sim tool
+T181 P181 D0.3937 Z0 ;[BALL] 10 mm ball end mill, carbide, sim tool
+T182 P182 D0.47244 Z0 ;[BALL] 12 mm ball end mill, carbide, sim tool
+T183 P183 D0.62992 Z0 ;[BALL] 16 mm ball end mill, carbide, sim tool
+T184 P184 D0.7874 Z0 ;[BALL] 20 mm ball end mill, carbide, sim tool
+T191 P191 D0.125 Z0 ;[BULL R0.015] 1/8 end mill with 0.015 corner radius, carbide, sim tool
+T192 P192 D0.1875 Z0 ;[BULL R0.015] 3/16 end mill with 0.015 corner radius, carbide, sim tool
+T193 P193 D0.25 Z0 ;[BULL R0.015] 1/4 end mill with 0.015 corner radius, carbide, sim tool
+T194 P194 D0.25 Z0 ;[BULL R0.03] 1/4 end mill with 0.03 corner radius, carbide, sim tool
+T195 P195 D0.25 Z0 ;[BULL R0.06] 1/4 end mill with 0.06 corner radius, carbide, sim tool
+T196 P196 D0.375 Z0 ;[BULL R0.03] 3/8 end mill with 0.03 corner radius, carbide, sim tool
+T197 P197 D0.375 Z0 ;[BULL R0.06] 3/8 end mill with 0.06 corner radius, carbide, sim tool
+T198 P198 D0.5 Z0 ;[BULL R0.03] 1/2 end mill with 0.03 corner radius, carbide, sim tool
+T199 P199 D0.5 Z0 ;[BULL R0.06] 1/2 end mill with 0.06 corner radius, carbide, sim tool
+T200 P200 D0.5 Z0 ;[BULL R0.125] 1/2 end mill with 0.125 corner radius, carbide, sim tool
+T201 P201 D0.625 Z0 ;[BULL R0.06] 5/8 end mill with 0.06 corner radius, carbide, sim tool
+T202 P202 D0.75 Z0 ;[BULL R0.03] 3/4 end mill with 0.03 corner radius, carbide, sim tool
+T203 P203 D0.75 Z0 ;[BULL R0.06] 3/4 end mill with 0.06 corner radius, carbide, sim tool
+T204 P204 D0.75 Z0 ;[BULL R0.125] 3/4 end mill with 0.125 corner radius, carbide, sim tool
+T205 P205 D1 Z0 ;[BULL R0.06] 1 in end mill with 0.06 corner radius, carbide, sim tool
+T206 P206 D1 Z0 ;[BULL R0.125] 1 in end mill with 0.125 corner radius, carbide, sim tool
+T211 P211 D1.5 Z0 ;1 1/2 in face mill, 3 inserts, sim tool
+T212 P212 D2 Z0 ;2 in face mill, 4 inserts, sim tool
+T213 P213 D2.5 Z0 ;2 1/2 in face mill, 5 inserts, sim tool
+T214 P214 D3 Z0 ;3 in face mill, 6 inserts, sim tool
+T215 P215 D4 Z0 ;4 in face mill, 8 inserts, sim tool
+T216 P216 D1.5748 Z0 ;40 mm face mill, 4 inserts, sim tool
+T217 P217 D1.9685 Z0 ;50 mm face mill, 5 inserts, sim tool
+T218 P218 D2.48031 Z0 ;63 mm face mill, 6 inserts, sim tool
+T219 P219 D2.5 Z0 ;2 1/2 in fly cutter, sim tool
+T221 P221 D0.125 Z0 ;[CHAMFER 90] 1/8 90-deg spot drill, sim tool
+T222 P222 D0.25 Z0 ;[CHAMFER 90] 1/4 90-deg spot drill, sim tool
+T223 P223 D0.375 Z0 ;[CHAMFER 90] 3/8 90-deg spot drill, sim tool
+T224 P224 D0.625 Z0 ;[CHAMFER 90] 5/8 90-deg spot drill, sim tool
+T225 P225 D0.25 Z0 ;[CHAMFER 120] 1/4 120-deg spot drill, sim tool
+T226 P226 D0.375 Z0 ;[CHAMFER 120] 3/8 120-deg spot drill, sim tool
+T227 P227 D0.5 Z0 ;[CHAMFER 120] 1/2 120-deg spot drill, sim tool
+T229 P229 D0.125 Z0 ;[CHAMFER 60 T0.047] #1 center drill, sim tool
+T230 P230 D0.1875 Z0 ;[CHAMFER 60 T0.078] #2 center drill, sim tool
+T231 P231 D0.25 Z0 ;[CHAMFER 60 T0.109] #3 center drill, sim tool
+T232 P232 D0.3125 Z0 ;[CHAMFER 60 T0.125] #4 center drill, sim tool
+T233 P233 D0.4375 Z0 ;[CHAMFER 60 T0.1875] #5 center drill, sim tool
+T234 P234 D0.5 Z0 ;[CHAMFER 60 T0.2188] #6 center drill, sim tool
+T241 P241 D0.125 Z0 ;[CHAMFER 90] 1/8 90-deg chamfer mill, sim tool
+T242 P242 D0.1875 Z0 ;[CHAMFER 90] 3/16 90-deg chamfer mill, sim tool
+T243 P243 D0.25 Z0 ;[CHAMFER 90] 1/4 90-deg chamfer mill, sim tool
+T244 P244 D0.375 Z0 ;[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool
+T245 P245 D0.5 Z0 ;[CHAMFER 90] 1/2 90-deg chamfer mill, sim tool
+T246 P246 D0.75 Z0 ;[CHAMFER 90] 3/4 90-deg chamfer mill, sim tool
+T247 P247 D1 Z0 ;[CHAMFER 90] 1 in 90-deg chamfer mill, sim tool
+T248 P248 D0.25 Z0 ;[CHAMFER 60] 1/4 60-deg chamfer mill, sim tool
+T249 P249 D0.375 Z0 ;[CHAMFER 60] 3/8 60-deg chamfer mill, sim tool
+T250 P250 D0.5 Z0 ;[CHAMFER 60] 1/2 60-deg chamfer mill, sim tool
+T251 P251 D0.75 Z0 ;[CHAMFER 60] 3/4 60-deg chamfer mill, sim tool
+T252 P252 D0.25 Z0 ;[CHAMFER 120] 1/4 120-deg chamfer mill, sim tool
+T253 P253 D0.375 Z0 ;[CHAMFER 120] 3/8 120-deg chamfer mill, sim tool
+T254 P254 D0.5 Z0 ;[CHAMFER 120] 1/2 120-deg chamfer mill, sim tool
+T255 P255 D0.75 Z0 ;[CHAMFER 120] 3/4 120-deg chamfer mill, sim tool
+T256 P256 D0.25 Z0 ;[CHAMFER 82] 1/4 82-deg countersink, sim tool
+T257 P257 D0.375 Z0 ;[CHAMFER 82] 3/8 82-deg countersink, sim tool
+T258 P258 D0.5 Z0 ;[CHAMFER 82] 1/2 82-deg countersink, sim tool
+T259 P259 D1 Z0 ;[CHAMFER 82] 1 in 82-deg countersink, sim tool
+T260 P260 D0.25 Z0 ;[CHAMFER 90] 1/4 90-deg countersink, sim tool
+T261 P261 D0.5 Z0 ;[CHAMFER 90] 1/2 90-deg countersink, sim tool
+T262 P262 D0.75 Z0 ;[CHAMFER 90] 3/4 90-deg countersink, sim tool
+T263 P263 D1 Z0 ;[CHAMFER 90] 1 in 90-deg countersink, sim tool
+T264 P264 D0.375 Z0 ;[CHAMFER 100] 3/8 100-deg countersink, sim tool
+T265 P265 D0.5 Z0 ;[CHAMFER 100] 1/2 100-deg countersink, sim tool
+T266 P266 D0.75 Z0 ;[CHAMFER 100] 3/4 100-deg countersink, sim tool
+T267 P267 D0.5 Z0 ;[CHAMFER 60] 1/2 60-deg countersink, sim tool
+T268 P268 D0.75 Z0 ;[CHAMFER 60] 3/4 60-deg countersink, sim tool
+T269 P269 D1 Z0 ;[CHAMFER 60] 1 in 60-deg countersink, sim tool
+T301 P301 D0.03125 Z0 ;[DRILL 118] 1/32 drill, sim tool
+T302 P302 D0.04688 Z0 ;[DRILL 118] 3/64 drill, sim tool
+T303 P303 D0.0625 Z0 ;[DRILL 118] 1/16 drill, sim tool
+T304 P304 D0.07812 Z0 ;[DRILL 118] 5/64 drill, sim tool
+T305 P305 D0.09375 Z0 ;[DRILL 118] 3/32 drill, sim tool
+T306 P306 D0.10938 Z0 ;[DRILL 118] 7/64 drill, sim tool
+T307 P307 D0.125 Z0 ;[DRILL 118] 1/8 drill, sim tool
+T308 P308 D0.14062 Z0 ;[DRILL 118] 9/64 drill, sim tool
+T309 P309 D0.15625 Z0 ;[DRILL 118] 5/32 drill, sim tool
+T310 P310 D0.17188 Z0 ;[DRILL 118] 11/64 drill, sim tool
+T311 P311 D0.1875 Z0 ;[DRILL 118] 3/16 drill, sim tool
+T312 P312 D0.20312 Z0 ;[DRILL 118] 13/64 drill, sim tool
+T313 P313 D0.21875 Z0 ;[DRILL 118] 7/32 drill, sim tool
+T314 P314 D0.23438 Z0 ;[DRILL 118] 15/64 drill, sim tool
+T315 P315 D0.25 Z0 ;[DRILL 118] 1/4 drill, sim tool
+T316 P316 D0.26562 Z0 ;[DRILL 118] 17/64 drill, sim tool
+T317 P317 D0.28125 Z0 ;[DRILL 118] 9/32 drill, sim tool
+T318 P318 D0.29688 Z0 ;[DRILL 118] 19/64 drill, sim tool
+T319 P319 D0.3125 Z0 ;[DRILL 118] 5/16 drill, sim tool
+T320 P320 D0.32812 Z0 ;[DRILL 118] 21/64 drill, sim tool
+T321 P321 D0.34375 Z0 ;[DRILL 118] 11/32 drill, sim tool
+T322 P322 D0.35938 Z0 ;[DRILL 118] 23/64 drill, sim tool
+T323 P323 D0.375 Z0 ;[DRILL 118] 3/8 drill, sim tool
+T324 P324 D0.39062 Z0 ;[DRILL 118] 25/64 drill, sim tool
+T325 P325 D0.40625 Z0 ;[DRILL 118] 13/32 drill, sim tool
+T326 P326 D0.42188 Z0 ;[DRILL 118] 27/64 drill, sim tool
+T327 P327 D0.4375 Z0 ;[DRILL 118] 7/16 drill, sim tool
+T328 P328 D0.45312 Z0 ;[DRILL 118] 29/64 drill, sim tool
+T329 P329 D0.46875 Z0 ;[DRILL 118] 15/32 drill, sim tool
+T330 P330 D0.48438 Z0 ;[DRILL 118] 31/64 drill, sim tool
+T331 P331 D0.5 Z0 ;[DRILL 118] 1/2 drill, sim tool
+T332 P332 D0.51562 Z0 ;[DRILL 118] 33/64 drill, sim tool
+T333 P333 D0.53125 Z0 ;[DRILL 118] 17/32 drill, sim tool
+T334 P334 D0.54688 Z0 ;[DRILL 118] 35/64 drill, sim tool
+T335 P335 D0.5625 Z0 ;[DRILL 118] 9/16 drill, sim tool
+T336 P336 D0.57812 Z0 ;[DRILL 118] 37/64 drill, sim tool
+T337 P337 D0.59375 Z0 ;[DRILL 118] 19/32 drill, sim tool
+T338 P338 D0.60938 Z0 ;[DRILL 118] 39/64 drill, sim tool
+T339 P339 D0.625 Z0 ;[DRILL 118] 5/8 drill, sim tool
+T340 P340 D0.64062 Z0 ;[DRILL 118] 41/64 drill, sim tool
+T341 P341 D0.65625 Z0 ;[DRILL 118] 21/32 drill, sim tool
+T342 P342 D0.67188 Z0 ;[DRILL 118] 43/64 drill, sim tool
+T343 P343 D0.6875 Z0 ;[DRILL 118] 11/16 drill, sim tool
+T344 P344 D0.70312 Z0 ;[DRILL 118] 45/64 drill, sim tool
+T345 P345 D0.71875 Z0 ;[DRILL 118] 23/32 drill, sim tool
+T346 P346 D0.73438 Z0 ;[DRILL 118] 47/64 drill, sim tool
+T347 P347 D0.75 Z0 ;[DRILL 118] 3/4 drill, sim tool
+T348 P348 D0.78125 Z0 ;[DRILL 118] 25/32 drill, sim tool
+T349 P349 D0.8125 Z0 ;[DRILL 118] 13/16 drill, sim tool
+T350 P350 D0.84375 Z0 ;[DRILL 118] 27/32 drill, sim tool
+T351 P351 D0.875 Z0 ;[DRILL 118] 7/8 drill, sim tool
+T352 P352 D0.90625 Z0 ;[DRILL 118] 29/32 drill, sim tool
+T353 P353 D0.9375 Z0 ;[DRILL 118] 15/16 drill, sim tool
+T354 P354 D0.96875 Z0 ;[DRILL 118] 31/32 drill, sim tool
+T355 P355 D1 Z0 ;[DRILL 118] 1 in drill, sim tool
+T361 P361 D0.228 Z0 ;[DRILL 118] #1 drill, sim tool
+T362 P362 D0.221 Z0 ;[DRILL 118] #2 drill, sim tool
+T363 P363 D0.213 Z0 ;[DRILL 118] #3 drill, sim tool
+T364 P364 D0.209 Z0 ;[DRILL 118] #4 drill, sim tool
+T365 P365 D0.2055 Z0 ;[DRILL 118] #5 drill, sim tool
+T366 P366 D0.204 Z0 ;[DRILL 118] #6 drill, sim tool
+T367 P367 D0.199 Z0 ;[DRILL 118] #8 drill, sim tool
+T368 P368 D0.196 Z0 ;[DRILL 118] #9 drill, sim tool
+T369 P369 D0.1935 Z0 ;[DRILL 118] #10 drill, sim tool
+T370 P370 D0.191 Z0 ;[DRILL 118] #11 drill, sim tool
+T371 P371 D0.189 Z0 ;[DRILL 118] #12 drill, sim tool
+T372 P372 D0.185 Z0 ;[DRILL 118] #13 drill, sim tool
+T373 P373 D0.182 Z0 ;[DRILL 118] #14 drill, sim tool
+T374 P374 D0.18 Z0 ;[DRILL 118] #15 drill, sim tool
+T375 P375 D0.177 Z0 ;[DRILL 118] #16 drill, sim tool
+T376 P376 D0.173 Z0 ;[DRILL 118] #17 drill, sim tool
+T377 P377 D0.1695 Z0 ;[DRILL 118] #18 drill, sim tool
+T378 P378 D0.166 Z0 ;[DRILL 118] #19 drill, sim tool
+T379 P379 D0.161 Z0 ;[DRILL 118] #20 drill, sim tool
+T380 P380 D0.159 Z0 ;[DRILL 118] #21 drill, sim tool
+T381 P381 D0.157 Z0 ;[DRILL 118] #22 drill, sim tool
+T382 P382 D0.154 Z0 ;[DRILL 118] #23 drill, sim tool
+T383 P383 D0.152 Z0 ;[DRILL 118] #24 drill, sim tool
+T384 P384 D0.1495 Z0 ;[DRILL 118] #25 drill, sim tool
+T385 P385 D0.147 Z0 ;[DRILL 118] #26 drill, sim tool
+T386 P386 D0.144 Z0 ;[DRILL 118] #27 drill, sim tool
+T387 P387 D0.1405 Z0 ;[DRILL 118] #28 drill, sim tool
+T388 P388 D0.136 Z0 ;[DRILL 118] #29 drill, sim tool
+T389 P389 D0.1285 Z0 ;[DRILL 118] #30 drill, sim tool
+T390 P390 D0.12 Z0 ;[DRILL 118] #31 drill, sim tool
+T391 P391 D0.116 Z0 ;[DRILL 118] #32 drill, sim tool
+T392 P392 D0.113 Z0 ;[DRILL 118] #33 drill, sim tool
+T393 P393 D0.111 Z0 ;[DRILL 118] #34 drill, sim tool
+T394 P394 D0.11 Z0 ;[DRILL 118] #35 drill, sim tool
+T395 P395 D0.1065 Z0 ;[DRILL 118] #36 drill, sim tool
+T396 P396 D0.104 Z0 ;[DRILL 118] #37 drill, sim tool
+T397 P397 D0.1015 Z0 ;[DRILL 118] #38 drill, sim tool
+T398 P398 D0.0995 Z0 ;[DRILL 118] #39 drill, sim tool
+T399 P399 D0.098 Z0 ;[DRILL 118] #40 drill, sim tool
+T400 P400 D0.096 Z0 ;[DRILL 118] #41 drill, sim tool
+T401 P401 D0.0935 Z0 ;[DRILL 118] #42 drill, sim tool
+T402 P402 D0.089 Z0 ;[DRILL 118] #43 drill, sim tool
+T403 P403 D0.086 Z0 ;[DRILL 118] #44 drill, sim tool
+T404 P404 D0.082 Z0 ;[DRILL 118] #45 drill, sim tool
+T405 P405 D0.081 Z0 ;[DRILL 118] #46 drill, sim tool
+T406 P406 D0.0785 Z0 ;[DRILL 118] #47 drill, sim tool
+T407 P407 D0.076 Z0 ;[DRILL 118] #48 drill, sim tool
+T408 P408 D0.073 Z0 ;[DRILL 118] #49 drill, sim tool
+T409 P409 D0.07 Z0 ;[DRILL 118] #50 drill, sim tool
+T410 P410 D0.067 Z0 ;[DRILL 118] #51 drill, sim tool
+T411 P411 D0.0635 Z0 ;[DRILL 118] #52 drill, sim tool
+T412 P412 D0.0595 Z0 ;[DRILL 118] #53 drill, sim tool
+T413 P413 D0.055 Z0 ;[DRILL 118] #54 drill, sim tool
+T414 P414 D0.052 Z0 ;[DRILL 118] #55 drill, sim tool
+T415 P415 D0.0465 Z0 ;[DRILL 118] #56 drill, sim tool
+T416 P416 D0.043 Z0 ;[DRILL 118] #57 drill, sim tool
+T417 P417 D0.042 Z0 ;[DRILL 118] #58 drill, sim tool
+T418 P418 D0.041 Z0 ;[DRILL 118] #59 drill, sim tool
+T419 P419 D0.04 Z0 ;[DRILL 118] #60 drill, sim tool
+T421 P421 D0.234 Z0 ;[DRILL 118] A drill, sim tool
+T422 P422 D0.238 Z0 ;[DRILL 118] B drill, sim tool
+T423 P423 D0.242 Z0 ;[DRILL 118] C drill, sim tool
+T424 P424 D0.246 Z0 ;[DRILL 118] D drill, sim tool
+T425 P425 D0.261 Z0 ;[DRILL 118] G drill, sim tool
+T426 P426 D0.272 Z0 ;[DRILL 118] I drill, sim tool
+T427 P427 D0.277 Z0 ;[DRILL 118] J drill, sim tool
+T428 P428 D0.281 Z0 ;[DRILL 118] K drill, sim tool
+T429 P429 D0.29 Z0 ;[DRILL 118] L drill, sim tool
+T430 P430 D0.295 Z0 ;[DRILL 118] M drill, sim tool
+T431 P431 D0.302 Z0 ;[DRILL 118] N drill, sim tool
+T432 P432 D0.316 Z0 ;[DRILL 118] O drill, sim tool
+T433 P433 D0.323 Z0 ;[DRILL 118] P drill, sim tool
+T434 P434 D0.332 Z0 ;[DRILL 118] Q drill, sim tool
+T435 P435 D0.339 Z0 ;[DRILL 118] R drill, sim tool
+T436 P436 D0.348 Z0 ;[DRILL 118] S drill, sim tool
+T437 P437 D0.358 Z0 ;[DRILL 118] T drill, sim tool
+T438 P438 D0.368 Z0 ;[DRILL 118] U drill, sim tool
+T439 P439 D0.377 Z0 ;[DRILL 118] V drill, sim tool
+T440 P440 D0.386 Z0 ;[DRILL 118] W drill, sim tool
+T441 P441 D0.397 Z0 ;[DRILL 118] X drill, sim tool
+T442 P442 D0.404 Z0 ;[DRILL 118] Y drill, sim tool
+T443 P443 D0.413 Z0 ;[DRILL 118] Z drill, sim tool
+T451 P451 D0.03937 Z0 ;[DRILL 118] 1 mm drill, sim tool
+T452 P452 D0.04724 Z0 ;[DRILL 118] 1.2 mm drill, sim tool
+T453 P453 D0.05906 Z0 ;[DRILL 118] 1.5 mm drill, sim tool
+T454 P454 D0.06299 Z0 ;[DRILL 118] 1.6 mm drill, sim tool
+T455 P455 D0.07087 Z0 ;[DRILL 118] 1.8 mm drill, sim tool
+T456 P456 D0.07874 Z0 ;[DRILL 118] 2 mm drill, sim tool
+T457 P457 D0.08071 Z0 ;[DRILL 118] 2.05 mm drill, sim tool
+T458 P458 D0.08661 Z0 ;[DRILL 118] 2.2 mm drill, sim tool
+T459 P459 D0.09449 Z0 ;[DRILL 118] 2.4 mm drill, sim tool
+T460 P460 D0.09843 Z0 ;[DRILL 118] 2.5 mm drill, sim tool
+T461 P461 D0.1063 Z0 ;[DRILL 118] 2.7 mm drill, sim tool
+T462 P462 D0.11024 Z0 ;[DRILL 118] 2.8 mm drill, sim tool
+T463 P463 D0.11811 Z0 ;[DRILL 118] 3 mm drill, sim tool
+T464 P464 D0.12598 Z0 ;[DRILL 118] 3.2 mm drill, sim tool
+T465 P465 D0.12992 Z0 ;[DRILL 118] 3.3 mm drill, sim tool
+T466 P466 D0.13386 Z0 ;[DRILL 118] 3.4 mm drill, sim tool
+T467 P467 D0.1378 Z0 ;[DRILL 118] 3.5 mm drill, sim tool
+T468 P468 D0.14567 Z0 ;[DRILL 118] 3.7 mm drill, sim tool
+T469 P469 D0.14961 Z0 ;[DRILL 118] 3.8 mm drill, sim tool
+T470 P470 D0.15748 Z0 ;[DRILL 118] 4 mm drill, sim tool
+T471 P471 D0.16535 Z0 ;[DRILL 118] 4.2 mm drill, sim tool
+T472 P472 D0.16929 Z0 ;[DRILL 118] 4.3 mm drill, sim tool
+T473 P473 D0.17717 Z0 ;[DRILL 118] 4.5 mm drill, sim tool
+T474 P474 D0.18898 Z0 ;[DRILL 118] 4.8 mm drill, sim tool
+T475 P475 D0.19685 Z0 ;[DRILL 118] 5 mm drill, sim tool
+T476 P476 D0.20472 Z0 ;[DRILL 118] 5.2 mm drill, sim tool
+T477 P477 D0.21654 Z0 ;[DRILL 118] 5.5 mm drill, sim tool
+T478 P478 D0.22835 Z0 ;[DRILL 118] 5.8 mm drill, sim tool
+T479 P479 D0.23622 Z0 ;[DRILL 118] 6 mm drill, sim tool
+T480 P480 D0.25197 Z0 ;[DRILL 118] 6.4 mm drill, sim tool
+T481 P481 D0.25591 Z0 ;[DRILL 118] 6.5 mm drill, sim tool
+T482 P482 D0.25984 Z0 ;[DRILL 118] 6.6 mm drill, sim tool
+T483 P483 D0.26772 Z0 ;[DRILL 118] 6.8 mm drill, sim tool
+T484 P484 D0.27559 Z0 ;[DRILL 118] 7 mm drill, sim tool
+T485 P485 D0.29528 Z0 ;[DRILL 118] 7.5 mm drill, sim tool
+T486 P486 D0.30709 Z0 ;[DRILL 118] 7.8 mm drill, sim tool
+T487 P487 D0.31496 Z0 ;[DRILL 118] 8 mm drill, sim tool
+T488 P488 D0.33071 Z0 ;[DRILL 118] 8.4 mm drill, sim tool
+T489 P489 D0.33465 Z0 ;[DRILL 118] 8.5 mm drill, sim tool
+T490 P490 D0.34646 Z0 ;[DRILL 118] 8.8 mm drill, sim tool
+T491 P491 D0.35433 Z0 ;[DRILL 118] 9 mm drill, sim tool
+T492 P492 D0.37402 Z0 ;[DRILL 118] 9.5 mm drill, sim tool
+T493 P493 D0.38583 Z0 ;[DRILL 118] 9.8 mm drill, sim tool
+T494 P494 D0.3937 Z0 ;[DRILL 118] 10 mm drill, sim tool
+T495 P495 D0.40157 Z0 ;[DRILL 118] 10.2 mm drill, sim tool
+T496 P496 D0.41339 Z0 ;[DRILL 118] 10.5 mm drill, sim tool
+T497 P497 D0.4252 Z0 ;[DRILL 118] 10.8 mm drill, sim tool
+T498 P498 D0.43307 Z0 ;[DRILL 118] 11 mm drill, sim tool
+T499 P499 D0.45276 Z0 ;[DRILL 118] 11.5 mm drill, sim tool
+T500 P500 D0.47244 Z0 ;[DRILL 118] 12 mm drill, sim tool
+T501 P501 D0.49213 Z0 ;[DRILL 118] 12.5 mm drill, sim tool
+T502 P502 D0.51181 Z0 ;[DRILL 118] 13 mm drill, sim tool
+T503 P503 D0.5315 Z0 ;[DRILL 118] 13.5 mm drill, sim tool
+T504 P504 D0.55118 Z0 ;[DRILL 118] 14 mm drill, sim tool
+T505 P505 D0.61024 Z0 ;[DRILL 118] 15.5 mm drill, sim tool
+T506 P506 D0.62992 Z0 ;[DRILL 118] 16 mm drill, sim tool
+T507 P507 D0.68898 Z0 ;[DRILL 118] 17.5 mm drill, sim tool
+T508 P508 D0.70866 Z0 ;[DRILL 118] 18 mm drill, sim tool
+T511 P511 D0.086 Z0 ;#2-56 tap for a #50 hole, sim tool
+T512 P512 D0.099 Z0 ;#3-48 tap for a #47 hole, sim tool
+T513 P513 D0.112 Z0 ;#4-40 tap for a #43 hole, sim tool
+T514 P514 D0.125 Z0 ;#5-40 tap for a #38 hole, sim tool
+T515 P515 D0.138 Z0 ;#6-32 tap for a #36 hole, sim tool
+T516 P516 D0.164 Z0 ;#8-32 tap for a #29 hole, sim tool
+T517 P517 D0.19 Z0 ;#10-24 tap for a #25 hole, sim tool
+T518 P518 D0.216 Z0 ;#12-24 tap for a #16 hole, sim tool
+T519 P519 D0.375 Z0 ;3/8-16 tap for a 5/16 hole, sim tool
+T520 P520 D0.4375 Z0 ;7/16-14 tap for a U hole, sim tool
+T521 P521 D0.5 Z0 ;1/2-13 tap for a 27/64 hole, sim tool
+T522 P522 D0.5625 Z0 ;9/16-12 tap for a 31/64 hole, sim tool
+T523 P523 D0.625 Z0 ;5/8-11 tap for a 17/32 hole, sim tool
+T524 P524 D0.75 Z0 ;3/4-10 tap for a 21/32 hole, sim tool
+T525 P525 D0.875 Z0 ;7/8-9 tap for a 49/64 hole, sim tool
+T526 P526 D1 Z0 ;1-8 tap for a 7/8 hole, sim tool
+T527 P527 D0.06 Z0 ;#0-80 tap for a 3/64 hole, sim tool
+T528 P528 D0.086 Z0 ;#2-64 tap for a #50 hole, sim tool
+T529 P529 D0.112 Z0 ;#4-48 tap for a #42 hole, sim tool
+T530 P530 D0.138 Z0 ;#6-40 tap for a #33 hole, sim tool
+T531 P531 D0.164 Z0 ;#8-36 tap for a #29 hole, sim tool
+T532 P532 D0.19 Z0 ;#10-32 tap for a #21 hole, sim tool
+T533 P533 D0.25 Z0 ;1/4-28 tap for a #3 hole, sim tool
+T534 P534 D0.3125 Z0 ;5/16-24 tap for a I hole, sim tool
+T535 P535 D0.375 Z0 ;3/8-24 tap for a Q hole, sim tool
+T536 P536 D0.4375 Z0 ;7/16-20 tap for a 25/64 hole, sim tool
+T537 P537 D0.5 Z0 ;1/2-20 tap for a 29/64 hole, sim tool
+T538 P538 D0.5625 Z0 ;9/16-18 tap for a 33/64 hole, sim tool
+T539 P539 D0.625 Z0 ;5/8-18 tap for a 37/64 hole, sim tool
+T540 P540 D0.75 Z0 ;3/4-16 tap for a 11/16 hole, sim tool
+T551 P551 D0.07874 Z0 ;M2x0.4 tap for a 1.6 mm hole, sim tool
+T552 P552 D0.09843 Z0 ;M2.5x0.45 tap for a 2.05 mm hole, sim tool
+T553 P553 D0.11811 Z0 ;M3x0.5 tap for a 2.5 mm hole, sim tool
+T554 P554 D0.15748 Z0 ;M4x0.7 tap for a 3.3 mm hole, sim tool
+T555 P555 D0.19685 Z0 ;M5x0.8 tap for a 4.2 mm hole, sim tool
+T556 P556 D0.23622 Z0 ;M6x1 tap for a 5 mm hole, sim tool
+T557 P557 D0.31496 Z0 ;M8x1.25 tap for a 6.75 mm hole, sim tool
+T558 P558 D0.3937 Z0 ;M10x1.5 tap for a 8.5 mm hole, sim tool
+T559 P559 D0.47244 Z0 ;M12x1.75 tap for a 10.25 mm hole, sim tool
+T560 P560 D0.55118 Z0 ;M14x2 tap for a 12 mm hole, sim tool
+T561 P561 D0.62992 Z0 ;M16x2 tap for a 14 mm hole, sim tool
+T562 P562 D0.70866 Z0 ;M18x2.5 tap for a 15.5 mm hole, sim tool
+T563 P563 D0.7874 Z0 ;M20x2.5 tap for a 17.5 mm hole, sim tool
+T564 P564 D0.94488 Z0 ;M24x3 tap for a 21 mm hole, sim tool
+T565 P565 D0.31496 Z0 ;M8x1 tap for a 7 mm hole, sim tool
+T566 P566 D0.3937 Z0 ;M10x1 tap for a 9 mm hole, sim tool
+T567 P567 D0.3937 Z0 ;M10x1.25 tap for a 8.75 mm hole, sim tool
+T568 P568 D0.47244 Z0 ;M12x1.25 tap for a 10.75 mm hole, sim tool
+T569 P569 D0.47244 Z0 ;M12x1.5 tap for a 10.5 mm hole, sim tool
+T570 P570 D0.55118 Z0 ;M14x1.5 tap for a 12.5 mm hole, sim tool
+T571 P571 D0.62992 Z0 ;M16x1.5 tap for a 14.5 mm hole, sim tool
+T572 P572 D0.7874 Z0 ;M20x1.5 tap for a 18.5 mm hole, sim tool
+T581 P581 D0.3125 Z0 ;1/16-27 NPT tap for a C hole, sim tool
+T582 P582 D0.405 Z0 ;1/8-27 NPT tap for a Q hole, sim tool
+T583 P583 D0.54 Z0 ;1/4-18 NPT tap for a 7/16 hole, sim tool
+T584 P584 D0.675 Z0 ;3/8-18 NPT tap for a 9/16 hole, sim tool
+T585 P585 D0.84 Z0 ;1/2-14 NPT tap for a 45/64 hole, sim tool
+T586 P586 D1.05 Z0 ;3/4-14 NPT tap for a 29/32 hole, sim tool
+T601 P601 D0.075 Z0 ;[TSLOT H0.015 N0.045] #4 and up single-point thread mill, sim tool
+T602 P602 D0.1 Z0 ;[TSLOT H0.02 N0.06] #6 and up single-point thread mill, sim tool
+T603 P603 D0.12 Z0 ;[TSLOT H0.025 N0.075] #8 and up single-point thread mill, 3 flute, sim tool
+T604 P604 D0.24 Z0 ;[TSLOT H0.05 N0.16] 5/16 and up single-point thread mill, 3 flute, sim tool
+T605 P605 D0.3 Z0 ;[TSLOT H0.06 N0.2] 3/8 and up single-point thread mill, 3 flute, sim tool
+T606 P606 D0.37 Z0 ;[TSLOT H0.08 N0.25] 1/2 and up single-point thread mill, 3 flute, sim tool
+T607 P607 D0.495 Z0 ;[TSLOT H0.1 N0.34] 5/8 and up single-point thread mill, 3 flute, sim tool
+T608 P608 D0.09449 Z0 ;[TSLOT H0.016 N0.055] M3 and up single-point thread mill, sim tool
+T609 P609 D0.15354 Z0 ;[TSLOT H0.03 N0.09] M5 and up single-point thread mill, 3 flute, sim tool
+T610 P610 D0.30315 Z0 ;[TSLOT H0.06 N0.19] M10 and up single-point thread mill, 3 flute, sim tool
+T621 P621 D0.1245 Z0 ;1/8 reamer, 0.0005 under for a press fit, sim tool
+T622 P622 D0.125 Z0 ;1/8 reamer, sim tool
+T623 P623 D0.1255 Z0 ;1/8 reamer, 0.0005 over for a slip fit, sim tool
+T624 P624 D0.187 Z0 ;3/16 reamer, 0.0005 under for a press fit, sim tool
+T625 P625 D0.1875 Z0 ;3/16 reamer, sim tool
+T626 P626 D0.188 Z0 ;3/16 reamer, 0.0005 over for a slip fit, sim tool
+T627 P627 D0.2495 Z0 ;1/4 reamer, 0.0005 under for a press fit, sim tool
+T628 P628 D0.25 Z0 ;1/4 reamer, sim tool
+T629 P629 D0.2505 Z0 ;1/4 reamer, 0.0005 over for a slip fit, sim tool
+T630 P630 D0.312 Z0 ;5/16 reamer, 0.0005 under for a press fit, sim tool
+T631 P631 D0.3125 Z0 ;5/16 reamer, sim tool
+T632 P632 D0.313 Z0 ;5/16 reamer, 0.0005 over for a slip fit, sim tool
+T633 P633 D0.3745 Z0 ;3/8 reamer, 0.0005 under for a press fit, sim tool
+T634 P634 D0.375 Z0 ;3/8 reamer, sim tool
+T635 P635 D0.3755 Z0 ;3/8 reamer, 0.0005 over for a slip fit, sim tool
+T636 P636 D0.437 Z0 ;7/16 reamer, 0.0005 under for a press fit, sim tool
+T637 P637 D0.4375 Z0 ;7/16 reamer, sim tool
+T638 P638 D0.438 Z0 ;7/16 reamer, 0.0005 over for a slip fit, sim tool
+T639 P639 D0.4995 Z0 ;1/2 reamer, 0.0005 under for a press fit, sim tool
+T640 P640 D0.5 Z0 ;1/2 reamer, sim tool
+T641 P641 D0.5005 Z0 ;1/2 reamer, 0.0005 over for a slip fit, sim tool
+T642 P642 D0.6245 Z0 ;5/8 reamer, 0.0005 under for a press fit, sim tool
+T643 P643 D0.625 Z0 ;5/8 reamer, sim tool
+T644 P644 D0.6255 Z0 ;5/8 reamer, 0.0005 over for a slip fit, sim tool
+T645 P645 D0.7495 Z0 ;3/4 reamer, 0.0005 under for a press fit, sim tool
+T646 P646 D0.75 Z0 ;3/4 reamer, sim tool
+T647 P647 D0.7505 Z0 ;3/4 reamer, 0.0005 over for a slip fit, sim tool
+T651 P651 D0.07874 Z0 ;2 mm H7 reamer, sim tool
+T652 P652 D0.09843 Z0 ;2.5 mm H7 reamer, sim tool
+T653 P653 D0.11811 Z0 ;3 mm H7 reamer, sim tool
+T654 P654 D0.15748 Z0 ;4 mm H7 reamer, sim tool
+T655 P655 D0.19685 Z0 ;5 mm H7 reamer, sim tool
+T656 P656 D0.23622 Z0 ;6 mm H7 reamer, sim tool
+T657 P657 D0.27559 Z0 ;7 mm H7 reamer, sim tool
+T658 P658 D0.31496 Z0 ;8 mm H7 reamer, sim tool
+T659 P659 D0.3937 Z0 ;10 mm H7 reamer, sim tool
+T660 P660 D0.47244 Z0 ;12 mm H7 reamer, sim tool
+T661 P661 D0.55118 Z0 ;14 mm H7 reamer, sim tool
+T662 P662 D0.62992 Z0 ;16 mm H7 reamer, sim tool
+T663 P663 D0.7874 Z0 ;20 mm H7 reamer, sim tool
+T671 P671 D0.219 Z0 ;#4 socket head screw counterbore, sim tool
+T672 P672 D0.25 Z0 ;#5 socket head screw counterbore, sim tool
+T673 P673 D0.281 Z0 ;#6 socket head screw counterbore, sim tool
+T674 P674 D0.3125 Z0 ;#8 socket head screw counterbore, sim tool
+T675 P675 D0.375 Z0 ;#10 socket head screw counterbore, sim tool
+T676 P676 D0.4375 Z0 ;1/4 socket head screw counterbore, sim tool
+T677 P677 D0.53125 Z0 ;5/16 socket head screw counterbore, sim tool
+T678 P678 D0.625 Z0 ;3/8 socket head screw counterbore, sim tool
+T679 P679 D0.71875 Z0 ;7/16 socket head screw counterbore, sim tool
+T680 P680 D0.8125 Z0 ;1/2 socket head screw counterbore, sim tool
+T681 P681 D0.25591 Z0 ;M3 socket head screw counterbore, sim tool
+T682 P682 D0.31496 Z0 ;M4 socket head screw counterbore, sim tool
+T683 P683 D0.3937 Z0 ;M5 socket head screw counterbore, sim tool
+T684 P684 D0.43307 Z0 ;M6 socket head screw counterbore, sim tool
+T685 P685 D0.59055 Z0 ;M8 socket head screw counterbore, sim tool
+T686 P686 D0.70866 Z0 ;M10 socket head screw counterbore, sim tool
+T687 P687 D0.7874 Z0 ;M12 socket head screw counterbore, sim tool
+T701 P701 D0.5625 Z0 ;[TSLOT H0.234 N0.25] 1/4 T-slot cutter, sim tool
+T702 P702 D0.6875 Z0 ;[TSLOT H0.266 N0.3125] 5/16 T-slot cutter, sim tool
+T703 P703 D0.8125 Z0 ;[TSLOT H0.328 N0.4062] 3/8 T-slot cutter, sim tool
+T704 P704 D0.96875 Z0 ;[TSLOT H0.391 N0.5] 1/2 T-slot cutter, sim tool
+T705 P705 D1.25 Z0 ;[TSLOT H0.484 N0.6562] 5/8 T-slot cutter, sim tool
+T706 P706 D0.5 Z0 ;[TSLOT H0.0625 N0.19] #204 key seat cutter, sim tool
+T707 P707 D0.5 Z0 ;[TSLOT H0.125 N0.19] #404 key seat cutter, sim tool
+T708 P708 D0.625 Z0 ;[TSLOT H0.125 N0.25] #405 key seat cutter, sim tool
+T709 P709 D0.75 Z0 ;[TSLOT H0.125 N0.25] #406 key seat cutter, sim tool
+T710 P710 D0.75 Z0 ;[TSLOT H0.1875 N0.25] #606 key seat cutter, sim tool
+T711 P711 D0.875 Z0 ;[TSLOT H0.1875 N0.3] #607 key seat cutter, sim tool
+T712 P712 D1 Z0 ;[TSLOT H0.25 N0.35] #808 key seat cutter, sim tool
+T713 P713 D2 Z0 ;[TSLOT H0.0312 N0.75] 2 x 1/32 slitting saw, sim tool
+T714 P714 D2.5 Z0 ;[TSLOT H0.0625 N1] 2 1/2 x 1/16 slitting saw, sim tool
+T715 P715 D3 Z0 ;[TSLOT H0.0938 N1] 3 x 3/32 slitting saw, sim tool
+T716 P716 D3 Z0 ;[TSLOT H0.125 N1] 3 x 1/8 slitting saw, sim tool
+T731 P731 D0.375 Z0 ;3/8 45-deg dovetail cutter, sim tool
+T732 P732 D0.5 Z0 ;1/2 45-deg dovetail cutter, sim tool
+T733 P733 D0.75 Z0 ;3/4 45-deg dovetail cutter, sim tool
+T734 P734 D1 Z0 ;1 in 45-deg dovetail cutter, sim tool
+T735 P735 D0.375 Z0 ;3/8 60-deg dovetail cutter, sim tool
+T736 P736 D0.5 Z0 ;1/2 60-deg dovetail cutter, sim tool
+T737 P737 D0.75 Z0 ;3/4 60-deg dovetail cutter, sim tool
+T738 P738 D1 Z0 ;1 in 60-deg dovetail cutter, sim tool
+T741 P741 D0.3125 Z0 ;1/32 R corner rounding mill, 1/4 small end, 4 flute, sim tool
+T742 P742 D0.4375 Z0 ;1/16 R corner rounding mill, 1/4 small end, 4 flute, sim tool
+T743 P743 D0.5 Z0 ;3/32 R corner rounding mill, 1/4 small end, 4 flute, sim tool
+T744 P744 D0.625 Z0 ;1/8 R corner rounding mill, 1/4 small end, 4 flute, sim tool
+T745 P745 D0.875 Z0 ;3/16 R corner rounding mill, 3/8 small end, 4 flute, sim tool
+T746 P746 D1 Z0 ;1/4 R corner rounding mill, 3/8 small end, 4 flute, sim tool

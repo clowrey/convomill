@@ -1,0 +1,23 @@
+(test_dp_bolt_circle_aborts.ngc - invalid dp_bolt_circle input; check_ngc.py runs each case)
+(on its own and expects the interpreter to stop with the abort message before any motion.)
+G20 G17 G90 G40 G94
+T16 M6 G43
+S1000 M3
+G0 X0 Y0 Z1
+(DEBUG, case zero_holes expect=number)
+o<dp_bolt_circle> call [0] [0] [1] [0] [0] [360] [0] [-0.5] [0.1] [0.5] [1] [10] [0] [0] [0.02] [0] [0]
+(DEBUG, case frac_holes expect=number)
+o<dp_bolt_circle> call [0] [0] [1] [0] [2.5] [360] [0] [-0.5] [0.1] [0.5] [1] [10] [0] [0] [0.02] [0] [0]
+(DEBUG, case zero_radius expect=radius)
+o<dp_bolt_circle> call [0] [0] [0] [0] [4] [360] [0] [-0.5] [0.1] [0.5] [1] [10] [0] [0] [0.02] [0] [0]
+(DEBUG, case big_span expect=span)
+o<dp_bolt_circle> call [0] [0] [1] [0] [4] [400] [0] [-0.5] [0.1] [0.5] [1] [10] [0] [0] [0.02] [0] [0]
+(DEBUG, case zero_span expect=span)
+o<dp_bolt_circle> call [0] [0] [1] [0] [4] [0] [0] [-0.5] [0.1] [0.5] [1] [10] [0] [0] [0.02] [0] [0]
+(DEBUG, case bad_skip expect=skip)
+o<dp_bolt_circle> call [0] [0] [1] [0] [4] [360] [5] [-0.5] [0.1] [0.5] [1] [10] [0] [0] [0.02] [0] [0]
+(DEBUG, case cycle6_load_position expect=load_position)
+o<dp_bolt_circle> call [0] [0] [1] [0] [4] [360] [0] [-0.5] [0.1] [0.5] [6] [10] [0] [0] [0.02] [0] [0]
+(DEBUG, case hole_error expect=below)
+o<dp_bolt_circle> call [0] [0] [1] [0] [4] [360] [0] [0.5] [0.1] [0.5] [1] [10] [0] [0] [0.02] [0] [0]
+M2

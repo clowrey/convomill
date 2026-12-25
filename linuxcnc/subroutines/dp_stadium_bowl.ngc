@@ -1,0 +1,168 @@
+(info: dp_stadium_bowl - ball endmill half-round capsule trough with hemispherical ends)
+o<dp_stadium_bowl> sub
+#<cx> = #1 (=0 Center X)
+#<cy> = #2 (=0 Center Y)
+#<ztop> = #3 (=0 Top Z)
+#<zbot> = #4 (=-0.35 Bottom Z)
+#<slen> = #5 (=2.5 Overall length)
+#<wid> = #6 (=1.0 Channel width)
+#<dz> = #7 (=0.05 Z step)
+#<step> = #8 (=0.06 XY stepover)
+#<rot> = #9 (=0 Rotation deg)
+#<f> = #10 (=18 Feed rate)
+#<fp> = #11 (=8 Plunge feed)
+#<r2> = #12 (=0.5 Clearance Z)
+#<dir> = #13 (=0 0=CCW 1=CW)
+
+#<dp_abs> = #<_absolute>
+#<dp_plane> = #<_plane>
+G90 G17
+
+(#5410 is in the machine's units also after G20 or G21: td is the tool diameter in the program's)
+#<td> = [#5410 * [1 + 24.4 * #<_metric>] / [1 + 24.4 * [#<_metric_machine> EQ 1]]]
+#<tr> = [#<td> / 2]
+o1101 if [#<tr> LE 0]
+  (abort, dp_stadium_bowl: ball endmill has no diameter in the tool table)
+o1101 endif
+#<rad> = [#<wid> / 2]
+#<depth> = [#<ztop> - #<zbot>]
+o1102 if [#<rad> LE #<tr>]
+  (abort, dp_stadium_bowl: channel width must be larger than ball diameter)
+o1102 endif
+o1103 if [#<slen> LT [#<wid> - 0.0001]]
+  (abort, dp_stadium_bowl: overall length must be >= channel width)
+o1103 endif
+o1104 if [[#<depth> LE 0] OR [#<depth> GT [#<rad> + 0.0001]]]
+  (abort, dp_stadium_bowl: depth must be > 0 and <= channel radius)
+o1104 endif
+o1105 if [[#<dz> LE 0] OR [#<step> LT 0] OR [#<f> LE 0] OR [#<fp> LE 0]]
+  (abort, dp_stadium_bowl: dz, feed, and plunge feed must be > 0 and step >= 0)
+o1105 endif
+o1106 if [#<r2> LT #<ztop>]
+  (abort, dp_stadium_bowl: clearance r2 must not be below ztop)
+o1106 endif
+o1107 if [[#<dir> NE 0] AND [#<dir> NE 1]]
+  (abort, dp_stadium_bowl: dir must be 0 or 1)
+o1107 endif
+
+#<eff_step> = #<step>
+o1108 if [#<eff_step> LE 0]
+  #<eff_step> = [0.6 * #<tr>]
+o1108 endif
+o1140 if [#<eff_step> GT [0.85 * #<td>]]
+  #<eff_step> = [0.85 * #<td>]
+o1140 endif
+#<ca> = COS[#<rot>]
+#<sa> = SIN[#<rot>]
+#<hl> = [[#<slen> - #<wid>] / 2]
+o1112 if [#<hl> LT 0]
+  #<hl> = 0
+o1112 endif
+#<rs> = [[#<rad> * #<rad> + #<depth> * #<depth>] / [2.0 * #<depth>]]
+#<zsc> = [#<zbot> + #<rs>]
+#<rc> = [#<rs> - #<tr>]
+
+#<nl> = FUP[#<depth> / #<dz> - 0.0001]
+o1109 if [#<nl> LT 1]
+  #<nl> = 1
+o1109 endif
+#<za> = [#<ztop> + #<dz>]
+o1110 if [#<za> GT #<r2>]
+  #<za> = #<r2>
+o1110 endif
+
+o1111 if [#<_z> LT #<r2>]
+  G0 Z#<r2>
+o1111 endif
+G0 X#<cx> Y#<cy>
+G0 Z#<za>
+
+#<k> = 1
+o1120 while [#<k> LE #<nl>]
+  #<zt> = [#<ztop> - #<depth> * #<k> / #<nl>]
+  #<zc> = [#<zt> + #<tr>]
+  #<e> = [#<zsc> - #<zc>]
+  #<rw> = 0
+  o1121 if [#<zt> GT [#<ztop> - #<tr> + 0.0001]]
+    #<dlip> = [#<tr> * #<tr> - [#<zc> - #<ztop>] * [#<zc> - #<ztop>]]
+    o1122 if [#<dlip> GT 0]
+      #<rw> = [#<rad> - SQRT[#<dlip>]]
+    o1122 else
+      #<rw> = #<rad>
+    o1122 endif
+  o1121 endif
+  o1126 if [[#<rc> * #<rc>] GT [#<e> * #<e>]]
+    #<r_sph> = SQRT[#<rc> * #<rc> - #<e> * #<e>]
+    o1127 if [[#<zt> LE [#<ztop> - #<tr>]] OR [#<r_sph> LT #<rw>]]
+      #<rw> = #<r_sph>
+    o1127 endif
+  o1126 else
+    #<rw> = 0
+  o1126 endif
+
+  G1 Z#<zt> F#<fp>
+  o1123 if [#<hl> GT 0.0001]
+    #<sx0> = [#<cx> - #<hl> * #<ca>]
+    #<sy0> = [#<cy> - #<hl> * #<sa>]
+    #<sx1> = [#<cx> + #<hl> * #<ca>]
+    #<sy1> = [#<cy> + #<hl> * #<sa>]
+    G1 X#<sx0> Y#<sy0> F#<f>
+    G1 X#<sx1> Y#<sy1> F#<f>
+    G1 X#<cx> Y#<cy> F#<f>
+  o1123 endif
+
+  o1124 if [#<rw> GT 0.0001]
+    #<nr> = FUP[#<rw> / #<eff_step> - 0.0001]
+    o1125 if [#<nr> LT 1]
+      #<nr> = 1
+    o1125 endif
+    #<j> = 1
+    o1130 while [#<j> LE #<nr>]
+      #<rj> = [#<rw> * #<j> / #<nr>]
+      #<s_sign> = 1
+      o1131 if [#<dir> EQ 1]
+        #<s_sign> = -1
+      o1131 endif
+      #<p1x> = [#<cx> + #<hl> * #<ca> - #<s_sign> * #<rj> * #<sa>]
+      #<p1y> = [#<cy> + #<hl> * #<sa> + #<s_sign> * #<rj> * #<ca>]
+      #<p2x> = [#<cx> - #<hl> * #<ca> - #<s_sign> * #<rj> * #<sa>]
+      #<p2y> = [#<cy> - #<hl> * #<sa> + #<s_sign> * #<rj> * #<ca>]
+      #<p3x> = [#<cx> - #<hl> * #<ca> + #<s_sign> * #<rj> * #<sa>]
+      #<p3y> = [#<cy> - #<hl> * #<sa> - #<s_sign> * #<rj> * #<ca>]
+      #<p4x> = [#<cx> + #<hl> * #<ca> + #<s_sign> * #<rj> * #<sa>]
+      #<p4y> = [#<cy> + #<hl> * #<sa> - #<s_sign> * #<rj> * #<ca>]
+
+      G1 X#<p1x> Y#<p1y> F#<f>
+      o1132 if [#<hl> GT 0.0001]
+        G1 X#<p2x> Y#<p2y> F#<f>
+      o1132 endif
+      o1133 if [#<dir> EQ 0]
+        G3 X#<p3x> Y#<p3y> I[0 + #<s_sign> * #<rj> * #<sa>] J[0 - #<s_sign> * #<rj> * #<ca>]
+      o1133 else
+        G2 X#<p3x> Y#<p3y> I[0 + #<s_sign> * #<rj> * #<sa>] J[0 - #<s_sign> * #<rj> * #<ca>]
+      o1133 endif
+      o1134 if [#<hl> GT 0.0001]
+        G1 X#<p4x> Y#<p4y> F#<f>
+      o1134 endif
+      o1135 if [#<dir> EQ 0]
+        G3 X#<p1x> Y#<p1y> I[0 - #<s_sign> * #<rj> * #<sa>] J[0 + #<s_sign> * #<rj> * #<ca>]
+      o1135 else
+        G2 X#<p1x> Y#<p1y> I[0 - #<s_sign> * #<rj> * #<sa>] J[0 + #<s_sign> * #<rj> * #<ca>]
+      o1135 endif
+      #<j> = [#<j> + 1]
+    o1130 endwhile
+    G1 X#<cx> Y#<cy> F#<f>
+  o1124 endif
+  #<k> = [#<k> + 1]
+o1120 endwhile
+
+G0 Z#<r2>
+o1190 if [#<dp_plane> EQ 180]
+  G18
+o1190 elseif [#<dp_plane> EQ 190]
+  G19
+o1190 endif
+o1191 if [#<dp_abs> EQ 0]
+  G91
+o1191 endif
+o<dp_stadium_bowl> endsub

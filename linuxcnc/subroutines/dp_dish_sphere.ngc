@@ -1,0 +1,168 @@
+(info: dp_dish_sphere - ball endmill shallow spherical dish or convex dome)
+o<dp_dish_sphere> sub
+#<cx> = #1 (=0 Center X)
+#<cy> = #2 (=0 Center Y)
+#<ztop> = #3 (=0 Top Z)
+#<zbot> = #4 (=-0.25 Bottom or base Z)
+#<dia> = #5 (=2.0 Opening diameter)
+#<dz> = #6 (=0.05 Z step)
+#<step> = #7 (=0.06 XY stepover)
+#<mode> = #8 (=0 0=dish 1=dome)
+#<f> = #9 (=18 Feed rate)
+#<fp> = #10 (=8 Plunge feed)
+#<r2> = #11 (=0.5 Clearance Z)
+#<dir> = #12 (=0 0=CCW 1=CW)
+
+#<dp_abs> = #<_absolute>
+#<dp_plane> = #<_plane>
+G90 G17
+
+(#5410 is in the machine's units also after G20 or G21: td is the tool diameter in the program's)
+#<td> = [#5410 * [1 + 24.4 * #<_metric>] / [1 + 24.4 * [#<_metric_machine> EQ 1]]]
+#<tr> = [#<td> / 2]
+o1201 if [#<tr> LE 0]
+  (abort, dp_dish_sphere: ball endmill has no diameter in the tool table)
+o1201 endif
+#<r_open> = [#<dia> / 2]
+#<h> = [#<ztop> - #<zbot>]
+o1202 if [[#<r_open> LE 0] OR [#<h> LE 0]]
+  (abort, dp_dish_sphere: diameter and depth must be > 0)
+o1202 endif
+o1203 if [#<h> GT [#<r_open> + 0.0001]]
+  (abort, dp_dish_sphere: depth must not exceed opening radius)
+o1203 endif
+o1204 if [[#<mode> NE 0] AND [#<mode> NE 1]]
+  (abort, dp_dish_sphere: mode must be 0 dish or 1 dome)
+o1204 endif
+o1205 if [[#<dz> LE 0] OR [#<step> LT 0] OR [#<f> LE 0] OR [#<fp> LE 0]]
+  (abort, dp_dish_sphere: dz, feed, and plunge feed must be > 0 and step >= 0)
+o1205 endif
+o1206 if [#<r2> LT #<ztop>]
+  (abort, dp_dish_sphere: clearance r2 must not be below ztop)
+o1206 endif
+o1207 if [[#<dir> NE 0] AND [#<dir> NE 1]]
+  (abort, dp_dish_sphere: dir must be 0 or 1)
+o1207 endif
+
+#<rs> = [[#<r_open> * #<r_open> + #<h> * #<h>] / [2.0 * #<h>]]
+o1208 if [[#<mode> EQ 0] AND [#<rs> LE #<tr>]]
+  (abort, dp_dish_sphere: dish sphere radius must exceed ball radius)
+o1208 endif
+
+#<eff_step> = #<step>
+o1209 if [#<eff_step> LE 0]
+  #<eff_step> = [0.6 * #<tr>]
+o1209 endif
+
+#<nl> = FUP[#<h> / #<dz> - 0.0001]
+o1210 if [#<nl> LT 1]
+  #<nl> = 1
+o1210 endif
+#<za> = [#<ztop> + #<dz>]
+o1211 if [#<za> GT #<r2>]
+  #<za> = #<r2>
+o1211 endif
+
+o1212 if [#<_z> LT #<r2>]
+  G0 Z#<r2>
+o1212 endif
+
+o1215 if [#<mode> EQ 0]
+  #<rc> = [#<rs> - #<tr>]
+  #<zsc> = [#<zbot> + #<rs>]
+  G0 X#<cx> Y#<cy>
+  G0 Z#<za>
+  #<k> = 1
+  o1220 while [#<k> LE #<nl>]
+    #<zt> = [#<ztop> - #<h> * #<k> / #<nl>]
+    #<zc> = [#<zt> + #<tr>]
+    #<e> = [#<zsc> - #<zc>]
+    #<rh> = 0
+    o1221 if [#<zt> GT [#<ztop> - #<tr> + 0.0001]]
+      #<dlip> = [#<tr> * #<tr> - [#<zc> - #<ztop>] * [#<zc> - #<ztop>]]
+      o1222 if [#<dlip> GT 0]
+        #<rh> = [#<r_open> - SQRT[#<dlip>]]
+      o1222 else
+        #<rh> = #<r_open>
+      o1222 endif
+    o1221 endif
+    o1223 if [[#<rc> * #<rc>] GT [#<e> * #<e>]]
+      #<r_sph> = SQRT[#<rc> * #<rc> - #<e> * #<e>]
+      o1224 if [[#<zt> LE [#<ztop> - #<tr>]] OR [#<r_sph> LT #<rh>]]
+        #<rh> = #<r_sph>
+      o1224 endif
+    o1223 else
+      #<rh> = 0
+    o1223 endif
+    G1 Z#<zt> F#<fp>
+    o1225 if [#<rh> GT 0.0001]
+      #<nr> = FUP[#<rh> / #<eff_step> - 0.0001]
+      o1226 if [#<nr> LT 1]
+        #<nr> = 1
+      o1226 endif
+      #<j> = 1
+      o1227 while [#<j> LE #<nr>]
+        #<rj> = [#<rh> * #<j> / #<nr>]
+        G1 X[#<cx> + #<rj>] Y#<cy> F#<f>
+        o1228 if [#<dir> EQ 0]
+          G3 X[#<cx> + #<rj>] Y#<cy> I[0 - #<rj>] J0
+        o1228 else
+          G2 X[#<cx> + #<rj>] Y#<cy> I[0 - #<rj>] J0
+        o1228 endif
+        #<j> = [#<j> + 1]
+      o1227 endwhile
+      G1 X#<cx> Y#<cy> F#<f>
+    o1225 endif
+    #<k> = [#<k> + 1]
+  o1220 endwhile
+  G0 Z#<r2>
+o1215 else
+  #<rc> = [#<rs> + #<tr>]
+  #<zsc> = [#<ztop> - #<rs>]
+  #<rout> = [#<r_open> + #<tr>]
+  G0 X[#<cx> + #<rout>] Y#<cy>
+  G0 Z#<za>
+  #<k> = 1
+  o1240 while [#<k> LE #<nl>]
+    #<zt> = [#<ztop> - #<h> * #<k> / #<nl>]
+    #<zc> = [#<zt> + #<tr>]
+    #<e> = [#<zc> - #<zsc>]
+    #<r_in> = 0
+    o1241 if [[#<rc> * #<rc>] GT [#<e> * #<e>]]
+      #<r_in> = SQRT[#<rc> * #<rc> - #<e> * #<e>]
+    o1241 endif
+    G1 Z#<zt> F#<fp>
+    o1242 if [#<r_in> LT #<rout>]
+      #<span_r> = [#<rout> - #<r_in>]
+      #<nr> = FUP[#<span_r> / #<eff_step> - 0.0001]
+      o1243 if [#<nr> LT 1]
+        #<nr> = 1
+      o1243 endif
+      #<j> = 0
+      o1244 while [#<j> LE #<nr>]
+        #<rj> = [#<rout> - #<span_r> * #<j> / #<nr>]
+        G1 X[#<cx> + #<rj>] Y#<cy> F#<f>
+        o1245 if [#<dir> EQ 0]
+          G3 X[#<cx> + #<rj>] Y#<cy> I[0 - #<rj>] J0
+        o1245 else
+          G2 X[#<cx> + #<rj>] Y#<cy> I[0 - #<rj>] J0
+        o1245 endif
+        #<j> = [#<j> + 1]
+      o1244 endwhile
+      G1 X[#<cx> + #<rout>] Y#<cy> F#<f>
+    o1242 endif
+    #<k> = [#<k> + 1]
+  o1240 endwhile
+  G0 Z#<r2>
+  G0 X#<cx> Y#<cy>
+o1215 endif
+
+o1290 if [#<dp_plane> EQ 180]
+  G18
+o1290 elseif [#<dp_plane> EQ 190]
+  G19
+o1290 endif
+o1291 if [#<dp_abs> EQ 0]
+  G91
+o1291 endif
+o<dp_dish_sphere> endsub

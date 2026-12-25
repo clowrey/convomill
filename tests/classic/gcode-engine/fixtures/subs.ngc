@@ -1,0 +1,47 @@
+(subs.ngc - subroutine calls, arguments, return values, scope)
+G20 G90 G17
+o<square> sub
+  (#1 = side, #2 = depth)
+  #<half> = [#1 / 2]
+  G0 X[-#<half>] Y[-#<half>]
+  G1 Z#2 F10
+  G1 X#<half>
+  G1 Y#<half>
+  G1 X[-#<half>]
+  G1 Y[-#<half>]
+  G0 Z0.1
+  o<square> return [#1 * 4]
+o<square> endsub
+o<fact> sub
+  o1 if [#1 LE 1]
+    o<fact> return [1]
+  o1 endif
+  o<fact> call [#1 - 1]
+  o<fact> endsub [#1 * #<_value>]
+o<noval> sub
+  #<_global_set> = 42
+o<noval> endsub
+o<args> sub
+  (DEBUG, args 1=#1 2=#2 3=#3 4=#4 30=#30)
+  #1 = 99
+o<args> endsub
+#1 = 5
+#4 = 7
+o<square> call [1.5] [-0.1]
+(DEBUG, perimeter=#<_value> returned=#<_value_returned> caller #1=#1)
+o<fact> call [5]
+(DEBUG, 5!=#<_value>)
+o<noval> call
+(DEBUG, after noval value=#<_value> returned=#<_value_returned> global=#<_global_set>)
+o<args> call [1] [2]
+(DEBUG, after args #1=#1 #4=#4)
+o<sub_in_file> call [0.25] [3]
+(DEBUG, file sub returned #<_value>)
+#<local> = 1
+o<scope> sub
+  #<local> = 2
+  (DEBUG, inside scope local=#<local>)
+o<scope> endsub
+o<scope> call
+(DEBUG, outside scope local=#<local>)
+M2

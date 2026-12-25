@@ -1,0 +1,47 @@
+(test_dp_circle.ngc - dp_circle cases, checked by tests/linuxcnc/subroutines/check_ngc.py)
+(Each case starts with a DEBUG line "case NAME tool=#5410"; the next line is the call.)
+(Moves that set up the next case follow a DEBUG setup line.)
+(Arguments: cx cy dia z r1 r2 type dir f fp peck fin ff step helix)
+G20 G17 G90 G40 G94
+T3 M6 G43 (1/4 in end mill)
+S3000 M3
+G0 X0 Y0 Z1
+(DEBUG, case centre tool=#5410)
+o<dp_circle> call [1] [1] [2] [-0.2] [0.1] [0.5] [0] [0] [10] [5] [0] [0] [0] [0] [0]
+(DEBUG, case centre_helix tool=#5410)
+o<dp_circle> call [1] [1] [2] [-0.2] [0.1] [0.5] [0] [1] [10] [5] [0.1] [0] [0] [0] [1]
+(DEBUG, case inside tool=#5410)
+o<dp_circle> call [2] [-1] [2] [-0.25] [0.1] [0.5] [1] [0] [10] [5] [0] [0] [0] [0] [0]
+(DEBUG, case inside_fin_peck tool=#5410)
+o<dp_circle> call [2] [-1] [2] [-0.35] [0.1] [0.5] [1] [0] [10] [5] [0.15] [0.02] [6] [0] [0]
+(DEBUG, case inside_conv tool=#5410)
+o<dp_circle> call [0] [0] [1.5] [-0.25] [0.1] [0.5] [1] [1] [10] [5] [0.2] [0.01] [6] [0] [0]
+(DEBUG, case inside_helix tool=#5410)
+o<dp_circle> call [0] [0] [1.5] [-0.3] [0.1] [0.5] [1] [0] [10] [5] [0.1] [0.01] [6] [0] [1]
+(DEBUG, case inside_small tool=#5410)
+o<dp_circle> call [0] [0] [0.3] [-0.1] [0.05] [0.5] [1] [0] [10] [5] [0] [0] [0] [0] [0]
+(DEBUG, case outside tool=#5410)
+o<dp_circle> call [3] [3] [1.5] [-0.4] [0.1] [0.5] [2] [0] [10] [5] [0.2] [0.03] [6] [0] [0]
+(DEBUG, case outside_conv_helix tool=#5410)
+o<dp_circle> call [3] [3] [1.5] [-0.2] [0.1] [0.5] [2] [1] [10] [5] [0] [0] [0] [0] [1]
+(DEBUG, case pocket tool=#5410)
+o<dp_circle> call [-2] [2] [2] [-0.2] [0.1] [0.5] [3] [0] [10] [5] [0.15] [0.02] [6] [0] [0]
+(DEBUG, case pocket_helix tool=#5410)
+o<dp_circle> call [-2] [2] [1.25] [-0.3] [0.1] [0.5] [3] [0] [10] [5] [0.2] [0.01] [6] [0.1] [1]
+(DEBUG, case pocket_conv_bigstep tool=#5410)
+o<dp_circle> call [-2] [2] [1.6] [-0.1] [0.1] [0.5] [3] [1] [10] [5] [0] [0] [0] [0.5] [0]
+(DEBUG, case pocket_small tool=#5410)
+o<dp_circle> call [-2] [2] [0.3] [-0.1] [0.05] [0.5] [3] [0] [10] [5] [0] [0] [0] [0] [1]
+(DEBUG, setup)
+G0 X-3 Y-4 Z0.2 (start low and away: the sub climbs first and comes back here)
+(DEBUG, case start_below tool=#5410)
+o<dp_circle> call [0] [0] [1] [-0.2] [0.1] [0.6] [1] [0] [10] [5] [0] [0] [0] [0] [0]
+(DEBUG, setup)
+G0 Z2
+G18 G91 (the caller's modes must come back)
+(DEBUG, case modes tool=#5410)
+o<dp_circle> call [0] [0] [1] [-0.2] [0.1] [0.6] [3] [0] [10] [5] [0] [0] [0] [0] [0]
+(DEBUG, modes after plane=#<_plane> absolute=#<_absolute>)
+G17 G90
+(DEBUG, case end)
+M2

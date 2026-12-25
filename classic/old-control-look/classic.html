@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ConvoMill Classic</title>
+<link rel="stylesheet" href="../../page/page.css">
+<link rel="stylesheet" href="classic.css">
+</head>
+<body class="classic">
+<header id="top">
+  <b class="brand">ConvoMill</b>
+  <span id="c-prog" class="dim cut"></span>
+  <span id="pill" class="pill">…</span>
+  <div class="ui-switch" role="group" aria-label="Interface"><a href="next.html">New</a><span class="on">Classic</span><a href="current.html" title="The full interface, with every page">Current</a></div>
+  <button id="b-estop" title="Stops everything at once. MACHINE ON turns it on again.">E-STOP</button>
+</header>
+<main id="c-main">
+  <section id="c-left">
+    <div id="crt"><div id="scr" aria-live="off"></div></div>
+    <div id="soft"><button data-key="SOFT LEFT" title="Left arrow" aria-label="Back">◄</button><span id="softs"></span><button data-key="SOFT RIGHT" title="Right arrow" aria-label="Forward">►</button></div>
+  </section>
+  <section id="c-right">
+    <div id="stage"><div id="view3d"></div></div>
+    <div id="keys">
+      <div class="k-top"><button data-key="MODE SELECT" title="Esc">MODE<br>SELECT</button><button data-key="EVENT TYPE" title="F8">EVENT<br>TYPE</button><button data-key="NEXT EVENT" title="Tab">NEXT<br>EVENT</button><button data-key="FAULT/STATUS" title="F9">FAULT<br>STATUS</button></div>
+      <div id="k-abc"></div>
+      <div id="k-123"></div>
+      <div class="k-end"><button data-key="CLEAR" title="Backspace">CLEAR</button><button data-key="ENTER" title="Enter">ENTER</button></div>
+    </div>
+    <div id="jogkeys" class="jog" hidden>
+      <div id="jog-banner" hidden><b id="jog-state-badge"></b><span id="jog-reason"></span></div>
+      <span hidden><i id="jog-wcs"></i><i id="jog-units"></i><i id="jog-inc-unit"></i><i id="jog-rate-unit"></i><span id="jog-steps"></span><span id="jog-rates"></span><button id="jog-home-all"></button><button id="jog-go-home"></button></span>
+      <div id="jog-pad">
+        <button type="button" class="jog-btn yp" data-axis="Y" data-dir="1">Y+</button><button type="button" class="jog-btn xm" data-axis="X" data-dir="-1">X−</button>
+        <div id="jog-pad-mode"></div>
+        <button type="button" class="jog-btn xp" data-axis="X" data-dir="1">X+</button><button type="button" class="jog-btn ym" data-axis="Y" data-dir="-1">Y−</button>
+        <button type="button" class="jog-btn zp" data-axis="Z" data-dir="1">Z+</button><button type="button" class="jog-btn zm" data-axis="Z" data-dir="-1">Z−</button>
+      </div>
+      <button type="button" id="jog-stop-btn">STOP JOG</button>
+      <div class="two"><span class="lbl">Spindle <i id="jog-spdl-stat"></i></span><div id="jog-spdl-dir" class="seg"><button data-spdl="CW">CW</button><button data-spdl="CCW">CCW</button><button data-spdl="OFF">OFF</button><button data-spdl="AUTO">AUTO</button></div></div>
+      <div class="two"><span class="lbl">Brake</span><div id="jog-spdl-brk" class="seg"><button data-brake="AUTO">AUTO</button><button data-brake="OFF">OFF</button></div></div>
+      <div class="two"><span class="lbl">Coolant <i id="jog-cool-stat"></i></span><div id="jog-cool-mode" class="seg"><button data-cool="OFF">OFF</button><button data-cool="MAN">MAN</button><button data-cool="AUTO">AUTO</button></div></div>
+    </div>
+    <div id="c-run">
+      <label class="ovr">Feed <input type="range" id="o-feed" min="0" max="150" step="5"><output id="o-feed-v"></output></label>
+      <button data-key="RESET" id="c-reset">RESET</button>
+      <button id="b-main"><span></span></button>
+    </div>
+  </section>
+</main>
+<script type="module" src="classic.js"></script>
+</body>
+</html>

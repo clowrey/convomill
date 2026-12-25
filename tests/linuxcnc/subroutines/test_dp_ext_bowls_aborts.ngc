@@ -1,0 +1,19 @@
+(test_dp_ext_bowls_aborts.ngc - invalid input aborts for 3D bowls and cones)
+G20 G17 G90 G40 G94
+T3 M6 G43
+S3500 M3
+G0 X0 Y0 Z1
+
+(DEBUG, case oval_narrow expect=half-axes)
+o<dp_oval_bowl> call [0] [0] [0] [-0.3] [2.0] [0.2] [0.05] [0.04] [0] [12] [6] [0.5] [0]
+(DEBUG, case oval_no_tool expect=diameter tools=tools_zero_dia.tbl)
+o<dp_oval_bowl> call [0] [0] [0] [-0.3] [2.0] [1.2] [0.05] [0.04] [0] [12] [6] [0.5] [0]
+(DEBUG, case stadium_bad_len expect=length)
+o<dp_stadium_bowl> call [0] [0] [0] [-0.3] [0.8] [1.0] [0.05] [0.04] [0] [12] [6] [0.5] [0]
+(DEBUG, case dish_bad_mode expect=mode)
+o<dp_dish_sphere> call [0] [0] [0] [-0.2] [2.0] [0.05] [0.04] [2] [12] [6] [0.5] [0]
+(DEBUG, case cone_bad_taper expect=bottom)
+o<dp_cone_bore> call [0] [0] [0] [-0.3] [1.0] [1.5] [0.08] [0.04] [0] [12] [6] [0.5] [0]
+(DEBUG, case cone_bdia_small expect=diameter)
+o<dp_cone_bore> call [0] [0] [0] [-0.3] [1.5] [0.2] [0.08] [0.04] [0] [12] [6] [0.5] [0]
+M2

@@ -1,0 +1,35 @@
+/* A photo behind the plan of Build (next_photo.js): the photo itself, what was found in it, the window in which its size is said, and its line in the list. */
+.bb-win > .bp-flat { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+.bb-win > svg.bp-lines, .bp-set > svg { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; max-height: none; pointer-events: none; overflow: hidden; }
+.bp-lines path { fill: none; stroke: #22d3ee; stroke-width: 1.4; stroke-linejoin: round; } .bp-lines .over { stroke-width: 3; } .bp-lines .on { stroke: var(--sel); stroke-width: 3; fill: #ffb00022; } .bp-lines .done { stroke: #4ade80; stroke-width: 1; opacity: .75; } .bp-lines .bp-turn { fill: #fff; stroke: #17181a; stroke-width: 1.5; }
+.bp-there .bb-win .base .plate { fill-opacity: .12; } .bp-there .bb-win .base :is(.through, .depth, .tap, .tapd, .sink, .pad):not(.plate) { fill-opacity: .35; }
+.bp-edging .bb-win .over { display: none; } .bp-edging.bp-untraced .bb-win .base .plate { stroke-dasharray: 3 6; stroke-opacity: .45; fill-opacity: 0; }
+.bp-offer { position: absolute; z-index: 3; left: 8px; top: 58px; display: grid; gap: 7px; width: max-content; max-width: calc(100% - 12px); padding: 10px 12px; background: var(--panel); border: 1px solid #565962; border-radius: 12px; box-shadow: 0 10px 30px #000a; pointer-events: auto; cursor: default; } .bp-offer[hidden] { display: none; }
+.bp-what { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; } .bp-what span { color: var(--dim); font-size: 13px; }
+.bp-chips { display: flex; flex-wrap: wrap; gap: 6px; } .bp-chips button { min-height: 38px; padding: 0 12px; font-size: 14px; } .bp-chips small { margin-left: 6px; color: var(--dim); font-size: 12px; font-weight: 400; } .bp-chips .on { background: #40300a; border-color: var(--sel); color: #fcd77a; }
+.bp-told.warn { color: #fcd77a; }
+.bp-unsure { margin: 0; max-width: 430px; font-size: 13px; line-height: 1.35; color: #fcd77a; }
+.bp-end-row { display: flex; gap: 8px; } .bp-end-row button { min-height: 40px; padding: 0 18px; }
+.bp-menu { width: 264px; } .bp-menu p { margin: 4px 6px 2px; font-size: 13px; line-height: 1.4; } .bp-menu[hidden] { display: none; }
+.bp-set { position: absolute; z-index: 4; inset: 58px 0 0; overflow: hidden; background: #0b0c0e; pointer-events: auto; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; } .bp-set[hidden] { display: none; }
+.bp-pic { position: absolute; left: 0; top: 0; transform-origin: 0 0; } .bp-glass { position: absolute; width: 128px; height: 128px; border-radius: 50%; border: 2px solid #ffb000; box-shadow: 0 6px 20px #000b; pointer-events: none; } .bp-glass[hidden] { display: none; }
+.bp-marks .bp-quad { fill: #22d3ee0a; stroke: #22d3ee; stroke-width: 2; } .bp-marks .bp-line { stroke: #ffb000; stroke-width: 2; } .bp-marks .two { stroke: #4ade80; } .bp-marks .bp-end { fill: #0003; stroke: #fff; stroke-width: 2.5; } .bp-marks .bp-end.on { stroke: #ffb000; } .bp-marks .bp-dot { fill: #fff; }
+.bp-marks text { font: 600 15px var(--sans); text-anchor: middle; fill: #fff; stroke: #0f1012; stroke-width: 4px; paint-order: stroke; }
+.bp-setting :is(.bb-side, .bb-hint, .bb-say, .bb-tag) { display: none; } .bp-setting .bb-tools button:not([data-tool="photo"]) { opacity: .35; pointer-events: none; }
+/* (over a white sheet a grey word can't be read) */
+.bp-there .bb-hint { left: 50%; right: auto; width: max-content; max-width: calc(100% - 16px); transform: translateX(-50%); padding: 4px 12px; border-radius: 9px; background: #17181ae6; color: var(--text); }
+.bp-there .bb-win .base path.outline:not(.on, .bad) { stroke: #fff; stroke-width: 1.8; }
+.bp-row[hidden] { display: none; }
+.bp-sheets { display: grid; gap: 5px; } .bp-sheets > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; } .bp-sheets button { display: grid; gap: 1px; min-height: 44px; padding: 3px 2px; font-size: 14px; } .bp-sheets button b { font-weight: 600; } .bp-sheets small { font-size: 11px; font-weight: 400; color: var(--dim); white-space: nowrap; } .bp-sheets button.on { background: #40300a; border-color: var(--sel); color: #fcd77a; }
+/* (while its size is asked nothing else is) */
+.build:has(.bp-row.asks) > :not(.bp-row) { display: none; }
+.bb-side > button.bp-edge { width: auto; padding: 0 14px 0 9px; display: flex; align-items: center; gap: 7px; background: var(--panel); } .bb-side > .bp-edge.on { background: #40300a; border-color: var(--sel); color: #fcd77a; } .bb-side > .bp-edge[hidden] { display: none; } .bp-in { display: grid; gap: 9px; padding: 2px 0 8px; } .bp-in p { margin: 0; line-height: 1.4; } .bp-in .bd-bar { margin: 0; } .bp-told { font-size: 14px; } .bp-told:empty { display: none; } .bp-in .seg button { min-height: 38px; }
+.bp-keep { display: flex; gap: 9px; align-items: center; min-height: 34px; font-size: 14px; } .bp-keep input { width: 20px; height: 20px; accent-color: var(--sel); }
+.bp-fade { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; } .bp-fade input { width: 100%; min-height: 34px; accent-color: var(--sel); }
+@media (max-width: 760px) { .bp-set { inset: 48px 0 0; } /* (the plan has only half of a phone: the offer lies over the numbers below it, and what it speaks of is seen) */
+  .bp-offer { position: fixed; z-index: 60; left: 4px !important; top: auto !important; bottom: 4px; gap: 5px; padding: 7px 8px; width: calc(100% - 8px); max-width: none; } .bp-chips button { min-height: 36px; padding: 0 9px; font-size: 13px; } .bp-end-row button { min-height: 44px; flex: 1; }
+  .bp-in .bd-bar:has([data-photo="use"]) { position: sticky; bottom: 0; z-index: 1; padding: 6px 0; background: var(--panel); }
+  .bp-row.asks > .bd-head { display: none; } .bp-sheets { gap: 3px; }
+  /* (in 3D the button for the views is there) */
+  .bp-there:not(.plan) .bb-side > button.bp-edge { display: none; }
+  .bp-there .bb-side { gap: 3px; } .bp-there .bb-side > button { width: 38px; } .bp-there .bb-side > button.fit { padding: 0 9px; } .bp-there .bb-side > button.bp-edge { width: auto; padding: 0 10px 0 6px; gap: 4px; } }

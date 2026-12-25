@@ -1,0 +1,52 @@
+/* The big view (next_run.js): read from three steps away, and on a phone. After page.css. Amber is what needs you, green goes on, red stops. */
+#run { position: fixed; z-index: 60; inset: 0; display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 14px); background: var(--bg); }
+#run h1, #run h2, #run p { margin: 0; }
+.run-top { flex: none; display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.run-top .pill { font-size: 15px; padding: 5px 12px; }
+.run-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; color: var(--dim); }
+.run-top button { flex: none; min-height: 44px; } #run .run-estop { background: var(--stop); border-color: var(--stop); color: #fff; }
+.run-body { flex: 1; min-height: 0; overflow-y: auto; display: grid; gap: 14px 28px; align-content: start; padding: 8px 0; }
+.run-about, .run-more { font-size: clamp(15px, 1.7vw, 24px); color: var(--dim); }
+.run-title { font-size: clamp(30px, 5.4vw, 92px); line-height: 1.08; font-weight: 700; overflow-wrap: anywhere; }
+.run-tell { font-size: clamp(20px, 2.7vw, 44px); line-height: 1.25; }
+.run-time { display: grid; grid-template-columns: auto 1fr; gap: 2px 16px; align-items: baseline; }
+.run-left { font-size: clamp(54px, 9.5vw, 170px); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.run-until { font-size: clamp(18px, 2.4vw, 40px); }
+.run-bar { grid-column: 1 / -1; position: relative; height: 14px; margin: 6px 0; border-radius: 7px; background: var(--raise); overflow: hidden; }
+.run-bar > i { position: absolute; inset: 0 auto 0 0; background: var(--go); } .run-marks i { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: var(--sel); }
+.run-end { grid-column: 1 / -1; font-size: clamp(16px, 1.8vw, 28px); color: var(--dim); }
+.run-next { display: grid; gap: 2px; padding: 12px 16px; border-radius: 12px; background: var(--panel); border-left: 5px solid var(--sel); }
+.run-next small, .run-nums small { font-size: clamp(13px, 1.3vw, 20px); color: var(--dim); } .run-next b { font-size: clamp(20px, 2.6vw, 42px); line-height: 1.2; } .run-next span { font-size: clamp(16px, 1.8vw, 28px); }
+.run-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .run-nums > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; } .run-nums small { flex: 1 0 100%; }
+.run-nums b { font-size: clamp(20px, 2.4vw, 40px); font-variant-numeric: tabular-nums; white-space: nowrap; } .run-nums span { font-size: clamp(14px, 1.5vw, 24px); color: var(--dim); } .run-nums .other span { color: var(--sel); }
+.run-pic { position: relative; min-height: 150px; border-radius: 12px; overflow: hidden; background: var(--panel); }
+.run-foot { flex: none; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: flex-end; } .run-note { flex: 1 1 260px; min-width: 0; font-size: clamp(15px, 1.5vw, 22px); color: var(--sel); }
+.run-foot > button { min-height: 72px; font-size: clamp(18px, 2vw, 30px); padding: 0 24px; } .run-close { flex: 1 1 200px; max-width: 480px; }
+.run-go { position: relative; overflow: hidden; flex: 1 1 260px; max-width: 760px; min-height: 84px !important; white-space: normal; line-height: 1.15; font-size: clamp(22px, 3vw, 44px) !important; background: var(--text); border-color: var(--text); color: #17181a; touch-action: none; user-select: none; -webkit-user-select: none; }
+.run-go span { position: relative; } .run-go.stop { background: var(--stop); border-color: var(--stop); color: #fff; } .run-go.hold { background: #1c3b29; border-color: var(--go); color: #c9f3d8; }
+.run-go.hold::before { content: ""; position: absolute; inset: 0; background: var(--go); transform: scaleX(0); transform-origin: left; } .run-go.holding::before { transform: scaleX(1); transition: transform .6s linear; }
+
+/* somebody is needed: the whole screen says it */
+#run:is([data-face="tool"], [data-face="wait"]) { background: #2e2206; } #run:is([data-face="tool"], [data-face="wait"]) .run-title { color: var(--sel); } #run[data-face="estop"] { background: #3a1416; } #run[data-face="done"] { background: #12281b; }
+#run:is([data-face="tool"], [data-face="wait"], [data-face="done"], [data-face="estop"]) .run-title { font-size: clamp(44px, 8vw, 150px); } #run:is([data-face="tool"], [data-face="wait"], [data-face="done"]) .run-tell { font-size: clamp(24px, 3.6vw, 60px); }
+#run:is([data-face="tool"], [data-face="wait"]) .run-more { color: var(--text); font-size: clamp(18px, 2.2vw, 36px); }
+
+.run-qr { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 62px); right: 14px; width: min(360px, calc(100vw - 28px)); max-height: calc(100% - 80px); overflow-y: auto; display: grid; gap: 10px; padding: 16px; background: var(--panel); border: 1px solid #565962; border-radius: 12px; }
+.run-qr h2 { font-size: 18px; } .run-code svg { display: block; width: 100%; border-radius: 6px; } .run-address { font: 600 16px var(--mono); overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+
+@media (min-width: 761px) {
+  .run-body { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr); }
+  .run-says { grid-column: 1 / -1; } .run-time, .run-next, .run-nums { grid-column: 1; } .run-pic { grid-column: 2; grid-row: 2 / 5; min-height: 260px; } .run-photo { grid-column: 1; }
+  #run[data-face="done"] .run-photo { grid-row: 2 / 4; }
+}
+@media (max-width: 760px) {
+  .run-until { grid-column: 1 / -1; } .run-far { display: none; }
+  .run-body { grid-auto-rows: auto; } .run-pic { height: 30dvh; } .run-top { gap: 6px; } .run-top button { padding: 0 8px; } .run-name { font-size: 15px; }
+  .run-foot > .run-go { flex-basis: 100%; max-width: none; }
+}
+@media (max-height: 480px) { .run-body { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 6px 16px; } .run-says { grid-column: 1; } .run-time, .run-next, .run-nums, .run-photo { grid-column: 1; } .run-pic { grid-column: 2; grid-row: 1 / 4; height: auto; min-height: 120px; } .run-title { font-size: 26px; } .run-left { font-size: 44px; } .run-foot > button, .run-go { min-height: 54px !important; } }
+
+/* photos of the clamped part (next_photos.js): in Get ready, in the big view, in 3 Program */
+.photo { margin: 6px 0; } .photo button { display: block; min-height: 0; padding: 0; border: 0; } .photo img { display: block; max-width: 100%; max-height: 180px; border-radius: 8px; } .photo.large img { max-height: none; width: 100%; } .photo figcaption { margin-top: 4px; font-size: 13px; color: var(--dim); }
+.photo-row { padding: 6px 0 10px; border-bottom: 1px solid var(--line); } #run .photo img { max-height: 34vh; } #run .photo figcaption { font-size: 16px; } #run .photos .extras button { min-height: 56px; font-size: 18px; }
+#turn .photo img { max-height: 140px; }

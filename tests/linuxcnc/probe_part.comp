@@ -1,0 +1,67 @@
+component probe_part "A pretend touch probe over a block, with a hole and a round boss, for checking the console's probe cycles without a machine";
+
+description """
+The tip is a ball; its lowest point is at x, y, z (the joints' positions). *touch* is on while the ball touches or is inside
+the block (with a hole through it), the boss that stands on it, or the table. While *setter* is on there is a tool setter too, and in the
+spindle a tool that hangs tool-long below the joints' position: with a rim it touches there, its hollow middle higher.
+All places are in machine units. Only for tests.
+""";
+
+pin in  float x;
+pin in  float y;
+pin in  float z;
+pin out bit touch;
+pin in  bit finger "somebody touches the tip";
+pin in  bit dead "the cable is broken: it never touches";
+pin io  float tip = 0.25;
+pin io  float left = -1.0;
+pin io  float right = 1.0;
+pin io  float front = -1.0;
+pin io  float back = 1.0;
+pin io  float top = -1.0;
+pin io  float table = -3.0;
+pin io  float hole_x = 0.0;
+pin io  float hole_y = 0.0;
+pin io  float hole_d = 0.0 "0: no hole";
+pin io  float boss_x = 0.0;
+pin io  float boss_y = 0.0;
+pin io  float boss_d = 0.0 "0: no boss";
+pin io  float boss_top = 0.0;
+pin io  bit setter = 0;
+pin io  float setter_x = 0.0;
+pin io  float setter_y = 0.0;
+pin io  float setter_r = 0.5;
+pin io  float setter_top = 0.0;
+pin io  float tool_long = 0.0;
+pin io  float tool_rim = 0.0 "its radius; 0: a point";
+pin io  float tool_hollow = 0.0;
+
+function _;
+license "GPL";
+;;
+
+#include <rtapi_math.h>
+
+static double outside(double v, double lo, double hi) { return v < lo ? lo - v : v > hi ? v - hi : 0.0; }
+
+FUNCTION(_)
+{
+    double r = tip / 2, cz = z + r;
+    int hit = z <= table;
+    double up = outside(cz, table, top), dx = outside(x, left, right), dy = outside(y, front, back);
+    double h = hole_d > 0 ? sqrt((x - hole_x) * (x - hole_x) + (y - hole_y) * (y - hole_y)) : 0, in = hole_d / 2 - h;
+    if (hole_d > 0 && in > 0) {                 /* over or in the hole: its wall is the nearest */
+        if (in * in + up * up <= r * r) hit = 1;
+    } else if (dx * dx + dy * dy + up * up <= r * r) hit = 1;
+    if (boss_d > 0) {
+        double out = sqrt((x - boss_x) * (x - boss_x) + (y - boss_y) * (y - boss_y)) - boss_d / 2, bz = outside(cz, table, boss_top);
+        if (out < 0) out = 0;
+        if (out * out + bz * bz <= r * r) hit = 1;
+    }
+    if (setter) {
+        double away = sqrt((x - setter_x) * (x - setter_x) + (y - setter_y) * (y - setter_y)), low = z - tool_long;
+        if (away - tool_rim <= setter_r && tool_rim - away <= setter_r) hit = low <= setter_top;
+        else hit = away < tool_rim && low + tool_hollow <= setter_top;
+    }
+    touch = finger || (hit && !dead);
+}

@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ConvoMill Console</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <main id="body">
+    <!-- Left: the ConvoMill modes as pages (this trial has AUTO) -->
+    <section id="left" class="panel">
+      <nav id="modes">
+        <button class="mode on" data-page="auto">AUTO</button>
+        <button class="mode" data-page="view" title="The 3D view across the whole screen, with the same controls below">VIEW</button>
+        <button class="mode" data-page="gcode" title="The G-code the program turns into, following the line being run">G-CODE</button>
+        <button class="mode" data-page="jog">JOG</button>
+        <button class="mode" data-page="program" title="Edit one event at a time">PROG 1</button>
+        <button class="mode" data-page="prog2" title="Type the program like a text editor">PROG 2</button>
+        <button class="mode" data-page="part" title="The finished part as a build123d script, to check the program against">PART</button>
+        <button class="mode" data-page="catalog">CATALOG</button>
+        <button class="mode" data-page="mdi">MDI</button>
+        <button class="mode" data-page="tools">TOOLS</button>
+        <button class="mode" data-page="setup">SET UP</button>
+        <button class="mode" data-page="status">STATUS</button>
+        <button class="mode" data-page="ai">AI</button>
+      </nav>
+      <div id="page-auto" class="page">
+        <div class="page-hdr"><span id="prog-title">—</span><span id="prog-count" class="dim"></span></div>
+        <ol id="listing"></ol>
+        <div id="event-card" class="event-card"><div class="ev-title">No event running</div></div>
+      </div>
+      <div id="page-gcode" class="page" hidden>
+        <div class="page-hdr"><span id="gc-title">—</span><span id="gc-count" class="dim"></span></div>
+        <div id="gc-list"></div>
+      </div>
+      <section id="page-jog" class="page" hidden>
+        <div id="jog-banner" class="jog-banner ok">
+          <b id="jog-state-badge">MOTION READY</b>
+          <span id="jog-reason">Pick a step (or CONT) and press an axis</span>
+          <span id="jog-wcs" class="pill">G54</span>
+          <span id="jog-units" class="pill">INCH</span>
+        </div>
+        <div class="jog-box jog-sel">
+          <span class="jog-lbl">STEP <i id="jog-inc-unit">in</i></span>
+          <div id="jog-steps" class="jog-pills"></div>
+          <span class="jog-lbl">RATE <i id="jog-rate-unit">in/min</i></span>
+          <div id="jog-rates" class="jog-pills"></div>
+        </div>
+        <div class="jog-box jog-padbox">
+          <div id="jog-pad" class="jog-pad">
+            <button type="button" class="jog-btn ga-yp" data-axis="Y" data-dir="1">Y+<kbd>↑</kbd></button>
+            <button type="button" class="jog-btn ga-xm" data-axis="X" data-dir="-1">X−<kbd>←</kbd></button>
+            <div id="jog-pad-mode" class="jog-pad-mode ga-mid">STEP</div>
+            <button type="button" class="jog-btn ga-xp" data-axis="X" data-dir="1">X+<kbd>→</kbd></button>
+            <button type="button" class="jog-btn ga-ym" data-axis="Y" data-dir="-1">Y−<kbd>↓</kbd></button>
+            <button type="button" class="jog-btn jog-z ga-zp" data-axis="Z" data-dir="1">Z+<kbd>PgUp</kbd></button>
+            <button type="button" class="jog-btn jog-z ga-zm" data-axis="Z" data-dir="-1">Z−<kbd>PgDn</kbd></button>
+          </div>
+          <button type="button" id="jog-stop-btn" class="jog-stop" title="Stop every axis (Esc)">STOP JOG <kbd>Esc</kbd></button>
+        </div>
+        <div class="jog-zeros">
+          <button type="button" data-zero-axis="X">ZERO X</button>
+          <button type="button" data-zero-axis="Y">ZERO Y</button>
+          <button type="button" data-zero-axis="Z">ZERO Z</button>
+          <button type="button" data-zero-axis="XY">ZERO XY</button>
+          <button type="button" id="jog-home-all">HOME ALL</button>
+          <button type="button" id="jog-go-home">GO HOME</button>
+        </div>
+        <div class="jog-box jog-aux">
+          <span class="jog-lbl">SPINDLE</span>
+          <div id="jog-spdl-dir" class="jog-seg">
+            <button type="button" data-spdl="CW">CW</button>
+            <button type="button" data-spdl="CCW">CCW</button>
+            <button type="button" data-spdl="OFF">OFF</button>
+            <button type="button" data-spdl="AUTO">AUTO</button>
+          </div>
+          <span id="jog-spdl-stat" class="pill">STOP · 0 RPM</span>
+          <span class="jog-lbl">BRAKE</span>
+          <div id="jog-spdl-brk" class="jog-seg">
+            <button type="button" data-brake="AUTO">AUTO</button>
+            <button type="button" data-brake="OFF">OFF</button>
+          </div>
+          <span></span>
+          <span class="jog-lbl">COOLANT</span>
+          <div id="jog-cool-mode" class="jog-seg">
+            <button type="button" data-cool="OFF">OFF</button>
+            <button type="button" data-cool="MAN">MAN</button>
+            <button type="button" data-cool="AUTO">AUTO</button>
+          </div>
+          <span id="jog-cool-stat" class="pill">OFF</span>
+        </div>
+        <div class="jog-note">For testing: the machine's own panel and handwheel are the normal way to jog. A held jog stops when you let go, leave the page, or the connection drops. HOME ALL sets the machine reference, where the axes are or at their home switches; GO HOME rapids to machine zero, Z first.</div>
+      </section>
+      <div id="page-prog2" class="page" hidden>
+        <div class="ed-bar">
+          <span class="ed-name">PROG 2 <b id="p2-name" class="p2-name">—</b></span>
+          <span id="p2-valid" class="pill"></span>
+          <span id="p2-dirty" class="ed-dirty" hidden title="Enter, or moving to another line, puts it in the program">NOT IN PROGRAM YET</span>
+          <span class="spacer"></span>
+          <button id="p2-undo" title="Take back text not in the program yet, else the program's last change">UNDO</button>
+          <button id="p2-renum" title="Renumber N1, N2, ... (repeat and subroutine references follow)">RENUMBER</button>
+          <button id="p2-save" title="Save this program to the catalog">SAVE</button>
+        </div>
+        <div id="p2-note" class="ed-note" hidden></div>
+        <div class="p2-main">
+          <div class="p2-textcol">
+            <div class="p2-editor">
+              <div id="p2-gutter" class="p2-gutter" title="Tap a number to go to that line; drag to scroll"></div>
+              <div class="p2-wrap">
+                <div id="p2-curline" class="p2-curline"></div>
+                <textarea id="p2-text" spellcheck="false" autocomplete="off" autocapitalize="characters" wrap="off"
+                  title="Type a line as on the control, e.g. 3 X2 Y1.5 Z-.1 W.1 R.25 F12, then Enter: it goes into the program."></textarea>
+              </div>
+            </div>
+            <div class="ed-listbar">
+              <span id="p2-pos" class="dim"></span>
+            </div>
+          </div>
+          <div id="p2-help" class="p2-help"></div>
+        </div>
+      </div>
+      <div id="page-part" class="page" hidden>
+        <div class="ed-bar">
+          <span class="ed-name">PART <b id="part-name" class="p2-name part-name">—</b></span>
+          <span id="part-valid" class="pill" hidden></span>
+          <span id="part-dirty" class="ed-dirty" hidden title="SAVE keeps it with the program">NOT SAVED</span>
+          <span class="spacer"></span>
+          <button id="part-run" class="apply">RUN</button>
+          <button id="part-save" title="Keep the script with the program (NAME.cad.json)">SAVE</button>
+        </div>
+        <div id="part-note" class="ed-note" hidden></div>
+        <div class="p2-main part-main">
+          <div class="p2-textcol">
+            <div class="p2-editor">
+              <div id="part-gutter" class="p2-gutter"></div>
+              <div class="p2-wrap">
+                <div id="part-curline" class="p2-curline"></div>
+                <textarea id="part-text" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-label="build123d script"></textarea>
+              </div>
+            </div>
+            <div class="ed-listbar"><span id="part-pos" class="dim"></span></div>
+          </div>
+          <div id="part-side" class="p2-help"></div>
+        </div>
+      </div>
+      <div id="page-catalog" class="page" hidden>
+        <div class="cat-bar">
+          <input id="cat-search" placeholder="search name or title" spellcheck="false" autocomplete="off">
+          <div class="seg" id="cat-kind">
+            <button data-kind="all" class="on">ALL</button><button data-kind="dp">CONVOMILL</button><button data-kind="ngc">G-CODE</button>
+          </div>
+          <div class="seg" id="cat-sort">
+            <button data-sort="name" class="on">A–Z</button><button data-sort="date">NEWEST</button>
+          </div>
+          <span id="cat-count" class="dim"></span>
+        </div>
+        <div class="cat-main">
+          <ol id="cat-list"></ol>
+          <div class="cat-detail">
+            <div class="cat-head"><span id="cat-name">—</span><span id="cat-badge" class="pill"></span></div>
+            <div id="cat-info" class="cat-info"></div>
+            <ol id="cat-lines"></ol>
+            <div id="cat-err" class="ed-msg warn"></div>
+            <div class="cat-actions">
+              <button id="cat-del" class="danger" title="Moves the file to .deleted/ in its folder">DELETE</button>
+              <button id="cat-edit" title="Load it and open it in the PROGRAM editor">EDIT</button>
+              <button id="cat-load" class="apply" title="Load it into the machine (Enter)">LOAD</button>
+            </div>
+          </div>
+        </div>
+        <div id="cat-folder" class="cat-folder dim"></div>
+      </div>
+      <div id="page-mdi" class="page" hidden>
+        <div class="mdi-bar">
+          <span class="tl-title">MDI</span>
+          <div id="mdi-modals" class="mdi-modals"></div>
+          <span class="spacer"></span>
+          <span id="mdi-ready" class="pill">—</span>
+        </div>
+        <label class="ed-raw mdi-entry-wrap" title="Type G-code (G0 X1 Y1) or a ConvoMill event (0 X1 Y1, 3 X2 Y1.5 Z-.1 W.1 F12). Enter runs, Esc clears.">
+          <span>CMD</span><input id="mdi-input" spellcheck="false" autocomplete="off" placeholder="type G-code or ConvoMill block, e.g.  G0 X1 Y1  or  0 X1 Y1">
+        </label>
+        <div id="mdi-preview" class="mdi-preview dim">Type a G-code line or ConvoMill block; Enter or RUN MDI executes when powered, homed and idle.</div>
+        <div id="mdi-quick" class="mdi-quick">
+          <button data-cmd="G0 Z1.0">G0 Z1.0</button>
+          <button data-cmd="G0 X0 Y0">G0 X0 Y0</button>
+          <button data-cmd="M3 S2000">M3 S2000</button>
+          <button data-cmd="M5">M5</button>
+          <button data-cmd="M8">M8</button>
+          <button data-cmd="M9">M9</button>
+          <button data-cmd="G20">G20 IN</button>
+          <button data-cmd="G21">G21 MM</button>
+          <button data-cmd="G90">G90 ABS</button>
+          <button data-cmd="G91">G91 INC</button>
+          <button data-cmd="(0) X0 Y0 Z0.5">(0) X0 Y0 Z0.5</button>
+        </div>
+        <ol id="mdi-log"></ol>
+        <div class="mdi-actions">
+          <button id="mdi-clear-log" class="danger">CLEAR LOG</button>
+          <button id="mdi-clear">CLEAR</button>
+          <button id="mdi-run" class="apply">RUN MDI</button>
+        </div>
+      </div>
+      <div id="page-setup" class="page" hidden>
+        <div class="su-bar">
+          <span class="tl-title">SET UP</span>
+          <span id="su-active-wcs" class="pill ok">G54</span>
+          <span id="su-inhibit-pill" class="pill" hidden>PROGRAM INPUT INHIBITED (PI1)</span>
+          <span class="spacer"></span>
+        </div>
+        <label class="ed-raw" title="Type setup code (TM0–TM5, PI0/PI1, SM0/SM1, E1–E9). Enter applies, Esc clears.">
+          <span>CODE</span><input id="su-code" spellcheck="false" autocomplete="off" placeholder="TM0–TM5 · PI0/PI1 · SM0/SM1 · E1–E9">
+        </label>
+        <div class="su-main">
+          <div class="su-left">
+            <div class="su-box">
+              <div class="su-hdr">TEST MODE (TM0–TM5)</div>
+              <div id="su-tm-grid" class="su-tm-grid"></div>
+            </div>
+            <div class="su-box">
+              <div class="su-hdr">UNITS &amp; PROGRAM INPUT</div>
+              <div class="su-row2" id="su-units">
+                <button data-u="inch">SM0 · INCH (G20)</button>
+                <button data-u="mm">SM1 · MM (G21)</button>
+              </div>
+              <div class="su-row2" id="su-pi">
+                <button data-pi="PI0">PI0 · EDITABLE</button>
+                <button data-pi="PI1">PI1 · INHIBITED</button>
+              </div>
+            </div>
+            <div class="su-box">
+              <div class="su-hdr">EXECUTION SWITCHES</div>
+              <div class="su-row2">
+                <button id="su-opt-stop">M01 OPT STOP: OFF</button>
+                <button id="su-blk-del">/ BLK DELETE: OFF</button>
+              </div>
+            </div>
+          </div>
+          <div class="su-right">
+            <div class="su-hdr-row">
+              <span class="su-hdr">WORK OFFSETS (E1/G54 – E9/G59.3)</span>
+              <button id="su-wcs-act" class="apply">ACTIVATE</button>
+            </div>
+            <ol id="su-wcs-list"></ol>
+            <div class="ed-form su-form">
+              <div class="ed-form-hdr">
+                <span id="su-off-title">G54 (E1)</span>
+                <div class="seg" id="su-off-mode">
+                  <button data-om="origin" class="on">ORIGIN (L2)</button>
+                  <button data-om="touch_off">TOUCH-OFF (L20)</button>
+                </div>
+                <span id="su-dirty" class="ed-dirty" hidden>NOT APPLIED</span>
+              </div>
+              <div class="ed-fields su-fields">
+                <label class="fld" data-f="x"><b>X</b><span class="d" id="su-dx-lbl">origin</span><input id="su-ox" inputmode="decimal" spellcheck="false" autocomplete="off"></label>
+                <label class="fld" data-f="y"><b>Y</b><span class="d" id="su-dy-lbl">origin</span><input id="su-oy" inputmode="decimal" spellcheck="false" autocomplete="off"></label>
+                <label class="fld" data-f="z"><b>Z</b><span class="d" id="su-dz-lbl">origin</span><input id="su-oz" inputmode="decimal" spellcheck="false" autocomplete="off"></label>
+              </div>
+              <div id="su-msg" class="ed-msg"></div>
+              <div class="su-zeros">
+                <button data-zero="X">ZERO X</button>
+                <button data-zero="Y">ZERO Y</button>
+                <button data-zero="Z">ZERO Z</button>
+                <button data-zero="XY" class="danger">ZERO XY</button>
+              </div>
+              <div class="ed-actions">
+                <button id="su-revert">REVERT</button>
+                <button id="su-apply" class="apply">APPLY OFFSET</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="page-status" class="page" hidden>
+        <div class="st-bar">
+          <span class="tl-title">MACHINE &amp; PLC STATUS</span>
+          <span id="st-link" class="pill ok">CONNECTED</span>
+          <span id="st-faults-pill" class="pill ok">0 FAULTS</span>
+          <span class="spacer"></span>
+          <button id="st-refresh">REFRESH</button>
+          <button id="st-clear-err" class="danger">CLEAR FAULTS</button>
+        </div>
+        <div class="st-grid">
+          <div id="st-drives-card" class="st-card st-drives-card" hidden>
+            <div class="su-hdr-row">
+              <span class="su-hdr">SERVO DRIVES · ETHERCAT</span>
+              <span id="st-bus" class="pill" hidden></span>
+            </div>
+            <div id="st-estop-cause" class="st-cause" hidden></div>
+            <div id="st-drives" class="st-drives"></div>
+          </div>
+          <div class="st-card">
+            <div class="su-hdr">MACHINE &amp; MOTION</div>
+            <div id="st-kv-machine" class="st-kv"></div>
+          </div>
+          <div class="st-card">
+            <div class="su-hdr">AXES &amp; SOFT LIMITS</div>
+            <div id="st-axes" class="st-axes"></div>
+          </div>
+          <div class="st-card">
+            <div class="su-hdr-row">
+              <span class="su-hdr">MODALS · CAN · PLC LOG</span>
+              <button id="st-clear-log" class="st-mini">CLEAR LOG</button>
+            </div>
+            <div id="st-modals" class="st-modals"></div>
+            <div id="st-can" class="st-can dim"></div>
+            <ol id="st-plc-log" class="st-list"></ol>
+          </div>
+          <div class="st-card">
+            <div class="su-hdr">FAULTS &amp; MESSAGES</div>
+            <div id="st-notice" class="st-notice dim"></div>
+            <ol id="st-err-list" class="st-list"></ol>
+          </div>
+        </div>
+      </div>
+      <div id="page-ai" class="page" hidden>
+        <div class="ai-bar">
+          <span class="tl-title">AI ASSISTANT</span>
+          <span id="ai-state-pill" class="pill ok">IDLE</span>
+          <span id="ai-provider-pill" class="pill">LOCAL</span>
+          <div class="seg" id="ai-mode-seg">
+            <button data-mode="auto" class="on">AUTO</button>
+            <button data-mode="dictate">DICTATE</button>
+            <button data-mode="cad_cam">CAD+CAM</button>
+          </div>
+          <span class="spacer"></span>
+          <button id="ai-sessions-btn">SESSIONS ▾</button>
+          <button id="ai-undo">UNDO EDIT</button>
+        </div>
+        <div id="ai-sess-pop" class="ai-sess-pop" hidden>
+          <div class="wp-head">
+            <b>CHAT SESSIONS</b>
+            <button id="ai-sess-new">NEW</button>
+            <button id="ai-sess-compact">COMPACT</button>
+            <button id="ai-sess-close">✕</button>
+          </div>
+          <ol id="ai-sess-list"></ol>
+        </div>
+        <div id="ai-log" class="ai-log"></div>
+        <div class="ai-compose">
+          <button id="ai-ptt" title="Tap to record or stop voice prompt">TALK</button>
+          <button id="ai-replay" title="Replay last saved voice clip">REPLAY</button>
+          <button id="ai-stop" class="danger" title="Stop active request or recording">STOP</button>
+          <input id="ai-input" spellcheck="true" autocomplete="off" placeholder="Describe a part or conversational edit, e.g. 'add a 2 by 1.5 frame mill 0.1 deep'">
+          <button id="ai-send" class="apply">SEND</button>
+        </div>
+      </div>
+      <div id="page-tools" class="page" hidden>
+        <div class="tl-bar">
+          <span class="tl-title">TOOL TABLE</span>
+          <span id="tl-count" class="pill"></span>
+          <span id="tl-warn" class="pill bad" hidden></span>
+          <span id="tl-jump" class="pill jump" hidden></span>
+          <span id="tl-path" class="dim tl-path"></span>
+        </div>
+        <div id="tl-note" class="ed-note" hidden></div>
+        <div class="tl-main">
+          <div class="tl-listcol">
+            <div class="tl-hdr"><span>T</span><span>DIA</span><span>Z LENGTH</span><span>P</span><span>SHAPE</span><span>STATUS</span><span>COMMENT</span></div>
+            <ol id="tl-list"></ol>
+          </div>
+          <div class="ed-form tl-form">
+            <div class="ed-form-hdr tl-form-hdr"><span id="tl-form-title">—</span><div id="tl-tags" class="tl-tags"></div><span class="spacer"></span><span id="tl-dirty" class="ed-dirty" hidden>NOT APPLIED</span></div>
+            <div class="ed-fields tl-fields">
+              <label class="fld" data-f="tool"><b>T</b><span class="d">tool number (1–999)</span><input id="tl-f-tool" inputmode="numeric" spellcheck="false" autocomplete="off"></label>
+              <label class="fld" data-f="diameter"><b>D</b><span class="d" id="tl-d-lbl">diameter (in)</span><input id="tl-f-dia" inputmode="decimal" spellcheck="false" autocomplete="off" placeholder="0"></label>
+              <label class="fld" data-f="z_offset"><b>Z</b><span class="d" id="tl-z-lbl">length offset (in)</span><input id="tl-f-z" inputmode="decimal" spellcheck="false" autocomplete="off" placeholder="0"></label>
+              <label class="fld" data-f="pocket"><b>P</b><span class="d">pocket</span><input id="tl-f-pocket" inputmode="numeric" spellcheck="false" autocomplete="off"></label>
+              <label class="fld" data-f="shape"><b>S</b><span class="d">cutter shape</span><select id="tl-f-shape" title="Cutter profile shape for 3D tool and solid stock preview">
+                <option value="flat">FLAT ENDMILL</option>
+                <option value="ball">BALL ENDMILL</option>
+                <option value="bull">BULL NOSE</option>
+                <option value="chamfer">CHAMFER / V</option>
+                <option value="drill">DRILL</option>
+                <option value="tslot">T-SLOT / THREAD</option>
+              </select></label>
+              <label class="fld" data-f="flutes"><b>FL</b><span class="d">flutes</span><select id="tl-f-flutes" title="Cutting edges for FINISH. AUTO uses the comment or assumes two."></select></label>
+              <div id="tl-shape-extra" class="tl-shape-extra" hidden>
+                <label class="fld" data-f="cr" hidden><b>R</b><span class="d">corner radius</span><input id="tl-f-cr" inputmode="decimal" spellcheck="false" autocomplete="off" title="Bull-nose corner radius (blank uses 0.25 × radius)"></label>
+                <label class="fld" data-f="angle" hidden><b>A</b><span class="d">tip angle (°)</span><input id="tl-f-angle" inputmode="decimal" spellcheck="false" autocomplete="off" title="Included point angle in degrees (10–175; default 90° chamfer, 118° drill)"></label>
+                <label class="fld" data-f="headh" hidden><b>H</b><span class="d">head height</span><input id="tl-f-headh" inputmode="decimal" spellcheck="false" autocomplete="off" title="T-slot / thread mill cutting head height (blank uses 0.35 × diameter)"></label>
+                <label class="fld" data-f="neckd" hidden><b>N</b><span class="d">neck dia</span><input id="tl-f-neckd" inputmode="decimal" spellcheck="false" autocomplete="off" title="T-slot / thread mill neck diameter (blank uses 0.45 × diameter)"></label>
+              </div>
+              <label class="fld tl-cmt" data-f="comment"><b>;</b><span class="d">comment</span><input id="tl-f-comment" class="txt" spellcheck="false" autocomplete="off"></label>
+            </div>
+            <div class="tl-acts">
+              <button id="tl-add" title="A new tool in the table">+ ADD TOOL</button>
+              <span id="tl-msg" class="ed-msg"></span>
+              <button id="tl-del" class="danger">DELETE</button>
+              <button id="tl-load" class="tl-load" title="Run T# M6 G43 H# (only when powered, homed and idle)">LOAD T—</button>
+              <button id="tl-revert">REVERT</button>
+              <button id="tl-apply" class="apply">APPLY</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="page-program" class="page" hidden>
+        <div class="ed-bar">
+          <label class="ed-name">PROGRAM <input id="ed-name" maxlength="8" spellcheck="false" autocomplete="off"></label>
+          <span id="ed-valid" class="pill"></span>
+          <span class="spacer"></span>
+          <button id="ed-undo" title="Undo the last applied change">UNDO</button>
+          <button id="ed-renum" title="Renumber N1, N2, ... (repeat and subroutine references follow)">RENUMBER</button>
+          <button id="ed-new">NEW</button>
+          <button id="ed-save" title="Save this program to the catalog">SAVE</button>
+        </div>
+        <div id="ed-note" class="ed-note" hidden></div>
+        <!-- full width, so a long event (circle mill, frame mill) fits on one line -->
+        <label class="ed-raw" title="Type the event as on the control, e.g. 3 X2 Y1.5 Z-.1 F12 (Enter applies, Esc cancels)">
+          <span>CODE</span><input id="ed-raw" spellcheck="false" autocomplete="off" placeholder="type e.g.  3 X2 Y1.5 Z-.1 R.25 F12">
+        </label>
+        <div class="ed-main">
+          <div class="ed-listcol">
+            <ol id="ed-list"></ol>
+            <div class="ed-listbar">
+              <button id="ed-up" title="Move the event up">▲</button>
+              <button id="ed-down" title="Move the event down">▼</button>
+              <span class="spacer"></span>
+              <button id="ed-ins">+ NEW EVENT AFTER</button>
+              <button id="ed-del" class="danger">DELETE</button>
+            </div>
+          </div>
+          <div class="ed-form">
+            <div class="ed-form-hdr"><span id="ed-title">—</span><span id="ed-dirty" class="ed-dirty" hidden>NOT APPLIED</span></div>
+            <div class="ed-typerow">
+              <button id="ed-type" class="ed-type">—</button>
+              <select id="ed-preset" class="ed-preset" title="Fill cycle fields from a shop preset" hidden></select>
+              <span class="dim ed-typehint">event type · or type its code first on the CODE line</span>
+            </div>
+            <div id="ed-types" class="ed-types" hidden></div>
+            <div id="ed-tip" class="ed-tip" hidden></div>
+            <div id="ed-fields" class="ed-fields"></div>
+            <div id="ed-msg" class="ed-msg"></div>
+            <div class="ed-actions">
+              <button id="ed-revert">REVERT</button>
+              <button id="ed-apply" class="apply">APPLY</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- drag: the share of the screen each side gets; double-click: back to normal -->
+    <div id="split" role="separator" aria-orientation="vertical" title="Drag to resize the two sides. Double-click for the normal size."></div>
+
+    <!-- Right: display, readout and run keys -->
+    <section id="right">
+      <div id="display" class="panel">
+        <div id="toolbar">
+          <div class="seg">
+            <button class="tab" data-disp="path">TOOLPATH</button>
+            <button class="tab" data-disp="solid">SOLID</button>
+            <button class="tab on" data-disp="hd" id="disp-hd" title="The stock drawn from the tools' own shapes on the graphics card (the view the preview opens on)">SOLID HD</button>
+            <button class="tab" data-disp="finish" id="disp-finish" title="Simulate flute marks from programmed feed and spindle speed">FINISH</button>
+            <button class="tab" data-disp="flute" id="disp-flute" title="Cut with individual flutes. Double-click to zoom 5× at the pointer, or use the wheel. FIT restores the part.">FLUTE 3D</button>
+            <button class="tab" data-disp="gcode">G-CODE</button>
+          </div>
+          <div id="chips" class="chips">
+            <span id="chip-prog" class="chip" title="Program in the machine"></span>
+            <span id="chip-wcs" class="chip" title="Work offset"></span>
+            <span id="chip-tool" class="chip" title="Tool in the spindle"></span>
+            <span id="chip-backend" class="chip dim"></span>
+          </div>
+          <span id="disp-label" class="disp-label"></span>
+          <button id="b-wp" class="wp-btn" title="The stock block shown in the preview">WORKPIECE</button>
+          <div id="tooth-compare" class="seg">
+            <span id="tooth-ref" hidden title="Pinned pitch and cusp height"></span>
+            <button id="tooth-pin" title="Keep the completed section in purple to compare new settings at the same scale">PIN PROFILE</button>
+          </div>
+          <div class="seg" id="views">
+            <button data-view="iso">ISO</button>
+            <button data-view="top">TOP</button>
+            <button data-view="front">FRONT</button>
+            <button data-view="side">SIDE</button>
+            <button data-view="fit">FIT</button>
+          </div>
+        </div>
+        <div id="finish-bar" hidden>
+          <button type="button" id="finish-tooth" aria-pressed="false" title="Inspect a magnified sidewall cut one cutting edge at a time">TOOTH CUT</button>
+          <div class="flute-settings">
+          <select id="finish-tool" aria-label="Preview tool" title="Choose a tool to compare. A star marks a preview override."></select>
+          <label>FLUTES <select id="finish-flutes" title="Preview only. Set the saved count in TOOLS."></select></label>
+          <label>FEED <select id="finish-feed" title="Preview only, relative to programmed feed"></select></label>
+          <label>RPM <select id="finish-rpm" title="Preview only, relative to programmed RPM"></select></label>
+          <label hidden>DISH <select id="finish-dish" title="Assumed flat end mill dish angle. 0° gives an ideal flat floor.">
+            <option value="0">0°</option><option value="0.5">0.5°</option><option value="1">1°</option><option value="2">2°</option>
+          </select></label>
+          <label hidden>WEAR <select id="finish-wear" title="Preview an uneven flat end with a worn corner. Values are assumed edge recession, not measured tool wear.">
+            <option value="0" selected>IDEAL</option><option value="1">1 µm</option><option value="3">3 µm</option><option value="8">8 µm</option>
+          </select></label>
+          </div>
+          <label hidden>PITCH <select id="finish-pitch" title="1× uses programmed spacing. Larger values model slower rotation to exaggerate tooth cuts.">
+            <option value="1">1×</option><option value="5">5×</option><option value="10">10×</option><option value="25">25×</option>
+          </select></label>
+          <label hidden>TOOL <select id="finish-cutter" title="Show the cutter synchronized to the tooth paths or hide it to inspect the part">
+            <option value="1">SYNC</option><option value="0">HIDE</option>
+          </select></label>
+          <button type="button" hidden id="finish-peaks" class="on" aria-pressed="true" title="Trace the crests between resolved tooth cuts. Zoom in to see the lines.">PEAKS</button>
+          <label id="tooth-path" hidden>PASS <select id="tooth-pass" title="Level cut to replay locally. Identical passes are grouped."></select></label>
+          <label>MARKS <select id="finish-scale" title="Magnify the spacing of tooth marks for inspection. Dimensions and feed per tooth stay true.">
+            <option value="1">1×</option><option value="10">10×</option><option value="25" selected>25×</option><option value="50">50×</option>
+          </select></label>
+          <label>SPIN <select id="finish-spin" title="Simulated spindle rotation only. Slow motion reveals the cutting edges.">
+            <option value="1">1×</option><option value="100" selected>1/100×</option><option value="500">1/500×</option><option value="0">HIDE</option>
+          </select></label>
+          <output id="finish-info"></output>
+          <button type="button" id="finish-clear" title="Clear comparison overrides for all tools">DEFAULTS</button>
+        </div>
+        <div class="disp" id="tooth-view" hidden>
+          <div class="tooth-readout">
+            <b>WALL RELIEF</b><output id="tooth-stats"></output>
+          </div>
+          <canvas id="tooth-canvas" aria-label="Magnified wall scallops left by successive teeth"></canvas>
+          <div id="tooth-error" hidden></div>
+          <div class="tooth-readout dim"><span>Local replay · relief enlarged · feed →</span><span class="lip">● Cutting edge</span><b id="tooth-number"></b></div>
+          <div id="tooth-controls">
+            <label>WALL <select id="tooth-side" title="Looking along the feed direction"><option value="1">LEFT</option><option value="-1">RIGHT</option></select></label>
+            <label>HEIGHT <select id="tooth-height" title="Height within the stock along the cutting edge, from the bottom up"><option value="0.25">25%</option><option selected value="0.5">50%</option><option value="0.75">75%</option><option value="0.95">95%</option></select></label>
+            <button id="tooth-section">SECTION</button>
+            <button id="tooth-play" title="Play or pause this wall sample only">PLAY</button>
+            <input type="range" id="tooth-time" min="0" aria-label="Tooth contact replay">
+            <button id="tooth-step" title="Complete the next tooth contact">+1 CUT</button>
+          </div>
+        </div>
+        <div id="disp-path" class="disp"></div>
+        <div id="flute-ruler" hidden title="Width in the screen plane. Zoom with the wheel or pinch."></div>
+        <!-- along the bottom of the view: the solid stock keys, and in SIMULATE the TIME bar -->
+        <div id="view-foot" class="view-foot">
+        <div id="solid-hud" class="solid-hud">
+          <div class="seg solid-seg">
+            <button type="button" id="sol-all" class="on" title="Show finished machined stock">FINAL</button>
+            <button type="button" id="sol-sel" title="Cut stock up through the selected event">TO EVENT</button>
+          </div>
+          <button type="button" id="sol-path" class="on" title="Toolpath lines over the solid stock (off hides the running or selected event's too; hovering a line still shows it)">PATH</button>
+          <button type="button" id="sol-reset" title="Reset stock to uncut block">RESET</button>
+          <button type="button" id="sol-cmp" title="Colour the stock by how it differs from the finished part (PART page), seen from above">COMPARE</button>
+          <select id="cmp-tol" hidden aria-label="Compare tolerance" title="How far off still counts as right"></select>
+          <span id="solid-stat" class="solid-stat dim"></span>
+        </div>
+        <div id="scrub-row" class="scrub-hud ovr" hidden>
+          <label title="Where the simulation is in the program (time at 100 %): drag to jump there; SIM START or the space bar goes on from it. Space pauses and resumes">TIME <b id="scrubtxt" class="scrubtxt">0:00 / 0:00</b>
+            <input id="r-scrub" type="range" min="0" max="1000" step="1" value="0" data-tick="-100000"></label>
+        </div>
+        </div>
+        <div id="wp-pop" class="wp-pop" hidden>
+          <div class="wp-head"><b>WORKPIECE</b><span id="wp-src" class="dim"></span><button id="wp-close">✕</button></div>
+          <div class="wp-grid">
+            <span></span><span id="wp-min" class="dim">MIN</span><span id="wp-max" class="dim">MAX</span>
+            <b>X</b><input id="wp-x0" inputmode="decimal"><input id="wp-x1" inputmode="decimal">
+            <b>Y</b><input id="wp-y0" inputmode="decimal"><input id="wp-y1" inputmode="decimal">
+            <b>Z</b><input id="wp-z0" inputmode="decimal"><input id="wp-z1" inputmode="decimal">
+          </div>
+          <div class="wp-note dim">Stock corners in program coordinates. Z0 is usually the finished part's top; stock above it is faced off by the PART page's program. Saved with the program as NAME.cad.json; the .DP stays plain ConvoMill.</div>
+          <div class="wp-actions"><button id="wp-clear">USE ESTIMATE</button><button id="wp-save" class="apply">SAVE</button></div>
+        </div>
+        <pre id="disp-gcode" class="disp" hidden></pre>
+      </div>
+
+      <div id="lower">
+      <!-- machine state, next step and messages: with the readout and run keys, not in a top bar -->
+      <div id="status" class="panel status">
+        <div id="banner" class="banner st-estop">E-STOP</div>
+        <div id="hint" class="hint"></div>
+        <div id="hdr-msg" class="hdr-msg" hidden></div>
+        <span class="spacer"></span>
+        <button id="b-newui" title="Try the new, simpler interface (same machine, same program)">NEW UI</button>
+      </div>
+      <div id="dro" class="panel">
+        <div class="dro-hdr"><span></span><span>WORK</span><span>TO GO</span><span>MACH</span></div>
+        <div class="dro-row"><span class="ax">X</span><span class="v" id="wx">0.0000</span><span class="dtg" id="gx"></span><span class="m" id="mx"></span></div>
+        <div class="dro-row"><span class="ax">Y</span><span class="v" id="wy">0.0000</span><span class="dtg" id="gy"></span><span class="m" id="my"></span></div>
+        <div class="dro-row"><span class="ax">Z</span><span class="v" id="wz">0.0000</span><span class="dtg" id="gz"></span><span class="m" id="mz"></span></div>
+        <div class="dro-foot"><span id="feedtxt"></span><span id="spdltxt"></span></div>
+      </div>
+
+      <div id="deck" class="panel">
+        <div class="keys5">
+          <button id="b-estop" class="estop" title="Latches only; POWER re-arms. The hardware E-stop is the primary one.">E-STOP</button>
+          <button id="b-power" class="big">POWER</button>
+          <button id="b-home" class="big">HOME</button>
+          <button id="b-sim" class="big">SIMULATE</button>
+          <button id="b-live" class="big on">LIVE</button>
+        </div>
+        <div class="keys3">
+          <button id="b-start" class="start">CYCLE START</button>
+          <button id="b-hold" class="hold">MOTION STOP</button>
+          <button id="b-reset" class="reset">RESET</button>
+        </div>
+        <div class="row ovr">
+          <label><span id="feedlbl">FEED</span> <b id="feedpct">100%</b>
+            <input id="r-feed" type="range" min="0" max="150" step="5" value="100"></label>
+          <label>SPINDLE <b id="spdlpct">100%</b>
+            <input id="r-spdl" type="range" min="50" max="120" step="5" value="100"></label>
+        </div>
+        <div class="row">
+          <span class="lbl">RAPID</span>
+          <div class="seg" id="rapids">
+            <button data-rapid="5">5%</button><button data-rapid="25">25%</button>
+            <button data-rapid="50">50%</button><button data-rapid="100" class="on">100%</button>
+          </div>
+          <button id="b-sblk" class="toggle">SINGLE BLK</button>
+        </div>
+      </div>
+      </div>
+    </section>
+  </main>
+  <div id="toast" hidden></div>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

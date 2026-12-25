@@ -1,0 +1,14 @@
+/* next_sheet.js: the card's line for a sheet part, and the page with its flat. Loaded by that module */
+#sheet-line { padding: 0 2px; margin-top: -8px; }
+.sheet-says { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; } .sheet-says button { margin-left: auto; } .sheet-says .dim { flex: 1 1 100%; font-size: 14px; }
+#laser { position: absolute; z-index: 6; inset: 0; display: flex; flex-direction: column; background: var(--panel); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+#laser > .bar { padding: 8px 14px; }
+.laser-in { flex: 1; min-height: 0; display: grid; grid-template-columns: 380px 1fr; }
+.laser-set { overflow: auto; padding: 6px 14px 20px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+.laser-set p, .laser-set h3 { margin: 0; } .laser-set h3 { font-size: 15px; margin-top: 8px; } .laser-set .dim { font-size: 14px; } .laser-set > .quiet { align-self: flex-start; padding: 0; } .laser-set > div > p { margin-top: 8px; }
+.laser-set .two { grid-template-columns: 128px 1fr; } .laser-set .many { grid-template-columns: 1fr 84px; } .laser-set .lbl { overflow-wrap: anywhere; } .laser-set input, .laser-set select { width: 100%; min-width: 0; min-height: 44px; } .laser-set .fields { min-width: 0; } .laser-set .fields > * { flex: 1; } .laser-set input.bad { border-color: var(--stop); }
+.laser-in > iframe { width: 100%; height: 100%; border: 0; background: #fff; color-scheme: light; }
+@media (max-width: 760px) {
+  #laser { border-bottom: 0; } #laser > .bar { padding: 6px 12px; flex-wrap: wrap; } #laser > .bar h2 { flex: 1 1 100%; font-size: 17px; } #laser > .bar .grow { display: none; } #laser > .bar button { padding: 0 10px; flex: 1 1 auto; }
+  .laser-in { display: block; overflow: auto; } .laser-set { border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; }
+}

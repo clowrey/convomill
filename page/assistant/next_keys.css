@@ -1,0 +1,7 @@
+/* Keys and cost, above the box of the assistant (next_keys.js) */
+#ai-keys { flex: none; display: flex; flex-direction: column; gap: 6px; max-height: 60vh; overflow: auto; margin-bottom: 8px; padding: 8px 12px 12px; background: var(--raise); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+#ai-keys[hidden] { display: none; }
+#ai-keys :is(h2, h3, p) { margin: 0; } #ai-keys h2 { font-size: 15px; } #ai-keys h3 { font-size: 14px; margin-top: 8px; } #ai-keys p { font-size: 13px; }
+#ai-keys .key-row { display: flex; align-items: center; gap: 8px; } #ai-keys .key-row .grow { flex: 1; min-width: 0; }
+#ai-keys input { flex: 1; min-width: 0; min-height: 40px; } #ai-keys .grow + input { flex: none; width: 90px; } #ai-keys button { flex: none; min-height: 40px; }
+#ai-keys .key-ok { color: var(--text); } #ai-keys .key-ok::before { content: "\2713\00a0"; color: var(--go); } #ai-keys .key-bad { color: var(--bad); }

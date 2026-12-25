@@ -1,0 +1,36 @@
+(test_dp_ext_slots.ngc - valid cases for slot, trochoid_slot, ellipse, polygon, keyway)
+G20 G17 G90 G40 G94
+T3 M6 G43 (1/4 in end mill)
+S3000 M3
+G0 X0 Y0 Z1
+
+(DEBUG, case slot_pocket tool=#5410)
+o<dp_slot> call [0] [0] [2.5] [0.8] [-0.25] [0.1] [0.5] [15] [0.125] [0] [0.015] [14] [6] [10] [0]
+(DEBUG, case slot_single_pass tool=#5410)
+o<dp_slot> call [1] [-1] [1.5] [0.25] [-0.2] [0.1] [0.5] [90] [0.1] [0] [0] [12] [5] [0] [1]
+
+(DEBUG, case trochoid_slot tool=#5410)
+o<dp_trochoid_slot> call [0] [0] [2.0] [0.5] [-0.25] [0.1] [0.5] [0] [0.125] [0.06] [18] [6] [0]
+
+(DEBUG, case ellipse_pocket tool=#5410)
+o<dp_ellipse> call [1] [1] [2.4] [1.4] [-0.2] [0.1] [0.5] [20] [0] [0.1] [0] [0.02] [14] [6] [10] [0]
+(DEBUG, case ellipse_outside tool=#5410)
+o<dp_ellipse> call [0] [0] [1.8] [1.0] [-0.15] [0.1] [0.5] [0] [2] [0.15] [0] [0.01] [14] [6] [10] [0]
+
+(DEBUG, case hex_pocket_sharp tool=#5410)
+o<dp_polygon> call [0] [0] [1.6] [6] [0] [-0.2] [0.1] [0.5] [0] [0] [0.1] [0] [0.015] [14] [6] [10] [0]
+(DEBUG, case sq_rounded_out tool=#5410)
+o<dp_polygon> call [2] [1] [1.5] [4] [0.35] [-0.2] [0.1] [0.5] [45] [2] [0.1] [0] [0.01] [14] [6] [10] [1]
+
+(DEBUG, case keyway_std tool=#5410)
+o<dp_keyway> call [0] [0] [1.5] [0.375] [-0.18] [0.1] [0.5] [0] [0.09] [0.01] [12] [5] [8] [0]
+
+(DEBUG, setup)
+G0 X3 Y3 Z-0.1
+G18 G91
+(DEBUG, case modes_slot tool=#5410)
+o<dp_slot> call [0] [0] [1.2] [0.5] [-0.1] [0.1] [0.5] [0] [0.1] [0] [0] [12] [5] [0] [0]
+(DEBUG, modes after plane=#<_plane> absolute=#<_absolute>)
+G17 G90
+(DEBUG, case end)
+M2

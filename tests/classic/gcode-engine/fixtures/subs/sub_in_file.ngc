@@ -1,0 +1,12 @@
+(sub_in_file.ngc - a subroutine in its own file, found on the subroutine path)
+o<sub_in_file> sub
+  #<r> = #1
+  #<n> = #2
+  #<i> = 0
+  G0 X[#<r>] Y0
+  o100 while [#<i> LT #<n>]
+    G2 X[#<r>] Y0 I[-#<r>] J0 Z[-0.01 * [#<i> + 1]] F5
+    #<i> = [#<i> + 1]
+  o100 endwhile
+o<sub_in_file> endsub [#<n> * 10]
+M2

@@ -1,0 +1,35 @@
+(test_dp_ext_bowls.ngc - valid cases for 3D ball-endmill bowls and cones)
+G20 G17 G90 G40 G94
+T3 M6 G43 (1/4 in ball end mill)
+S3500 M3
+G0 X0 Y0 Z1
+
+(DEBUG, case oval_shallow tool=#5410)
+o<dp_oval_bowl> call [1] [1] [0] [-0.25] [2.4] [1.4] [0.06] [0.04] [0] [14] [6] [0.5] [0]
+(DEBUG, case oval_rot_cw tool=#5410)
+o<dp_oval_bowl> call [-1] [1.5] [0] [-0.35] [2.0] [1.1] [0.08] [0.05] [30] [12] [5] [0.5] [1]
+
+(DEBUG, case stadium_capsule tool=#5410)
+o<dp_stadium_bowl> call [0] [-1] [0] [-0.3] [2.5] [1.0] [0.06] [0.04] [0] [14] [6] [0.5] [0]
+(DEBUG, case stadium_rot tool=#5410)
+o<dp_stadium_bowl> call [2] [0] [0.1] [-0.2] [1.8] [0.9] [0.06] [0.04] [45] [12] [5] [0.5] [1]
+
+(DEBUG, case dish_concave tool=#5410)
+o<dp_dish_sphere> call [0] [0] [0] [-0.2] [2.0] [0.05] [0.04] [0] [14] [6] [0.5] [0]
+(DEBUG, case dome_convex tool=#5410)
+o<dp_dish_sphere> call [2] [2] [0] [-0.25] [1.8] [0.06] [0.04] [1] [14] [6] [0.5] [0]
+
+(DEBUG, case cone_ball tool=#5410)
+o<dp_cone_bore> call [0] [0] [0] [-0.4] [2.0] [1.0] [0.08] [0.04] [1] [12] [6] [0.5] [0]
+(DEBUG, case cone_flat tool=#5410)
+o<dp_cone_bore> call [-2] [-2] [0] [-0.3] [1.8] [0.9] [0.075] [0.05] [0] [12] [6] [0.5] [1]
+
+(DEBUG, setup)
+G0 X4 Y4 Z-0.1
+G18 G91
+(DEBUG, case modes_oval tool=#5410)
+o<dp_oval_bowl> call [0] [0] [0] [-0.2] [1.6] [1.0] [0.1] [0.05] [0] [12] [5] [0.5] [0]
+(DEBUG, modes after plane=#<_plane> absolute=#<_absolute>)
+G17 G90
+(DEBUG, case end)
+M2

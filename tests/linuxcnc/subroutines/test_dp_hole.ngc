@@ -1,0 +1,54 @@
+(test_dp_hole.ngc - dp_hole cases, checked by tests/linuxcnc/subroutines/check_ngc.py)
+(Each case starts with a DEBUG line "case NAME tool=#5410"; the next line is the call.)
+(Moves that set up the next case follow a DEBUG setup line.)
+(Arguments: x y z r1 r2 cyc f dwell peck pclr brk pitch)
+G20 G17 G90 G40 G94
+T16 M6 G43 (0.2 in drill)
+S1000 M3
+G0 X0 Y0 Z1
+(DEBUG, case position tool=#5410)
+o<dp_hole> call [1] [1] [-0.5] [0.1] [0.5] [0] [10] [0] [0] [0.02] [0] [0]
+(DEBUG, case drill tool=#5410)
+o<dp_hole> call [2] [1] [-0.5] [0.1] [0.5] [1] [10] [0] [0] [0.02] [0] [0]
+(DEBUG, case cbore tool=#5410)
+o<dp_hole> call [3] [1] [-0.25] [0.1] [0.5] [2] [8] [0.5] [0] [0.02] [0] [0]
+(DEBUG, case cbore_nodwell tool=#5410)
+o<dp_hole> call [3] [2] [-0.25] [0.1] [0.5] [2] [8] [0] [0] [0.02] [0] [0]
+(DEBUG, case peck_full tool=#5410)
+o<dp_hole> call [4] [1] [-0.5] [0.1] [0.5] [3] [6] [0] [0.15] [0.02] [0] [0]
+(DEBUG, case peck_break tool=#5410)
+o<dp_hole> call [5] [1] [-0.5] [0.1] [0.5] [3] [6] [0] [0.25] [0.03] [1] [0]
+(DEBUG, case peck_big_clear tool=#5410)
+o<dp_hole> call [5] [2] [-0.3] [0.1] [0.2] [3] [6] [0] [0.1] [0.15] [0] [0]
+(DEBUG, case peck_zero tool=#5410)
+o<dp_hole> call [6] [1] [-0.5] [0.1] [0.5] [3] [6] [0] [0] [0.02] [0] [0]
+(DEBUG, case peck_default_clear tool=#5410)
+o<dp_hole> call [6] [2] [-0.5] [0.1] [0.5] [3] [6] [0] [0.2] [0] [1] [0]
+(DEBUG, case tap tool=#5410)
+o<dp_hole> call [7] [1] [-0.4] [0.2] [0.5] [4] [20] [0.2] [0] [0.02] [0] [0]
+(DEBUG, case bore tool=#5410)
+o<dp_hole> call [8] [1] [-0.4] [0.1] [0.5] [5] [5] [0.3] [0] [0.02] [0] [0]
+(DEBUG, case dead_bore tool=#5410)
+o<dp_hole> call [9] [1] [-0.4] [0.1] [0.5] [7] [5] [0] [0] [0.02] [0] [0]
+(DEBUG, case rigid_tap tool=#5410)
+o<dp_hole> call [10] [1] [-0.5] [0.1] [0.5] [8] [20] [0] [0] [0.02] [0] [0.05]
+(DEBUG, case rigid_tap_feed tool=#5410)
+o<dp_hole> call [10] [2] [-0.5] [0.1] [0.5] [8] [20] [0] [0] [0.02] [0] [0]
+(DEBUG, case r2_below_r1 tool=#5410)
+o<dp_hole> call [11] [1] [-0.5] [0.2] [0.05] [1] [10] [0] [0] [0.02] [0] [0]
+(DEBUG, setup)
+G0 Z-0.1 (put the tool below the clearance plane)
+(DEBUG, case start_below tool=#5410)
+o<dp_hole> call [12] [1] [-0.5] [0.1] [0.5] [1] [10] [0] [0] [0.02] [0] [0]
+(DEBUG, setup)
+G0 Z2
+(DEBUG, case start_high tool=#5410)
+o<dp_hole> call [13] [1] [-0.5] [0.1] [0.5] [1] [10] [0] [0] [0.02] [0] [0]
+(DEBUG, setup)
+G18 G91 (the caller's modes must come back)
+(DEBUG, case modes tool=#5410)
+o<dp_hole> call [14] [1] [-0.5] [0.1] [0.5] [1] [10] [0] [0] [0.02] [0] [0]
+(DEBUG, modes after plane=#<_plane> absolute=#<_absolute>)
+G17 G90
+(DEBUG, case end)
+M2

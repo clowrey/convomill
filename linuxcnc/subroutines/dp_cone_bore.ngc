@@ -1,0 +1,123 @@
+(info: dp_cone_bore - tapered conical bore with flat or ball endmill, Z levels)
+o<dp_cone_bore> sub
+#<cx> = #1 (=0 Center X)
+#<cy> = #2 (=0 Center Y)
+#<ztop> = #3 (=0 Top Z)
+#<zbot> = #4 (=-0.5 Bottom Z)
+#<tdia> = #5 (=2.0 Top diameter)
+#<bdia> = #6 (=0.8 Bottom diameter)
+#<dz> = #7 (=0.05 Z step)
+#<step> = #8 (=0.08 XY stepover)
+#<mode> = #9 (=0 0=flat 1=ball endmill)
+#<f> = #10 (=18 Feed rate)
+#<fp> = #11 (=8 Plunge feed)
+#<r2> = #12 (=0.5 Clearance Z)
+#<dir> = #13 (=0 0=CCW 1=CW)
+
+#<dp_abs> = #<_absolute>
+#<dp_plane> = #<_plane>
+G90 G17
+
+(#5410 is in the machine's units also after G20 or G21: td is the tool diameter in the program's)
+#<td> = [#5410 * [1 + 24.4 * #<_metric>] / [1 + 24.4 * [#<_metric_machine> EQ 1]]]
+#<tr> = [#<td> / 2]
+o1301 if [#<tr> LE 0]
+  (abort, dp_cone_bore: tool has no diameter in the tool table)
+o1301 endif
+#<rt> = [#<tdia> / 2]
+#<rb> = [#<bdia> / 2]
+#<h> = [#<ztop> - #<zbot>]
+o1302 if [[#<h> LE 0] OR [#<rt> LE 0] OR [#<rb> LT 0]]
+  (abort, dp_cone_bore: depth and diameters must be valid)
+o1302 endif
+o1303 if [#<rt> LT #<rb>]
+  (abort, dp_cone_bore: top diameter must be >= bottom diameter)
+o1303 endif
+o1304 if [[#<dz> LE 0] OR [#<step> LT 0] OR [#<f> LE 0] OR [#<fp> LE 0]]
+  (abort, dp_cone_bore: dz, feed, and plunge feed must be > 0 and step >= 0)
+o1304 endif
+o1305 if [#<r2> LT #<ztop>]
+  (abort, dp_cone_bore: clearance r2 must not be below ztop)
+o1305 endif
+o1306 if [[#<mode> NE 0] AND [#<mode> NE 1]]
+  (abort, dp_cone_bore: mode must be 0 flat or 1 ball)
+o1306 endif
+o1307 if [[#<dir> NE 0] AND [#<dir> NE 1]]
+  (abort, dp_cone_bore: dir must be 0 or 1)
+o1307 endif
+o1308 if [#<rt> LE #<tr>]
+  (abort, dp_cone_bore: top radius must exceed tool radius)
+o1308 endif
+
+#<dr> = [#<rt> - #<rb>]
+#<hypot_l> = SQRT[#<dr> * #<dr> + #<h> * #<h>]
+#<ball_extra> = 0
+o1309 if [#<mode> EQ 1]
+  #<ball_extra> = [#<tr> * [#<hypot_l> - #<dr>] / #<h>]
+o1309 else
+  #<ball_extra> = #<tr>
+o1309 endif
+o1340 if [#<rb> LT [#<ball_extra> - 0.0001]]
+  (abort, dp_cone_bore: bottom diameter too small for tool without overcut)
+o1340 endif
+
+#<eff_step> = #<step>
+o1310 if [#<eff_step> LE 0]
+  #<eff_step> = [0.6 * #<tr>]
+o1310 endif
+o1341 if [#<eff_step> GT [0.85 * #<td>]]
+  #<eff_step> = [0.85 * #<td>]
+o1341 endif
+
+#<nl> = FUP[#<h> / #<dz> - 0.0001]
+o1311 if [#<nl> LT 1]
+  #<nl> = 1
+o1311 endif
+#<za> = [#<ztop> + #<dz>]
+o1312 if [#<za> GT #<r2>]
+  #<za> = #<r2>
+o1312 endif
+
+o1313 if [#<_z> LT #<r2>]
+  G0 Z#<r2>
+o1313 endif
+G0 X#<cx> Y#<cy>
+G0 Z#<za>
+
+#<k> = 1
+o1320 while [#<k> LE #<nl>]
+  #<zt> = [#<ztop> - #<h> * #<k> / #<nl>]
+  #<r_wall> = [#<rt> - #<dr> * #<k> / #<nl>]
+  #<r_cut> = [#<r_wall> - #<ball_extra>]
+  G1 Z#<zt> F#<fp>
+  o1321 if [#<r_cut> GT 0.0001]
+    #<nr> = FUP[#<r_cut> / #<eff_step> - 0.0001]
+    o1322 if [#<nr> LT 1]
+      #<nr> = 1
+    o1322 endif
+    #<j> = 1
+    o1323 while [#<j> LE #<nr>]
+      #<rj> = [#<r_cut> * #<j> / #<nr>]
+      G1 X[#<cx> + #<rj>] Y#<cy> F#<f>
+      o1324 if [#<dir> EQ 0]
+        G3 X[#<cx> + #<rj>] Y#<cy> I[0 - #<rj>] J0
+      o1324 else
+        G2 X[#<cx> + #<rj>] Y#<cy> I[0 - #<rj>] J0
+      o1324 endif
+      #<j> = [#<j> + 1]
+    o1323 endwhile
+    G1 X#<cx> Y#<cy> F#<f>
+  o1321 endif
+  #<k> = [#<k> + 1]
+o1320 endwhile
+
+G0 Z#<r2>
+o1390 if [#<dp_plane> EQ 180]
+  G18
+o1390 elseif [#<dp_plane> EQ 190]
+  G19
+o1390 endif
+o1391 if [#<dp_abs> EQ 0]
+  G91
+o1391 endif
+o<dp_cone_bore> endsub

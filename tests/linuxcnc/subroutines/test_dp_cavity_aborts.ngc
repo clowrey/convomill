@@ -1,0 +1,39 @@
+(test_dp_cavity_aborts.ngc - invalid dp_cavity_* input; check_ngc.py runs each case on its own)
+(and expects the interpreter to stop with the abort message before any motion.)
+G20 G17 G90 G40 G94
+T3 M6 G43 (1/4 in ball end mill)
+S3000 M3
+G0 X0 Y0 Z1
+(DEBUG, case rect_zero_width expect=width)
+o<dp_cavity_rect> call [1] [1] [0] [2] [0.3] [-0.25] [0.1] [0.5] [0] [10] [5] [0] [0] [0] [0] [0]
+(DEBUG, case rect_too_narrow expect=narrower)
+o<dp_cavity_rect> call [1] [1] [3] [0.2] [0] [-0.25] [0.1] [0.5] [0] [10] [5] [0] [0] [0] [0] [0]
+(DEBUG, case hemi_rad_small expect=sphere)
+o<dp_cavity_hemi> call [0] [0] [0] [0.125] [0.1] [10] [0.5] [0]
+(DEBUG, case hemi_dz_zero expect=step)
+o<dp_cavity_hemi> call [0] [0] [0] [1] [0] [10] [0.5] [0]
+(DEBUG, case hemi_no_feed expect=feed)
+o<dp_cavity_hemi> call [0] [0] [0] [1] [0.1] [0] [0.5] [0]
+(DEBUG, case hemi_r2_low expect=clearance)
+o<dp_cavity_hemi> call [0] [0] [0] [1] [0.1] [10] [-0.1] [0]
+(DEBUG, case hemi_bad_dir expect=dir)
+o<dp_cavity_hemi> call [0] [0] [0] [1] [0.1] [10] [0.5] [2]
+(DEBUG, case hemi_no_tool expect=diameter tools=tools_zero_dia.tbl)
+o<dp_cavity_hemi> call [0] [0] [0] [1] [0.1] [10] [0.5] [0]
+(DEBUG, case toroid_rmin_small expect=rmin)
+o<dp_cavity_toroid> call [0] [0] [0] [1.5] [0.1] [0.1] [10] [0.5]
+(DEBUG, case toroid_rmaj_small expect=rmaj)
+o<dp_cavity_toroid> call [0] [0] [0] [0.3] [0.5] [0.1] [10] [0.5]
+(DEBUG, case toroid_dz_zero expect=step)
+o<dp_cavity_toroid> call [0] [0] [0] [1.5] [0.5] [0] [10] [0.5]
+(DEBUG, case toroid_no_feed expect=feed)
+o<dp_cavity_toroid> call [0] [0] [0] [1.5] [0.5] [0.1] [0] [0.5]
+(DEBUG, case toroid_r2_low expect=clearance)
+o<dp_cavity_toroid> call [0] [0] [0] [1.5] [0.5] [0.1] [10] [-0.2]
+(DEBUG, case toroid_no_tool expect=diameter tools=tools_zero_dia.tbl)
+o<dp_cavity_toroid> call [0] [0] [0] [1.5] [0.5] [0.1] [10] [0.5]
+(DEBUG, case swept_rad_lt_tool expect=fault_123)
+o<dp_cavity_swept> call [-3] [-2] [-0.1] [0.4] [0.1] [0.5] [0.25] [0] [180] [0] [0] [0] [0] [8] [60] [0]
+(DEBUG, case swept_no_inc expect=increment)
+o<dp_cavity_swept> call [0] [0] [0] [0.5] [0.5] [1.0] [0] [0] [180] [0] [0] [0] [0] [8] [20] [0]
+M2

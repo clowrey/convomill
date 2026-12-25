@@ -1,0 +1,14 @@
+/* next_whole.css - a program for a whole part: the ways to hold it, the headings in the list of cuts, the vise, and what to do at a turn (next_whole.js) */
+#holds h3 { font: 600 13px var(--sans); margin: 12px 0 2px; }
+.way-to-hold { display: block; width: 100%; min-height: 48px; margin: 6px 0 0; padding: 7px 12px; text-align: left; font-weight: 400; background: none; border: 1px solid var(--line); border-radius: 8px; }
+.way-to-hold.on { border-color: var(--sel); background: var(--raise); } .way-to-hold b { display: block; color: var(--text); font-size: 14px; font-weight: 600; }
+.way-to-hold em { display: block; font: 13px/1.35 var(--sans); color: var(--dim); } .way-to-hold em.warn { color: var(--amber, #fbbf24); }
+#holds p { margin: 8px 0 0; font-size: 13px; }
+.turned { margin: 14px 0 0; padding: 8px 12px; border-left: 3px solid var(--sel); font-size: 13px; line-height: 1.4; }
+.holding { margin: 12px 0 2px; } .holding .head { width: 100%; min-height: 40px; padding: 0; display: flex; align-items: center; gap: 10px; background: none; border: 0; text-align: left; }
+.holding .head b { flex: 1; font-size: 15px; } .holding .time { font: 13px var(--mono); color: var(--dim); } .holding p { margin: 0 0 2px; font-size: 13px; line-height: 1.4; }
+.holding > button.quiet { min-height: 32px; padding: 0 8px; margin-left: -8px; font-size: 13px; } .holding.off { display: flex; align-items: center; justify-content: space-between; } .holding.off p { margin: 0; }
+.vise-form .two { margin: 6px 0; } .vise-form input, .vise-form select { width: 100%; min-width: 0; min-height: 40px; } .vise-form p { margin: 8px 0; font-size: 12px; line-height: 1.4; }
+#tl-vise, #tl-nose { padding: 0 4px 8px; } #tl-vise > summary, #tl-nose > summary { font-size: 13px; color: var(--dim); min-height: 40px; align-content: center; cursor: pointer; }
+#turn { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--sel); border-radius: 10px; } #turn[hidden] { display: none; } #turn h2 { margin: 0 0 4px; font-size: 18px; } #turn p { margin: 4px 0; line-height: 1.4; }
+#tl-bands .over { background: var(--raise); border-top-color: var(--sel); display: grid; place-content: center; padding: 0; font-size: 15px; color: var(--sel); }

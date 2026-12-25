@@ -1,0 +1,131 @@
+(info: dp_tslot - T-slot or undercut channel with open lead-in clearance)
+o<dp_tslot> sub
+#<x1> = #1 (=0 Start X)
+#<y1> = #2 (=0 Start Y)
+#<x2> = #3 (=3 End X)
+#<y2> = #4 (=0 End Y)
+#<wid> = #5 (=0.625 Slot width)
+#<zbot> = #6 (=-0.5 Floor Z)
+#<ztop> = #7 (=-0.3 Ceiling Z)
+#<thk> = #8 (=0.1875 Cutter thickness)
+#<r1> = #9 (=0.1 Ref plane 1)
+#<r2> = #10 (=0.5 Ref plane 2)
+#<entry> = #11 (=0.4 Lead-in offset)
+#<step> = #12 (=0 Side stepover)
+#<f> = #13 (=10 Feed rate)
+#<fp> = #14 (=5 Plunge feed)
+#<ff> = #15 (=0 Finish feed)
+
+#<dp_abs> = #<_absolute>
+#<dp_plane> = #<_plane>
+G90 G17
+
+(#5410 is in the machine's units also after G20 or G21: td is the tool diameter in the program's)
+#<td> = [#5410 * [1 + 24.4 * #<_metric>] / [1 + 24.4 * [#<_metric_machine> EQ 1]]]
+#<tr> = [#<td> / 2]
+o2701 if [#<tr> LE 0]
+  (abort, dp_tslot: tool has no diameter in the tool table)
+o2701 endif
+#<slen> = SQRT[[#<x2> - #<x1>] * [#<x2> - #<x1>] + [#<y2> - #<y1>] * [#<y2> - #<y1>]]
+o2702 if [#<slen> LE 0.001]
+  (abort, dp_tslot: start and end points must differ)
+o2702 endif
+o2703 if [[#<wid> LT [#<td> - 0.0005]] OR [#<thk> LE 0]]
+  (abort, dp_tslot: slot width must be >= tool dia and cutter thickness > 0)
+o2703 endif
+o2704 if [[#<zbot> GE #<ztop>] OR [#<ztop> GE #<r1>]]
+  (abort, dp_tslot: require zbot < ztop < r1)
+o2704 endif
+o2705 if [[#<ztop> - #<zbot>] LT [#<thk> - 0.0005]]
+  (abort, dp_tslot: undercut height is thinner than cutter thickness)
+o2705 endif
+o2706 if [[#<entry> LE [#<tr> + 0.0005]] OR [#<step> LT 0] OR [#<ff> LT 0] OR [#<f> LE 0] OR [#<fp> LE 0]]
+  (abort, dp_tslot: lead-in entry must exceed cutter radius and feeds > 0)
+o2706 endif
+
+#<ff_eff> = #<ff>
+o2707 if [#<ff_eff> LE 0]
+  #<ff_eff> = #<f>
+o2707 endif
+#<eff_step> = #<step>
+o2708 if [#<eff_step> LE 0]
+  #<eff_step> = [0.25 * [#<td>]]
+o2708 endif
+o2740 if [#<eff_step> GT [0.85 * #<td>]]
+  #<eff_step> = [0.85 * #<td>]
+o2740 endif
+#<top> = #<r1>
+o2709 if [#<r2> GT #<top>]
+  #<top> = #<r2>
+o2709 endif
+
+#<ux> = [[#<x2> - #<x1>] / #<slen>]
+#<uy> = [[#<y2> - #<y1>] / #<slen>]
+#<nx> = [-#<uy>]
+#<ny> = [#<ux>]
+#<ex> = [#<x1> - #<entry> * #<ux>]
+#<ey> = [#<y1> - #<entry> * #<uy>]
+#<woff> = [0.5 * [#<wid> - #<td>]]
+o2710 if [#<woff> LT 0]
+  #<woff> = 0
+o2710 endif
+
+#<h_cut> = [#<ztop> - #<zbot>]
+#<nl> = FUP[#<h_cut> / #<thk> - 0.0001]
+o2711 if [#<nl> LT 1]
+  #<nl> = 1
+o2711 endif
+
+o2712 if [#<_z> LT #<top>]
+  G0 Z#<top>
+o2712 endif
+G0 X#<ex> Y#<ey>
+o2713 if [#<top> GT #<r1>]
+  G0 Z#<r1>
+o2713 endif
+
+#<k> = 1
+o2714 while [#<k> LE #<nl>]
+  o2715 if [#<k> EQ #<nl>]
+    #<zp> = #<zbot>
+  o2715 else
+    #<zp> = [#<ztop> - #<thk> - [#<h_cut> - #<thk>] * [#<k> - 1] / [#<nl> - 1]]
+  o2715 endif
+  G1 Z#<zp> F#<fp>
+
+  G1 X#<x2> Y#<y2> F#<f>
+  G1 X#<ex> Y#<ey> F#<f>
+
+  o2716 if [#<woff> GT 0.0005]
+    #<ns> = FUP[#<woff> / #<eff_step> - 0.0001]
+    o2717 if [#<ns> LT 1]
+      #<ns> = 1
+    o2717 endif
+    #<j> = 1
+    o2718 while [#<j> LE #<ns>]
+      #<d> = [#<woff> * #<j> / #<ns>]
+      #<fd> = #<f>
+      o2719 if [#<j> EQ #<ns>]
+        #<fd> = #<ff_eff>
+      o2719 endif
+      G1 X[#<ex> + #<d> * #<nx>] Y[#<ey> + #<d> * #<ny>] F#<fd>
+      G1 X[#<x2> + #<d> * #<nx>] Y[#<y2> + #<d> * #<ny>] F#<fd>
+      G1 X[#<x2> - #<d> * #<nx>] Y[#<y2> - #<d> * #<ny>] F#<fd>
+      G1 X[#<ex> - #<d> * #<nx>] Y[#<ey> - #<d> * #<ny>] F#<fd>
+      G1 X#<ex> Y#<ey> F#<fd>
+      #<j> = [#<j> + 1]
+    o2718 endwhile
+  o2716 endif
+  #<k> = [#<k> + 1]
+o2714 endwhile
+
+G0 Z#<top>
+o2790 if [#<dp_plane> EQ 180]
+  G18
+o2790 elseif [#<dp_plane> EQ 190]
+  G19
+o2790 endif
+o2791 if [#<dp_abs> EQ 0]
+  G91
+o2791 endif
+o<dp_tslot> endsub

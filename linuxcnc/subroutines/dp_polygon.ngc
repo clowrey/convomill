@@ -1,0 +1,242 @@
+(info: dp_polygon - regular N-sided polygon pocket, inside socket, or outside boss)
+o<dp_polygon> sub
+#<cx> = #1 (=0 Center X)
+#<cy> = #2 (=0 Center Y)
+#<fdia> = #3 (=1.5 Across-flats size)
+#<sides> = #4 (=6 Number of sides)
+#<cr> = #5 (=0 Corner radius)
+#<z> = #6 (=-0.25 Depth Z)
+#<r1> = #7 (=0.1 Ref plane 1)
+#<r2> = #8 (=0.5 Ref plane 2)
+#<rot> = #9 (=0 Rotation deg)
+#<type> = #10 (=0 0=pocket 1=in 2=out)
+#<dz> = #11 (=0.1 Z step)
+#<step> = #12 (=0 XY stepover)
+#<fin> = #13 (=0 Finish stock)
+#<f> = #14 (=16 Feed rate)
+#<fp> = #15 (=6 Plunge feed)
+#<ff> = #16 (=0 Finish feed)
+#<dir> = #17 (=0 0=CCW 1=CW)
+
+#<dp_abs> = #<_absolute>
+#<dp_plane> = #<_plane>
+G90 G17
+
+(#5410 is in the machine's units also after G20 or G21: td is the tool diameter in the program's)
+#<td> = [#5410 * [1 + 24.4 * #<_metric>] / [1 + 24.4 * [#<_metric_machine> EQ 1]]]
+#<tr> = [#<td> / 2]
+o1701 if [#<tr> LE 0]
+  (abort, dp_polygon: tool has no diameter in the tool table)
+o1701 endif
+o1702 if [[#<sides> LT 3] OR [#<sides> GT 24] OR [#<sides> NE FIX[#<sides>]]]
+  (abort, dp_polygon: sides must be an integer 3..24)
+o1702 endif
+o1703 if [[#<fdia> LE 0] OR [#<cr> LT 0] OR [#<cr> GE [#<fdia> / 2]]]
+  (abort, dp_polygon: flat size must be > 0 and corner radius < half flat size)
+o1703 endif
+o1704 if [[#<type> NE 0] AND [#<type> NE 1] AND [#<type> NE 2]]
+  (abort, dp_polygon: type must be 0 pocket, 1 inside, or 2 outside)
+o1704 endif
+o1705 if [#<z> GE #<r1>]
+  (abort, dp_polygon: depth Z must be below ref plane r1)
+o1705 endif
+o1706 if [[#<dz> LT 0] OR [#<step> LT 0] OR [#<ff> LT 0] OR [#<f> LE 0] OR [#<fp> LE 0] OR [#<fin> LT 0]]
+  (abort, dp_polygon: feeds must be > 0 and dz, step, fin, ff >= 0)
+o1706 endif
+o1707 if [[#<dir> NE 0] AND [#<dir> NE 1]]
+  (abort, dp_polygon: dir must be 0 or 1)
+o1707 endif
+
+#<ri> = [#<fdia> / 2]
+o1708 if [[#<type> NE 2] AND [#<ri> LE #<tr>]]
+  (abort, dp_polygon: inscribed radius must exceed tool radius)
+o1708 endif
+
+#<ff_eff> = #<ff>
+o1709 if [#<ff_eff> LE 0]
+  #<ff_eff> = #<f>
+o1709 endif
+#<eff_step> = #<step>
+o1710 if [#<eff_step> LE 0]
+  #<eff_step> = [0.6 * [#<td>]]
+o1710 endif
+#<max_st> = [0.85 * #<td> * COS[180.0 / #<sides>]]
+o1742 if [#<eff_step> GT #<max_st>]
+  #<eff_step> = #<max_st>
+o1742 endif
+#<top> = #<r1>
+o1711 if [#<r2> GT #<top>]
+  #<top> = #<r2>
+o1711 endif
+
+o1712 if [#<type> EQ 2]
+  #<ri_fin> = [#<ri> + #<tr>]
+  #<ri_rgh> = [#<ri_fin> + #<fin>]
+  #<cr_fin> = [#<cr> + #<tr>]
+  #<cr_rgh> = [#<cr_fin> + #<fin>]
+o1712 else
+  #<ri_fin> = [#<ri> - #<tr>]
+  #<ri_rgh> = [#<ri_fin> - #<fin>]
+  o1713 if [#<ri_rgh> LT 0]
+    #<ri_rgh> = 0
+  o1713 endif
+  #<cr_fin> = [#<cr> - #<tr>]
+  o1740 if [#<cr_fin> LT 0]
+    #<cr_fin> = 0
+  o1740 endif
+  #<cr_rgh> = [#<cr_fin> - #<fin>]
+  o1741 if [#<cr_rgh> LT 0]
+    #<cr_rgh> = 0
+  o1741 endif
+o1712 endif
+
+#<ha_deg> = [180.0 / #<sides>]
+#<cos_h> = COS[#<ha_deg>]
+#<nl> = 1
+o1714 if [#<dz> GT 0]
+  #<nl> = FUP[[#<r1> - #<z>] / #<dz> - 0.0001]
+  o1715 if [#<nl> LT 1]
+    #<nl> = 1
+  o1715 endif
+o1714 endif
+
+#<s> = 1
+o1716 if [#<dir> EQ 1]
+  #<s> = -1
+o1716 endif
+#<a0> = [#<rot> + #<ha_deg>]
+
+o1717 if [#<_z> LT #<top>]
+  G0 Z#<top>
+o1717 endif
+o1718 if [#<type> EQ 0]
+  G0 X#<cx> Y#<cy>
+o1718 else
+  #<dc0> = [[#<ri_rgh> - #<cr_rgh>] / #<cos_h>]
+  #<sx0> = [#<cx> + #<dc0> * COS[#<a0>] + #<cr_rgh> * COS[#<a0> + #<s> * #<ha_deg>]]
+  #<sy0> = [#<cy> + #<dc0> * SIN[#<a0>] + #<cr_rgh> * SIN[#<a0> + #<s> * #<ha_deg>]]
+  G0 X#<sx0> Y#<sy0>
+o1718 endif
+o1719 if [#<top> GT #<r1>]
+  G0 Z#<r1>
+o1719 endif
+
+#<k> = 1
+o1720 while [#<k> LE #<nl>]
+  #<zp> = [#<r1> - [#<r1> - #<z>] * #<k> / #<nl>]
+  o1721 if [[#<type> EQ 0] AND [#<k> GT 1]]
+    G0 Z#<r1>
+    G0 X#<cx> Y#<cy>
+  o1721 endif
+  G1 Z#<zp> F#<fp>
+
+  o1722 if [#<type> EQ 0]
+    #<nr> = 0
+    o1723 if [#<ri_rgh> GT 0.0001]
+      #<nr> = FUP[#<ri_rgh> / #<eff_step> - 0.0001]
+      o1724 if [#<nr> LT 1]
+        #<nr> = 1
+      o1724 endif
+    o1723 endif
+  o1722 else
+    #<nr> = 1
+  o1722 endif
+
+  #<j> = 1
+  o1725 while [#<j> LE #<nr>]
+    o1726 if [#<type> EQ 0]
+      #<rj_in> = [#<ri_rgh> * #<j> / #<nr>]
+      #<rc_j> = [#<cr_rgh> - [#<ri_rgh> - #<rj_in>]]
+      o1727 if [#<rc_j> LT 0]
+        #<rc_j> = 0
+      o1727 endif
+      o1728 if [#<rc_j> GT [#<rj_in> * 0.99]]
+        #<rc_j> = [#<rj_in> * 0.99]
+      o1728 endif
+    o1726 else
+      #<rj_in> = #<ri_rgh>
+      #<rc_j> = #<cr_rgh>
+    o1726 endif
+
+    #<dc_j> = [[#<rj_in> - #<rc_j>] / #<cos_h>]
+    o1729 if [#<type> EQ 0]
+      #<px0> = [#<cx> + #<dc_j> * COS[#<a0>] + #<rc_j> * COS[#<a0> + #<s> * #<ha_deg>]]
+      #<py0> = [#<cy> + #<dc_j> * SIN[#<a0>] + #<rc_j> * SIN[#<a0> + #<s> * #<ha_deg>]]
+      G1 X#<px0> Y#<py0> F#<f>
+    o1729 endif
+
+    #<m> = 1
+    o1730 while [#<m> LE #<sides>]
+      #<ang> = [#<a0> + #<s> * 360.0 * #<m> / #<sides>]
+      #<vx> = [#<cx> + #<dc_j> * COS[#<ang>]]
+      #<vy> = [#<cy> + #<dc_j> * SIN[#<ang>]]
+      o1731 if [#<rc_j> GT 0.0005]
+        #<nin> = [#<ang> - #<s> * #<ha_deg>]
+        #<nout> = [#<ang> + #<s> * #<ha_deg>]
+        #<tx1> = [#<vx> + #<rc_j> * COS[#<nin>]]
+        #<ty1> = [#<vy> + #<rc_j> * SIN[#<nin>]]
+        #<tx2> = [#<vx> + #<rc_j> * COS[#<nout>]]
+        #<ty2> = [#<vy> + #<rc_j> * SIN[#<nout>]]
+        G1 X#<tx1> Y#<ty1> F#<f>
+        o1732 if [#<s> GT 0]
+          G3 X#<tx2> Y#<ty2> I[#<vx> - #<tx1>] J[#<vy> - #<ty1>] F#<f>
+        o1732 else
+          G2 X#<tx2> Y#<ty2> I[#<vx> - #<tx1>] J[#<vy> - #<ty1>] F#<f>
+        o1732 endif
+      o1731 else
+        G1 X#<vx> Y#<vy> F#<f>
+      o1731 endif
+      #<m> = [#<m> + 1]
+    o1730 endwhile
+    #<j> = [#<j> + 1]
+  o1725 endwhile
+
+  o1733 if [#<type> EQ 0]
+    G1 X#<cx> Y#<cy> F#<f>
+  o1733 endif
+  #<k> = [#<k> + 1]
+o1720 endwhile
+
+o1735 if [#<fin> GT 0.0001]
+  #<dc_f> = [[#<ri_fin> - #<cr_fin>] / #<cos_h>]
+  #<fx0> = [#<cx> + #<dc_f> * COS[#<a0>] + #<cr_fin> * COS[#<a0> + #<s> * #<ha_deg>]]
+  #<fy0> = [#<cy> + #<dc_f> * SIN[#<a0>] + #<cr_fin> * SIN[#<a0> + #<s> * #<ha_deg>]]
+  G1 X#<fx0> Y#<fy0> F#<ff_eff>
+  #<m> = 1
+  o1736 while [#<m> LE #<sides>]
+    #<ang> = [#<a0> + #<s> * 360.0 * #<m> / #<sides>]
+    #<vx> = [#<cx> + #<dc_f> * COS[#<ang>]]
+    #<vy> = [#<cy> + #<dc_f> * SIN[#<ang>]]
+    o1737 if [#<cr_fin> GT 0.0005]
+      #<nin> = [#<ang> - #<s> * #<ha_deg>]
+      #<nout> = [#<ang> + #<s> * #<ha_deg>]
+      #<tx1> = [#<vx> + #<cr_fin> * COS[#<nin>]]
+      #<ty1> = [#<vy> + #<cr_fin> * SIN[#<nin>]]
+      #<tx2> = [#<vx> + #<cr_fin> * COS[#<nout>]]
+      #<ty2> = [#<vy> + #<cr_fin> * SIN[#<nout>]]
+      G1 X#<tx1> Y#<ty1> F#<ff_eff>
+      o1738 if [#<s> GT 0]
+        G3 X#<tx2> Y#<ty2> I[#<vx> - #<tx1>] J[#<vy> - #<ty1>] F#<ff_eff>
+      o1738 else
+        G2 X#<tx2> Y#<ty2> I[#<vx> - #<tx1>] J[#<vy> - #<ty1>] F#<ff_eff>
+      o1738 endif
+    o1737 else
+      G1 X#<vx> Y#<vy> F#<ff_eff>
+    o1737 endif
+    #<m> = [#<m> + 1]
+  o1736 endwhile
+  o1739 if [#<type> EQ 0]
+    G1 X#<cx> Y#<cy> F#<ff_eff>
+  o1739 endif
+o1735 endif
+
+G0 Z#<top>
+o1790 if [#<dp_plane> EQ 180]
+  G18
+o1790 elseif [#<dp_plane> EQ 190]
+  G19
+o1790 endif
+o1791 if [#<dp_abs> EQ 0]
+  G91
+o1791 endif
+o<dp_polygon> endsub

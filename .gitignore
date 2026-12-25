@@ -1,0 +1,42 @@
+__pycache__/
+*.pyc
+node_modules/
+.venv/
+/local/
+.superpowers/
+
+# The mill's own state on the machine PC (linuxcnc/convomill-ethercat/run-mill.sh). LinuxCNC writes
+# these; they never belong in git, and a checkout must never replace them. Back them up.
+/linuxcnc/convomill-ethercat/convomill-mill.var*
+/linuxcnc/convomill-ethercat/mill-tool.tbl
+/linuxcnc/convomill-ethercat/mill-tool.tbl.*
+/linuxcnc/convomill-ethercat/position.txt
+/linuxcnc/convomill-ethercat/*position*.txt
+# INI written by run-native.sh --ethercat beside the real one (development PC), removed at exit
+/linuxcnc/convomill-ethercat/.convomill-native.ini
+
+# What was cut on this machine (server/machine/run_log.py), beside the programs
+/examples/programs/.runs*
+/examples/programs/.jobs*
+/examples/programs/.deleted/
+/examples/programs/.history/
+# photos of a clamped part (server/programs/photos.py): they show somebody's shop
+*.photos.json
+*.photos.json.tmp
+# small pictures of the parts in the program list (server/programs/small_pictures.py): the page draws them
+*.small.png
+*.small.png.tmp
+# the tool table as it was before a list was brought in
+*.tbl.before-*
+# and as it was before the console changed it for the first time
+*.tbl.original
+
+# what a shop has beside the page (page/add_ons.js): its own, and never part of this repository
+/add-ons/
+# what linuxcnc/old-names.sh makes
+/ngc
+/linuxcnc/*-native/
+/linuxcnc/*-web/
+
+# notes that somebody keeps for a coding agent
+AGENTS.md

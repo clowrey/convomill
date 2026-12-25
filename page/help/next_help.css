@@ -1,0 +1,10 @@
+/* The handbook beside the page, its "?", and the words that say what they mean (next_help.js) */
+#help { position: absolute; z-index: 6; top: 0; bottom: 0; right: 0; width: min(480px, calc(100% - var(--pw) - 7px)); display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-right: 0; } .noside #help { width: min(480px, 100%); }
+#help .bar { padding: 2px 8px; border-bottom: 1px solid var(--line); } #help iframe { flex: 1; min-height: 0; width: 100%; border: 0; }
+.help { width: 34px; min-width: 34px; min-height: 34px; padding: 0; border-radius: 50%; } .bar > .help { min-height: 42px; }
+#checks li { position: relative; } #checks li > .help { position: absolute; top: 9px; right: 0; } #by-hand { position: relative; } #by-hand > .help { position: absolute; top: 0; right: 0; } #card .verdict .help { margin: 0 0 0 4px; min-height: 28px; height: 28px; width: 28px; min-width: 28px; }
+.word { cursor: help; text-decoration: underline dotted var(--dim); text-decoration-thickness: 1px; text-underline-offset: 4px; padding: 8px 0; }
+#word-says { position: fixed; z-index: 30; max-width: min(320px, calc(100vw - 16px)); display: flex; align-items: center; gap: 6px; padding: 10px 6px 10px 14px; font-size: 14px; background: var(--raise); border: 1px solid #565962; border-radius: 10px; box-shadow: 0 8px 28px #000a; }
+#word-says button { flex: none; min-height: 40px; }
+/* (on a phone the bar over the tools has no room for it: the one behind the dots opens the handbook) */
+@media (max-width: 760px) { #help { left: 0; width: auto !important; border-left: 0; border-bottom: 0; } .bar > .help { display: none; } }

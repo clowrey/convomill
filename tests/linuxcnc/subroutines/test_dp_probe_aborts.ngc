@@ -1,0 +1,25 @@
+(test_dp_probe_aborts.ngc - invalid dp_probe input; check_ngc.py runs each case on its own)
+(and expects the interpreter to stop with the abort message before any motion.)
+G20 G17 G90 G40 G94
+T16 M6 G43 (0.2 in stylus)
+G0 X0 Y0 Z2
+(DEBUG, case no_probe expect=no_probe)
+#<_dp_no_probe> = 1
+o<dp_probe> call [0] [1] [2] [-0.3] [0.5] [5] [0] [1] [0]
+(DEBUG, case bad_mode expect=mode)
+o<dp_probe> call [7] [1] [2] [-0.3] [0.5] [5] [0] [1] [0]
+(DEBUG, case zero_dist expect=dist)
+o<dp_probe> call [0] [1] [2] [-0.3] [0] [5] [0] [1] [0]
+(DEBUG, case zero_feed expect=feed)
+o<dp_probe> call [0] [1] [2] [-0.3] [0.5] [0] [0] [1] [0]
+(DEBUG, case r2_below expect=clearance)
+o<dp_probe> call [0] [1] [2] [-0.3] [0.5] [5] [0] [-0.5] [0]
+(DEBUG, case bad_wcs expect=setwcs)
+o<dp_probe> call [0] [1] [2] [-0.3] [0.5] [5] [0] [1] [10]
+(DEBUG, case bore_no_dia expect=diameter)
+o<dp_probe> call [5] [1] [2] [-0.3] [0.5] [5] [0] [1] [0]
+(DEBUG, case bore_too_small expect=fit)
+o<dp_probe> call [5] [1] [2] [-0.3] [0.5] [5] [0.15] [1] [0]
+(DEBUG, case boss_dist_big expect=centre)
+o<dp_probe> call [6] [1] [2] [-0.3] [1.5] [5] [2] [1] [0]
+M2

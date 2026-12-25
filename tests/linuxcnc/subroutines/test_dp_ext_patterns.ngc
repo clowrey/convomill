@@ -1,0 +1,38 @@
+(test_dp_ext_patterns.ngc - valid cases for hole_line, hole_grid, chamfer, tslot)
+G20 G17 G90 G40 G94
+T3 M6 G43
+S2500 M3
+G0 X0 Y0 Z1
+
+(DEBUG, case hole_line_skip tool=#5410)
+o<dp_hole_line> call [0] [0] [0.75] [30] [4] [2] [-0.4] [0.1] [0.5] [1] [10] [0] [0] [0.02] [0] [0]
+(DEBUG, case hole_grid_zig tool=#5410)
+o<dp_hole_grid> call [1] [1] [0.5] [0.4] [3] [2] [15] [1] [-0.35] [0.1] [0.5] [3] [10] [0] [0.1] [0.02] [0] [0]
+(DEBUG, case hole_grid_nozig tool=#5410)
+o<dp_hole_grid> call [0] [-2] [0.6] [0.5] [2] [2] [0] [0] [-0.3] [0.1] [0.5] [1] [10] [0] [0] [0.02] [0] [0]
+
+(DEBUG, setup)
+T7 M6 G43 (0.500 in chamfer / t-slot cutter)
+S2400 M3
+G0 Z1
+(DEBUG, case chamfer_csink tool=#5410)
+o<dp_chamfer> call [0] [0] [0.25] [0.05] [90] [0] [0] [0.1] [0.5] [0] [12] [6] [0]
+(DEBUG, case chamfer_hole tool=#5410)
+o<dp_chamfer> call [1] [1] [0.9] [0.06] [90] [0.05] [0] [0.1] [0.5] [0] [12] [6] [0]
+(DEBUG, case chamfer_boss tool=#5410)
+o<dp_chamfer> call [-1] [1] [1.2] [0.05] [90] [0] [0] [0.1] [0.5] [1] [12] [6] [1]
+
+(DEBUG, case tslot_wide tool=#5410)
+o<dp_tslot> call [0] [0] [2.5] [0] [0.65] [-0.45] [-0.2] [0.15] [0.1] [0.5] [0.4] [0.08] [10] [5] [7]
+(DEBUG, case tslot_exact tool=#5410)
+o<dp_tslot> call [1] [2] [1] [4] [0.5] [-0.35] [-0.2] [0.15] [0.1] [0.5] [0.35] [0] [10] [5] [0]
+
+(DEBUG, setup)
+G0 X3 Y3 Z-0.1
+G18 G91
+(DEBUG, case modes_line tool=#5410)
+o<dp_hole_line> call [0] [0] [0.5] [0] [2] [0] [-0.2] [0.1] [0.5] [1] [10] [0] [0] [0.02] [0] [0]
+(DEBUG, modes after plane=#<_plane> absolute=#<_absolute>)
+G17 G90
+(DEBUG, case end)
+M2

@@ -1,0 +1,73 @@
+(info: dp_hole_grid - rectangular XY hole matrix with optional angle and serpentine order)
+o<dp_hole_grid> sub
+#<sx> = #1 (=0 Origin X)
+#<sy> = #2 (=0 Origin Y)
+#<dx> = #3 (=1 X spacing)
+#<dy> = #4 (=1 Y spacing)
+#<nx> = #5 (=3 X columns)
+#<ny> = #6 (=2 Y rows)
+#<rot> = #7 (=0 Grid angle deg)
+#<zig> = #8 (=1 1=serpentine 0=rows)
+#<z> = #9 (=-0.5 Depth Z)
+#<r1> = #10 (=0.1 Ref plane 1)
+#<r2> = #11 (=0.5 Ref plane 2)
+#<cyc> = #12 (=1 Cycle)
+#<f> = #13 (=10 Feed)
+#<dwell> = #14 (=0 Dwell sec)
+#<peck> = #15 (=0 Peck depth)
+#<pclr> = #16 (=0.02 Peck clear)
+#<brk> = #17 (=0 Chip break)
+#<pitch> = #18 (=0 Tap pitch)
+
+#<dp_abs> = #<_absolute>
+#<dp_plane> = #<_plane>
+G90 G17
+
+o2501 if [[#<nx> LT 1] OR [#<nx> NE FIX[#<nx>]] OR [#<ny> LT 1] OR [#<ny> NE FIX[#<ny>]]]
+  (abort, dp_hole_grid: column and row counts must be whole numbers >= 1)
+o2501 endif
+o2502 if [[#<nx> GT 1] AND [#<dx> EQ 0]]
+  (abort, dp_hole_grid: X spacing cannot be 0 when nx > 1)
+o2502 endif
+o2503 if [[#<ny> GT 1] AND [#<dy> EQ 0]]
+  (abort, dp_hole_grid: Y spacing cannot be 0 when ny > 1)
+o2503 endif
+o2504 if [[#<zig> NE 0] AND [#<zig> NE 1]]
+  (abort, dp_hole_grid: zig must be 0 or 1)
+o2504 endif
+
+#<cr> = COS[#<rot>]
+#<sr> = SIN[#<rot>]
+
+#<iy> = 0
+o2510 while [#<iy> LT #<ny>]
+  #<ly> = [#<iy> * #<dy>]
+  #<rev> = 0
+  o2511 if [[#<zig> EQ 1] AND [[#<iy> - 2 * FIX[#<iy> / 2]] GT 0.5]]
+    #<rev> = 1
+  o2511 endif
+  #<ix> = 0
+  o2512 while [#<ix> LT #<nx>]
+    o2513 if [#<rev> EQ 1]
+      #<col> = [#<nx> - 1 - #<ix>]
+    o2513 else
+      #<col> = #<ix>
+    o2513 endif
+    #<lx> = [#<col> * #<dx>]
+    #<hx> = [#<sx> + #<lx> * #<cr> - #<ly> * #<sr>]
+    #<hy> = [#<sy> + #<lx> * #<sr> + #<ly> * #<cr>]
+    o<dp_hole> call [#<hx>] [#<hy>] [#<z>] [#<r1>] [#<r2>] [#<cyc>] [#<f>] [#<dwell>] [#<peck>] [#<pclr>] [#<brk>] [#<pitch>]
+    #<ix> = [#<ix> + 1]
+  o2512 endwhile
+  #<iy> = [#<iy> + 1]
+o2510 endwhile
+
+o2590 if [#<dp_plane> EQ 180]
+  G18
+o2590 elseif [#<dp_plane> EQ 190]
+  G19
+o2590 endif
+o2591 if [#<dp_abs> EQ 0]
+  G91
+o2591 endif
+o<dp_hole_grid> endsub

@@ -1,0 +1,31 @@
+(test_dp_bolt_circle.ngc - dp_bolt_circle cases, checked by tests/linuxcnc/subroutines/check_ngc.py)
+(Each case starts with a DEBUG line "case NAME tool=#5410"; the next line is the call.)
+(Arguments: cx cy rad a0 n span skip z r1 r2 cyc f dwell peck pclr brk pitch)
+G20 G17 G90 G40 G94
+T16 M6 G43 (0.2 in drill)
+S1000 M3
+G0 X0 Y0 Z1
+(DEBUG, case full6 tool=#5410)
+o<dp_bolt_circle> call [2] [3] [1.5] [0] [6] [360] [0] [-0.5] [0.1] [0.5] [1] [10] [0] [0] [0.02] [0] [0]
+(DEBUG, case full5_skip2 tool=#5410)
+o<dp_bolt_circle> call [-1] [1] [2] [15] [5] [360] [2] [-0.4] [0.1] [0.3] [3] [8] [0] [0.15] [0.02] [1] [0]
+(DEBUG, case arc_ccw tool=#5410)
+o<dp_bolt_circle> call [0] [0] [3] [30] [4] [90] [0] [-0.3] [0.05] [0.25] [2] [6] [0.25] [0] [0.02] [0] [0]
+(DEBUG, case arc_cw tool=#5410)
+o<dp_bolt_circle> call [0] [0] [3] [90] [3] [-90] [0] [-0.3] [0.1] [0.25] [1] [6] [0] [0] [0.02] [0] [0]
+(DEBUG, case full_cw tool=#5410)
+o<dp_bolt_circle> call [1] [1] [1] [45] [4] [-360] [4] [-0.3] [0.1] [0.25] [1] [6] [0] [0] [0.02] [0] [0]
+(DEBUG, case single tool=#5410)
+o<dp_bolt_circle> call [5] [5] [1] [60] [1] [90] [0] [-0.3] [0.1] [0.6] [5] [6] [0] [0] [0.02] [0] [0]
+(DEBUG, case dead_bore tool=#5410)
+o<dp_bolt_circle> call [5] [5] [1] [0] [3] [360] [0] [-0.3] [0.1] [0.6] [7] [6] [0] [0] [0.02] [0] [0]
+(DEBUG, case rigid_tap tool=#5410)
+o<dp_bolt_circle> call [0] [0] [1] [0] [3] [360] [0] [-0.5] [0.1] [0.5] [8] [20] [0] [0] [0.02] [0] [0.05]
+(DEBUG, setup)
+G18 G91 (the caller's modes must come back)
+(DEBUG, case modes tool=#5410)
+o<dp_bolt_circle> call [0] [0] [1] [0] [3] [360] [0] [-0.5] [0.1] [0.5] [1] [20] [0] [0] [0.02] [0] [0]
+(DEBUG, modes after plane=#<_plane> absolute=#<_absolute>)
+G17 G90
+(DEBUG, case end)
+M2

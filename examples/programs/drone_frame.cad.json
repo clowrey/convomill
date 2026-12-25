@@ -1,0 +1,1095 @@
+{
+ "schema_version": 1,
+ "name": "drone_frame",
+ "units": "mm",
+ "origin": "center",
+ "stock_bbox": {
+  "x": [
+   -97.5685,
+   97.5685
+  ],
+  "y": [
+   -97.5685,
+   97.5685
+  ],
+  "z": [
+   -3.0,
+   0.0
+  ]
+ },
+ "stock": {
+  "x": 195.137,
+  "y": 195.137,
+  "z": 3.0
+ },
+ "part_script": "# Drone frame from 3 mm plate: four arms with windows and motor mounts, held by tabs in a ring.\nfrom build123d import *\nfrom mill import *\n\nunits(\"mm\")\n\n# Arms\nreach = 80              # Middle to motor\narm = 16                # Width\nthick = 3               # Thickness\nwindow = 24             # Windows, length\nwindow_wide = 6         # Windows, width\n\n# Motors\npad = 26                # Mount, diameter\nmotor = 16              # Screw circle\nmotor_hole = 3.2        # Screw holes\nshaft = 6.5             # Hole in the middle\n\n# Body\nbody = 50               # Size, square\ncontroller = 30.5       # Controller holes, apart\nmiddle = 18             # Opening, diameter\nstrap = 20              # Slots for the strap, length\n\narms = PolarLocations(0, 4, 45)\nends = PolarLocations(reach, 4, 45)\nshape = RectangleRounded(body, body, 6)\nshape += [a * Pos(reach / 2, 0) * Rectangle(reach, arm) for a in arms]\nshape += ends * Circle(pad / 2)\ncorners = [v for v in shape.vertices() if abs(v.X) + abs(v.Y) > body / 2 + 1]\nshape = fillet(corners, 4)\n\n# lighter: a window in every arm, and an opening in the middle\nbetween = (body / 2 ** 0.5 + reach - pad / 2) / 2 + 1\nshape -= PolarLocations(between, 4, 45) * SlotOverall(window, window_wide)\nshape -= Circle(middle / 2)\nshape -= [Pos(x, 0) * Rot(0, 0, 90) * SlotOverall(strap, 3.5) for x in (-body / 2 + 5.5, body / 2 - 5.5)]\n\n# screws\nshape -= [e * a * Circle(motor_hole / 2) for e in ends for a in PolarLocations(motor / 2, 4)]\nshape -= ends * Circle(shaft / 2)\nshape -= GridLocations(controller, controller, 2, 2) * Circle(1.6)\npart = extrude(shape, -thick)\n\nsetup(\"top\", origin=\"center\")\nout = reach / 2 ** 0.5 + pad / 2 + 16\nclamp(at=(-out, 0, 0), size=(24, 30, 15))\nclamp(at=(out, 0, 0), size=(24, 30, 15))\nclamp(at=(0, -out, 0), size=(30, 24, 15))\nclamp(at=(0, out, 0), size=(30, 24, 15))\n",
+ "part_setup": "top",
+ "part_cam": {
+  "out": "ngc",
+  "material": "aluminum",
+  "maxRpm": 3750,
+  "spot": true,
+  "coolant": true,
+  "tabs": true,
+  "name": "drone_frame",
+  "over": {}
+ },
+ "part_cuts": {
+  "cuts": [
+   {
+    "key": "pocket -1.4526 -1.4526 0.1181",
+    "title": "WINDOW 24.00 \u00d7 6.00 AT 45\u00b0",
+    "kind": "pocket",
+    "n": 1,
+    "z": -0.13811023622047244,
+    "tool": 111,
+    "size": [
+     0.73732,
+     0.73732
+    ],
+    "rpm": 3750,
+    "feed": 16.5,
+    "skip": false,
+    "must": false,
+    "group": "clear",
+    "plan": [
+     3750,
+     16.5
+    ],
+    "choices": [
+     1,
+     2,
+     16,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145
+    ],
+    "options": [
+     141,
+     108,
+     107,
+     140,
+     1
+    ],
+    "notes": []
+   },
+   {
+    "key": "pocket 1.4526 -1.4526 0.1181",
+    "title": "WINDOW 24.00 \u00d7 6.00 AT 135\u00b0",
+    "kind": "pocket",
+    "n": 1,
+    "z": -0.13811023622047244,
+    "tool": 111,
+    "size": [
+     0.73732,
+     0.73732
+    ],
+    "rpm": 3750,
+    "feed": 16.5,
+    "skip": false,
+    "must": false,
+    "group": "clear",
+    "plan": [
+     3750,
+     16.5
+    ],
+    "choices": [
+     1,
+     2,
+     16,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145
+    ],
+    "options": [
+     141,
+     108,
+     107,
+     140,
+     1
+    ],
+    "notes": []
+   },
+   {
+    "key": "pocket -1.4526 1.4526 0.1181",
+    "title": "WINDOW 24.00 \u00d7 6.00 AT 135\u00b0",
+    "kind": "pocket",
+    "n": 1,
+    "z": -0.13811023622047244,
+    "tool": 111,
+    "size": [
+     0.73732,
+     0.73732
+    ],
+    "rpm": 3750,
+    "feed": 16.5,
+    "skip": false,
+    "must": false,
+    "group": "clear",
+    "plan": [
+     3750,
+     16.5
+    ],
+    "choices": [
+     1,
+     2,
+     16,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145
+    ],
+    "options": [
+     141,
+     108,
+     107,
+     140,
+     1
+    ],
+    "notes": []
+   },
+   {
+    "key": "pocket 1.4526 1.4526 0.1181",
+    "title": "WINDOW 24.00 \u00d7 6.00 AT 45\u00b0",
+    "kind": "pocket",
+    "n": 1,
+    "z": -0.13811023622047244,
+    "tool": 111,
+    "size": [
+     0.73732,
+     0.73732
+    ],
+    "rpm": 3750,
+    "feed": 16.5,
+    "skip": false,
+    "must": false,
+    "group": "clear",
+    "plan": [
+     3750,
+     16.5
+    ],
+    "choices": [
+     1,
+     2,
+     16,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145
+    ],
+    "options": [
+     141,
+     108,
+     107,
+     140,
+     1
+    ],
+    "notes": []
+   },
+   {
+    "key": "walls -1.4526 -1.4526 0.1181",
+    "title": "WALLS OF WINDOW 24.00 \u00d7 6.00 AT 45\u00b0",
+    "kind": "walls",
+    "n": 1,
+    "z": -0.13811023622047244,
+    "tool": 111,
+    "size": [
+     0.73732,
+     0.73732
+    ],
+    "rpm": 3750,
+    "feed": 16.5,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     3750,
+     16.5
+    ],
+    "choices": [
+     1,
+     2,
+     16,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145
+    ],
+    "options": [
+     111,
+     144,
+     110,
+     16,
+     143
+    ],
+    "notes": []
+   },
+   {
+    "key": "walls 1.4526 -1.4526 0.1181",
+    "title": "WALLS OF WINDOW 24.00 \u00d7 6.00 AT 135\u00b0",
+    "kind": "walls",
+    "n": 1,
+    "z": -0.13811023622047244,
+    "tool": 111,
+    "size": [
+     0.73732,
+     0.73732
+    ],
+    "rpm": 3750,
+    "feed": 16.5,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     3750,
+     16.5
+    ],
+    "choices": [
+     1,
+     2,
+     16,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145
+    ],
+    "options": [
+     111,
+     144,
+     110,
+     16,
+     143
+    ],
+    "notes": []
+   },
+   {
+    "key": "walls -1.4526 1.4526 0.1181",
+    "title": "WALLS OF WINDOW 24.00 \u00d7 6.00 AT 135\u00b0",
+    "kind": "walls",
+    "n": 1,
+    "z": -0.13811023622047244,
+    "tool": 111,
+    "size": [
+     0.73732,
+     0.73732
+    ],
+    "rpm": 3750,
+    "feed": 16.5,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     3750,
+     16.5
+    ],
+    "choices": [
+     1,
+     2,
+     16,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145
+    ],
+    "options": [
+     111,
+     144,
+     110,
+     16,
+     143
+    ],
+    "notes": []
+   },
+   {
+    "key": "walls 1.4526 1.4526 0.1181",
+    "title": "WALLS OF WINDOW 24.00 \u00d7 6.00 AT 45\u00b0",
+    "kind": "walls",
+    "n": 1,
+    "z": -0.13811023622047244,
+    "tool": 111,
+    "size": [
+     0.73732,
+     0.73732
+    ],
+    "rpm": 3750,
+    "feed": 16.5,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     3750,
+     16.5
+    ],
+    "choices": [
+     1,
+     2,
+     16,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145
+    ],
+    "options": [
+     111,
+     144,
+     110,
+     16,
+     143
+    ],
+    "notes": []
+   },
+   {
+    "key": "pocket -0.7677 0.000 0.1181",
+    "title": "WINDOW 3.50 \u00d7 20.00",
+    "kind": "pocket",
+    "n": 1,
+    "z": -0.13811023622047244,
+    "tool": 1,
+    "size": [
+     0.1378,
+     0.7874
+    ],
+    "rpm": 3750,
+    "feed": 9.4,
+    "skip": false,
+    "must": false,
+    "group": "clear",
+    "plan": [
+     3750,
+     9.4
+    ],
+    "choices": [
+     1,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140
+    ],
+    "options": [
+     105,
+     137,
+     104,
+     103,
+     136
+    ],
+    "notes": []
+   },
+   {
+    "key": "pocket 0.7677 0.000 0.1181",
+    "title": "WINDOW 3.50 \u00d7 20.00",
+    "kind": "pocket",
+    "n": 1,
+    "z": -0.13811023622047244,
+    "tool": 1,
+    "size": [
+     0.1378,
+     0.7874
+    ],
+    "rpm": 3750,
+    "feed": 9.4,
+    "skip": false,
+    "must": false,
+    "group": "clear",
+    "plan": [
+     3750,
+     9.4
+    ],
+    "choices": [
+     1,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140
+    ],
+    "options": [
+     105,
+     137,
+     104,
+     103,
+     136
+    ],
+    "notes": []
+   },
+   {
+    "key": "walls -0.7677 0.000 0.1181",
+    "title": "WALLS OF WINDOW 3.50 \u00d7 20.00",
+    "kind": "walls",
+    "n": 1,
+    "z": -0.13811023622047244,
+    "tool": 1,
+    "size": [
+     0.1378,
+     0.7874
+    ],
+    "rpm": 3750,
+    "feed": 9.4,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     3750,
+     9.4
+    ],
+    "choices": [
+     1,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140
+    ],
+    "options": [
+     1,
+     139,
+     106,
+     138,
+     105
+    ],
+    "notes": []
+   },
+   {
+    "key": "walls 0.7677 0.000 0.1181",
+    "title": "WALLS OF WINDOW 3.50 \u00d7 20.00",
+    "kind": "walls",
+    "n": 1,
+    "z": -0.13811023622047244,
+    "tool": 1,
+    "size": [
+     0.1378,
+     0.7874
+    ],
+    "rpm": 3750,
+    "feed": 9.4,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     3750,
+     9.4
+    ],
+    "choices": [
+     1,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140
+    ],
+    "options": [
+     1,
+     139,
+     106,
+     138,
+     105
+    ],
+    "notes": []
+   },
+   {
+    "key": "spot",
+    "title": "SPOT",
+    "kind": "spot",
+    "n": 24,
+    "z": -0.10236220472440946,
+    "tool": 22,
+    "rpm": 900,
+    "feed": 8.1,
+    "skip": false,
+    "must": true,
+    "group": "spot",
+    "plan": [
+     900,
+     8.1
+    ],
+    "choices": [
+     22,
+     221,
+     222,
+     223,
+     224,
+     225,
+     226,
+     227,
+     229,
+     230,
+     231,
+     232,
+     233,
+     234
+    ],
+    "options": [
+     22,
+     221,
+     222,
+     223,
+     224
+    ],
+    "notes": []
+   },
+   {
+    "key": "drill 0.126",
+    "title": "DRILL 3.20",
+    "kind": "drill",
+    "n": 20,
+    "z": -0.1859584466130185,
+    "tool": 464,
+    "rpm": 3750,
+    "feed": 8.5,
+    "skip": false,
+    "must": false,
+    "group": "drill",
+    "plain": true,
+    "plan": [
+     3750,
+     8.5
+    ],
+    "choices": [
+     307,
+     464,
+     1,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139
+    ],
+    "options": [
+     464,
+     104,
+     103
+    ],
+    "notes": []
+   },
+   {
+    "key": "drill 0.2559",
+    "title": "DRILL 6.50",
+    "kind": "drill",
+    "n": 4,
+    "z": -0.22499335672814397,
+    "tool": 481,
+    "rpm": 3000,
+    "feed": 14,
+    "skip": false,
+    "must": false,
+    "group": "drill",
+    "plain": true,
+    "plan": [
+     3000,
+     14
+    ],
+    "choices": [
+     23,
+     481,
+     1,
+     2,
+     3,
+     16,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145
+    ],
+    "options": [
+     481,
+     107,
+     108
+    ],
+    "notes": []
+   },
+   {
+    "key": "drill 0.7087",
+    "title": "BORE 18.00",
+    "kind": "bore",
+    "n": 1,
+    "z": -0.14811023622047242,
+    "tool": 147,
+    "size": [
+     0.70866
+    ],
+    "rpm": 3750,
+    "feed": 23.5,
+    "skip": false,
+    "must": false,
+    "group": "bore",
+    "plain": true,
+    "plan": [
+     3750,
+     23.5
+    ],
+    "choices": [
+     508,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     16,
+     17,
+     18,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154
+    ],
+    "options": [
+     147,
+     508
+    ],
+    "notes": []
+   },
+   {
+    "key": "outline",
+    "title": "CUT IT FREE 139.14 \u00d7 139.14",
+    "kind": "outline",
+    "n": 1,
+    "z": -0.13811023622047244,
+    "tool": 147,
+    "rpm": 3750,
+    "feed": 23.5,
+    "skip": false,
+    "must": false,
+    "group": "clear",
+    "plan": [
+     3750,
+     23.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     16,
+     17,
+     18,
+     19,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155
+    ],
+    "options": [
+     147,
+     4,
+     113,
+     146,
+     3
+    ],
+    "notes": [
+     "7 tabs 6.35 wide and 1.50 high hold it in the stock: saw them through and file them off",
+     "the last 2.01 goes at half the feed and down ramps, slower still beside the tabs and over them, as only 7 tabs hold the part then"
+    ]
+   }
+  ],
+  "holes": [
+   {
+    "d": 0.12598,
+    "n": 20,
+    "thread": "",
+    "ream": false
+   },
+   {
+    "d": 0.25591,
+    "n": 4,
+    "thread": "",
+    "ream": false
+   },
+   {
+    "d": 0.70866,
+    "n": 1,
+    "thread": "",
+    "ream": false
+   }
+  ],
+  "tools": [
+   {
+    "tool": 111,
+    "out": 0.1681,
+    "deep": 0.1381,
+    "wall": 0.1381,
+    "say": ""
+   },
+   {
+    "tool": 1,
+    "out": 0.1681,
+    "deep": 0.1381,
+    "wall": 0.1381,
+    "say": ""
+   },
+   {
+    "tool": 22,
+    "out": 0.1324,
+    "deep": 0.1024,
+    "wall": 0,
+    "say": ""
+   },
+   {
+    "tool": 464,
+    "out": 0.216,
+    "deep": 0.186,
+    "wall": 0.186,
+    "say": ""
+   },
+   {
+    "tool": 481,
+    "out": 0.255,
+    "deep": 0.225,
+    "wall": 0.225,
+    "say": ""
+   },
+   {
+    "tool": 147,
+    "out": 0.1781,
+    "deep": 0.1481,
+    "wall": 0.1481,
+    "say": ""
+   }
+  ]
+ },
+ "made_with": {
+  "111": [
+   0.21875,
+   "7/32 end mill, 2 flute, carbide, sim tool"
+  ],
+  "1": [
+   0.125,
+   "1/8 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  ],
+  "22": [
+   0.5,
+   "[CHAMFER 90] 1/2 90-deg spot drill, sim tool, length 0"
+  ],
+  "464": [
+   0.12598,
+   "[DRILL 118] 3.2 mm drill, sim tool"
+  ],
+  "481": [
+   0.25591,
+   "[DRILL 118] 6.5 mm drill, sim tool"
+  ],
+  "147": [
+   0.31496,
+   "8 mm end mill, carbide, sim tool"
+  ]
+ },
+ "made_text": "695193f0638d6701f96fc1e0f3948785e0c0bdc84d990d64d61449d2330c93c2",
+ "title": "Drone frame from 3 mm plate: four arms with windows and motor mounts, held by tabs in a ring",
+ "example": true
+}

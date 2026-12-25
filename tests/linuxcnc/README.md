@@ -1,0 +1,40 @@
+# On LinuxCNC with a pretend mill
+
+LinuxCNC really runs, and a script presses the buttons of the page as an operator would. A `run-....sh` starts each; those without one of their own are started by `run-probe-check.sh` or `run-air-check.sh`, and say in their first lines how.
+
+**Begin with** [run-probe-check.sh](run-probe-check.sh).
+
+## Zero and tool lengths
+
+| | |
+|---|---|
+| [run-probe-check.sh](run-probe-check.sh)<br>[probe_check.py](probe_check.py)<br>[probe_page.mjs](probe_page.mjs)<br>[probe_part.comp](probe_part.comp) | zero with a touch probe on a pretend block |
+| [setter_check.py](setter_check.py)<br>[setter_page.mjs](setter_page.mjs) | tool lengths |
+| [inspect_page.mjs](inspect_page.mjs) | finding a piece that was clamped anew |
+| [tight_check.py](tight_check.py) | a tight size, with a cutter that isn't as wide as it says |
+
+## Running
+
+| | |
+|---|---|
+| [run-air-check.sh](run-air-check.sh)<br>[air_check.py](air_check.py)<br>[air_page.mjs](air_page.mjs) | in the air first |
+| [run-calls-check.sh](run-calls-check.sh)<br>[calls_check.py](calls_check.py) | does the machine call? |
+| [turn_check.py](turn_check.py)<br>[turn_page.mjs](turn_page.mjs)<br>[turn_probe_page.mjs](turn_probe_page.mjs)<br>[turned.dp](turned.dp)<br>[turned.ngc](turned.ngc) | turning the part |
+| [jaws_check.py](jaws_check.py)<br>[jaws_page.mjs](jaws_page.mjs) | soft jaws |
+| [run-machine-check.sh](run-machine-check.sh)<br>[machine_check.py](machine_check.py)<br>[machine_page.mjs](machine_page.mjs)<br>[machine_faults.comp](machine_faults.comp) | checking a mill with known faults |
+| [run-view-page.sh](run-view-page.sh)<br>[run_view_page.mjs](run_view_page.mjs) | the big view and the photos |
+| [run-whole-page.sh](run-whole-page.sh)<br>[whole_page.mjs](whole_page.mjs) | a part from several sides |
+
+## What they share
+
+| | |
+|---|---|
+| [page_here.mjs](page_here.mjs)<br>[live_page.mjs](live_page.mjs) | the whole page without a browser |
+| [headless_display.py](headless_display.py) | stands in for LinuxCNC's screen |
+| [own_login.py](own_login.py) | a password for the check only |
+
+**Folders**
+
+| | |
+|---|---|
+| [subroutines/](subroutines/) | The subroutines, run by LinuxCNC's own reader |

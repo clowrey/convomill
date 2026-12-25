@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A made-up emblem for tests: a ring, a peak with snow on it, waves, a star and the letters A8. Shapes only, as a drawing program saves a logo. -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="80mm" height="80mm" viewBox="0 0 400 400">
+  <defs>
+    <style type="text/css"><![CDATA[
+      /* two inks */
+      .dark, #peak { fill: #1f2a36 }
+      .none { fill: none; stroke: none }
+    ]]></style>
+    <path id="wave" d="M-110 0c18-16 37-16 55 0s37 16 55 0 37-16 55 0 37 16 55 0v14c-18 16-37 16-55 0s-37-16-55 0-37 16-55 0-37-16-55 0z"/>
+  </defs>
+  <rect class="none" width="400" height="400"/>
+  <path class="dark" fill-rule="evenodd" d="M200 20a180 180 0 1 1 0 360a180 180 0 1 1 0-360zM200 42a158 158 0 1 0 0 316a158 158 0 1 0 0-316z"/>
+  <g transform="translate(200 165)">
+    <path id="peak" d="M-95 55L-20-60Q0-85 20-60L95 55z"/>
+    <path fill="#fff" d="M-20-34L0-58 20-34 10-24 0-36-10-24z"/>
+  </g>
+  <use xlink:href="#wave" class="dark" transform="translate(200 245)"/>
+  <use xlink:href="#wave" class="dark" x="200" y="276"/>
+  <polygon class="dark" points="290,95 295.9,111.9 313.8,112.3 299.5,123.1 304.7,140.2 290,130 275.3,140.2 280.5,123.1 266.2,112.3 284.1,111.9"/>
+  <g class="dark" transform="translate(166,346) scale(.45)">
+    <path d="M0 0V-8L8-10 34-80H48L74-10 82-8V0H48V-8L56-10 51-24H29L24-10 32-8V0zM32-34H48L40-58z"/>
+    <path fill-rule="evenodd" d="M124-81c17 0 28 8 28 21 0 8-5 14-13 18 10 4 16 11 16 20 0 14-13 23-31 23s-31-9-31-23c0-9 6-16 16-20-8-4-13-10-13-18 0-13 11-21 28-21zM124-71c-8 0-13 4-13 11s5 11 13 11 13-4 13-11-5-11-13-11zM124-37c-10 0-16 5-16 13s6 13 16 13 16-5 16-13-6-13-16-13z"/>
+  </g>
+</svg>

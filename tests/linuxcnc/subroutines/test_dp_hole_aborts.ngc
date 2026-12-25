@@ -1,0 +1,28 @@
+(test_dp_hole_aborts.ngc - invalid dp_hole input; check_ngc.py runs each case on its own)
+(and expects the interpreter to stop with the abort message before any motion.)
+G20 G17 G90 G40 G94
+T16 M6 G43
+S1000 M3
+G0 X0 Y0 Z1
+(DEBUG, case cycle6_load_position expect=load_position)
+o<dp_hole> call [1] [1] [-0.5] [0.1] [0.5] [6] [10] [0] [0] [0.02] [0] [0]
+(DEBUG, case cycle_negative expect=cycle)
+o<dp_hole> call [1] [1] [-0.5] [0.1] [0.5] [-1] [10] [0] [0] [0.02] [0] [0]
+(DEBUG, case cycle9 expect=cycle)
+o<dp_hole> call [1] [1] [-0.5] [0.1] [0.5] [9] [10] [0] [0] [0.02] [0] [0]
+(DEBUG, case cycle_frac expect=cycle)
+o<dp_hole> call [1] [1] [-0.5] [0.1] [0.5] [1.5] [10] [0] [0] [0.02] [0] [0]
+(DEBUG, case z_above_r1 expect=below)
+o<dp_hole> call [1] [1] [0.2] [0.1] [0.5] [1] [10] [0] [0] [0.02] [0] [0]
+(DEBUG, case z_equals_r1 expect=below)
+o<dp_hole> call [1] [1] [0.1] [0.1] [0.5] [3] [10] [0] [0.1] [0.02] [0] [0]
+(DEBUG, case no_feed expect=feed)
+o<dp_hole> call [1] [1] [-0.5] [0.1] [0.5] [1] [0] [0] [0] [0.02] [0] [0]
+(DEBUG, case negative_peck expect=peck)
+o<dp_hole> call [1] [1] [-0.5] [0.1] [0.5] [3] [10] [0] [-0.1] [0.02] [0] [0]
+(DEBUG, case negative_dwell expect=dwell)
+o<dp_hole> call [1] [1] [-0.5] [0.1] [0.5] [2] [10] [-1] [0] [0.02] [0] [0]
+(DEBUG, case rigid_tap_no_speed expect=pitch)
+S0
+o<dp_hole> call [1] [1] [-0.5] [0.1] [0.5] [8] [10] [0] [0] [0.02] [0] [0]
+M2

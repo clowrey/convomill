@@ -1,0 +1,178 @@
+(info: dp_hole - one hole: position, drill, counterbore, peck, tap, bore, dead-spindle bore, rigid tap)
+o<dp_hole> sub
+#<x> = #1 (=0 Hole X)
+#<y> = #2 (=0 Hole Y)
+#<z> = #3 (=-0.5 Depth Z)
+#<r1> = #4 (=0.1 Ref plane 1)
+#<r2> = #5 (=0.5 Ref plane 2)
+#<cyc> = #6 (=1 Cycle)
+#<f> = #7 (=10 Feed)
+#<dwell> = #8 (=0 Dwell sec)
+#<peck> = #9 (=0 Peck depth)
+#<pclr> = #10 (=0.02 Peck clear)
+#<brk> = #11 (=0 Chip break)
+#<pitch> = #12 (=0 Tap pitch)
+(Cycles, the ConvoMill G numbers: 0 position only, 1 drill, 2 counterbore with dwell, 3 peck,)
+(4 tap with a floating holder, 5 bore with feed out, 7 dead-spindle bore, 8 rigid tap. ConvoMill G6)
+(is load position, an origin shift the translator handles, never a hole, so cycle 6 aborts.)
+(Holes are plain G0/G1/G4 moves, no G8x, so both reference planes and the peck clearance)
+(are honoured exactly. End Z = max r1 r2.)
+(Choices where the spec is open: pclr 0 = 0.02 in or 0.5 mm, dwell is skipped when 0,)
+(the peck retract never goes above r1, cycle 0 needs no valid depth or feed.)
+
+#<dp_abs> = #<_absolute>
+#<dp_plane> = #<_plane>
+G90 G17
+
+#<top> = #<r1>
+o101 if [#<r2> GT #<r1>]
+  #<top> = #<r2>
+o101 endif
+
+(input checks, before any motion)
+o100 if [#<cyc> EQ 6]
+  (abort, dp_hole: cycle 6 is ConvoMill load position, not a hole cycle)
+o100 endif
+o102 if [[#<cyc> LT 0] OR [#<cyc> GT 8] OR [#<cyc> NE FIX[#<cyc>]]]
+  (abort, dp_hole: cycle must be 0 1 2 3 4 5 7 or 8)
+o102 endif
+o103 if [#<cyc> NE 0]
+  o104 if [#<z> GE #<r1>]
+    (abort, dp_hole: depth z must be below r1)
+  o104 endif
+  o105 if [[#<cyc> NE 8] AND [#<f> LE 0]]
+    (abort, dp_hole: feed must be > 0)
+  o105 endif
+  o106 if [#<dwell> LT 0]
+    (abort, dp_hole: dwell must be >= 0)
+  o106 endif
+o103 endif
+#<pc> = #<pclr>
+o107 if [#<cyc> EQ 3]
+  o108 if [#<peck> LT 0]
+    (abort, dp_hole: peck must be >= 0)
+  o108 endif
+  o109 if [#<pclr> LT 0]
+    (abort, dp_hole: peck clearance must be >= 0)
+  o109 endif
+  o110 if [#<pc> EQ 0]
+    #<pc> = 0.02
+    o111 if [#<_metric> EQ 1]
+      #<pc> = 0.5
+    o111 endif
+  o110 endif
+o107 endif
+#<k> = #<pitch>
+o112 if [#<cyc> EQ 8]
+  o113 if [#<k> LT 0]
+    (abort, dp_hole: tap pitch must be >= 0)
+  o113 endif
+  o114 if [#<k> EQ 0]
+    o115 if [[#<f> LE 0] OR [#<_rpm> LE 0]]
+      (abort, dp_hole: rigid tap needs a pitch, or a feed and a spindle speed)
+    o115 endif
+    #<k> = [#<f> / #<_rpm>]
+  o114 endif
+o112 endif
+
+(position: climb to the clearance plane first if below it, then X Y at the current Z)
+o120 if [#<_z> LT #<top>]
+  G0 Z#<top>
+o120 endif
+G0 X#<x> Y#<y>
+
+o121 if [#<cyc> EQ 0]
+  G0 Z#<top>
+o121 else
+  G0 Z#<r1>
+  o122 if [#<cyc> EQ 1]
+    (drill)
+    G1 Z#<z> F#<f>
+    G0 Z#<r1>
+  o122 elseif [#<cyc> EQ 2]
+    (counterbore)
+    G1 Z#<z> F#<f>
+    o123 if [#<dwell> GT 0]
+      G4 P#<dwell>
+    o123 endif
+    G0 Z#<r1>
+  o122 elseif [#<cyc> EQ 3]
+    (peck: equal pecks of peck depth, the last one stops exactly at z)
+    o124 if [#<peck> LE 0]
+      G1 Z#<z> F#<f>
+    o124 else
+      #<n> = FUP[[#<r1> - #<z>] / #<peck> - 0.0001]
+      o125 if [#<n> LT 1]
+        #<n> = 1
+      o125 endif
+      #<i> = 1
+      #<bot> = #<r1>
+      o126 while [#<i> LE #<n>]
+        #<nb> = [#<r1> - #<i> * #<peck>]
+        o127 if [#<i> EQ #<n>]
+          #<nb> = #<z>
+        o127 endif
+        o128 if [[#<i> GT 1] AND [#<brk> EQ 0]]
+          (rapid back down to pclr above the previous bottom)
+          #<rz> = [#<bot> + #<pc>]
+          o129 if [#<rz> GT #<r1>]
+            #<rz> = #<r1>
+          o129 endif
+          G0 Z#<rz>
+        o128 endif
+        G1 Z#<nb> F#<f>
+        #<bot> = #<nb>
+        o130 if [#<i> LT #<n>]
+          o131 if [#<brk> EQ 0]
+            G0 Z#<r1>
+          o131 else
+            (chip break: back off pclr only, then feed on from there)
+            #<rz> = [#<bot> + #<pc>]
+            o132 if [#<rz> GT #<r1>]
+              #<rz> = #<r1>
+            o132 endif
+            G0 Z#<rz>
+          o131 endif
+        o130 endif
+        #<i> = [#<i> + 1]
+      o126 endwhile
+    o124 endif
+    G0 Z#<r1>
+  o122 elseif [#<cyc> EQ 4]
+    (tap, floating holder, spindle M3 on entry: feed in, reverse, feed out, forward again)
+    G1 Z#<z> F#<f>
+    o133 if [#<dwell> GT 0]
+      G4 P#<dwell>
+    o133 endif
+    M4
+    G1 Z#<r1>
+    M3
+  o122 elseif [#<cyc> EQ 5]
+    (bore, feed out smoothly to max r1 r2 as on the classic control)
+    G1 Z#<z> F#<f>
+    o134 if [#<dwell> GT 0]
+      G4 P#<dwell>
+    o134 endif
+    G1 Z#<top>
+  o122 elseif [#<cyc> EQ 7]
+    (dead-spindle bore: stop at the bottom, rapid out, restart M3)
+    G1 Z#<z> F#<f>
+    M5
+    G0 Z#<r1>
+    M3
+  o122 elseif [#<cyc> EQ 8]
+    (rigid tap: LinuxCNC reverses and returns to the start Z r1 by itself)
+    G33.1 Z#<z> K#<k>
+  o122 endif
+  G0 Z#<top>
+o121 endif
+
+o190 if [#<dp_plane> EQ 180]
+  G18
+o190 elseif [#<dp_plane> EQ 190]
+  G19
+o190 endif
+o191 if [#<dp_abs> EQ 0]
+  G91
+o191 endif
+o<dp_hole> endsub

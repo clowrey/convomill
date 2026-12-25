@@ -1,0 +1,54 @@
+(info: dp_hole_line - holes along an angled line, each one a dp_hole call)
+o<dp_hole_line> sub
+#<sx> = #1 (=0 Start X)
+#<sy> = #2 (=0 Start Y)
+#<dx> = #3 (=1 Spacing)
+#<ang> = #4 (=0 Line angle deg)
+#<n> = #5 (=4 Holes)
+#<skip> = #6 (=0 Skip hole)
+#<z> = #7 (=-0.5 Depth Z)
+#<r1> = #8 (=0.1 Ref plane 1)
+#<r2> = #9 (=0.5 Ref plane 2)
+#<cyc> = #10 (=1 Cycle)
+#<f> = #11 (=10 Feed)
+#<dwell> = #12 (=0 Dwell sec)
+#<peck> = #13 (=0 Peck depth)
+#<pclr> = #14 (=0.02 Peck clear)
+#<brk> = #15 (=0 Chip break)
+#<pitch> = #16 (=0 Tap pitch)
+
+#<dp_abs> = #<_absolute>
+#<dp_plane> = #<_plane>
+G90 G17
+
+o2401 if [[#<n> LT 1] OR [#<n> NE FIX[#<n>]]]
+  (abort, dp_hole_line: number of holes must be a whole number >= 1)
+o2401 endif
+o2402 if [[#<n> GT 1] AND [#<dx> EQ 0]]
+  (abort, dp_hole_line: spacing cannot be 0 when n > 1)
+o2402 endif
+o2403 if [[#<skip> LT 0] OR [#<skip> GT #<n>] OR [#<skip> NE FIX[#<skip>]] OR [[#<n> EQ 1] AND [#<skip> EQ 1]]]
+  (abort, dp_hole_line: skip must be 0 or valid hole index and cannot skip sole hole)
+o2403 endif
+
+#<ux> = COS[#<ang>]
+#<uy> = SIN[#<ang>]
+#<i> = 0
+o2410 while [#<i> LT #<n>]
+  o2411 if [[#<i> + 1] NE #<skip>]
+    #<hx> = [#<sx> + #<i> * #<dx> * #<ux>]
+    #<hy> = [#<sy> + #<i> * #<dx> * #<uy>]
+    o<dp_hole> call [#<hx>] [#<hy>] [#<z>] [#<r1>] [#<r2>] [#<cyc>] [#<f>] [#<dwell>] [#<peck>] [#<pclr>] [#<brk>] [#<pitch>]
+  o2411 endif
+  #<i> = [#<i> + 1]
+o2410 endwhile
+
+o2490 if [#<dp_plane> EQ 180]
+  G18
+o2490 elseif [#<dp_plane> EQ 190]
+  G19
+o2490 endif
+o2491 if [#<dp_abs> EQ 0]
+  G91
+o2491 endif
+o<dp_hole_line> endsub

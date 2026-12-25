@@ -1,0 +1,361 @@
+{
+ "schema_version": 1,
+ "name": "heat_sink",
+ "units": "inch",
+ "origin": "corner",
+ "stock_bbox": {
+  "x": [
+   0.0,
+   3.0
+  ],
+  "y": [
+   0.0,
+   2.5
+  ],
+  "z": [
+   -0.75,
+   0.0
+  ]
+ },
+ "stock": {
+  "x": 3.0,
+  "y": 2.5,
+  "z": 0.75
+ },
+ "part_script": "# Heat sink: straight fins with slots between them, and a screw hole at each end.\nfrom build123d import *\nfrom mill import *\n\nunits(\"inch\")\nTOP = (Align.CENTER, Align.CENTER, Align.MAX)\n\n# Body\nlength = 3              # Length\nwidth = 2.5             # Width\nhigh = 0.75             # Height\n\n# Fins\nslots = 5               # Slots between them\nslot = 0.25             # Slots, width\nslot_deep = 0.5         # Slots, depth\n\n# Screws\nscrew = 0.201           # Holes\nscrew_in = 0.25         # From the ends\n\npart = Pos(length / 2, width / 2, 0) * Box(length, width, high, align=TOP)\npitch = width / (slots + 0.6)\npart -= Pos(length / 2, width / 2, 0) * GridLocations(1, pitch, 1, int(slots)) * Box(length + 1, slot, slot_deep, align=TOP)\nfor x in (0, length):                       # flat ends for the screws, whatever the slots are\n    part -= Pos(x, width / 2, 0) * Box(4 * screw_in, width + 1, slot_deep, align=TOP)\nfor x in (screw_in, length - screw_in):\n    part -= Pos(x, width / 2, 0) * Cylinder(screw / 2, high, align=TOP)\n\nsetup(\"top\", origin=\"corner\")\nvise(jaws=\"Y\", grip=0.2)\n",
+ "part_setup": "top",
+ "part_cam": {
+  "out": "ngc",
+  "material": "aluminum",
+  "maxRpm": 3750,
+  "spot": true,
+  "coolant": true,
+  "tabs": true,
+  "name": "heat_sink",
+  "over": {}
+ },
+ "part_cuts": {
+  "cuts": [
+   {
+    "key": "pocket 1.500 1.250 0.500",
+    "title": "OPEN POCKET 3.000 \u00d7 2.500, ITS WIDE PLACES",
+    "kind": "pocket",
+    "n": 1,
+    "z": -0.5,
+    "tool": 154,
+    "rpm": 3750,
+    "feed": 56.5,
+    "skip": false,
+    "must": false,
+    "group": "light",
+    "plan": [
+     3750,
+     56.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     154,
+     10,
+     153,
+     9,
+     18
+    ],
+    "notes": [
+     "light, quick cuts: 0.500 deep and 0.142 from the side. Its edges must be that long"
+    ]
+   },
+   {
+    "key": "walls 1.500 1.250 0.500",
+    "title": "WALLS OF OPEN POCKET 3.000 \u00d7 2.500, AND NARROW PLACES",
+    "kind": "walls",
+    "n": 1,
+    "z": -0.5,
+    "tool": 145,
+    "rpm": 3750,
+    "feed": 23,
+    "skip": false,
+    "must": false,
+    "group": "light",
+    "plan": [
+     3750,
+     23
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     145,
+     112,
+     111,
+     144,
+     110
+    ],
+    "notes": [
+     "light, quick cuts: 0.500 deep and 0.043 from the side. Its edges must be that long"
+    ]
+   },
+   {
+    "key": "spot",
+    "title": "SPOT",
+    "kind": "spot",
+    "n": 2,
+    "z": -0.5804,
+    "tool": 22,
+    "rpm": 900,
+    "feed": 8.1,
+    "skip": false,
+    "must": true,
+    "group": "spot",
+    "plan": [
+     900,
+     8.1
+    ],
+    "choices": [
+     22,
+     221,
+     222,
+     223,
+     224,
+     225,
+     226,
+     227,
+     229,
+     230,
+     231,
+     232,
+     233,
+     234
+    ],
+    "options": [
+     22,
+     221,
+     222,
+     223,
+     225
+    ],
+    "notes": []
+   },
+   {
+    "key": "drill 0.201",
+    "title": "DRILL 0.201",
+    "kind": "drill",
+    "n": 2,
+    "z": -0.8403864922122699,
+    "tool": 24,
+    "rpm": 3750,
+    "feed": 13.5,
+    "skip": false,
+    "must": false,
+    "group": "drill",
+    "plain": true,
+    "plan": [
+     3750,
+     13.5
+    ],
+    "choices": [
+     24,
+     312,
+     367,
+     1,
+     2,
+     16,
+     106,
+     107,
+     108,
+     109,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143
+    ],
+    "options": [
+     24
+    ],
+    "notes": []
+   }
+  ],
+  "holes": [
+   {
+    "d": 0.201,
+    "n": 2,
+    "thread": "",
+    "ream": false
+   }
+  ],
+  "tools": [
+   {
+    "tool": 154,
+    "out": 0.53,
+    "deep": 0.5,
+    "wall": 0.5,
+    "say": ""
+   },
+   {
+    "tool": 145,
+    "out": 0.53,
+    "deep": 0.5,
+    "wall": 0.5,
+    "say": ""
+   },
+   {
+    "tool": 22,
+    "out": 0.6104,
+    "deep": 0.5804,
+    "wall": 0,
+    "say": ""
+   },
+   {
+    "tool": 24,
+    "out": 0.8704,
+    "deep": 0.8404,
+    "wall": 0.3404,
+    "say": ""
+   }
+  ]
+ },
+ "made_with": {
+  "154": [
+   0.70866,
+   "18 mm end mill, carbide, sim tool"
+  ],
+  "145": [
+   0.23622,
+   "6 mm end mill, carbide, sim tool"
+  ],
+  "22": [
+   0.5,
+   "[CHAMFER 90] 1/2 90-deg spot drill, sim tool, length 0"
+  ],
+  "24": [
+   0.201,
+   "[DRILL 118] #7 drill (1/4-20 tap drill), sim tool, length 0"
+  ]
+ },
+ "made_text": "ee44345dafb5e469d87e48382bad490a76cb7e3a4086363b7d7ea91aef1ca79d",
+ "title": "Heat sink: straight fins with slots between them, and a screw hole at each end",
+ "example": true
+}

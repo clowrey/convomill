@@ -1,0 +1,72 @@
+(coords.ngc - work offsets, G10 L2 with rotation, G10 L20, G92 family, G52, G28/G30, G53)
+G20 G17 G90 G40 G94
+F10
+G10 L2 P1 X1 Y2 Z0.5
+G10 L2 P2 X-3 Y4 Z0 R30
+G54
+G0 X0 Y0 Z0
+G1 X1 Y1
+(DEBUG, g54 x=#5221 y=#5222 z=#5223 r=#5230)
+G55
+G0 X0 Y0
+G1 X1 Y0
+G1 X1 Y1
+G2 X0 Y1 R0.5
+(DEBUG, g55 x=#5241 y=#5242 r=#5250 pos=#<_x>,#<_y>)
+(G10 L20: make the current position read the given values)
+G10 L20 P3 X0 Y0
+G56
+G1 X0.5 Y0.5
+(DEBUG, g56 x=#5261 y=#5262)
+(G10 L20 in a rotated system)
+G55
+G10 L20 P2 X0
+G1 X1 Y1
+(DEBUG, g55 after L20 x=#5241 y=#5242)
+G54
+(G92 offsets)
+G0 X1 Y1
+G92 X0 Y0
+G1 X1 Y0
+(DEBUG, g92 #5211=#5211 #5212=#5212 #5210=#5210)
+G92.2
+G1 X1 Y1
+G92.3
+G1 X0 Y0
+G92.1
+G1 X0 Y0
+(DEBUG, after g92.1 #5210=#5210 #5211=#5211)
+(G52 local offset)
+G52 X1 Y1
+G0 X0 Y0
+G52 X0 Y0
+G0 X0 Y0
+(G28 and G30 with stored positions)
+#5161 = 2
+#5162 = 3
+#5163 = 1
+#5181 = -1
+#5182 = -2
+#5183 = 2
+G28
+G28 Z0.5
+G30 X1
+G0 X0 Y0 Z0
+G28.1
+(DEBUG, g28.1 #5161=#5161 #5162=#5162)
+G30.1
+(G53 machine coordinates)
+G53 G0 X0 Y0 Z0
+G0 X0 Y0
+(G59.1 .. G59.3 and #5220)
+G10 L2 P9 X5
+G59.3
+G0 X0
+(DEBUG, coord system #5220=#5220 _coord_system=#<_coord_system>)
+G54
+(G10 L2 R alone keeps the offsets)
+G10 L2 P1 R45
+G0 X1 Y0
+G10 L2 P1 R0
+G0 X1 Y0
+M2

@@ -1,0 +1,42 @@
+/* Classic: the original control's screens and keys, drawn in the new interface's style (page.css). */
+.classic { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100vh; }
+#c-main { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(400px, 1fr); gap: 12px; padding: 0 12px 12px; min-height: 0; }
+#c-left, #c-right { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+#crt { flex: 1; min-height: 0; container-type: size; background: #0a0b0c; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+/* 82 columns by about 27 rows, as large as fits */
+#scr { height: 100%; font: 600 min(calc(100cqw / 50.5), calc(100cqh / 38.5))/1.36 var(--mono); padding: .7em .9em; display: flex; flex-direction: column; gap: .55em; color: #f2f1ec; cursor: default; user-select: none; -webkit-user-select: none; }
+#scr .head, #scr .row { display: flex; gap: 1.2ch; align-items: baseline; } #scr .head > :last-child { margin-left: auto; }
+#scr .cols { flex: 1; min-height: 0; display: grid; gap: 2ch; }
+#scr b, #scr .inv { font-weight: 700; background: #f2f1ec; color: #0a0b0c; padding: 0 .6ch; } #scr .tag { background: #8d9094; color: #0a0b0c; padding: 0 .8ch; font-weight: 700; } #scr .g { color: #8d9094; }
+#scr p { margin: 0; white-space: pre; overflow: hidden; text-overflow: ellipsis; } #scr .big { font-size: 1.55em; line-height: 1.4; }
+#scr [data-key], #scr [data-go] { cursor: pointer; } #scr [data-key]:hover, #scr [data-go]:hover { color: var(--sel); } #scr .off { color: #55585d; }
+#scr .foot { margin-top: auto; min-height: 1.4em; background: #1b1d20; padding: .05em .8ch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #scr .foot.ask { background: var(--sel); color: #0a0b0c; }
+#scr .word { display: grid; grid-template-columns: 2ch 10ch 1fr; padding: 0 .5ch; white-space: pre; } #scr .word.on { background: #f2f1ec; color: #0a0b0c; } #scr .word.no { color: #8d9094; } #scr .word i { font-style: normal; font-weight: 400; }
+#scr .list { min-height: 0; overflow: hidden; } #scr .list p { padding: 0 .5ch; } #scr .list p.on { background: #f2f1ec; color: #0a0b0c; }
+#scr .cat { columns: 4; column-gap: 1.5ch; flex: 1; min-height: 0; column-fill: auto; } #scr table { border-spacing: 2ch 0; margin-left: -2ch; } #scr td, #scr th { text-align: right; font-weight: inherit; } #scr tr.on td { background: #f2f1ec; color: #0a0b0c; }
+#scr .cursor { background: #f2f1ec; color: #0a0b0c; }
+#soft { display: grid; grid-template-columns: 48px 1fr 48px; gap: 8px; } #softs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+#soft button { min-height: 64px; padding: 4px; white-space: normal; font: 700 13px/1.2 var(--sans); background: var(--text); color: #17181a; border-color: var(--text); overflow-wrap: anywhere; } #soft > button { background: var(--raise); color: var(--text); border-color: var(--line); }
+#softs button:disabled { background: #1b1d20; border-color: #1b1d20; opacity: 1; }
+#c-right #stage { flex: 1; min-height: 150px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+#keys { display: grid; grid-template-columns: 7fr 3.4fr; gap: 8px; }
+#keys button { min-height: 44px; padding: 0; font: 700 15px var(--sans); } .k-top { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } #keys .k-top button { min-height: 48px; font-size: 12px; line-height: 1.25; }
+#k-abc { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; } #k-123 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } #k-abc .idle { opacity: .35; }
+.k-end { grid-column: 1 / -1; display: grid; grid-template-columns: 7fr 3.4fr; gap: 8px; } .k-end [data-key="ENTER"] { background: var(--text); color: #17181a; }
+#c-run { display: grid; grid-template-columns: 1fr auto 210px; gap: 10px; align-items: stretch; } #c-run .ovr { grid-template-columns: 40px 1fr 48px; } #c-run button { min-height: 66px; } #c-run #b-main { width: auto; }
+.classic .two { grid-template-columns: 110px 1fr; } .classic .two .lbl i { font-style: normal; }
+/* graphics: the 3D view where the screen was */
+.gfx #c-main { grid-template-columns: 1fr minmax(400px, .5fr); } .gfx #crt { flex: none; height: 74px; } .gfx #scr { font-size: 15px; }
+.gfx #c-left #stage { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; } .gfx #c-right { justify-content: flex-end; }
+@media (max-height: 820px) { #keys button { min-height: 36px; } #soft button { min-height: 52px; } }
+@media (max-width: 1150px) { #c-main { grid-template-columns: minmax(0, 1.3fr) 380px; gap: 8px; padding: 0 8px 8px; } }
+/* a phone held upright: the screen (drag it to see the rest), its soft keys, the keyboard. The 3D view is there in graphics. */
+@media (max-width: 760px) {
+  .classic { height: 100dvh; grid-template-columns: minmax(0, 1fr); } #soft { min-width: 0; } .classic #top { flex-wrap: wrap; gap: 8px; } .classic #c-prog { order: -1; } .classic .ui-switch { display: flex; order: 5; flex: 1 0 100%; } .classic .ui-switch > * { flex: 1; text-align: center; padding: 6px; }
+  #c-main, .gfx #c-main { display: flex; flex-direction: column; gap: 6px; padding: 0 8px 8px; } #c-left { flex: 1; gap: 6px; } #c-right { flex: none; gap: 6px; }
+  #crt { overflow: auto; container-type: normal; border-radius: 8px; } #scr { width: 540px; height: auto; min-height: 100%; font-size: 10.5px; } .gfx #scr { font-size: 12px; }
+  #c-right #stage { display: none; }
+  #soft { grid-template-columns: 36px 1fr 36px; gap: 4px; } #softs { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; } #soft button { min-height: 38px; font-size: 11px; line-height: 1.1; padding: 2px; }
+  #keys { gap: 6px; } #keys button { min-height: 34px; font-size: 14px; } #keys .k-top button { min-height: 38px; font-size: 11px; } .k-top, #k-abc, #k-123 { gap: 4px; } #k-abc button { overflow: hidden; } #k-abc [data-key="INCR"] { font-size: 9px; }
+  #c-run { grid-template-columns: 1fr auto 40%; gap: 6px; } #c-run button { min-height: 50px; padding: 0 10px; font-size: 14px !important; } #c-run .ovr { grid-template-columns: 1fr; gap: 0; min-height: 0; font-size: 12px; } #c-run .ovr output { display: none; }
+}

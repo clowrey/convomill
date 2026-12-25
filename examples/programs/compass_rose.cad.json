@@ -1,0 +1,493 @@
+{
+ "schema_version": 1,
+ "name": "compass_rose",
+ "units": "inch",
+ "origin": "center",
+ "stock_bbox": {
+  "x": [
+   -3.25,
+   3.25
+  ],
+  "y": [
+   -3.25,
+   3.25
+  ],
+  "z": [
+   -0.375,
+   0.03
+  ]
+ },
+ "stock": {
+  "x": 6.5,
+  "y": 6.5,
+  "z": 0.405
+ },
+ "part_script": "# Compass rose: eight points and a ring, carved into a round plate with a V tool, with a hole in the middle.\nfrom math import cos, pi, sin\n\nfrom build123d import *\nfrom mill import *\n\nunits(\"inch\")\n\n# Plate\nsize = 4                # Diameter\nthick = 0.375           # Thickness\nbolt = 0.257            # Hole in the middle, diameter\n\n# Rose\nlong_points = 1.3       # Long points, length\nshort_points = 0.8      # Short points, length\nwaist = 0.3             # Where two points meet, from the middle\nring = 1.62             # Ring, radius\nring_wide = 0.12        # Ring, width\ndeep = 0.1              # Greatest depth\n\npart = extrude(Circle(size / 2), -thick)\npart -= extrude(Circle(bolt / 2), -thick)\npart = chamfer(part.edges().filter_by(GeomType.CIRCLE).group_by(Axis.Z)[-1].sort_by(SortBy.RADIUS)[-1], 0.04)\n\n\ndef point(at, long):\n    \"\"\"one point of the star: a slim kite from near the middle outwards\"\"\"\n    a, b = at * pi / 4, pi / 8\n    way = lambda r, w: (r * cos(a + w), r * sin(a + w))\n    return Polygon(way(waist, 0), way(waist / cos(b) + 0.12, b * 0.8), way(long, 0), way(waist / cos(b) + 0.12, -b * 0.8), align=None)\n\n\ncarve([point(i, long_points if i % 2 == 0 else short_points) for i in range(8)], depth=deep)\ncarve(Circle(ring + ring_wide / 2) - Circle(ring - ring_wide / 2), depth=deep)\n\nsetup(\"top\", \"+Z\", origin=\"center\")\nclamp(at=(-3.625, 0, 0.03), size=(1.5, 1, 0.75))\nclamp(at=(3.625, 0, 0.03), size=(1.5, 1, 0.75))\nclamp(at=(0, -3.625, 0.03), size=(1, 1.5, 0.75))\nclamp(at=(0, 3.625, 0.03), size=(1, 1.5, 0.75))\n",
+ "part_setup": "top",
+ "part_cam": {
+  "out": "ngc",
+  "material": "aluminum",
+  "maxRpm": 3750,
+  "spot": true,
+  "coolant": true,
+  "tabs": true,
+  "name": "compass_rose",
+  "over": {}
+ },
+ "part_cuts": {
+  "cuts": [
+   {
+    "key": "face",
+    "title": "FACE 5.460 \u00d7 5.460, 0.030 OFF",
+    "kind": "face",
+    "n": 1,
+    "z": 0,
+    "tool": 118,
+    "rpm": 2450,
+    "feed": 57,
+    "skip": false,
+    "must": false,
+    "group": "face",
+    "plan": [
+     2450,
+     57
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157,
+     211,
+     212,
+     213,
+     214,
+     215,
+     216,
+     217,
+     218,
+     219
+    ],
+    "options": [
+     214,
+     215,
+     213,
+     219,
+     218
+    ],
+    "notes": [
+     "the stock's top is at Z0.030 in this program: set Z by that"
+    ]
+   },
+   {
+    "key": "spot",
+    "title": "SPOT",
+    "kind": "spot",
+    "n": 1,
+    "z": -0.10280000000000002,
+    "tool": 22,
+    "rpm": 900,
+    "feed": 8.1,
+    "skip": false,
+    "must": true,
+    "group": "spot",
+    "plan": [
+     900,
+     8.1
+    ],
+    "choices": [
+     22,
+     221,
+     222,
+     223,
+     224,
+     225,
+     226,
+     227,
+     229,
+     230,
+     231,
+     232,
+     233,
+     234
+    ],
+    "options": [
+     22,
+     221,
+     222,
+     223,
+     224
+    ],
+    "notes": []
+   },
+   {
+    "key": "drill 0.257",
+    "title": "DRILL 0.257",
+    "kind": "drill",
+    "n": 1,
+    "z": -0.4822105895450416,
+    "tool": 23,
+    "rpm": 2950,
+    "feed": 13.5,
+    "skip": false,
+    "must": false,
+    "group": "drill",
+    "plain": true,
+    "plan": [
+     2950,
+     13.5
+    ],
+    "choices": [
+     23,
+     481,
+     1,
+     2,
+     3,
+     16,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145
+    ],
+    "options": [
+     23,
+     107,
+     108
+    ],
+    "notes": []
+   },
+   {
+    "key": "chamfer 0.040 45",
+    "title": "CHAMFER 0.040 \u00d7 45\u00b0",
+    "kind": "chamfer",
+    "n": 1,
+    "z": -0.06,
+    "tool": 245,
+    "rpm": 3750,
+    "feed": 7.2,
+    "skip": false,
+    "must": false,
+    "group": "chamfer",
+    "plan": [
+     3750,
+     7.2
+    ],
+    "choices": [
+     22,
+     221,
+     222,
+     223,
+     224,
+     241,
+     242,
+     243,
+     244,
+     245,
+     246,
+     247,
+     260,
+     261,
+     262,
+     263
+    ],
+    "options": [
+     245,
+     244,
+     22,
+     243,
+     246
+    ],
+    "notes": []
+   },
+   {
+    "key": "carve 0.1000 0.0000",
+    "title": "CARVE 9 SHAPES, 0.100 DEEP AT MOST",
+    "kind": "carve",
+    "n": 9,
+    "z": -0.1,
+    "tool": 245,
+    "rpm": 3750,
+    "feed": 7.2,
+    "skip": false,
+    "must": false,
+    "group": "carve",
+    "plan": [
+     3750,
+     7.2
+    ],
+    "choices": [
+     22,
+     222,
+     223,
+     224,
+     226,
+     227,
+     231,
+     232,
+     243,
+     244,
+     245,
+     246,
+     247,
+     248,
+     249,
+     250,
+     251,
+     253,
+     254,
+     255,
+     260,
+     261,
+     262,
+     263,
+     267,
+     268
+    ],
+    "options": [
+     245,
+     244,
+     243
+    ],
+    "notes": [
+     "0.100 deep in the widest place, in 2 layers",
+     "the flat floor with the V tool, 6 in of lines close together",
+     "T245's point is taken as sharp: if it is flat, say how wide in its comment, as [CHAMFER 90 T0.01]"
+    ]
+   },
+   {
+    "key": "outline",
+    "title": "CUT IT FREE 4.000 \u00d7 4.000",
+    "kind": "outline",
+    "n": 1,
+    "z": -0.395,
+    "tool": 7,
+    "rpm": 3750,
+    "feed": 37.5,
+    "skip": false,
+    "must": false,
+    "group": "clear",
+    "plan": [
+     3750,
+     37.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     16,
+     17,
+     18,
+     19,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156
+    ],
+    "options": [
+     7,
+     151,
+     116,
+     152,
+     6
+    ],
+    "notes": [
+     "4 tabs 0.250 wide and 0.060 high hold it in the stock: saw them through and file them off",
+     "the last 0.080 goes at half the feed and down ramps, slower still beside the tabs and over them, as only 4 tabs hold the part then"
+    ]
+   }
+  ],
+  "holes": [
+   {
+    "d": 0.257,
+    "n": 1,
+    "thread": "",
+    "ream": false
+   }
+  ],
+  "tools": [
+   {
+    "tool": 118,
+    "out": 0.81,
+    "deep": 0.03,
+    "wall": 0.03,
+    "say": ""
+   },
+   {
+    "tool": 22,
+    "out": 0.1328,
+    "deep": 0.1328,
+    "wall": 0,
+    "say": ""
+   },
+   {
+    "tool": 23,
+    "out": 0.5122,
+    "deep": 0.5122,
+    "wall": 0.4822,
+    "say": ""
+   },
+   {
+    "tool": 245,
+    "out": 0.87,
+    "deep": 0.13,
+    "wall": 0,
+    "say": ""
+   },
+   {
+    "tool": 7,
+    "out": 1.205,
+    "deep": 0.425,
+    "wall": 0.395,
+    "say": ""
+   }
+  ]
+ },
+ "made_with": {
+  "118": [
+   1.25,
+   "1 1/4 end mill, 4 flute, carbide, sim tool"
+  ],
+  "22": [
+   0.5,
+   "[CHAMFER 90] 1/2 90-deg spot drill, sim tool, length 0"
+  ],
+  "23": [
+   0.257,
+   "[DRILL 118] F drill (5/16-18 tap drill), sim tool, length 0"
+  ],
+  "245": [
+   0.5,
+   "[CHAMFER 90] 1/2 90-deg chamfer mill, sim tool"
+  ],
+  "7": [
+   0.5,
+   "1/2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  ]
+ },
+ "made_text": "7cf4e6a0cccddb17d846c952646a0119aceac1809fe9ef03da21a41b28be357e",
+ "title": "Compass rose: eight points and a ring, carved into a round plate with a V tool, with a hole in the middle",
+ "example": true
+}

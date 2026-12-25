@@ -1,0 +1,1193 @@
+{
+ "schema_version": 1,
+ "name": "heat_exchanger_plate",
+ "units": "mm",
+ "origin": "center",
+ "stock_bbox": {
+  "x": [
+   -83.0,
+   83.0
+  ],
+  "y": [
+   -57.0,
+   57.0
+  ],
+  "z": [
+   -20.0,
+   1.0
+  ]
+ },
+ "stock": {
+  "x": 166.0,
+  "y": 114.0,
+  "z": 21.0
+ },
+ "part_script": "# Heat exchanger plate: a long channel winding to and fro, a groove for its seal, two threaded ports from below, screw holes round the edge.\nfrom build123d import *\nfrom mill import *\n\nunits(\"mm\")\n\n# Plate\nlength = 160            # Length\nthick = 14              # Thickness\ncorner = 10             # Corner radius\n\n# Channel\nruns = 6                # Runs, to and fro\nchannel = 8             # Width\nchannel_deep = 6        # Depth\nrib = 4                 # Wall between two runs\n\n# Seal\ngroove = 3.6            # Groove, width\ngroove_deep = 2.2       # Groove, depth\n\n# Ports\nport = 12               # Room round a port, diameter\n\n# Screws\nscrew = 5.5             # Holes\nalong = 5               # How many along each long side\n\nn = 2 * max(1, round(runs / 2))                     # an even number: both ports are on one side\nstep = channel + rib\nhalf = (length - 62) / 2                            # the runs' middle lines go this far to each side\nys = [(i - (n - 1) / 2) * step for i in range(n)]\nseal_x, seal_y = 2 * half + step + channel + 12, (n - 1) * step + channel + 12\nwidth = seal_y + 28                                 # as wide as its runs need\n\npart = extrude(RectangleRounded(length, width, corner), -thick)\n\n# the channel: runs to the left and right, joined by half rounds at their ends, a round room for a port at each end\nway = [Pos(0, y) * Rectangle(2 * half, channel) for y in ys]\nfor i in range(n - 1):\n    side = 1 if i % 2 == 0 else -1\n    turn = Circle(step / 2 + channel / 2) - Circle(step / 2 - channel / 2)\n    turn &= Pos(side * step, 0) * Rectangle(2 * step, 4 * step)\n    way.append(Pos(side * half, (ys[i] + ys[i + 1]) / 2) * turn)\nends = [(-half, ys[0]), (-half, ys[-1])]\nway += [Pos(x, y) * Circle(port / 2) for x, y in ends]\npart -= extrude(Sketch() + way, -channel_deep)\n\n# the seal lies round all of it, a cover squeezes it\npart -= extrude(RectangleRounded(seal_x + groove, seal_y + groove, corner + groove / 2) - RectangleRounded(seal_x - groove, seal_y - groove, corner - groove / 2), -groove_deep)\n\n# M10x1 ports, from below into the rooms at the channel's ends\npart -= tapped_hole(\"M10x1\", at=[(x, y, -thick) for x, y in ends], face=\"-Z\")\n\n# M5 screws round the edge\nin_x, in_y = length / 2 - 7, width / 2 - 7\nspots = [(-in_x + 2 * in_x * i / (int(along) - 1), y) for i in range(int(along)) for y in (-in_y, in_y)] + [(-in_x, 0), (in_x, 0)]\npart -= [Pos(x, y, 0) * Cylinder(screw / 2, thick, align=(Align.CENTER, Align.CENTER, Align.MAX)) for x, y in spots]\n\nsetup(\"top\", origin=\"center\")\n",
+ "part_setup": "top",
+ "part_cam": {
+  "out": "ngc",
+  "material": "aluminum",
+  "maxRpm": 3750,
+  "spot": true,
+  "coolant": true,
+  "tabs": true,
+  "name": "heat_exchanger_plate",
+  "over": {}
+ },
+ "part_cuts": {
+  "cuts": [
+   {
+    "key": "face",
+    "title": "FACE 166.00 \u00d7 114.00, 1.00 OFF",
+    "kind": "face",
+    "n": 1,
+    "z": 0,
+    "tool": 214,
+    "rpm": 1000,
+    "feed": 36,
+    "skip": false,
+    "must": false,
+    "group": "face",
+    "plan": [
+     1000,
+     36
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157,
+     211,
+     212,
+     213,
+     214,
+     215,
+     216,
+     217,
+     218,
+     219
+    ],
+    "options": [
+     214,
+     215,
+     213,
+     219,
+     218
+    ],
+    "notes": [
+     "the stock's top is at Z1.00 in this program: set Z by that"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "pocket 0.000 0.000 0.2362",
+    "title": "POCKET 118.00 \u00d7 71.21, ITS WIDE PLACES",
+    "kind": "pocket",
+    "n": 1,
+    "z": -0.23622047244094488,
+    "tool": 114,
+    "size": [
+     4.64567,
+     2.80355
+    ],
+    "rpm": 3750,
+    "feed": 32,
+    "skip": false,
+    "must": false,
+    "group": "light",
+    "plan": [
+     3750,
+     32
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     16,
+     17,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151
+    ],
+    "options": [
+     147,
+     4,
+     113,
+     146,
+     3
+    ],
+    "notes": [
+     "light, quick cuts: 6.00 deep and 1.75 from the side. Its edges must be that long"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "pocket 0.000 0.000 0.0866",
+    "title": "POCKET 133.60 \u00d7 83.60",
+    "kind": "pocket",
+    "n": 1,
+    "z": -0.08661417322834647,
+    "tool": 107,
+    "size": [
+     5.25984,
+     3.29134
+    ],
+    "rpm": 3750,
+    "feed": 10.5,
+    "skip": false,
+    "must": false,
+    "group": "clear",
+    "plan": [
+     3750,
+     10.5
+    ],
+    "choices": [
+     1,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140
+    ],
+    "options": [
+     138,
+     105,
+     137,
+     104,
+     103
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "walls 0.000 0.000 0.2362",
+    "title": "WALLS OF POCKET 118.00 \u00d7 71.21, AND NARROW PLACES",
+    "kind": "walls",
+    "n": 1,
+    "z": -0.23622047244094488,
+    "tool": 4,
+    "size": [
+     4.64567,
+     2.80355
+    ],
+    "rpm": 3750,
+    "feed": 29.5,
+    "skip": false,
+    "must": false,
+    "group": "light",
+    "plan": [
+     3750,
+     29.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     16,
+     17,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151
+    ],
+    "options": [
+     113,
+     146,
+     3,
+     145,
+     112
+    ],
+    "notes": [
+     "light, quick cuts: 6.00 deep and 1.59 from the side. Its edges must be that long"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "spot",
+    "title": "SPOT",
+    "kind": "spot",
+    "n": 12,
+    "z": -0.08661417322834648,
+    "tool": 22,
+    "rpm": 900,
+    "feed": 8.1,
+    "skip": false,
+    "must": true,
+    "group": "spot",
+    "plan": [
+     900,
+     8.1
+    ],
+    "choices": [
+     22,
+     221,
+     222,
+     223,
+     224,
+     225,
+     226,
+     227,
+     229,
+     230,
+     231,
+     232,
+     233,
+     234
+    ],
+    "options": [
+     22,
+     222,
+     223,
+     224,
+     225
+    ],
+    "notes": [
+     "2 holes get no spot: T22 is too wide to go down beside the walls there"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "drill 0.2165",
+    "title": "DRILL 5.50",
+    "kind": "drill",
+    "n": 12,
+    "z": -0.6462362815843188,
+    "tool": 477,
+    "rpm": 3550,
+    "feed": 14,
+    "skip": false,
+    "must": false,
+    "group": "drill",
+    "plain": true,
+    "plan": [
+     3550,
+     14
+    ],
+    "choices": [
+     313,
+     477,
+     1,
+     2,
+     16,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144
+    ],
+    "options": [
+     477,
+     140,
+     107
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "drill 0.3543",
+    "title": "DRILL 9.00",
+    "kind": "drill",
+    "n": 2,
+    "z": -0.7674015748031495,
+    "tool": 491,
+    "rpm": 2150,
+    "feed": 13.5,
+    "skip": false,
+    "must": false,
+    "group": "drill",
+    "plan": [
+     2150,
+     13.5
+    ],
+    "choices": [
+     491,
+     1,
+     2,
+     3,
+     4,
+     16,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148
+    ],
+    "options": [
+     491
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "tap M10x1",
+    "title": "TAP M10x1",
+    "kind": "tap",
+    "n": 2,
+    "z": -0.6215800244929742,
+    "tool": 566,
+    "rpm": 490,
+    "feed": 19.291338582677163,
+    "skip": false,
+    "must": true,
+    "group": "tap",
+    "plan": [
+     490,
+     3.5
+    ],
+    "choices": [
+     566
+    ],
+    "options": [
+     566
+    ],
+    "notes": [
+     "a bottoming tap: under the part its hole ends in the block",
+     "a floating holder"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "outline",
+    "title": "OUTLINE 160.00 \u00d7 108.00",
+    "kind": "outline",
+    "n": 1,
+    "z": -0.5711811023622048,
+    "tool": 7,
+    "rpm": 3750,
+    "feed": 47,
+    "skip": false,
+    "must": false,
+    "group": "light",
+    "plan": [
+     3750,
+     47
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     7,
+     151,
+     116,
+     152,
+     6
+    ],
+    "notes": [
+     "light, quick cuts: 14.51 deep and 2.54 from the side. Its edges must be that long"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "edge",
+    "title": "FINISH THE OUTLINE 160.00 \u00d7 108.00",
+    "kind": "edge",
+    "n": 1,
+    "z": -0.5711811023622048,
+    "tool": 7,
+    "rpm": 3750,
+    "feed": 37.5,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     3750,
+     37.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     7,
+     151,
+     116,
+     152,
+     6
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "-Z face",
+    "title": "FACE 166.00 \u00d7 114.00, 6.00 OFF",
+    "kind": "face",
+    "n": 1,
+    "z": 0,
+    "tool": 214,
+    "rpm": 1000,
+    "feed": 16.5,
+    "skip": false,
+    "must": false,
+    "group": "face",
+    "plan": [
+     1000,
+     16.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157,
+     211,
+     212,
+     213,
+     214,
+     215,
+     216,
+     217,
+     218,
+     219
+    ],
+    "options": [
+     214,
+     215,
+     213,
+     219,
+     218
+    ],
+    "notes": [
+     "the stock's top is at Z6.00 in this program: set Z by that"
+    ],
+    "holding": 2
+   }
+  ],
+  "holes": [
+   {
+    "d": 0.21654,
+    "n": 12,
+    "thread": "",
+    "ream": false,
+    "holding": 1
+   },
+   {
+    "d": 0.35433,
+    "n": 2,
+    "thread": "M10x1",
+    "ream": false,
+    "holding": 1
+   }
+  ],
+  "tools": [
+   {
+    "tool": 214,
+    "out": 0.2662,
+    "deep": 0.2362,
+    "wall": 0.2362,
+    "say": ""
+   },
+   {
+    "tool": 114,
+    "out": 0.2662,
+    "deep": 0.2756,
+    "wall": 0.2362,
+    "say": ""
+   },
+   {
+    "tool": 107,
+    "out": 0.1166,
+    "deep": 0.126,
+    "wall": 0.0866,
+    "say": ""
+   },
+   {
+    "tool": 4,
+    "out": 0.3056,
+    "deep": 0.2756,
+    "wall": 0.2756,
+    "say": ""
+   },
+   {
+    "tool": 22,
+    "out": 0.1166,
+    "deep": 0.126,
+    "wall": 0,
+    "say": ""
+   },
+   {
+    "tool": 477,
+    "out": 0.6762,
+    "deep": 0.6856,
+    "wall": 0.6462,
+    "say": ""
+   },
+   {
+    "tool": 491,
+    "out": 0.7974,
+    "deep": 0.8068,
+    "wall": 0.5312,
+    "say": ""
+   },
+   {
+    "tool": 566,
+    "out": 0.6516,
+    "deep": 0.661,
+    "wall": 0.3854,
+    "say": ""
+   },
+   {
+    "tool": 7,
+    "out": 0.6012,
+    "deep": 0.6106,
+    "wall": 0.5712,
+    "say": ""
+   }
+  ],
+  "whole": {
+   "raw": {
+    "min": [
+     -3.267716535433071,
+     -2.2440944881889764,
+     -0.7874015748031495
+    ],
+    "max": [
+     3.267716535433071,
+     2.2440944881889764,
+     0.03937007874015748
+    ]
+   },
+   "holdings": [
+    {
+     "n": 1,
+     "side": "Top",
+     "face": "+Z",
+     "setup": "top",
+     "origin": "center",
+     "words": "Top up",
+     "stand": "",
+     "say": "Push it against the stop, down on the parallels, and clamp it. It is 166 mm long and the jaws are 152.4 mm wide: 13.6 mm of it sticks out. Put a jack under that end.",
+     "how": {
+      "kind": "vise",
+      "jaws": "Y",
+      "grip": 0.125,
+      "long": 6.535433070866137,
+      "from": -3.267716535433071,
+      "to": 3.267716535433071,
+      "at": [
+       -2.2440903662493845,
+       2.2440903662493845
+      ],
+      "open": 4.488180732498769,
+      "thin": false,
+      "lies": {
+       "z": -0.7874014898345225,
+       "share": 1,
+       "holds": true
+      },
+      "over": 0.70177156857468,
+      "parallels": 1.625,
+      "words": "In the vise, 3.2 mm deep in the jaws, on parallels 41.3 mm high",
+      "touch": {
+       "at": [
+        -3.267716535433071,
+        2.2440944881889764,
+        -0.7874015748031495
+       ],
+       "flat": [
+        true,
+        true,
+        true
+       ]
+      },
+      "stop": "left",
+      "fixed": "back",
+      "wide": 6,
+      "high": 1.75,
+      "thick": 4.488188976377953,
+      "notes": [
+       "It is 166 mm long and the jaws are 152.4 mm wide: 13.6 mm of it sticks out. Put a jack under that end"
+      ]
+     },
+     "turn": null,
+     "zero": {
+      "wcs": "G54",
+      "all": [
+       "G54"
+      ],
+      "add": null,
+      "sure": null,
+      "from": null
+     },
+     "times": 1,
+     "box": {
+      "min": [
+       -3.267716535433071,
+       -2.2440944881889764,
+       -0.7874015748031495
+      ],
+      "max": [
+       3.267716535433071,
+       2.2440944881889764,
+       0.03937007874015748
+      ]
+     },
+     "size": [
+      6.53543,
+      4.48819,
+      0.82677
+     ],
+     "minutes": 23.379032150808158,
+     "changes": 9,
+     "tools": [
+      214,
+      114,
+      107,
+      4,
+      22,
+      477,
+      491,
+      566,
+      7
+     ],
+     "ok": true,
+     "errors": [],
+     "left": []
+    },
+    {
+     "n": 2,
+     "side": "Bottom",
+     "face": "-Z",
+     "setup": "bottom",
+     "origin": "corner",
+     "words": "Bottom up",
+     "stand": "Turn the part over front to back, so that its left side stays on the left.",
+     "say": "Turn the part over front to back, so that its left side stays on the left. Push it against the stop, down on the parallels, now 38.1 mm high, and clamp it. It is 166 mm long and the jaws are 152.4 mm wide: 13.6 mm of it sticks out. Put a jack under that end.",
+     "how": {
+      "kind": "vise",
+      "jaws": "Y",
+      "grip": 0.25,
+      "long": 5.718503937007869,
+      "from": 0.2903543307086611,
+      "to": 6.008858267716534,
+      "at": [
+       -0.0003404623677413996,
+       4.2523089663047475
+      ],
+      "open": 4.2526494286724885,
+      "thin": false,
+      "lies": {
+       "z": -0.5511807117372047,
+       "share": 0.5347222222222222,
+       "holds": true
+      },
+      "over": 0.5374011841781495,
+      "parallels": 1.5,
+      "words": "In the vise, 6.3 mm deep in the jaws, on parallels 38.1 mm high",
+      "touch": {
+       "at": [
+        0,
+        4.251968503937007,
+        -0.5511811023622047
+       ],
+       "flat": [
+        true,
+        true,
+        true
+       ]
+      },
+      "stop": "left",
+      "fixed": "back",
+      "wide": 6,
+      "high": 1.75,
+      "thick": 4.251968503937007,
+      "notes": [
+       "It is 166 mm long and the jaws are 152.4 mm wide: 13.6 mm of it sticks out. Put a jack under that end"
+      ]
+     },
+     "turn": {
+      "rows": [
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        -1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ],
+      "shift": [
+       3.149606299212598,
+       2.1259842519685037,
+       -0.5511811023622047
+      ],
+      "axis": "X"
+     },
+     "zero": {
+      "wcs": "G55",
+      "all": [
+       "G55"
+      ],
+      "add": [
+       -3.267716535433071,
+       -2.007874015748031,
+       -0.3612204724409448
+      ],
+      "sure": {
+       "x": "",
+       "y": "",
+       "z": ""
+      },
+      "from": "G54",
+      "height": "Z is as exact as the height that was typed for the block: measure it"
+     },
+     "times": 1,
+     "box": {
+      "min": [
+       -0.11811023622047268,
+       -0.11811023622047268,
+       -0.5511811023622047
+      ],
+      "max": [
+       6.4173228346456686,
+       4.37007874015748,
+       0.2362204724409448
+      ]
+     },
+     "size": [
+      6.53543,
+      4.48819,
+      0.7874
+     ],
+     "minutes": 5.31036845473685,
+     "changes": 1,
+     "tools": [
+      214
+     ],
+     "ok": true,
+     "errors": [],
+     "left": []
+    }
+   ],
+   "ways": [
+    {
+     "id": "own",
+     "holdings": 2,
+     "done": true,
+     "taken": true,
+     "planned": true,
+     "minutes": 28.689400605545007,
+     "why": "",
+     "words": "Begun from its top, turned once, all of it made"
+    },
+    {
+     "id": "one",
+     "holdings": 1,
+     "done": false,
+     "taken": false,
+     "planned": false,
+     "minutes": 23.379032150808158,
+     "words": "Only from its top, held once",
+     "why": "What is cut from the other sides stays as it is"
+    }
+   ],
+   "never": "",
+   "check": {
+    "done": true,
+    "cell": 0.02006950263336482,
+    "left": [],
+    "words": "All of it is made"
+   }
+  }
+ },
+ "made_with": {
+  "214": [
+   3.0,
+   "3 in face mill, 6 inserts, sim tool"
+  ],
+  "114": [
+   0.34375,
+   "11/32 end mill, 2 flute, carbide, sim tool"
+  ],
+  "107": [
+   0.14062,
+   "9/64 end mill, 2 flute, carbide, sim tool"
+  ],
+  "4": [
+   0.3125,
+   "5/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  ],
+  "22": [
+   0.5,
+   "[CHAMFER 90] 1/2 90-deg spot drill, sim tool, length 0"
+  ],
+  "477": [
+   0.21654,
+   "[DRILL 118] 5.5 mm drill, sim tool"
+  ],
+  "491": [
+   0.35433,
+   "[DRILL 118] 9 mm drill, sim tool"
+  ],
+  "566": [
+   0.3937,
+   "M10x1 tap for a 9 mm hole, sim tool"
+  ],
+  "7": [
+   0.5,
+   "1/2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  ]
+ },
+ "made_text": "4ded1a6b5869a179758d7c6e58ddae0b14948fb5f091343b0eb1b63bfb00505b",
+ "title": "Heat exchanger plate: a long channel winding to and fro, a groove for its seal, two threaded ports from below, screw holes round the edge",
+ "example": true
+}

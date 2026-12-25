@@ -1,0 +1,47 @@
+# ConvoMill mill simulator: motor commands loop straight back as feedback (no drives).
+# Signal names match ../convomill-ethercat/convomill-ethercat.hal where the two overlap.
+# Pins: LinuxCNC 2.9 manual pages motion(9), estop_latch(9), wcomp(9), iocontrol(1).
+
+loadrt [KINS]KINEMATICS
+loadrt [EMCMOT]EMCMOT servo_period_nsec=[EMCMOT]SERVO_PERIOD num_joints=[KINS]JOINTS
+loadrt estop_latch
+loadrt wcomp names=sim-probe
+loadrt or2 names=probe-any
+loadusr -Wn pretend-probe python3 pretend_probe.py
+
+addf motion-command-handler servo-thread
+addf motion-controller      servo-thread
+addf sim-probe              servo-thread
+addf probe-any              servo-thread
+addf estop-latch.0          servo-thread
+
+# --- Joints: perfect drives ----------------------------------------------------------------------
+net x-pos joint.0.motor-pos-cmd => joint.0.motor-pos-fb
+net y-pos joint.1.motor-pos-cmd => joint.1.motor-pos-fb
+net z-pos joint.2.motor-pos-cmd => joint.2.motor-pos-fb sim-probe.in
+
+# --- E-stop chain (same latch as the EtherCAT machine) -------------------------------------------
+# estop-ext-fault stands in for the external E-stop button: "halcmd sets estop-ext-fault 1".
+net estop-ext-fault                                  => estop-latch.0.fault-in
+net estop-loopout iocontrol.0.user-enable-out        => estop-latch.0.ok-in
+net estop-ok      estop-latch.0.ok-out               => iocontrol.0.emc-enable-in
+net estop-reset   iocontrol.0.user-request-enable    => estop-latch.0.reset
+
+# --- Simulated probe: a flat surface at machine Z = sim-probe.max --------------------------------
+# The probe touches while min < Z < max. Default max -1000: never touches. For dp_probe Z touch-offs
+# set it inside the Z travel, e.g. "halcmd setp sim-probe.max -1.0". XY probing (bore, boss, edge)
+# needs the pretend block below. A jog or MDI move that reaches the surface stops with "Probe tripped during
+# non-probe move", and G38.2 refuses to start below it: set max back to -1000 when done.
+setp sim-probe.min -1001.0
+setp sim-probe.max -1000.0
+net sim-surface sim-probe.out => probe-any.in0
+# and a pretend block that the web console puts under the tip (its page: With a touch probe): pretend_probe.py
+net x-pos => pretend-probe.x
+net y-pos => pretend-probe.y
+net z-pos => pretend-probe.z
+net pretend-touch pretend-probe.touch => probe-any.in1
+net probe-in probe-any.out => motion.probe-input
+
+# --- Tool changes --------------------------------------------------------------------------------
+# Manual tool change dialog: LIB:axis_manualtoolchange.hal in the INI. Prepare is immediate.
+net tool-prep-loop iocontrol.0.tool-prepare => iocontrol.0.tool-prepared

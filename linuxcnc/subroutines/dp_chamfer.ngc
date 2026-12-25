@@ -1,0 +1,134 @@
+(info: dp_chamfer - circular hole chamfer, countersink, or boss OD chamfer)
+o<dp_chamfer> sub
+#<cx> = #1 (=0 Center X)
+#<cy> = #2 (=0 Center Y)
+#<dia> = #3 (=0.75 Hole or boss dia)
+#<cw> = #4 (=0.05 Chamfer width)
+#<ang> = #5 (=90 Included angle deg)
+#<tipd> = #6 (=0 Tool tip dia)
+#<ztop> = #7 (=0 Top surface Z)
+#<r1> = #8 (=0.1 Ref plane 1)
+#<r2> = #9 (=0.5 Ref plane 2)
+#<mode> = #10 (=0 0=hole 1=boss)
+#<f> = #11 (=12 Feed rate)
+#<fp> = #12 (=6 Plunge feed)
+#<dir> = #13 (=0 0=CCW 1=CW)
+
+#<dp_abs> = #<_absolute>
+#<dp_plane> = #<_plane>
+G90 G17
+
+(#5410 is in the machine's units also after G20 or G21: td is the tool diameter in the program's)
+#<td> = [#5410 * [1 + 24.4 * #<_metric>] / [1 + 24.4 * [#<_metric_machine> EQ 1]]]
+#<tr> = [#<td> / 2]
+o2601 if [#<tr> LE 0]
+  (abort, dp_chamfer: tool has no diameter in the tool table)
+o2601 endif
+o2602 if [[#<dia> LE 0] OR [#<cw> LE 0] OR [#<tipd> LT 0] OR [#<tipd> GE #<td>]]
+  (abort, dp_chamfer: dia and chamfer width must be > 0 and tip dia < tool dia)
+o2602 endif
+o2603 if [[#<ang> LT 10] OR [#<ang> GT 170]]
+  (abort, dp_chamfer: included angle must be 10..170 deg)
+o2603 endif
+o2604 if [[#<mode> NE 0] AND [#<mode> NE 1]]
+  (abort, dp_chamfer: mode must be 0 hole or 1 boss)
+o2604 endif
+o2605 if [#<ztop> GE #<r1>]
+  (abort, dp_chamfer: top surface ztop must be below ref plane r1)
+o2605 endif
+o2606 if [[#<f> LE 0] OR [#<fp> LE 0] OR [[#<dir> NE 0] AND [#<dir> NE 1]]]
+  (abort, dp_chamfer: feeds must be > 0 and dir 0 or 1)
+o2606 endif
+
+#<clr> = 0.04
+#<mrg> = 0.002
+o2640 if [#<_metric> EQ 1]
+  #<clr> = 1.0
+  #<mrg> = 0.05
+o2640 endif
+#<tip_r> = [#<tipd> / 2]
+#<flute_w> = [#<tr> - #<tip_r>]
+o2607 if [#<cw> GE [#<flute_w> - 2 * #<mrg>]]
+  (abort, dp_chamfer: chamfer width exceeds conical flute radial width)
+o2607 endif
+
+#<r_part> = [#<dia> / 2]
+o2608 if [[#<mode> EQ 0] AND [#<r_part> LT #<tip_r>]]
+  (abort, dp_chamfer: hole radius is smaller than tool tip radius)
+o2608 endif
+o2609 if [[#<mode> EQ 1] AND [#<cw> GE #<r_part>]]
+  (abort, dp_chamfer: chamfer width exceeds boss radius)
+o2609 endif
+
+#<ha> = [#<ang> / 2]
+#<tan_h> = [SIN[#<ha>] / COS[#<ha>]]
+#<top> = #<r1>
+o2610 if [#<r2> GT #<top>]
+  #<top> = #<r2>
+o2610 endif
+
+o2611 if [#<_z> LT #<top>]
+  G0 Z#<top>
+o2611 endif
+
+o2612 if [[#<mode> EQ 0] AND [[#<r_part> + #<cw>] LE [#<tr> - #<mrg>]]]
+  #<z_tip> = [#<ztop> - [#<r_part> + #<cw> - #<tip_r>] / #<tan_h>]
+  G0 X#<cx> Y#<cy>
+  o2613 if [#<top> GT #<r1>]
+    G0 Z#<r1>
+  o2613 endif
+  G1 Z#<z_tip> F#<fp>
+  G4 P0.25
+  G0 Z#<top>
+o2612 else
+  #<u_mid> = [0.25 * [#<tipd> + #<td>]]
+  o2614 if [#<u_mid> LT [#<tip_r> + 0.5 * #<cw> + #<mrg>]]
+    #<u_mid> = [#<tip_r> + 0.5 * #<cw> + #<mrg>]
+  o2614 endif
+  o2615 if [#<u_mid> GT [#<tr> - 0.5 * #<cw> - #<mrg>]]
+    #<u_mid> = [#<tr> - 0.5 * #<cw> - #<mrg>]
+  o2615 endif
+  #<z_tip> = [#<ztop> - [0.5 * #<cw> + #<u_mid> - #<tip_r>] / #<tan_h>]
+
+  o2616 if [#<mode> EQ 0]
+    #<r_orb> = [#<r_part> + 0.5 * #<cw> - #<u_mid>]
+    G0 X#<cx> Y#<cy>
+    o2617 if [#<top> GT #<r1>]
+      G0 Z#<r1>
+    o2617 endif
+    G1 Z#<z_tip> F#<fp>
+    G1 X[#<cx> + #<r_orb>] Y#<cy> F#<f>
+    o2618 if [#<dir> EQ 0]
+      G3 X[#<cx> + #<r_orb>] Y#<cy> I[-#<r_orb>] J0 F#<f>
+    o2618 else
+      G2 X[#<cx> + #<r_orb>] Y#<cy> I[-#<r_orb>] J0 F#<f>
+    o2618 endif
+    G1 X#<cx> Y#<cy> F#<f>
+  o2616 else
+    #<r_orb> = [#<r_part> - 0.5 * #<cw> + #<u_mid>]
+    #<lead> = [#<cw> + #<clr>]
+    G0 X[#<cx> + #<r_orb> + #<lead>] Y#<cy>
+    o2619 if [#<top> GT #<r1>]
+      G0 Z#<r1>
+    o2619 endif
+    G1 Z#<z_tip> F#<fp>
+    G1 X[#<cx> + #<r_orb>] Y#<cy> F#<f>
+    o2620 if [#<dir> EQ 0]
+      G3 X[#<cx> + #<r_orb>] Y#<cy> I[-#<r_orb>] J0 F#<f>
+    o2620 else
+      G2 X[#<cx> + #<r_orb>] Y#<cy> I[-#<r_orb>] J0 F#<f>
+    o2620 endif
+    G1 X[#<cx> + #<r_orb> + #<lead>] Y#<cy> F#<f>
+  o2616 endif
+  G0 Z#<top>
+o2612 endif
+
+o2690 if [#<dp_plane> EQ 180]
+  G18
+o2690 elseif [#<dp_plane> EQ 190]
+  G19
+o2690 endif
+o2691 if [#<dp_abs> EQ 0]
+  G91
+o2691 endif
+o<dp_chamfer> endsub

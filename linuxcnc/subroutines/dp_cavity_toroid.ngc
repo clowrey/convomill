@@ -1,0 +1,101 @@
+(info: dp_cavity_toroid - toroid cavity, a ring channel of round section, with a ball end mill)
+o<dp_cavity_toroid> sub
+#<cx> = #1 (=0 Centre X)
+#<cy> = #2 (=0 Centre Y)
+#<ztop> = #3 (=0 Top Z)
+#<rmaj> = #4 (=1.5 Ring radius)
+#<rmin> = #5 (=0.5 Channel rad)
+#<dz> = #6 (=0.05 Z step)
+#<f> = #7 (=10 Feed)
+#<r2> = #8 (=0.5 Clearance Z)
+(The channel centre line is the circle rmaj about cx cy at Z ztop; its section is a half circle)
+(of radius rmin below ztop. Ball end mill: the radius comes from the tool table and Z is the ball)
+(tip, so the ball centre runs on a torus of minor radius rmin - tool radius. Levels: equal steps)
+(of at most dz from ztop down to the bottom ztop - rmin. Each level: feed down on the centre line)
+(at +X, the centre circle, circles stepping out to the outer wall, then in to the inner wall, one)
+(tool radius apart, and back to the centre line. No dir parameter in the spec: all circles are)
+(CCW, climb on the outer wall. Approach: rapid to ztop + dz, or r2 if lower, then feed. End: G0 Z r2.)
+
+#<dp_abs> = #<_absolute>
+#<dp_plane> = #<_plane>
+G90 G17
+
+(#5410 is in the machine's units also after G20 or G21: td is the tool diameter in the program's)
+#<td> = [#5410 * [1 + 24.4 * #<_metric>] / [1 + 24.4 * [#<_metric_machine> EQ 1]]]
+#<tr> = [#<td> / 2]
+o701 if [#<tr> LE 0]
+  (abort, dp_cavity_toroid: the ball end mill has no diameter in the tool table)
+o701 endif
+o702 if [#<rmin> LE #<tr>]
+  (abort, dp_cavity_toroid: channel radius rmin must be larger than the tool radius)
+o702 endif
+o703 if [#<rmaj> LT #<rmin>]
+  (abort, dp_cavity_toroid: ring radius rmaj must be at least the channel radius rmin)
+o703 endif
+o704 if [#<dz> LE 0]
+  (abort, dp_cavity_toroid: Z step must be > 0)
+o704 endif
+o705 if [#<f> LE 0]
+  (abort, dp_cavity_toroid: feed must be > 0)
+o705 endif
+o706 if [#<r2> LT #<ztop>]
+  (abort, dp_cavity_toroid: clearance r2 must not be below ztop)
+o706 endif
+
+#<rc> = [#<rmin> - #<tr>]
+#<nl> = FUP[#<rmin> / #<dz> - 0.0001]
+o707 if [#<nl> LT 1]
+  #<nl> = 1
+o707 endif
+#<za> = [#<ztop> + #<dz>]
+o708 if [#<za> GT #<r2>]
+  #<za> = #<r2>
+o708 endif
+
+o710 if [#<_z> LT #<r2>]
+  G0 Z#<r2>
+o710 endif
+G0 X[#<cx> + #<rmaj>] Y#<cy>
+G0 Z#<za>
+
+#<k> = 1
+o711 while [#<k> LE #<nl>]
+  #<zt> = [#<ztop> - #<rmin> * #<k> / #<nl>]
+  #<e> = [#<zt> + #<tr> - #<ztop>]
+  #<hw> = 0
+  o712 if [#<rc> * #<rc> GT #<e> * #<e>]
+    #<hw> = SQRT[#<rc> * #<rc> - #<e> * #<e>]
+  o712 endif
+  G1 Z#<zt> F#<f>
+  G3 X[#<cx> + #<rmaj>] Y#<cy> I[0 - #<rmaj>] J0
+  o713 if [#<hw> GT 0.000001]
+    #<no> = FUP[#<hw> / #<tr> - 0.0001]
+    o714 if [#<no> LT 1]
+      #<no> = 1
+    o714 endif
+    #<side> = 1
+    o715 while [#<side> GE -1]
+      #<j> = 1
+      o716 while [#<j> LE #<no>]
+        #<rj> = [#<rmaj> + #<side> * #<hw> * #<j> / #<no>]
+        G1 X[#<cx> + #<rj>] Y#<cy>
+        G3 X[#<cx> + #<rj>] Y#<cy> I[0 - #<rj>] J0
+        #<j> = [#<j> + 1]
+      o716 endwhile
+      #<side> = [#<side> - 2]
+    o715 endwhile
+    G1 X[#<cx> + #<rmaj>] Y#<cy>
+  o713 endif
+  #<k> = [#<k> + 1]
+o711 endwhile
+G0 Z#<r2>
+
+o790 if [#<dp_plane> EQ 180]
+  G18
+o790 elseif [#<dp_plane> EQ 190]
+  G19
+o790 endif
+o791 if [#<dp_abs> EQ 0]
+  G91
+o791 endif
+o<dp_cavity_toroid> endsub

@@ -1,0 +1,10 @@
+/* next_money.css - what tools cost: the fields on the Tools page, why a cutter is taken out, the month's report (next_tool_money.js) */
+#tl-list form details.money { flex: 1 1 100%; } #tl-list form details.money > summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; color: var(--dim); font-size: 14px; }
+#tl-list form details.money > label { display: inline-flex; width: 150px; margin: 0 8px 8px 0; vertical-align: bottom; } #tl-list form details.money p { margin: 6px 0; font-size: 13px; }
+#tl-list form details.money input { width: 100%; }
+.quick { display: flex; flex-wrap: wrap; align-items: end; gap: 6px 10px; padding: 4px 4px 10px 32px; border-bottom: 1px solid var(--line); } #tl-list .quick label, #tl-costs .quick label { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-height: 0; padding: 0; font-size: 12px; color: var(--dim); }
+#tl-list .quick input, #tl-costs .quick input { width: 92px; height: 38px; min-height: 38px; text-align: right; } .quick input.bad { border-color: var(--stop); } .quick .guess { font-style: normal; font-size: 12px; color: var(--dim); padding-bottom: 10px; }
+#tl-costs .for { margin: 8px 4px 0; font-size: 14px; } #tl-costs { max-height: 40%; overflow: auto; flex: none; } #tl-list > .verdict { padding: 4px 4px 8px 32px; font-size: 13px; }
+.why { flex: 1 1 100%; padding: 6px 0; font-size: 14px; } .why p { margin: 4px 0; } .why label { display: flex; align-items: center; gap: 10px; min-height: 38px; } .why label[hidden] { display: none; } .why input[type=checkbox] { width: 20px; height: 20px; min-height: 0; accent-color: var(--go); } :is(#tl-list, .broke) .why label.num input { width: 110px; height: 38px; text-align: right; } #tl-list .why span { margin: 0; }
+.price-tools summary { min-height: 32px; display: flex; align-items: center; cursor: pointer; font-size: 13px; color: var(--dim); }
+#tc-all { font-size: 14px; } #tc-all h3 { margin: 18px 0 4px; font-size: 14px; } #tc-all table.costs { width: 100%; } #tc-all table.costs td:not(:first-child) { white-space: normal; }

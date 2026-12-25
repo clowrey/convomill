@@ -1,0 +1,183 @@
+(info: dp_npt_thread_mill - single-point conical helical NPT tapered thread mill, internal or external)
+o<dp_npt_thread_mill> sub
+#<cx> = #1 (=0 Center X)
+#<cy> = #2 (=0 Center Y)
+#<mdia> = #3 (=0.8356 Major dia at top face)
+#<pitch> = #4 (=0.07143 Thread pitch 1/TPI)
+#<ztop> = #5 (=0 Top face Z / gauge plane)
+#<z> = #6 (=-0.625 Thread bottom Z)
+#<r1> = #7 (=0.1 Ref plane 1)
+#<r2> = #8 (=0.5 Clearance plane 2)
+#<taper> = #9 (=1.7899 Taper half-angle deg, 1:16 NPT=1.7899)
+#<mode> = #10 (=0 0=internal 1=external)
+#<hand> = #11 (=0 0=RH 1=LH)
+#<passes> = #12 (=2 Radial passes)
+#<spring> = #13 (=1 Finish spring passes)
+#<f> = #14 (=10 Feed rate)
+#<fp> = #15 (=12 Plunge/retract feed)
+
+#<dp_abs> = #<_absolute>
+#<dp_plane> = #<_plane>
+G90 G17
+
+(#5410 is in the machine's units also after G20 or G21: td is the tool diameter in the program's)
+#<td> = [#5410 * [1 + 24.4 * #<_metric>] / [1 + 24.4 * [#<_metric_machine> EQ 1]]]
+#<tr> = [#<td> / 2]
+o2801 if [#<tr> LE 0]
+  (abort, dp_npt_thread_mill: thread mill has no diameter in the tool table)
+o2801 endif
+o2802 if [[#<mdia> LE 0] OR [#<pitch> LE 0]]
+  (abort, dp_npt_thread_mill: major diameter and pitch must be > 0)
+o2802 endif
+o2803 if [#<z> GE #<ztop>]
+  (abort, dp_npt_thread_mill: thread bottom Z must be below top face Z)
+o2803 endif
+o2804 if [#<r1> LT #<ztop>]
+  (abort, dp_npt_thread_mill: ref plane r1 must not be below top face Z)
+o2804 endif
+o2805 if [[#<taper> LT 0] OR [#<taper> GE 45]]
+  (abort, dp_npt_thread_mill: taper half-angle must be in [0, 45) degrees)
+o2805 endif
+o2806 if [[#<mode> NE 0] AND [#<mode> NE 1]]
+  (abort, dp_npt_thread_mill: mode must be 0 internal or 1 external)
+o2806 endif
+o2807 if [[#<hand> NE 0] AND [#<hand> NE 1]]
+  (abort, dp_npt_thread_mill: hand must be 0 RH or 1 LH)
+o2807 endif
+o2808 if [[#<passes> LT 1] OR [#<passes> NE FIX[#<passes>]] OR [#<spring> LT 0] OR [#<spring> NE FIX[#<spring>]] OR [#<f> LE 0] OR [#<fp> LE 0]]
+  (abort, dp_npt_thread_mill: passes >= 1, spring >= 0 integers, and feeds > 0 required)
+o2808 endif
+
+#<clr_s> = 0.1
+#<min_rc> = 0.005
+#<min_clr> = 0.001
+o2809 if [#<_metric> EQ 1]
+  #<clr_s> = 2.5
+  #<min_rc> = 0.12
+  #<min_clr> = 0.025
+o2809 endif
+
+#<tan_t> = TAN[#<taper>]
+#<th_h> = [0.800 * #<pitch>]
+#<depth> = [#<ztop> - #<z>]
+#<r_maj_bot> = [#<mdia> / 2 - #<tan_t> * #<depth>]
+#<r_minor_bot> = [#<r_maj_bot> - #<th_h>]
+o2810 if [[#<mode> EQ 0] AND [#<r_minor_bot> LE [#<tr> + #<min_clr>]]]
+  (abort, dp_npt_thread_mill: cutter radius exceeds internal NPT minor radius at bottom Z)
+o2810 endif
+o2811 if [[#<mode> EQ 1] AND [[#<mdia> / 2 - #<th_h>] LE 0]]
+  (abort, dp_npt_thread_mill: pitch too coarse for external NPT diameter)
+o2811 endif
+
+#<top> = #<r1>
+o2812 if [#<r2> GT #<top>]
+  #<top> = #<r2>
+o2812 endif
+#<z_exit> = [#<ztop> + 0.5 * #<pitch>]
+o2813 if [#<z_exit> GT #<top>]
+  #<z_exit> = #<top>
+o2813 endif
+#<z_retract> = #<r1>
+o2814 if [#<z_exit> GT #<z_retract>]
+  #<z_retract> = #<z_exit>
+o2814 endif
+
+#<nseg> = 60
+#<nsteps> = FUP[[#<z_exit> - #<z>] / #<pitch> * #<nseg> - 0.0001]
+o2815 if [#<nsteps> LT #<nseg>]
+  #<nsteps> = #<nseg>
+o2815 endif
+
+#<s_dir> = 1
+o2816 if [#<hand> EQ 1]
+  #<s_dir> = -1
+o2816 endif
+
+#<r_safe> = 0
+o2817 if [#<mode> EQ 1]
+  #<r_safe> = [#<mdia> / 2 + #<tan_t> * #<depth> + #<tr> + #<clr_s>]
+o2817 endif
+
+o2818 if [#<_z> LT #<top>]
+  G0 Z#<top>
+o2818 endif
+G0 X[#<cx> + #<r_safe>] Y#<cy>
+o2819 if [#<top> GT #<r1>]
+  G0 Z#<r1>
+o2819 endif
+
+#<total_p> = [#<passes> + #<spring>]
+#<p> = 1
+o2820 while [#<p> LE #<total_p>]
+  o2821 if [#<p> LE #<passes>]
+    #<frac> = SQRT[#<p> / #<passes>]
+  o2821 else
+    #<frac> = 1.0
+  o2821 endif
+
+  o2822 if [#<p> GT 1]
+    G0 Z#<z_retract>
+    G0 X[#<cx> + #<r_safe>] Y#<cy>
+  o2822 endif
+  G1 Z#<z> F#<fp>
+
+  o2823 if [#<mode> EQ 0]
+    #<rc_bot> = [#<mdia> / 2 - #<tan_t> * [#<ztop> - #<z>] - #<th_h> * [1.0 - #<frac>] - #<tr>]
+    o2824 if [#<rc_bot> LT #<min_rc>]
+      #<rc_bot> = #<min_rc>
+    o2824 endif
+    #<rlead> = [#<rc_bot> / 2]
+    o2825 if [#<hand> EQ 0]
+      G3 X[#<cx> + #<rc_bot>] Y#<cy> I#<rlead> J0 F#<f>
+    o2825 else
+      G2 X[#<cx> + #<rc_bot>] Y#<cy> I#<rlead> J0 F#<f>
+    o2825 endif
+  o2823 else
+    #<rc_bot> = [#<mdia> / 2 + #<tan_t> * [#<ztop> - #<z>] - #<th_h> * #<frac> + #<tr>]
+    G1 X[#<cx> + #<rc_bot>] Y#<cy> F#<f>
+  o2823 endif
+
+  #<rc> = #<rc_bot>
+  #<ux> = 1.0
+  #<uy> = 0.0
+  #<i> = 1
+  o2830 while [#<i> LE #<nsteps>]
+    #<ang> = [#<s_dir> * 360.0 * #<i> / #<nseg>]
+    #<zp> = [#<z> + #<pitch> * #<i> / #<nseg>]
+    o2831 if [#<mode> EQ 0]
+      #<rc> = [#<mdia> / 2 - #<tan_t> * [#<ztop> - #<zp>] - #<th_h> * [1.0 - #<frac>] - #<tr>]
+      o2832 if [#<rc> LT #<min_rc>]
+        #<rc> = #<min_rc>
+      o2832 endif
+    o2831 else
+      #<rc> = [#<mdia> / 2 + #<tan_t> * [#<ztop> - #<zp>] - #<th_h> * #<frac> + #<tr>]
+    o2831 endif
+    #<ux> = COS[#<ang>]
+    #<uy> = SIN[#<ang>]
+    G1 X[#<cx> + #<rc> * #<ux>] Y[#<cy> + #<rc> * #<uy>] Z#<zp> F#<f>
+    #<i> = [#<i> + 1]
+  o2830 endwhile
+
+  o2835 if [#<mode> EQ 0]
+    o2836 if [#<hand> EQ 0]
+      G3 X#<cx> Y#<cy> I[0 - 0.5 * #<rc> * #<ux>] J[0 - 0.5 * #<rc> * #<uy>] F#<f>
+    o2836 else
+      G2 X#<cx> Y#<cy> I[0 - 0.5 * #<rc> * #<ux>] J[0 - 0.5 * #<rc> * #<uy>] F#<f>
+    o2836 endif
+  o2835 else
+    G1 X[#<cx> + #<r_safe> * #<ux>] Y[#<cy> + #<r_safe> * #<uy>] F#<f>
+  o2835 endif
+
+  #<p> = [#<p> + 1]
+o2820 endwhile
+
+G0 Z#<top>
+o2890 if [#<dp_plane> EQ 180]
+  G18
+o2890 elseif [#<dp_plane> EQ 190]
+  G19
+o2890 endif
+o2891 if [#<dp_abs> EQ 0]
+  G91
+o2891 endif
+o<dp_npt_thread_mill> endsub

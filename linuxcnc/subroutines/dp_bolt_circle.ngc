@@ -1,0 +1,69 @@
+(info: dp_bolt_circle - holes equally spaced on a circle or an arc, each one a dp_hole call)
+o<dp_bolt_circle> sub
+#<cx> = #1 (=0 Centre X)
+#<cy> = #2 (=0 Centre Y)
+#<rad> = #3 (=1 Radius)
+#<a0> = #4 (=0 First angle)
+#<n> = #5 (=6 Holes)
+#<span> = #6 (=360 Span deg)
+#<skip> = #7 (=0 Skip hole)
+#<z> = #8 (=-0.5 Depth Z)
+#<r1> = #9 (=0.1 Ref plane 1)
+#<r2> = #10 (=0.5 Ref plane 2)
+#<cyc> = #11 (=1 Cycle)
+#<f> = #12 (=10 Feed)
+#<dwell> = #13 (=0 Dwell sec)
+#<peck> = #14 (=0 Peck depth)
+#<pclr> = #15 (=0.02 Peck clear)
+#<brk> = #16 (=0 Chip break)
+#<pitch> = #17 (=0 Tap pitch)
+(span 360 or -360 = full circle, step span/n; otherwise step span/[n-1]. A negative span goes CW.)
+(Each hole is a dp_hole call, so every hole ends at max r1 r2 and the next one is reached there.)
+
+#<dp_abs> = #<_absolute>
+#<dp_plane> = #<_plane>
+G90 G17
+
+o201 if [[#<n> LT 1] OR [#<n> NE FIX[#<n>]]]
+  (abort, dp_bolt_circle: number of holes must be a whole number >= 1)
+o201 endif
+o202 if [#<rad> LE 0]
+  (abort, dp_bolt_circle: radius must be > 0)
+o202 endif
+o203 if [ABS[#<span>] GT 360.000001]
+  (abort, dp_bolt_circle: span must be within -360..360 degrees)
+o203 endif
+o204 if [[#<skip> LT 0] OR [#<skip> GT #<n>] OR [#<skip> NE FIX[#<skip>]]]
+  (abort, dp_bolt_circle: skip must be 0 or a hole number 1..n)
+o204 endif
+
+#<step> = 0
+o205 if [ABS[ABS[#<span>] - 360] LT 0.000001]
+  #<step> = [#<span> / #<n>]
+o205 elseif [#<n> GT 1]
+  #<step> = [#<span> / [#<n> - 1]]
+  o206 if [#<step> EQ 0]
+    (abort, dp_bolt_circle: span 0 puts every hole in the same place)
+  o206 endif
+o205 endif
+
+#<i> = 0
+o210 while [#<i> LT #<n>]
+  o211 if [[#<i> + 1] NE #<skip>]
+    #<a> = [#<a0> + #<i> * #<step>]
+    #<hx> = [#<cx> + #<rad> * COS[#<a>]]
+    #<hy> = [#<cy> + #<rad> * SIN[#<a>]]
+    o<dp_hole> call [#<hx>] [#<hy>] [#<z>] [#<r1>] [#<r2>] [#<cyc>] [#<f>] [#<dwell>] [#<peck>] [#<pclr>] [#<brk>] [#<pitch>]
+  o211 endif
+  #<i> = [#<i> + 1]
+o210 endwhile
+
+o290 if [#<dp_plane> EQ 180]
+  G18
+o290 elseif [#<dp_plane> EQ 190]
+  G19
+o290 endif
+o291 if [#<dp_abs> EQ 0]
+  G91
+o291 endif
+o<dp_bolt_circle> endsub

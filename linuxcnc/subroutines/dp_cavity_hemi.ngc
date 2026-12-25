@@ -1,0 +1,104 @@
+(info: dp_cavity_hemi - hemisphere cavity with a ball end mill: Z levels, each cleared from the centre out)
+o<dp_cavity_hemi> sub
+#<cx> = #1 (=0 Centre X)
+#<cy> = #2 (=0 Centre Y)
+#<ztop> = #3 (=0 Top Z)
+#<rad> = #4 (=1 Sphere radius)
+#<dz> = #5 (=0.05 Z step)
+#<f> = #6 (=10 Feed)
+#<r2> = #7 (=0.5 Clearance Z)
+#<dir> = #8 (=0 Dir 0=climb)
+(The sphere centre is cx cy ztop; the cavity is the half below ztop. Ball end mill: the radius)
+(comes from the tool table and Z is the ball tip, so the ball centre runs on a sphere of radius)
+(rad - tool radius. Levels: equal steps of at most dz, from ztop down to the bottom ztop - rad.)
+(Each level: feed down at the centre, then concentric circles, one tool radius apart, out to)
+(the circle where the ball touches the sphere, and back to the centre; the last level is the)
+(plunge to the bottom. Clearing every level is a choice: the spec asks for the outer circle.)
+(Climb = CCW. Approach: rapid to ztop + dz, or r2 if lower, then feed. End: G0 Z r2.)
+
+#<dp_abs> = #<_absolute>
+#<dp_plane> = #<_plane>
+G90 G17
+
+(#5410 is in the machine's units also after G20 or G21: td is the tool diameter in the program's)
+#<td> = [#5410 * [1 + 24.4 * #<_metric>] / [1 + 24.4 * [#<_metric_machine> EQ 1]]]
+#<tr> = [#<td> / 2]
+o501 if [#<tr> LE 0]
+  (abort, dp_cavity_hemi: the ball end mill has no diameter in the tool table)
+o501 endif
+o502 if [#<rad> LE #<tr>]
+  (abort, dp_cavity_hemi: sphere radius must be larger than the tool radius)
+o502 endif
+o503 if [#<dz> LE 0]
+  (abort, dp_cavity_hemi: Z step must be > 0)
+o503 endif
+o504 if [#<f> LE 0]
+  (abort, dp_cavity_hemi: feed must be > 0)
+o504 endif
+o505 if [#<r2> LT #<ztop>]
+  (abort, dp_cavity_hemi: clearance r2 must not be below ztop)
+o505 endif
+o506 if [[#<dir> NE 0] AND [#<dir> NE 1]]
+  (abort, dp_cavity_hemi: dir must be 0 climb or 1 conventional)
+o506 endif
+
+#<rc> = [#<rad> - #<tr>]
+#<s> = 1
+o507 if [#<dir> EQ 1]
+  #<s> = -1
+o507 endif
+#<nl> = FUP[#<rad> / #<dz> - 0.0001]
+o508 if [#<nl> LT 1]
+  #<nl> = 1
+o508 endif
+#<za> = [#<ztop> + #<dz>]
+o509 if [#<za> GT #<r2>]
+  #<za> = #<r2>
+o509 endif
+
+o510 if [#<_z> LT #<r2>]
+  G0 Z#<r2>
+o510 endif
+G0 X#<cx> Y#<cy>
+G0 Z#<za>
+
+#<k> = 1
+o511 while [#<k> LE #<nl>]
+  #<zt> = [#<ztop> - #<rad> * #<k> / #<nl>]
+  #<e> = [#<zt> + #<tr> - #<ztop>]
+  #<rh> = 0
+  o512 if [#<rc> * #<rc> GT #<e> * #<e>]
+    #<rh> = SQRT[#<rc> * #<rc> - #<e> * #<e>]
+  o512 endif
+  G1 Z#<zt> F#<f>
+  o513 if [#<rh> GT 0.000001]
+    #<nr> = FUP[#<rh> / #<tr> - 0.0001]
+    o514 if [#<nr> LT 1]
+      #<nr> = 1
+    o514 endif
+    #<j> = 1
+    o515 while [#<j> LE #<nr>]
+      #<rj> = [#<rh> * #<j> / #<nr>]
+      G1 X[#<cx> + #<rj>] Y#<cy>
+      o516 if [#<s> GT 0]
+        G3 X[#<cx> + #<rj>] Y#<cy> I[0 - #<rj>] J0
+      o516 else
+        G2 X[#<cx> + #<rj>] Y#<cy> I[0 - #<rj>] J0
+      o516 endif
+      #<j> = [#<j> + 1]
+    o515 endwhile
+    G1 X#<cx> Y#<cy>
+  o513 endif
+  #<k> = [#<k> + 1]
+o511 endwhile
+G0 Z#<r2>
+
+o590 if [#<dp_plane> EQ 180]
+  G18
+o590 elseif [#<dp_plane> EQ 190]
+  G19
+o590 endif
+o591 if [#<dp_abs> EQ 0]
+  G91
+o591 endif
+o<dp_cavity_hemi> endsub

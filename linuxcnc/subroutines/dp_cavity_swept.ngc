@@ -1,0 +1,197 @@
+(info: dp_cavity_swept - classic control Event C swept concave/convex cavity trough along local +Y/-Y)
+o<dp_cavity_swept> sub
+#<sx> = #1 (=0 Start centerline X)
+#<sy> = #2 (=0 Start centerline Y)
+#<zref> = #3 (=0 Entry clearance Z)
+#<r_start> = #4 (=0.5 Start radius R)
+#<r_end> = #5 (=0.5 End radius D)
+#<length> = #6 (=1.0 Length L along local Y)
+#<inc> = #7 (=0.25 Linear increment I)
+#<a_start> = #8 (=0 Start angle A deg)
+#<a_end> = #9 (=180 End angle B deg)
+#<s_start> = #10 (=0 Start side depth S)
+#<s_end> = #11 (=0 End side depth T)
+#<b_start> = #12 (=0 Start bottom flat J)
+#<b_end> = #13 (=0 End bottom flat K)
+#<mode> = #14 (=8 8=concave G8, 9=convex G9)
+#<f> = #15 (=20 Feed rate)
+#<rot> = #16 (=0 XY rotation deg)
+
+#<dp_abs> = #<_absolute>
+#<dp_plane> = #<_plane>
+G90 G17
+
+(#5410 is in the machine's units also after G20 or G21: td is the tool diameter in the program's)
+#<td> = [#5410 * [1 + 24.4 * #<_metric>] / [1 + 24.4 * [#<_metric_machine> EQ 1]]]
+#<tr> = [#<td> / 2]
+o901 if [#<tr> LT 0]
+  #<tr> = 0
+o901 endif
+o902 if [[#<r_start> LE 0] OR [#<r_end> LE 0]]
+  (abort, dp_cavity_swept: start radius R and end radius D must be > 0)
+o902 endif
+o903 if [[#<mode> NE 8] AND [#<mode> NE 9]]
+  (abort, dp_cavity_swept: G cycle must be 8 concave or 9 convex)
+o903 endif
+o904 if [#<mode> EQ 8]
+  o905 if [[#<r_start> LT #<tr>] OR [#<r_end> LT #<tr>]]
+    (abort, dp_cavity_swept: start/end radius R/D is smaller than tool radius - classic control fault 123)
+  o905 endif
+o904 endif
+o906 if [[ABS[#<length>] LE 0.000001] OR [#<inc> LE 0]]
+  (abort, dp_cavity_swept: length L must be non-zero and increment I must be > 0)
+o906 endif
+o907 if [[#<a_start> LT 0] OR [#<a_end> GT 180] OR [#<a_end> LE #<a_start>]]
+  (abort, dp_cavity_swept: angles A and B must satisfy 0 <= A < B <= 180)
+o907 endif
+o908 if [[#<s_start> LT 0] OR [#<s_end> LT 0] OR [#<b_start> LT 0] OR [#<b_end> LT 0]]
+  (abort, dp_cavity_swept: side walls S/T and bottom flats J/K must be >= 0)
+o908 endif
+o909 if [#<f> LE 0]
+  (abort, dp_cavity_swept: feed rate F must be > 0)
+o909 endif
+
+#<clr> = 0.1
+o910 if [#<_metric> EQ 1]
+  #<clr> = 2.54
+o910 endif
+
+#<ca> = COS[#<rot>]
+#<sa> = SIN[#<rot>]
+
+#<n> = FUP[ABS[#<length>] / #<inc> - 0.0001]
+o911 if [#<n> LT 1]
+  #<n> = 1
+o911 endif
+
+o912 if [#<_z> LT #<zref>]
+  G0 Z#<zref>
+o912 endif
+G0 X#<sx> Y#<sy>
+o913 if [ABS[#<_z> - #<zref>] GT 0.000001]
+  G0 Z#<zref>
+o913 endif
+
+#<nseg> = 36
+#<k> = 0
+o920 while [#<k> LE #<n>]
+  #<t> = [#<k> / #<n>]
+  #<ly> = [#<t> * #<length>]
+  #<rk> = [#<r_start> + #<t> * [#<r_end> - #<r_start>]]
+  #<sk> = [#<s_start> + #<t> * [#<s_end> - #<s_start>]]
+  #<bk> = [#<b_start> + #<t> * [#<b_end> - #<b_start>]]
+
+  o921 if [#<mode> EQ 8]
+    #<reff> = [#<rk> - #<tr>]
+  o921 else
+    #<reff> = [#<rk> + #<tr>]
+  o921 endif
+
+  #<cx_w> = [#<sx> - #<ly> * #<sa>]
+  #<cy_w> = [#<sy> + #<ly> * #<ca>]
+  o922 if [#<k> GT 0]
+    G0 X#<cx_w> Y#<cy_w>
+  o922 endif
+
+  #<c0> = COS[#<a_start>]
+  #<s0> = SIN[#<a_start>]
+  o923 if [#<a_start> LE 90]
+    #<lx0> = [#<bk> + #<reff> * #<c0>]
+  o923 else
+    #<lx0> = [0 - #<bk> + #<reff> * #<c0>]
+  o923 endif
+
+  #<c1> = COS[#<a_end>]
+  #<s1> = SIN[#<a_end>]
+  o924 if [#<a_end> LE 90]
+    #<lx1> = [#<bk> + #<reff> * #<c1>]
+  o924 else
+    #<lx1> = [0 - #<bk> + #<reff> * #<c1>]
+  o924 endif
+
+  #<wx0> = [#<sx> + #<lx0> * #<ca> - #<ly> * #<sa>]
+  #<wy0> = [#<sy> + #<lx0> * #<sa> + #<ly> * #<ca>]
+  #<wx1> = [#<sx> + #<lx1> * #<ca> - #<ly> * #<sa>]
+  #<wy1> = [#<sy> + #<lx1> * #<sa> + #<ly> * #<ca>]
+
+  o925 if [#<mode> EQ 8]
+    #<ztop> = [#<zref> - #<clr>]
+    #<lz0> = [#<ztop> - #<sk> - #<reff> * #<s0>]
+    #<lze> = [#<ztop> - #<sk> - #<reff> * #<s1>]
+  o925 else
+    #<zapex> = [#<zref> - #<clr>]
+    #<ztan> = [#<zapex> - #<reff>]
+    #<lz0> = [#<ztan> + #<reff> * #<s0>]
+    #<lze> = [#<ztan> + #<reff> * #<s1>]
+  o925 endif
+
+  G1 X#<wx0> Y#<wy0> F#<f>
+  o928 if [[#<mode> EQ 9] AND [#<sk> GT 0.000001]]
+    G1 Z[#<ztan> - #<sk>] F#<f>
+  o928 endif
+  G1 Z#<lz0> F#<f>
+
+  #<use_arc> = 0
+  o926 if [[#<mode> EQ 8] AND [ABS[#<rot>] LT 0.0001] AND [#<bk> LE 0.000001] AND [#<reff> GT 0.0001] AND [ABS[#<a_start>] LT 0.001] AND [ABS[#<a_end> - 180] LT 0.001]]
+    #<use_arc> = 1
+  o926 endif
+
+  o927 if [#<use_arc> EQ 1]
+    G18
+    G3 X#<wx1> Z#<lze> I[0 - #<reff>] K0 F#<f>
+    G17
+  o927 else
+    #<did_flat> = 0
+    #<m> = 1
+    o930 while [#<m> LE #<nseg>]
+      #<ang> = [#<a_start> + [#<m> / #<nseg>] * [#<a_end> - #<a_start>]]
+      o931 if [[#<did_flat> EQ 0] AND [#<bk> GT 0.000001] AND [#<a_start> LT 90] AND [#<ang> GT 90]]
+        #<did_flat> = 1
+        #<fb_x> = [#<sx> + #<bk> * #<ca> - #<ly> * #<sa>]
+        #<fb_y> = [#<sy> + #<bk> * #<sa> + #<ly> * #<ca>]
+        o932 if [#<mode> EQ 8]
+          #<fb_z> = [#<ztop> - #<sk> - #<reff>]
+        o932 else
+          #<fb_z> = #<zapex>
+        o932 endif
+        G1 X#<fb_x> Y#<fb_y> Z#<fb_z> F#<f>
+        #<fb_x> = [#<sx> - #<bk> * #<ca> - #<ly> * #<sa>]
+        #<fb_y> = [#<sy> - #<bk> * #<sa> + #<ly> * #<ca>]
+        G1 X#<fb_x> Y#<fb_y> Z#<fb_z> F#<f>
+      o931 endif
+      #<cm> = COS[#<ang>]
+      #<sm> = SIN[#<ang>]
+      o933 if [#<ang> LE 90]
+        #<lxm> = [#<bk> + #<reff> * #<cm>]
+      o933 else
+        #<lxm> = [0 - #<bk> + #<reff> * #<cm>]
+      o933 endif
+      o934 if [#<mode> EQ 8]
+        #<lzm> = [#<ztop> - #<sk> - #<reff> * #<sm>]
+      o934 else
+        #<lzm> = [#<ztan> + #<reff> * #<sm>]
+      o934 endif
+      #<wxm> = [#<sx> + #<lxm> * #<ca> - #<ly> * #<sa>]
+      #<wym> = [#<sy> + #<lxm> * #<sa> + #<ly> * #<ca>]
+      G1 X#<wxm> Y#<wym> Z#<lzm> F#<f>
+      #<m> = [#<m> + 1]
+    o930 endwhile
+  o927 endif
+
+  o935 if [[#<mode> EQ 9] AND [#<sk> GT 0.000001]]
+    G1 Z[#<ztan> - #<sk>] F#<f>
+  o935 endif
+  G1 Z#<zref> F#<f>
+  G0 X#<cx_w> Y#<cy_w>
+  #<k> = [#<k> + 1]
+o920 endwhile
+
+o990 if [#<dp_plane> EQ 180]
+  G18
+o990 elseif [#<dp_plane> EQ 190]
+  G19
+o990 endif
+o991 if [#<dp_abs> EQ 0]
+  G91
+o991 endif
+o<dp_cavity_swept> endsub

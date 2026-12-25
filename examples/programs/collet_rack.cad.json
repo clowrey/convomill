@@ -1,0 +1,151 @@
+{
+ "schema_version": 1,
+ "name": "collet_rack",
+ "units": "inch",
+ "origin": "center",
+ "stock_bbox": {
+  "x": [
+   -2.75,
+   2.75
+  ],
+  "y": [
+   -1.1,
+   1.1
+  ],
+  "z": [
+   -1.0,
+   0.0
+  ]
+ },
+ "stock": {
+  "x": 5.5,
+  "y": 2.2,
+  "z": 1.0
+ },
+ "part_script": "# Rack for ER collets or end mills: as many rows and columns of pockets as you like.\nfrom build123d import *\nfrom mill import *\n\nunits(\"inch\")\nTOP = (Align.CENTER, Align.CENTER, Align.MAX)\n\ncolumns = 5             # Columns\nrows = 2                # Rows\npocket = 0.8            # Pockets, diameter\ndeep = 0.6              # Pockets, depth\napart = 1.1             # Apart\nhigh = 1                # Height\n\npart = Box(columns * apart, rows * apart, high, align=TOP)\npart -= GridLocations(apart, apart, int(columns), int(rows)) * Cylinder(pocket / 2, deep, align=TOP)\n\nsetup(\"top\", origin=\"center\")\nvise(jaws=\"Y\", grip=0.25)\n",
+ "part_setup": "top",
+ "part_cam": {
+  "out": "dp",
+  "material": "plastic",
+  "maxRpm": 3750,
+  "spot": true,
+  "coolant": true,
+  "tabs": true,
+  "name": "collet_rack",
+  "over": {}
+ },
+ "part_cuts": {
+  "cuts": [
+   {
+    "key": "bore 0.800",
+    "title": "BORE 0.800",
+    "kind": "bore",
+    "n": 10,
+    "z": -0.6,
+    "tool": 153,
+    "size": [
+     0.8
+    ],
+    "rpm": 3750,
+    "feed": 56.5,
+    "skip": false,
+    "must": false,
+    "group": "bore",
+    "plan": [
+     3750,
+     56.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     16,
+     17,
+     18,
+     19,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155
+    ],
+    "options": [
+     153,
+     9,
+     18,
+     8,
+     152
+    ],
+    "notes": []
+   }
+  ],
+  "holes": [
+   {
+    "d": 0.8,
+    "n": 10,
+    "thread": "",
+    "ream": false
+   }
+  ],
+  "tools": [
+   {
+    "tool": 153,
+    "out": 0.63,
+    "deep": 0.6,
+    "wall": 0.6,
+    "say": ""
+   }
+  ]
+ },
+ "made_with": {
+  "153": [
+   0.62992,
+   "16 mm end mill, carbide, sim tool"
+  ]
+ },
+ "made_text": "0bf6cd17c47599d86d7bf387aedb4e69e6a74ed337220795aae9e619dc9d2f4c",
+ "title": "Rack for ER collets or end mills: as many rows and columns of pockets as you like",
+ "example": true
+}

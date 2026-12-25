@@ -1,0 +1,31 @@
+(units.ngc - G20/G21, feed and offsets in either unit, tool table values in machine units)
+G20 G17 G90 G40 G94
+T5 M6 G43 (0.375 in, length 1.5 in)
+(DEBUG, inch: dia #5410 _metric=#<_metric> _imperial=#<_imperial>)
+F10
+G0 X1 Y1 Z1
+G1 X2
+G21
+(DEBUG, mm: dia #5410 _metric=#<_metric> x=#<_x> z=#<_z> 5420=#5420)
+G1 X25.4 Y25.4 F254
+G0 Z10
+G10 L2 P1 X10 Y0 Z0
+G0 X0 Y0
+(DEBUG, mm: g54 x=#5221 offset reads in machine inch)
+G43 H5
+G0 Z0
+G20
+G0 X0 Y0 Z0
+(DEBUG, inch again: x=#<_x> feed=#<_feed>)
+G10 L1 P5 Z2
+G43
+G0 Z0
+G21
+G10 L1 P6 Z25.4 R5
+T6 M6 G43
+(DEBUG, T6 dia #5410 in mm program)
+G0 Z0
+G49
+G0 Z0
+G20
+M2

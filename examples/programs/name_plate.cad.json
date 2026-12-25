@@ -1,0 +1,495 @@
+{
+ "schema_version": 1,
+ "name": "name_plate",
+ "units": "inch",
+ "origin": "center",
+ "stock_bbox": {
+  "x": [
+   -3.75,
+   3.75
+  ],
+  "y": [
+   -2.375,
+   2.375
+  ],
+  "z": [
+   -0.25,
+   0.03
+  ]
+ },
+ "stock": {
+  "x": 7.5,
+  "y": 4.75,
+  "z": 0.28
+ },
+ "part_script": "# Name plate: two lines of letters with serifs, carved with a V tool, in a plate with round corners and two holes.\nfrom build123d import *\nfrom mill import *\n\nunits(\"inch\")\n\n# Plate\nlength = 5              # Length\nwidth = 2.25            # Width\nthick = 0.25            # Thickness\ncorner = 0.25           # Corner radius\nbolt = 0.201            # Holes, diameter\ninset = 0.35            # Holes, in from the ends\n\n# Letters\nhigh = 0.55             # Capitals, height\nsmall = 0.22            # Second line, height\ndeep = 0.06             # Greatest depth\n\npart = extrude(RectangleRounded(length, width, corner), -thick)\npart -= [Pos(x, 0) * extrude(Circle(bolt / 2), -thick) for x in (inset - length / 2, length / 2 - inset)]\npart = chamfer(part.faces().sort_by(Axis.Z)[-1].outer_wire().edges(), 0.03)\n\ncarve_text(\"ALOHA\", at=(0, 0.25), height=high, depth=deep, font=\"Serif\")\ncarve_text(\"M\u0100NOA \u02bb\u0100INA\", at=(0, -0.55), height=small, depth=deep, font=\"Serif\")\n\nsetup(\"top\", \"+Z\", origin=\"center\")\nclamp(at=(-4.125, 0, 0.03), size=(1.5, 1, 0.75))\nclamp(at=(4.125, 0, 0.03), size=(1.5, 1, 0.75))\nclamp(at=(0, -2.75, 0.03), size=(1, 1.5, 0.75))\nclamp(at=(0, 2.75, 0.03), size=(1, 1.5, 0.75))\n",
+ "part_setup": "top",
+ "part_cam": {
+  "out": "ngc",
+  "material": "aluminum",
+  "maxRpm": 3750,
+  "spot": true,
+  "coolant": true,
+  "tabs": true,
+  "name": "name_plate",
+  "over": {}
+ },
+ "part_cuts": {
+  "cuts": [
+   {
+    "key": "face",
+    "title": "FACE 6.460 \u00d7 3.710, 0.030 OFF",
+    "kind": "face",
+    "n": 1,
+    "z": 0,
+    "tool": 118,
+    "rpm": 2450,
+    "feed": 57,
+    "skip": false,
+    "must": false,
+    "group": "face",
+    "plan": [
+     2450,
+     57
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157,
+     211,
+     212,
+     213,
+     214,
+     215,
+     216,
+     217,
+     218,
+     219
+    ],
+    "options": [
+     214,
+     215,
+     213,
+     219,
+     218
+    ],
+    "notes": [
+     "the stock's top is at Z0.030 in this program: set Z by that"
+    ]
+   },
+   {
+    "key": "spot",
+    "title": "SPOT",
+    "kind": "spot",
+    "n": 2,
+    "z": -0.08040000000000003,
+    "tool": 22,
+    "rpm": 900,
+    "feed": 8.1,
+    "skip": false,
+    "must": true,
+    "group": "spot",
+    "plan": [
+     900,
+     8.1
+    ],
+    "choices": [
+     22,
+     221,
+     222,
+     223,
+     224,
+     225,
+     226,
+     227,
+     229,
+     230,
+     231,
+     232,
+     233,
+     234
+    ],
+    "options": [
+     22,
+     221,
+     222,
+     223,
+     224
+    ],
+    "notes": []
+   },
+   {
+    "key": "drill 0.201",
+    "title": "DRILL 0.201",
+    "kind": "drill",
+    "n": 2,
+    "z": -0.3403864922122699,
+    "tool": 24,
+    "rpm": 3750,
+    "feed": 13.5,
+    "skip": false,
+    "must": false,
+    "group": "drill",
+    "plain": true,
+    "plan": [
+     3750,
+     13.5
+    ],
+    "choices": [
+     24,
+     312,
+     367,
+     1,
+     2,
+     16,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143
+    ],
+    "options": [
+     24,
+     106,
+     139
+    ],
+    "notes": []
+   },
+   {
+    "key": "chamfer 0.030 45",
+    "title": "CHAMFER 0.030 \u00d7 45\u00b0",
+    "kind": "chamfer",
+    "n": 1,
+    "z": -0.05000000000000007,
+    "tool": 245,
+    "rpm": 3750,
+    "feed": 6,
+    "skip": false,
+    "must": false,
+    "group": "chamfer",
+    "plan": [
+     3750,
+     6
+    ],
+    "choices": [
+     22,
+     221,
+     222,
+     223,
+     224,
+     241,
+     242,
+     243,
+     244,
+     245,
+     246,
+     247,
+     260,
+     261,
+     262,
+     263
+    ],
+    "options": [
+     245,
+     244,
+     22,
+     243,
+     246
+    ],
+    "notes": []
+   },
+   {
+    "key": "carve 0.0600 0.0000",
+    "title": "CARVE 17 SHAPES, 0.060 DEEP AT MOST",
+    "kind": "carve",
+    "n": 17,
+    "z": -0.045516648509446644,
+    "tool": 245,
+    "rpm": 3750,
+    "feed": 3.3,
+    "skip": false,
+    "must": false,
+    "group": "carve",
+    "plan": [
+     3750,
+     3.3
+    ],
+    "choices": [
+     22,
+     221,
+     222,
+     223,
+     224,
+     225,
+     226,
+     227,
+     229,
+     241,
+     242,
+     243,
+     244,
+     245,
+     246,
+     247,
+     248,
+     249,
+     250,
+     251,
+     252,
+     253,
+     254,
+     255,
+     260,
+     261,
+     262,
+     263,
+     267,
+     268
+    ],
+    "options": [
+     245,
+     244,
+     243,
+     242,
+     241
+    ],
+    "notes": [
+     "0.0455 deep in the widest place",
+     "T245's point is taken as sharp: if it is flat, say how wide in its comment, as [CHAMFER 90 T0.01]"
+    ]
+   },
+   {
+    "key": "outline",
+    "title": "CUT IT FREE 5.000 \u00d7 2.250",
+    "kind": "outline",
+    "n": 1,
+    "z": -0.27000000000000013,
+    "tool": 7,
+    "rpm": 3750,
+    "feed": 37.5,
+    "skip": false,
+    "must": false,
+    "group": "clear",
+    "plan": [
+     3750,
+     37.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     16,
+     17,
+     18,
+     19,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156
+    ],
+    "options": [
+     7,
+     151,
+     116,
+     152,
+     6
+    ],
+    "notes": [
+     "4 tabs 0.250 wide and 0.060 high hold it in the stock: saw them through and file them off",
+     "the last 0.080 goes at half the feed and down ramps, slower still beside the tabs and over them, as only 4 tabs hold the part then"
+    ]
+   }
+  ],
+  "holes": [
+   {
+    "d": 0.201,
+    "n": 2,
+    "thread": "",
+    "ream": false
+   }
+  ],
+  "tools": [
+   {
+    "tool": 118,
+    "out": 0.81,
+    "deep": 0.03,
+    "wall": 0.03,
+    "say": ""
+   },
+   {
+    "tool": 22,
+    "out": 0.1104,
+    "deep": 0.1104,
+    "wall": 0,
+    "say": ""
+   },
+   {
+    "tool": 24,
+    "out": 0.3704,
+    "deep": 0.3704,
+    "wall": 0.3404,
+    "say": ""
+   },
+   {
+    "tool": 245,
+    "out": 0.86,
+    "deep": 0.08,
+    "wall": 0,
+    "say": ""
+   },
+   {
+    "tool": 7,
+    "out": 1.08,
+    "deep": 0.3,
+    "wall": 0.27,
+    "say": ""
+   }
+  ]
+ },
+ "made_with": {
+  "118": [
+   1.25,
+   "1 1/4 end mill, 4 flute, carbide, sim tool"
+  ],
+  "22": [
+   0.5,
+   "[CHAMFER 90] 1/2 90-deg spot drill, sim tool, length 0"
+  ],
+  "24": [
+   0.201,
+   "[DRILL 118] #7 drill (1/4-20 tap drill), sim tool, length 0"
+  ],
+  "245": [
+   0.5,
+   "[CHAMFER 90] 1/2 90-deg chamfer mill, sim tool"
+  ],
+  "7": [
+   0.5,
+   "1/2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  ]
+ },
+ "made_text": "17408d045d20b508ee6f4ce4743855fdb3b91d10dd23e2ce29dccb91e0ce734c",
+ "title": "Name plate: two lines of letters with serifs, carved with a V tool, in a plate with round corners and two holes",
+ "example": true
+}

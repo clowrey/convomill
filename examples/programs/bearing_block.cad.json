@@ -1,0 +1,910 @@
+{
+ "schema_version": 1,
+ "name": "bearing_block",
+ "units": "mm",
+ "origin": "center",
+ "stock_bbox": {
+  "x": [
+   -43.0,
+   43.0
+  ],
+  "y": [
+   -28.0,
+   28.0
+  ],
+  "z": [
+   -26.0,
+   1.0
+  ]
+ },
+ "stock": {
+  "x": 86.0,
+  "y": 56.0,
+  "z": 27.0
+ },
+ "part_script": "# Bearing block for a 22 mm bearing: reamed for two dowels, four tapped holes, its number engraved, edges broken.\nfrom build123d import *\nfrom mill import *\n\nunits(\"mm\")\nTOP = (Align.CENTER, Align.CENTER, Align.MAX)\n\n# Block\nlength = 80             # Length\nwidth = 50              # Width\nthick = 18              # Thickness\ncorner = 6              # Corner radius\n\n# Bearing\nseat = 22               # Bearing seat\nseat_deep = 7           # Seat depth\nshaft = 15              # Clearance for the shaft\n\n# Holes\nacross = 64             # Screws, apart along\ndown = 34               # Screws, apart across\ndowels = 64             # Dowels, apart\n\ntext = \"BRG 608-22\"     # Text to engrave\n\npart = extrude(RectangleRounded(length, width, corner), -thick)\npart -= Cylinder(seat / 2, seat_deep, align=TOP)\npart -= Cylinder(shaft / 2, thick, align=TOP)\npart -= tapped_hole(\"M6\", at=[(x * across / 2, y * down / 2) for x in (-1, 1) for y in (-1, 1)], depth=12, method=\"machine_tap\")\npart -= reamed_hole(6, at=[(-dowels / 2, 0), (dowels / 2, 0)])\nengrave(text, at=(0, -19), height=4, depth=0.15)\n\nbreak_edges(0.4)\nsetup(\"top\", origin=\"center\")\nvise(jaws=\"Y\", grip=6)\n",
+ "part_setup": "top",
+ "part_cam": {
+  "out": "dp",
+  "material": "aluminum",
+  "maxRpm": 3750,
+  "spot": true,
+  "coolant": true,
+  "tabs": true,
+  "name": "bearing_block",
+  "over": {}
+ },
+ "part_cuts": {
+  "cuts": [
+   {
+    "key": "face",
+    "title": "FACE 86.00 \u00d7 56.00, 1.00 OFF",
+    "kind": "face",
+    "n": 1,
+    "z": 0,
+    "tool": 214,
+    "rpm": 1000,
+    "feed": 36,
+    "skip": false,
+    "must": false,
+    "group": "face",
+    "plan": [
+     1000,
+     36
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157,
+     211,
+     212,
+     213,
+     214,
+     215,
+     216,
+     217,
+     218,
+     219
+    ],
+    "options": [
+     214,
+     215,
+     213,
+     219,
+     218
+    ],
+    "notes": [
+     "the stock's top is at Z1.00 in this program: set Z by that"
+    ]
+   },
+   {
+    "key": "spot",
+    "title": "SPOT",
+    "kind": "spot",
+    "n": 6,
+    "z": -0.09134000000000002,
+    "tool": 22,
+    "rpm": 900,
+    "feed": 8.1,
+    "skip": false,
+    "must": true,
+    "group": "spot",
+    "plan": [
+     900,
+     8.1
+    ],
+    "choices": [
+     22,
+     221,
+     222,
+     223,
+     224,
+     225,
+     226,
+     227,
+     229,
+     230,
+     231,
+     232,
+     233,
+     234
+    ],
+    "options": [
+     22,
+     221,
+     222,
+     223,
+     224
+    ],
+    "notes": []
+   },
+   {
+    "key": "drill 0.1969",
+    "title": "DRILL 5.00",
+    "kind": "drill",
+    "n": 4,
+    "z": -0.6496908875301498,
+    "tool": 475,
+    "rpm": 3750,
+    "feed": 13.5,
+    "skip": false,
+    "must": false,
+    "group": "drill",
+    "plan": [
+     3750,
+     13.5
+    ],
+    "choices": [
+     367,
+     368,
+     475,
+     1,
+     2,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143
+    ],
+    "options": [
+     475
+    ],
+    "notes": []
+   },
+   {
+    "key": "drill 0.2283",
+    "title": "DRILL 5.80",
+    "kind": "drill",
+    "n": 2,
+    "z": -0.8663196785003063,
+    "tool": 478,
+    "rpm": 3350,
+    "feed": 14,
+    "skip": false,
+    "must": false,
+    "group": "drill",
+    "plan": [
+     3350,
+     14
+    ],
+    "choices": [
+     361,
+     478,
+     1,
+     2,
+     16,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144
+    ],
+    "options": [
+     478
+    ],
+    "notes": [
+     "under size: reamed to 6.000 after it"
+    ]
+   },
+   {
+    "key": "bore 0.8661",
+    "title": "BORE 22.00",
+    "kind": "bore",
+    "n": 1,
+    "z": -0.2755905511811024,
+    "tool": 151,
+    "size": [
+     0.86614
+    ],
+    "rpm": 3750,
+    "feed": 35.5,
+    "skip": false,
+    "must": false,
+    "group": "bore",
+    "plan": [
+     3750,
+     35.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     16,
+     17,
+     18,
+     19,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156
+    ],
+    "options": [
+     10,
+     153,
+     9,
+     18,
+     8
+    ],
+    "notes": []
+   },
+   {
+    "key": "bore 0.5906",
+    "title": "BORE 15.00",
+    "kind": "bore",
+    "n": 1,
+    "z": -0.7386614173228346,
+    "tool": 151,
+    "size": [
+     0.59055
+    ],
+    "rpm": 3750,
+    "feed": 35.5,
+    "skip": false,
+    "must": false,
+    "group": "bore",
+    "plan": [
+     3750,
+     35.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     16,
+     17,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152
+    ],
+    "options": [
+     151,
+     116,
+     6,
+     150,
+     115
+    ],
+    "notes": []
+   },
+   {
+    "key": "engrave 0.0059 0.0283 0.0000",
+    "title": "ENGRAVE \"BRG 608-22\", 4.00 HIGH",
+    "kind": "engrave",
+    "n": 1,
+    "z": -0.005905511811023622,
+    "tool": 243,
+    "rpm": 3750,
+    "feed": 3,
+    "skip": false,
+    "must": false,
+    "group": "engrave",
+    "plan": [
+     3750,
+     3
+    ],
+    "choices": [
+     22,
+     161,
+     173,
+     221,
+     222,
+     223,
+     224,
+     225,
+     226,
+     227,
+     241,
+     242,
+     243,
+     244,
+     245,
+     246,
+     247,
+     248,
+     249,
+     250,
+     251,
+     252,
+     253,
+     254,
+     255,
+     260,
+     261,
+     262,
+     263,
+     267,
+     268
+    ],
+    "options": [
+     243,
+     242,
+     241
+    ],
+    "notes": [
+     "lines 0.30 wide",
+     "T243's point is taken as sharp: if it is flat, say how wide in its comment, as [CHAMFER 90 T0.01]"
+    ]
+   },
+   {
+    "key": "ream 0.2362",
+    "title": "REAM 6.000",
+    "kind": "ream",
+    "n": 2,
+    "z": -0.7977164173228346,
+    "tool": 656,
+    "rpm": 1630,
+    "feed": 14,
+    "skip": false,
+    "must": true,
+    "group": "ream",
+    "plan": [
+     1630,
+     14
+    ],
+    "choices": [
+     656
+    ],
+    "options": [
+     656
+    ],
+    "notes": []
+   },
+   {
+    "key": "tap M6x1",
+    "title": "TAP M6x1",
+    "kind": "tap",
+    "n": 4,
+    "z": -0.5314960629921259,
+    "tool": 556,
+    "rpm": 600,
+    "feed": 23.622047244094485,
+    "skip": false,
+    "must": true,
+    "group": "tap",
+    "plan": [
+     600,
+     2.6
+    ],
+    "choices": [
+     556
+    ],
+    "options": [
+     556
+    ],
+    "notes": [
+     "a floating holder, and a bottoming tap for the full depth"
+    ]
+   },
+   {
+    "key": "outline",
+    "title": "OUTLINE 80.00 \u00d7 50.00",
+    "kind": "outline",
+    "n": 1,
+    "z": -0.7286614173228346,
+    "tool": 18,
+    "rpm": 3750,
+    "feed": 45,
+    "skip": false,
+    "must": false,
+    "group": "clear",
+    "plan": [
+     3750,
+     45
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     7,
+     151,
+     116,
+     152,
+     6
+    ],
+    "notes": []
+   },
+   {
+    "key": "edge",
+    "title": "FINISH THE OUTLINE 80.00 \u00d7 50.00",
+    "kind": "edge",
+    "n": 1,
+    "z": -0.7286614173228346,
+    "tool": 18,
+    "rpm": 3750,
+    "feed": 45,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     3750,
+     45
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     18,
+     9,
+     153,
+     8,
+     152
+    ],
+    "notes": []
+   },
+   {
+    "key": "broken",
+    "title": "BREAK SHARP EDGES 0.40",
+    "kind": "broken",
+    "n": 9,
+    "z": -0.35134803149606303,
+    "tool": 244,
+    "rpm": 3750,
+    "feed": 22.5,
+    "skip": false,
+    "must": false,
+    "group": "broken",
+    "plan": [
+     3750,
+     22.5
+    ],
+    "choices": [
+     22,
+     221,
+     222,
+     223,
+     224,
+     241,
+     242,
+     243,
+     244,
+     245,
+     246,
+     247,
+     260,
+     261,
+     262,
+     263
+    ],
+    "options": [
+     244,
+     243,
+     245,
+     242,
+     223
+    ],
+    "notes": []
+   }
+  ],
+  "holes": [
+   {
+    "d": 0.19685,
+    "n": 4,
+    "thread": "M6x1",
+    "ream": false
+   },
+   {
+    "d": 0.23622,
+    "n": 2,
+    "thread": "",
+    "ream": true
+   },
+   {
+    "d": 0.59055,
+    "n": 1,
+    "thread": "",
+    "ream": false
+   },
+   {
+    "d": 0.86614,
+    "n": 1,
+    "thread": "",
+    "ream": false,
+    "over": 0.59055
+   }
+  ],
+  "tools": [
+   {
+    "tool": 214,
+    "out": 0.0694,
+    "deep": 0.0394,
+    "wall": 0.0394,
+    "say": ""
+   },
+   {
+    "tool": 22,
+    "out": 0.1213,
+    "deep": 0.1307,
+    "wall": 0,
+    "say": ""
+   },
+   {
+    "tool": 475,
+    "out": 0.6797,
+    "deep": 0.6891,
+    "wall": 0.6497,
+    "say": ""
+   },
+   {
+    "tool": 478,
+    "out": 0.8963,
+    "deep": 0.9057,
+    "wall": 0.8663,
+    "say": ""
+   },
+   {
+    "tool": 151,
+    "out": 0.7687,
+    "deep": 0.778,
+    "wall": 0.4631,
+    "say": ""
+   },
+   {
+    "tool": 243,
+    "out": 0.0359,
+    "deep": 0.0453,
+    "wall": 0,
+    "say": ""
+   },
+   {
+    "tool": 656,
+    "out": 0.8277,
+    "deep": 0.8371,
+    "wall": 0.7977,
+    "say": ""
+   },
+   {
+    "tool": 556,
+    "out": 0.5615,
+    "deep": 0.5709,
+    "wall": 0.5315,
+    "say": ""
+   },
+   {
+    "tool": 18,
+    "out": 0.7587,
+    "deep": 0.768,
+    "wall": 0.7287,
+    "say": ""
+   },
+   {
+    "tool": 244,
+    "out": 0.3813,
+    "deep": 0.3907,
+    "wall": 0,
+    "say": ""
+   }
+  ]
+ },
+ "made_with": {
+  "214": [
+   3.0,
+   "3 in face mill, 6 inserts, sim tool"
+  ],
+  "22": [
+   0.5,
+   "[CHAMFER 90] 1/2 90-deg spot drill, sim tool, length 0"
+  ],
+  "475": [
+   0.19685,
+   "[DRILL 118] 5 mm drill, sim tool"
+  ],
+  "478": [
+   0.22835,
+   "[DRILL 118] 5.8 mm drill, sim tool"
+  ],
+  "151": [
+   0.47244,
+   "12 mm end mill, carbide, sim tool"
+  ],
+  "243": [
+   0.25,
+   "[CHAMFER 90] 1/4 90-deg chamfer mill, sim tool"
+  ],
+  "656": [
+   0.23622,
+   "6 mm H7 reamer, sim tool"
+  ],
+  "556": [
+   0.23622,
+   "M6x1 tap for a 5 mm hole, sim tool"
+  ],
+  "18": [
+   0.6,
+   "0.6 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  ],
+  "244": [
+   0.375,
+   "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
+  ]
+ },
+ "made_text": "b33218eaf1d39542c0677ad6e539e1b89f8b91914db6cde5094d8db608a46801",
+ "title": "Bearing block for a 22 mm bearing: reamed for two dowels, four tapped holes, its number engraved, edges broken",
+ "example": true
+}

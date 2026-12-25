@@ -1,0 +1,11 @@
+#welcome { flex: none; position: relative; padding: 12px; border: 1px solid #4a7d63; border-radius: 10px; background: #16211b; }
+#welcome .what { margin: 0 34px 10px 0; font-size: 15px; font-weight: 600; line-height: 1.4; }
+#welcome > .quiet { position: absolute; top: 4px; right: 4px; min-height: 34px; width: 34px; padding: 0; font-size: 20px; }
+#welcome .extras { display: flex; flex-wrap: wrap; gap: 8px; }
+#welcome .shown { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+#welcome .shown button { display: grid; gap: 2px; padding: 4px 4px 6px; min-width: 0; min-height: 0; font-size: 13px; }
+/* where there is no room for it above the part (a phone, a low window), all of the page scrolls under it, and nothing lies over the time line */
+@media (max-width: 760px), (max-height: 640px) {
+  .tab:has(> #welcome:not([hidden])) { overflow: hidden auto; scrollbar-width: thin; } .tab:has(> #welcome:not([hidden])) > .level { flex: 1 0 auto; } .tab:has(> #welcome:not([hidden])) > .level > .scroll { flex: 1 0 auto; overflow: visible; }
+}
+#welcome .shown img { width: 100%; height: auto; border-radius: 5px; background: #0f1012; }

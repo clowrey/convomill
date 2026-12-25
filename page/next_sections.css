@@ -1,0 +1,62 @@
+/* The frame round the new page (next.html, next_sections.js): the bar at the top, the menu, the three sections. After page.css, which Classic uses too. */
+
+/* one slim row, never a second one: the program's name gives way first */
+#top { flex-wrap: nowrap; gap: 6px; padding: 4px 10px; }
+#top button { min-height: 40px; }
+#top .prog-btn { flex: 0 1 auto; min-width: 0; max-width: 280px; margin-right: 6px; }
+#levels { flex: none; display: flex; gap: 2px; padding: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; }
+#levels button { min-height: 34px; padding: 0 14px; background: none; border-color: transparent; color: var(--dim); }
+#levels button.on { background: var(--raise); color: var(--text); border-color: #565962; }
+#top-views { flex: none; display: flex; gap: 2px; }
+#top .top-btn { padding: 0 12px; } #b-more { flex: none; width: 44px; } #top #b-more { padding: 0; } #b-more svg { display: block; margin: auto; }
+#top #b-estop { flex: none; min-width: 96px; }
+@media (max-width: 1000px) { #levels button { padding: 0 9px; } #who i { display: none; } }
+@media (max-height: 760px) { #top { padding-block: 2px; } #top button { min-height: 34px; } #levels { padding: 1px; } #top #levels button { min-height: 30px; } #menu { top: 42px; } }
+
+/* the menu: under its button, over all but the bar */
+#app { position: relative; }
+#menu { position: fixed; z-index: 40; top: 50px; right: 10px; width: min(320px, calc(100vw - 20px)); max-height: calc(100vh - 70px); overflow-y: auto; display: grid; gap: 6px; padding: 8px; background: var(--panel); border: 1px solid #565962; border-radius: 12px; box-shadow: 0 12px 40px #000a; }
+#menu > button, #menu #top-views button, #menu #who button { width: 100%; min-height: 46px; padding: 6px 12px; text-align: left; white-space: normal; color: var(--text); background: var(--raise); border: 1px solid var(--line); border-radius: 9px; }
+#menu > button:hover, #menu #top-views button:hover, #menu #who button:hover { border-color: #7a7e88; }
+/* (an arrow says that it opens something) */
+#menu > button { position: relative; padding-right: 32px; } #menu > button::after { content: "›"; position: absolute; right: 13px; top: 50%; transform: translateY(-54%); font-size: 20px; color: var(--dim); }
+#menu b { display: block; font-weight: 600; } #menu small { display: block; font-size: 12px; font-weight: 400; line-height: 1.35; color: var(--dim); }
+#menu-units, #menu-kind { padding: 4px 6px 4px 12px; grid-template-columns: minmax(0, 1fr); gap: 4px; } #menu :is(#menu-units, #menu-kind) .seg button { flex: 1 1 0; min-width: 0; padding: 0 8px; } #menu-login:empty { display: none; } #menu #who { display: block; }
+
+/* what is said in every section */
+#doing { flex: none; padding: 10px 12px; background: var(--raise); border-radius: 10px; } #doing p { margin: 0; font-weight: 600; } #doing p .dim { font-weight: 400; font-size: 13px; margin-left: 4px; }
+#doing ul { list-style: none; margin: 6px 0 0 24px; padding: 0; font-size: 13px; line-height: 1.6; } #doing li.done { color: var(--dim); } #doing li::before { content: ""; display: inline-block; width: 1.5em; } #doing li.done::before { content: "✓"; color: #9be3b6; } #coming li.now::before, #doing li.now::before { content: "•"; }
+/* the same in the view, where the first part will be (it is in nobody's way: a press goes through it) */
+#coming { position: absolute; left: 62px; top: 62px; z-index: 2; max-width: min(340px, calc(100% - 76px)); padding: 10px 12px; background: rgb(15 16 18 / .86); border-radius: 10px; pointer-events: none; } #coming p { margin: 0; font-weight: 600; } #coming p .dim { font-weight: 400; font-size: 13px; margin-left: 4px; }
+#coming ul { list-style: none; margin: 6px 0 0 24px; padding: 0; font-size: 13px; line-height: 1.6; } #coming li.done { color: var(--dim); } #coming li::before { content: ""; display: inline-block; width: 1.5em; } #coming li.done::before { content: "✓"; color: #9be3b6; } #coming .extras { margin-top: 6px; }
+#main.by-hand #coming { left: 14px; top: auto; bottom: 14px; } #main.by-hand:has(#big.plan) #coming { display: none; }
+#doing .extras { align-items: center; margin-top: 6px; } #doing .extras:empty, #doing ul:empty { display: none; }
+#made { flex: none; } #made p { margin: 0 0 6px; } #made:not(:has(p.bad)) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; } #made:not(:has(p.bad)) p { margin: 0; min-width: 0; flex: 1 1 180px; } #made:not(:has(p.bad)) .extras { margin: 0; }
+#said { flex: none; position: relative; min-height: 34px; padding: 0 10px 0 28px; overflow: hidden; text-overflow: ellipsis; text-align: left; font-weight: 500; font-size: 14px; background: none; }
+#said::before { content: ""; position: absolute; left: 10px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: #565962; } #said.bad { color: var(--sel); } #said.bad::before { background: var(--sel); } #said.done { color: #9be3b6; } #said.done::before { background: var(--go); }
+
+/* the boxes of a section, one under the other: each begins with its own line, so there is no gap between them */
+.boxes { gap: 0; }
+.boxes > :is(#runs, #sides, #bodies, #cuts, #tight, #sizes, #copies, #measure, #tools, #files, #price, #job, #held, #block, #hints, #times) { margin-top: 0; padding: 0 2px; }
+.boxes > #card { border-bottom: 0; padding-bottom: 4px; } .boxes > #files { border-bottom: 0; }
+.boxes > #ai-log { margin-top: 18px; } .boxes > .extras { margin-top: 10px; } .boxes > #day { margin-bottom: 12px; }
+#times p { margin: 6px 0 0; } #times p:first-child { margin-top: 0; font-size: 17px; font-weight: 600; color: var(--text); }
+#hints p { margin: 0 0 8px; } #held { display: flex; align-items: center; gap: 8px; margin-top: 12px !important; font-size: 14px; } #held span { flex: 1; min-width: 0; }
+#tools h3 { font: 600 13px var(--sans); margin: 10px 0 2px; } #tools p { margin: 2px 0; font-size: 13px; }
+#lines, #st-count { flex: none; } #lines button { flex: 1 1 auto; padding: 0 6px; }
+#tl-shop { max-height: none; border-bottom: 0; } #tl-shop > label { margin-bottom: 10px; }
+
+@media (max-width: 760px) {
+  #top { gap: 6px; padding: 4px 8px; }
+  #top .grow { display: none; } #top .prog-btn { flex: 1 1 0; max-width: none; margin-right: 0; padding: 0 10px; }
+  /* the steps by their numbers, the one that is open by its name too */
+  #levels button { min-width: 34px; padding: 0 9px; } #levels button:not(.on) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #top:has(#who) #levels button.on span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } #top #who button { padding: 0 8px; }      /* (who only looks has Log in in the bar, too) */
+  #b-more { width: 40px; } #top #b-estop { min-width: 76px; padding: 0 8px; }
+  #menu { top: calc(env(safe-area-inset-top) + 50px); max-height: calc(100dvh - 70px); }
+  #menu #top-views { display: grid; gap: 2px; }
+  #doing { padding: 8px 10px; } #doing li.done { display: none; }
+}
+/* on a phone the picture takes the place of the dot, the arrow and some of the space round them: the name keeps its room, and has two small lines in it (one showed three letters) */
+@media (max-width: 420px) { #top #prog-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; overflow-wrap: anywhere; text-align: left; font-size: 11px; line-height: 12px; letter-spacing: -.02em; }
+  #top .prog-btn:has(> .pic:not([hidden])) { gap: 6px; padding: 0 6px 0 4px; } }

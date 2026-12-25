@@ -1,0 +1,13 @@
+(not_a_subfile)
+(dp_ngcgui_preamble: start of every program NGCGUI makes from the ConvoMill event tabs)
+(NGCGUI finds it on [RS274NGC]SUBROUTINE_PATH; it is the same idea as LinuxCNC's in_std.ngc)
+
+g17 (xy plane)
+g20 (inches: the dp_ subroutine defaults are inch values)
+g40 (cancel cutter radius compensation)
+g80 (cancel canned cycle)
+g90 (absolute distance mode)
+g91.1 (arc centres incremental, as the subroutines expect)
+g94 (units/min feedrate)
+g54 (coordinate system 1)
+g64 p0.001 (path blending tolerance)

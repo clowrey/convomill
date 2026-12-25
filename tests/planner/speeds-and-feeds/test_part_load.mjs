@@ -1,0 +1,117 @@
+// The programs hold what a machinist would look for: no cutter takes more than it stands, no tap goes where there is no hole (node --test).
+// for-developers/check_load.mjs does the looking, from the G-code alone; here it is seen first that it sees what is wrong, and then what the planner makes.
+import { fileNamed } from '../../helpers/where.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { checkLoad, checkPart, modules, wordsOf } from '../../../for-developers/check_load.mjs';
+import { cutAll, ofWhole } from '../../../for-developers/check_sides.mjs';
+import { easeCuts } from '../../../planner/speeds-and-feeds/part_load.js';
+
+const m = await modules(new URL('../../..', import.meta.url).href);
+const TOOLS = fs.readFileSync(new URL('../../../linuxcnc/practice-machine/tool.tbl', import.meta.url), 'utf8').split('\n').map((l) => /^T(\d+) .*?D([\d.]+).*?;(.*)$/.exec(l)).filter(Boolean).map((q) => ({ tool: +q[1], diameter: +q[2], comment: q[3], profile: m.parseToolCommentProfile(q[3], +q[2]) }));
+const part = (name) => ({ notes: [], edges: [], holding: [], threads: [], reams: [], engravings: [], ...JSON.parse(fs.readFileSync(fileNamed(`part_${name}.json`), 'utf8')) });
+const FINS = part('fins'), SHOP = { tools: TOOLS, material: 'aluminum', maxRpm: 3750, spindle: { hp: 5, full: 3750, low: 420 }, machine: { rapid: 60, accel: 10, change: 2 } };
+const said = (r) => r.finds.map(wordsOf).join('\n'), kinds = (r) => [...new Set(r.finds.map((f) => f.kind))].sort().join(' ');
+/** a program by hand in a solid block of 3 x 2.5 x 1 */
+const byHand = (program, material = 'aluminum') => checkLoad(m, FINS, { block: { min: [0, 0, -1], max: [3, 2.5, 0] }, programs: [{ ok: true, side: 'Top', face: '+Z', program }] }, TOOLS, { ...SHOP, material });
+const tool = (words) => { const t = TOOLS.find((q) => words.test(q.comment)); assert.ok(t, `${words}`); return t.tool; };
+const MILL = tool(/^(carbide )?1\/2 end mill/i), DRILL = tool(/#7 drill/i), TAP = tool(/^1\/4-20 tap/i);
+
+test('it sees a slot ploughed through solid metal, and none where that is done in layers', () => {
+  const slot = (z, f) => `G0 X-0.4 Y1.2\nG0 Z${z + 0.02}\nG1 Z${z} F20\nG1 X3.4 F${f}\nG0 Z0.1\nG0 X-0.4 Y1.2\n`;
+  const bad = byHand(`T${MILL} M6\nS3750 M3\nG0 Z0.1\n(SLOT: 1)\n${slot(-0.75, 45)}`, 'steel');
+  assert.equal(kinds(bad), 'deep heavy', said(bad));
+  assert.ok(bad.finds[0].bad > 5);
+  const good = byHand(`T${MILL} M6\nS1200 M3\nG0 Z0.1\n(SLOT: 1)\n${[1, 2, 3, 4, 5, 6].map((n) => slot(-0.125 * n, 6)).join('')}`, 'steel');
+  assert.equal(kinds(good), '', said(good));
+});
+
+test('it sees a tap that goes deeper than its hole, or without one, and what is cut twice', () => {
+  const head = (t, s) => `T${t} M6\nS${s} M3\nG0 Z0.1\nG0 X0.5 Y0.5\n`, drill = (z) => `${head(DRILL, 3000)}(DRILL 0.201: 1)\nG1 Z${z} F12\nG0 Z0.1\n`, tap = `${head(TAP, 300)}(TAP 1/4-20: 1)\nG1 Z-0.6 F15\nG1 Z0.1\n`;
+  assert.equal(kinds(byHand(tap)), 'solid', 'no hole');
+  assert.equal(kinds(byHand(drill(-0.6) + tap)), 'solid', 'not deep enough');
+  assert.equal(kinds(byHand(drill(-0.75) + tap)), '');
+  assert.equal(kinds(byHand(drill(-0.75) + drill(-0.75).replace('0.201', '0.201 AGAIN'))), 'nothing');
+});
+
+test('it sees a reamer without a hole, a drill that is fed too fast, a neck in full metal and a rapid move through metal', () => {
+  const ream = TOOLS.find((t) => m.toolUse(t) === 'ream'), tee = TOOLS.find((t) => m.toolUse(t) === 'undercut' && m.headOf(t)), mill = `T${MILL} M6\nS3750 M3\nG0 Z0.1\n(SLOT: 1)\n`;
+  if (ream) assert.match(kinds(byHand(`T${ream.tool} M6\nS500 M3\nG0 Z0.1\nG0 X1 Y1\n(REAM: 1)\nG1 Z-0.4 F4\nG0 Z0.1\n`)), /solid/);
+  assert.equal(kinds(byHand(`T${DRILL} M6\nS3000 M3\nG0 Z0.1\nG0 X1 Y1\n(DRILL 0.201: 1)\nG1 Z-0.5 F60\nG0 Z0.1\n`)), 'heavy');
+  if (tee) assert.match(kinds(byHand(`T${tee.tool} M6\nS500 M3\nG0 Z0.1\nG0 X-1.5 Y1.2\n(T-SLOT: 1)\nG1 Z-0.7 F20\nG1 X1.5 F1\n`)), /neck/);
+  assert.match(kinds(byHand(`${mill}G0 X-0.4 Y1.2\nG0 Z-0.1\nG0 X3.4\nG0 Z0.1\n`)), /rapid/);
+  assert.ok(ream || tee);
+});
+
+test('a plate that is turned over gets its last cut round the outside from both sides, down to where the first holding has made it', () => {
+  // (what the last cut takes is ten thousandths wide: no thicker than a sliver on the map that says what is cut in the air)
+  for (const under of [0.05, 0.2]) {
+    const r = checkPart(m, FINS, { ...SHOP, block: { min: [-0.25, -0.25, -0.75 - under], max: [3.25, 2.75, 0.05] } }), of = (n, words) => r.cuts.filter((c) => c.holding === n && words.test(c.title));
+    assert.ok(!r.error && of(2, /^OUTLINE/).length === 1, r.error);
+    for (const n of [1, 2]) assert.ok(of(n, /^FINISH THE OUTLINE/).length === 1 && of(n, /^FINISH THE OUTLINE/)[0].metal > 0.001, `holding ${n}, ${under} under it`);
+    assert.deepEqual(r.finds.map(wordsOf), []);
+  }
+});
+
+test('a thread right through a part with more block under it: the hole is drilled deeper than its tap goes, and stays in the block', () => {
+  // (the holes in the middle slot are a 1/4-20 thread's)
+  const hole = m.findHoles(FINS, FINS.setups[0]), at = (hole.holes || hole).map((h) => [h.x, h.y, h.levels[h.levels.length - 1].top]);
+  assert.ok(at.length);
+  const zero = m.setupFrame(FINS.setups[0], FINS.bounds).zero, threads = at.map((p) => ({ thread: '1/4-20', name: '1/4-20', kind: 'un', major: 0.25, pitch: 0.05, drill: 0.201, at: p.map((v, i) => v + zero[i]), face: '+Z', depth: null, drill_depth: null, method: 'machine_tap' })), size = [3, 2.5, 0.75];
+  for (const under of [0, 0.12, 0.3]) {
+    const r = checkPart(m, { ...FINS, threads }, { ...SHOP, block: { min: [-0.1, -0.1, -size[2] - under], max: [3.1, 2.6, 0.05] } });
+    assert.ok(!r.error && r.cuts.some((c) => c.use === 'tap'), r.error);
+    assert.deepEqual(r.finds.filter((f) => ['solid', 'narrow', 'wide', 'deep', 'heavy'].includes(f.kind)).map(wordsOf), [], `${under} under it`);
+  }
+});
+
+test('a slot hardly wider than its cutter goes down in layers, however much quicker light cuts would be beside it', () => {
+  const r = checkPart(m, FINS, { ...SHOP, material: 'steel' });
+  assert.deepEqual(r.finds.filter((f) => ['deep', 'heavy', 'packs', 'plunge'].includes(f.kind)).map(wordsOf), []);
+});
+
+const json = (f) => JSON.parse(fs.readFileSync(fileNamed(`${f}.json`), 'utf8')), MORE = { ...json('load_parts'), ...json('part_sides') };
+const made = (name, more = {}) => checkPart(m, m.freshPart(MORE[name].part), { ...SHOP, ...MORE[name].options, ...more });
+/** the cuts of a holding by their names, and whether all of the program cut in a model is the part, with no rapid through metal */
+const titles = (r, n) => r.cuts.filter((c) => c.holding === n && c.minutes > 0.001).map((c) => c.title);
+const whole = (name, r) => { const p = m.freshPart(MORE[name].part), { part: at, all } = ofWhole(p, r.made); return cutAll(m, at, all, TOOLS, { cell: 0.025 }); };
+
+test('a slot of 0.530 with a 1/2 end mill, and a tap into metal that a slot from another side takes later: nothing is too much, and there is a hole for the tap', () => {
+  for (const material of ['aluminum', 'steel']) {
+    const r = made('narrow_slot', { material });
+    assert.ok(!r.error, r.error);
+    assert.deepEqual(r.finds.filter((f) => f.kind !== 'air').map(wordsOf), [], material);
+    if (material === 'aluminum') assert.equal(whole('narrow_slot', r).rapid, 0);
+  }
+  const tapped = made('under_and_front');
+  assert.ok(tapped.cuts.some((c) => c.use === 'tap'));
+  assert.deepEqual(tapped.finds.filter((f) => f.kind !== 'air').map(wordsOf), []);
+});
+
+test('holes through a foot beside a high wall are drilled from underneath, once, and nothing goes along the open side of the room in the air', () => {
+  const r = made('foot_holes');
+  assert.ok(!titles(r, 1).some((t) => /DRILL|SPOT/.test(t)) && titles(r, 2).some((t) => /^DRILL/.test(t)), `${titles(r, 1)} | ${titles(r, 2)}`);
+  assert.deepEqual([r.made.check.done, r.finds.map(wordsOf)], [true, []]);
+});
+
+test('soft jaws take a round hub as deep as it goes on, not only the usual quarter of the height', () => {
+  const r = made('hub_plate'), last = r.made.holdings[r.made.holdings.length - 1];
+  assert.deepEqual([last.how.kind, r.made.check.done], ['soft', true]);
+  assert.ok(last.how.cut >= 0.375 && last.how.cut < 0.42, `${last.how.cut}`);
+});
+
+test('what is left out of a path: the way along an open side, never the way back along the other wall of a slot hardly wider than its cutter', () => {
+  // a slot 0.25 wide in X, open at both ends, cleared to 0.004 of its walls by a cutter of 0.236; then there along one wall, back along the other, and once more out over the cleared floor in front of it
+  const R = 0.236 / 2, mill = TOOLS.find((t) => t.tool === 145), top = 0, z = -0.25, line = (y, z1 = z) => [{ g: 0, x: -0.3, y }, { g: 0, z: 0.1 }, { g: 1, z: z1, f: 'down' }, { g: 1, x: 3.3, f: 'cut' }];
+  const of = { open: { x0: true, x1: true }, walls: [{ x0: 0, y0: 1, x1: 3, y1: 1 }, { x0: 3, y0: 1.25, x1: 0, y1: 1.25 }] }, own = { use: 'mill', tool: mill, rpm: 3750, feed: 30, key: 'a', of };
+  const floor = Array.from({ length: 6 }, (_v, i) => line(0.2 + i * 0.1)).flat(), way = [{ g: 0, x: -0.3, y: 1 + R }, { g: 0, z: 0.1 }, { g: 1, z, f: 'down' }, { g: 1, x: 3.3, f: 'wall' }, { g: 1, y: 1.25 - R, f: 'wall' }, { g: 1, x: 2, f: 'wall' }, { g: 1, x: -0.3, f: 'wall' }, { g: 0, z: 0.1 }, { g: 0, x: -0.3, y: 0.45 }, { g: 1, z, f: 'down' }, { g: 1, x: 3.3, f: 'wall' }];
+  const at = (path) => [{ x: -0.3, y: path[0].y, z, path }], cuts = [{ ...own, kind: 'pocket', at: at([...floor, ...line(1.125)]) }, { ...own, key: 'b', kind: 'walls', at: at(way) }];
+  const plan = { cuts, now: { min: [0, 0, -0.75], max: [3, 2, top] }, clear: 0.1, errors: [] };
+  easeCuts(plan, { mat: m.MATERIALS.aluminum, limit: 3750, spindle: m.cleanSpindle(SHOP.spindle), standing: null });
+  const ys = [];
+  let y = null, low = 0;
+  for (const q of plan.cuts[1].at[0].path) { y = q.y ?? y; low = q.z ?? low; if (q.g && q.x !== undefined && low < -0.2) ys.push(+y.toFixed(3)); }
+  assert.equal(ys.length, 3, `${ys}`);
+  assert.deepEqual([...new Set(ys)], [+(1 + R).toFixed(3), +(1.25 - R).toFixed(3)]);
+});

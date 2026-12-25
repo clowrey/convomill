@@ -1,0 +1,584 @@
+(info: dp_frame - frame mill: line, inside, outside, pocket or narrow pocket, classic control lower-left spiral)
+o<dp_frame> sub
+#<cx> = #1 (=0 Centre X)
+#<cy> = #2 (=0 Centre Y)
+#<w> = #3 (=3 Width X)
+#<h> = #4 (=2 Height Y)
+#<cr> = #5 (=0 Corner rad)
+#<z> = #6 (=-0.25 Depth Z)
+#<r1> = #7 (=0.1 Ref plane 1)
+#<r2> = #8 (=0.5 Ref plane 2)
+#<type> = #9 (=1 Type 0-4)
+#<dir> = #10 (=0 Dir 0=climb)
+#<f> = #11 (=10 Feed)
+#<fp> = #12 (=0 Plunge feed)
+#<peck> = #13 (=0 Depth/pass)
+#<fin> = #14 (=0 Finish stock)
+#<ff> = #15 (=0 Finish feed)
+#<step> = #16 (=0 Stepover)
+#<rot> = #17 (=0 Rotation)
+#<crw> = #18 (=0 Corner rough)
+(Types: 0 tool centre on the outline, 1 inside, 2 outside, 3 pocket, 4 narrow pocket.)
+(Climb = CCW for 0 1 3 4, CW for 2. The rectangle is w x h about cx cy, turned rot degrees CCW.)
+(Corners under 0.0015 are left out: LinuxCNC stops at an arc of no radius, and the next line)
+(goes to its own place anyway.)
+(Z passes: equal steps of at most peck from r1 to z. Perimeter contours start and end at the)
+(lower-left corner tangent. Pocket G7: plunge at centre, cut centre spine along the long axis,)
+(then continuous rectangular spiral stepping at the lower-left corner with overlap on the final ring.)
+(fin > 0: roughing stays fin off the walls and one finish contour at depth z follows, at feed ff.)
+(Inside corners: cr below the tool radius is raised to it. Stepover is capped at 0.85 x tool dia.)
+(r2 below r1 is raised to r1. End: G0 Z max[r1,r2], then G0 back to entry XY, matching the classic control.)
+
+#<ex> = #<_x>
+#<ey> = #<_y>
+#<dp_abs> = #<_absolute>
+#<dp_plane> = #<_plane>
+G90 G17
+
+#<top> = #<r1>
+o301 if [#<r2> GT #<r1>]
+  #<top> = #<r2>
+o301 endif
+(#5410 is in the machine's units also after G20 or G21: td is the tool diameter in the program's)
+#<td> = [#5410 * [1 + 24.4 * #<_metric>] / [1 + 24.4 * [#<_metric_machine> EQ 1]]]
+#<tr> = [#<td> / 2]
+#<a> = [#<w> / 2]
+#<b> = [#<h> / 2]
+#<mn> = #<a>
+o302 if [#<b> LT #<a>]
+  #<mn> = #<b>
+o302 endif
+#<cs> = COS[#<rot>]
+#<sn> = SIN[#<rot>]
+
+(input checks, before any motion)
+o303 if [[#<type> LT 0] OR [#<type> GT 4] OR [#<type> NE FIX[#<type>]]]
+  (abort, dp_frame: type must be 0 1 2 3 or 4)
+o303 endif
+o304 if [[#<dir> NE 0] AND [#<dir> NE 1]]
+  (abort, dp_frame: dir must be 0 climb or 1 conventional)
+o304 endif
+o305 if [[#<w> LE 0] OR [#<h> LE 0]]
+  (abort, dp_frame: width and height must be > 0)
+o305 endif
+o306 if [[#<cr> LT 0] OR [#<cr> GT [#<mn> + 0.000001]]]
+  (abort, dp_frame: corner radius must be 0 to half the shorter side)
+o306 endif
+o307 if [#<z> GE #<r1>]
+  (abort, dp_frame: depth z must be below r1)
+o307 endif
+o308 if [#<f> LE 0]
+  (abort, dp_frame: feed must be > 0)
+o308 endif
+o309 if [[#<fp> LT 0] OR [#<ff> LT 0] OR [#<peck> LT 0] OR [#<fin> LT 0] OR [#<step> LT 0]]
+  (abort, dp_frame: plunge feed, finish feed, peck, finish stock and stepover must be >= 0)
+o309 endif
+o310 if [[#<type> GT 0] AND [#<tr> LE 0]]
+  (abort, dp_frame: the tool has no diameter in the tool table)
+o310 endif
+o311 if [#<fp> EQ 0]
+  #<fp> = #<f>
+o311 endif
+o312 if [#<ff> EQ 0]
+  #<ff> = #<f>
+o312 endif
+
+(s: contour direction, 1 = CCW G3, -1 = CW G2. io: 1 inside, -1 outside)
+#<s> = 1
+#<io> = 1
+o313 if [#<type> EQ 2]
+  #<s> = -1
+  #<io> = -1
+o313 endif
+o314 if [#<dir> EQ 1]
+  #<s> = [0 - #<s>]
+o314 endif
+
+(tool-centre contours: Pf Qf cf finished walls, Pr Qr crr roughing passes)
+o315 if [#<type> EQ 0]
+  #<fin> = 0
+  #<pf> = #<a>
+  #<qf> = #<b>
+  #<cf> = #<cr>
+o315 elseif [#<type> EQ 2]
+  #<pf> = [#<a> + #<tr>]
+  #<qf> = [#<b> + #<tr>]
+  #<cf> = [#<cr> + #<tr>]
+o315 else
+  #<pf> = [#<a> - #<tr>]
+  #<qf> = [#<b> - #<tr>]
+  #<cf> = 0
+  o316 if [#<cr> GT #<tr>]
+    #<cf> = [#<cr> - #<tr>]
+  o316 endif
+  o317 if [[#<pf> LT -0.000001] OR [#<qf> LT -0.000001]]
+    (abort, dp_frame: the rectangle is narrower than the tool)
+  o317 endif
+  o318 if [[[#<pf> - #<fin>] LT -0.000001] OR [[#<qf> - #<fin>] LT -0.000001]]
+    (abort, dp_frame: finish stock leaves no room for the roughing passes)
+  o318 endif
+o315 endif
+#<pr> = [#<pf> - #<io> * #<fin>]
+#<qr> = [#<qf> - #<io> * #<fin>]
+#<crr> = [#<cf> - #<io> * #<fin>]
+o319 if [#<crr> LT 0]
+  #<crr> = 0
+o319 endif
+
+(pocket rings: sqrt2 corner bound guarantees stepover <= st everywhere including 90 deg corners)
+#<sh> = #<pr>
+o320 if [#<qr> LT #<pr>]
+  #<sh> = #<qr>
+o320 endif
+o321 if [#<sh> LT 0]
+  #<sh> = 0
+o321 endif
+#<st> = #<step>
+o322 if [#<st> EQ 0]
+  #<st> = [0.6 * #<td>]
+o322 endif
+o323 if [#<st> LT [0.05 * #<td>]]
+  #<st> = [0.05 * #<td>]
+o323 endif
+o324 if [#<st> GT [0.85 * #<td>]]
+  #<st> = [0.85 * #<td>]
+o324 endif
+#<nk> = 0
+o325 if [[#<type> GE 3] AND [#<sh> GT 0.000001]]
+  #<nk> = FUP[#<sh> * 1.41421356 / #<st> - 0.0001]
+  o326 if [#<nk> LT 1]
+    #<nk> = 1
+  o326 endif
+  o327 if [[#<type> EQ 4] AND [#<sh> LE [0.85 * #<td>]]]
+    #<nk> = 1
+  o327 endif
+o325 endif
+
+(Z passes)
+#<np> = 1
+o328 if [#<peck> GT 0]
+  #<np> = FUP[[#<r1> - #<z>] / #<peck> - 0.0001]
+  o329 if [#<np> LT 1]
+    #<np> = 1
+  o329 endif
+o328 endif
+#<dz> = [[#<r1> - #<z>] / #<np>]
+
+(entry Z check before initial XY rapid)
+o330 if [#<_z> LT #<top>]
+  G0 Z#<top>
+o330 endif
+
+#<k> = 1
+#<zk> = #<r1>
+o331 while [#<k> LE #<np>]
+  #<zk> = [#<r1> - #<k> * #<dz>]
+  o332 if [#<k> EQ #<np>]
+    #<zk> = #<z>
+  o332 endif
+
+  o333 if [#<type> GE 3]
+    (Path A: Pocket G7 - centre plunge, centre spine along long axis, lower-left spiral)
+    o334 if [#<k> GT 1]
+      G0 Z#<r1>
+    o334 endif
+    G0 X#<cx> Y#<cy>
+    o335 if [#<k> EQ 1]
+      G0 Z#<r1>
+    o335 endif
+    G1 Z#<zk> F#<fp>
+
+    #<exu> = [#<pr> - #<sh>]
+    #<exv> = [#<qr> - #<sh>]
+    o336 if [#<nk> EQ 0]
+      G1 X[#<cx> + #<exu> * #<cs> - #<exv> * #<sn>] Y[#<cy> + #<exu> * #<sn> + #<exv> * #<cs>] F#<f>
+      G1 X[#<cx> - #<exu> * #<cs> + #<exv> * #<sn>] Y[#<cy> - #<exu> * #<sn> - #<exv> * #<cs>] F#<f>
+    o336 else
+      #<sp> = [#<sh> / #<nk>]
+      #<p1> = [#<exu> + #<sp>]
+      #<q1> = [#<exv> + #<sp>]
+      #<c1> = [#<crr> - [#<sh> - #<sp>]]
+      o337 if [#<c1> LT 0]
+        #<c1> = 0
+      o337 endif
+
+      (centre spine along long axis)
+      o338 if [#<pr> GE #<qr>]
+        #<u> = [#<p1> - #<c1>]
+        G1 X[#<cx> + #<u> * #<cs>] Y[#<cy> + #<u> * #<sn>] F#<f>
+        #<u> = [0 - #<p1> + #<c1>]
+        G1 X[#<cx> + #<u> * #<cs>] Y[#<cy> + #<u> * #<sn>] F#<f>
+        o339 if [#<s> GT 0]
+          #<u> = [0 - #<p1> + #<c1>]
+          #<v> = [0 - #<q1>]
+          G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<f>
+        o339 else
+          #<u> = [0 - #<p1>]
+          #<v> = [0 - #<q1> + #<c1>]
+          G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<f>
+        o339 endif
+      o338 else
+        #<v> = [#<q1> - #<c1>]
+        G1 X[#<cx> - #<v> * #<sn>] Y[#<cy> + #<v> * #<cs>] F#<f>
+        #<v> = [0 - #<q1> + #<c1>]
+        G1 X[#<cx> - #<v> * #<sn>] Y[#<cy> + #<v> * #<cs>] F#<f>
+        o340 if [#<s> GT 0]
+          #<u> = [#<p1> - #<c1>]
+          o341 if [#<u> LT 0]
+            #<u> = 0
+          o341 endif
+          #<v> = [0 - #<q1>]
+          G1 X[#<cx> - #<v> * #<sn>] Y[#<cy> + #<v> * #<cs>] F#<f>
+        o340 else
+          #<v> = [0 - #<q1>]
+          G1 X[#<cx> - #<v> * #<sn>] Y[#<cy> + #<v> * #<cs>] F#<f>
+          #<u> = [0 - #<p1> + #<c1>]
+          G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<f>
+          o342 if [#<c1> GT 0.0015]
+            #<u> = [0 - #<p1>]
+            #<v> = [0 - #<q1> + #<c1>]
+            G2 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] I[0 - #<c1> * #<sn>] J[#<c1> * #<cs>] F#<f>
+          o342 endif
+        o340 endif
+      o338 endif
+
+      (continuous orthogonal lower-left spiral, rings r = 1..nk)
+      #<r> = 1
+      o345 while [#<r> LE #<nk>]
+        #<dj> = [#<sh> - #<r> * #<sp>]
+        #<p> = [#<pr> - #<dj>]
+        #<q> = [#<qr> - #<dj>]
+        #<c> = [#<crr> - #<dj>]
+        o346 if [#<r> EQ #<nk>]
+          #<p> = #<pr>
+          #<q> = #<qr>
+          #<c> = #<crr>
+        o346 endif
+        o347 if [#<c> LT 0]
+          #<c> = 0
+        o347 endif
+
+        o348 if [#<s> GT 0]
+          (CCW spiral: bottom +u -> BR -> right +v -> TR -> top -u -> TL -> left -v + LL stepover/overlap)
+          #<u> = [#<p> - #<c>]
+          #<v> = [0 - #<q>]
+          G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<f>
+          o349 if [#<c> GT 0.0015]
+            #<u> = #<p>
+            #<v> = [0 - #<q> + #<c>]
+            G3 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] I[0 - #<c> * #<sn>] J[#<c> * #<cs>] F#<f>
+          o349 endif
+          #<u> = #<p>
+          #<v> = [#<q> - #<c>]
+          G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<f>
+          o350 if [#<c> GT 0.0015]
+            #<u> = [#<p> - #<c>]
+            #<v> = #<q>
+            G3 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] I[0 - #<c> * #<cs>] J[0 - #<c> * #<sn>] F#<f>
+          o350 endif
+          #<u> = [0 - #<p> + #<c>]
+          #<v> = #<q>
+          G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<f>
+          o351 if [#<c> GT 0.0015]
+            #<u> = [0 - #<p>]
+            #<v> = [#<q> - #<c>]
+            G3 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] I[#<c> * #<sn>] J[0 - #<c> * #<cs>] F#<f>
+          o351 endif
+
+          o352 if [#<r> LT #<nk>]
+            #<djn> = [#<sh> - [#<r> + 1] * #<sp>]
+            #<qn> = [#<qr> - #<djn>]
+            #<cn> = [#<crr> - #<djn>]
+            o353 if [[#<r> + 1] EQ #<nk>]
+              #<qn> = #<qr>
+              #<cn> = #<crr>
+            o353 endif
+            o354 if [#<cn> LT 0]
+              #<cn> = 0
+            o354 endif
+            #<ct> = #<cn>
+            o355 if [#<ct> GT #<p>]
+              #<ct> = #<p>
+            o355 endif
+            #<u> = [0 - #<p>]
+            #<v> = [0 - #<qn> + #<ct>]
+            G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<f>
+            o356 if [#<ct> GT 0.0015]
+              #<u> = [0 - #<p> + #<ct>]
+              #<v> = [0 - #<qn>]
+              G3 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] I[#<ct> * #<cs>] J[#<ct> * #<sn>] F#<f>
+            o356 endif
+          o352 else
+            #<u> = [0 - #<p>]
+            #<v> = [0 - #<q> + #<c>]
+            G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<f>
+            o357 if [#<c> GT 0.0015]
+              #<u> = [0 - #<p> + #<c>]
+              #<v> = [0 - #<q>]
+              G3 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] I[#<c> * #<cs>] J[#<c> * #<sn>] F#<f>
+            o357 endif
+            #<uov> = [0 - #<p> + #<c> + #<sp>]
+            o358 if [#<uov> GT [#<p> - #<c>]]
+              #<uov> = [#<p> - #<c>]
+            o358 endif
+            o359 if [#<uov> GT [0 - #<p> + #<c> + 0.000001]]
+              #<v> = [0 - #<q>]
+              G1 X[#<cx> + #<uov> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<uov> * #<sn> + #<v> * #<cs>] F#<f>
+            o359 endif
+          o352 endif
+
+        o348 else
+          (CW spiral: left +v -> TL -> top +u -> TR -> right -v -> BR -> bottom -u + LL stepover/overlap)
+          #<u> = [0 - #<p>]
+          #<v> = [#<q> - #<c>]
+          G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<f>
+          o360 if [#<c> GT 0.0015]
+            #<u> = [0 - #<p> + #<c>]
+            #<v> = #<q>
+            G2 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] I[#<c> * #<cs>] J[#<c> * #<sn>] F#<f>
+          o360 endif
+          #<u> = [#<p> - #<c>]
+          #<v> = #<q>
+          G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<f>
+          o361 if [#<c> GT 0.0015]
+            #<u> = #<p>
+            #<v> = [#<q> - #<c>]
+            G2 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] I[#<c> * #<sn>] J[0 - #<c> * #<cs>] F#<f>
+          o361 endif
+          #<u> = #<p>
+          #<v> = [0 - #<q> + #<c>]
+          G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<f>
+          o362 if [#<c> GT 0.0015]
+            #<u> = [#<p> - #<c>]
+            #<v> = [0 - #<q>]
+            G2 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] I[0 - #<c> * #<cs>] J[0 - #<c> * #<sn>] F#<f>
+          o362 endif
+
+          o363 if [#<r> LT #<nk>]
+            #<djn> = [#<sh> - [#<r> + 1] * #<sp>]
+            #<pn> = [#<pr> - #<djn>]
+            #<cn> = [#<crr> - #<djn>]
+            o364 if [[#<r> + 1] EQ #<nk>]
+              #<pn> = #<pr>
+              #<cn> = #<crr>
+            o364 endif
+            o365 if [#<cn> LT 0]
+              #<cn> = 0
+            o365 endif
+            #<ct> = #<cn>
+            o366 if [#<ct> GT #<q>]
+              #<ct> = #<q>
+            o366 endif
+            #<u> = [0 - #<pn> + #<ct>]
+            #<v> = [0 - #<q>]
+            G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<f>
+            o367 if [#<ct> GT 0.0015]
+              #<u> = [0 - #<pn>]
+              #<v> = [0 - #<q> + #<ct>]
+              G2 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] I[0 - #<ct> * #<sn>] J[#<ct> * #<cs>] F#<f>
+            o367 endif
+          o363 else
+            #<u> = [0 - #<p> + #<c>]
+            #<v> = [0 - #<q>]
+            G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<f>
+            o368 if [#<c> GT 0.0015]
+              #<u> = [0 - #<p>]
+              #<v> = [0 - #<q> + #<c>]
+              G2 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] I[0 - #<c> * #<sn>] J[#<c> * #<cs>] F#<f>
+            o368 endif
+            #<vov> = [0 - #<q> + #<c> + #<sp>]
+            o369 if [#<vov> GT [#<q> - #<c>]]
+              #<vov> = [#<q> - #<c>]
+            o369 endif
+            o370 if [#<vov> GT [0 - #<q> + #<c> + 0.000001]]
+              #<u> = [0 - #<p>]
+              G1 X[#<cx> + #<u> * #<cs> - #<vov> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<vov> * #<cs>] F#<f>
+            o370 endif
+          o363 endif
+        o348 endif
+        #<r> = [#<r> + 1]
+      o345 endwhile
+    o336 endif
+
+  o333 else
+    (Path B: Perimeter 0=on-line, 1=inside, 2=outside - plunge at lower-left tangent, no lead arcs)
+    o371 if [#<s> GT 0]
+      #<u> = [0 - #<pr> + #<crr>]
+      #<v> = [0 - #<qr>]
+    o371 else
+      #<u> = [0 - #<pr>]
+      #<v> = [0 - #<qr> + #<crr>]
+    o371 endif
+    o372 if [#<k> EQ 1]
+      G0 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>]
+      G0 Z#<r1>
+    o372 endif
+    G1 Z#<zk> F#<fp>
+
+    #<p> = #<pr>
+    #<q> = #<qr>
+    #<c> = #<crr>
+    o373 if [#<s> GT 0]
+      #<u> = [#<p> - #<c>]
+      #<v> = [0 - #<q>]
+      G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<f>
+      o374 if [#<c> GT 0.0015]
+        #<u> = #<p>
+        #<v> = [0 - #<q> + #<c>]
+        G3 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] I[0 - #<c> * #<sn>] J[#<c> * #<cs>] F#<f>
+      o374 endif
+      #<u> = #<p>
+      #<v> = [#<q> - #<c>]
+      G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<f>
+      o375 if [#<c> GT 0.0015]
+        #<u> = [#<p> - #<c>]
+        #<v> = #<q>
+        G3 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] I[0 - #<c> * #<cs>] J[0 - #<c> * #<sn>] F#<f>
+      o375 endif
+      #<u> = [0 - #<p> + #<c>]
+      #<v> = #<q>
+      G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<f>
+      o376 if [#<c> GT 0.0015]
+        #<u> = [0 - #<p>]
+        #<v> = [#<q> - #<c>]
+        G3 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] I[#<c> * #<sn>] J[0 - #<c> * #<cs>] F#<f>
+      o376 endif
+      #<u> = [0 - #<p>]
+      #<v> = [0 - #<q> + #<c>]
+      G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<f>
+      o377 if [#<c> GT 0.0015]
+        #<u> = [0 - #<p> + #<c>]
+        #<v> = [0 - #<q>]
+        G3 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] I[#<c> * #<cs>] J[#<c> * #<sn>] F#<f>
+      o377 endif
+    o373 else
+      #<u> = [0 - #<p>]
+      #<v> = [#<q> - #<c>]
+      G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<f>
+      o378 if [#<c> GT 0.0015]
+        #<u> = [0 - #<p> + #<c>]
+        #<v> = #<q>
+        G2 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] I[#<c> * #<cs>] J[#<c> * #<sn>] F#<f>
+      o378 endif
+      #<u> = [#<p> - #<c>]
+      #<v> = #<q>
+      G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<f>
+      o379 if [#<c> GT 0.0015]
+        #<u> = #<p>
+        #<v> = [#<q> - #<c>]
+        G2 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] I[#<c> * #<sn>] J[0 - #<c> * #<cs>] F#<f>
+      o379 endif
+      #<u> = #<p>
+      #<v> = [0 - #<q> + #<c>]
+      G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<f>
+      o380 if [#<c> GT 0.0015]
+        #<u> = [#<p> - #<c>]
+        #<v> = [0 - #<q>]
+        G2 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] I[0 - #<c> * #<cs>] J[0 - #<c> * #<sn>] F#<f>
+      o380 endif
+      #<u> = [0 - #<p> + #<c>]
+      #<v> = [0 - #<q>]
+      G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<f>
+      o381 if [#<c> GT 0.0015]
+        #<u> = [0 - #<p>]
+        #<v> = [0 - #<q> + #<c>]
+        G2 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] I[0 - #<c> * #<sn>] J[#<c> * #<cs>] F#<f>
+      o381 endif
+    o373 endif
+  o333 endif
+
+  #<k> = [#<k> + 1]
+o331 endwhile
+
+(optional finish pass at full depth Z, starting at lower-left tangent)
+o382 if [[#<fin> GT 0] AND [#<type> GT 0]]
+  #<p> = #<pf>
+  #<q> = #<qf>
+  #<c> = #<cf>
+  o383 if [#<s> GT 0]
+    #<u> = [0 - #<p> + #<c>]
+    #<v> = [0 - #<q>]
+    G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<ff>
+    #<u> = [#<p> - #<c>]
+    #<v> = [0 - #<q>]
+    G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<ff>
+    o384 if [#<c> GT 0.0015]
+      #<u> = #<p>
+      #<v> = [0 - #<q> + #<c>]
+      G3 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] I[0 - #<c> * #<sn>] J[#<c> * #<cs>] F#<ff>
+    o384 endif
+    #<u> = #<p>
+    #<v> = [#<q> - #<c>]
+    G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<ff>
+    o385 if [#<c> GT 0.0015]
+      #<u> = [#<p> - #<c>]
+      #<v> = #<q>
+      G3 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] I[0 - #<c> * #<cs>] J[0 - #<c> * #<sn>] F#<ff>
+    o385 endif
+    #<u> = [0 - #<p> + #<c>]
+    #<v> = #<q>
+    G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<ff>
+    o386 if [#<c> GT 0.0015]
+      #<u> = [0 - #<p>]
+      #<v> = [#<q> - #<c>]
+      G3 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] I[#<c> * #<sn>] J[0 - #<c> * #<cs>] F#<ff>
+    o386 endif
+    #<u> = [0 - #<p>]
+    #<v> = [0 - #<q> + #<c>]
+    G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<ff>
+    o387 if [#<c> GT 0.0015]
+      #<u> = [0 - #<p> + #<c>]
+      #<v> = [0 - #<q>]
+      G3 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] I[#<c> * #<cs>] J[#<c> * #<sn>] F#<ff>
+    o387 endif
+  o383 else
+    #<u> = [0 - #<p>]
+    #<v> = [0 - #<q> + #<c>]
+    G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<ff>
+    #<u> = [0 - #<p>]
+    #<v> = [#<q> - #<c>]
+    G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<ff>
+    o388 if [#<c> GT 0.0015]
+      #<u> = [0 - #<p> + #<c>]
+      #<v> = #<q>
+      G2 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] I[#<c> * #<cs>] J[#<c> * #<sn>] F#<ff>
+    o388 endif
+    #<u> = [#<p> - #<c>]
+    #<v> = #<q>
+    G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<ff>
+    o389 if [#<c> GT 0.0015]
+      #<u> = #<p>
+      #<v> = [#<q> - #<c>]
+      G2 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] I[#<c> * #<sn>] J[0 - #<c> * #<cs>] F#<ff>
+    o389 endif
+    #<u> = #<p>
+    #<v> = [0 - #<q> + #<c>]
+    G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<ff>
+    o393 if [#<c> GT 0.0015]
+      #<u> = [#<p> - #<c>]
+      #<v> = [0 - #<q>]
+      G2 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] I[0 - #<c> * #<cs>] J[0 - #<c> * #<sn>] F#<ff>
+    o393 endif
+    #<u> = [0 - #<p> + #<c>]
+    #<v> = [0 - #<q>]
+    G1 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] F#<ff>
+    o394 if [#<c> GT 0.0015]
+      #<u> = [0 - #<p>]
+      #<v> = [0 - #<q> + #<c>]
+      G2 X[#<cx> + #<u> * #<cs> - #<v> * #<sn>] Y[#<cy> + #<u> * #<sn> + #<v> * #<cs>] I[0 - #<c> * #<sn>] J[#<c> * #<cs>] F#<ff>
+    o394 endif
+  o383 endif
+o382 endif
+
+G0 Z#<top>
+G0 X#<ex> Y#<ey>
+
+o390 if [#<dp_plane> EQ 180]
+  G18
+o390 elseif [#<dp_plane> EQ 190]
+  G19
+o390 endif
+o391 if [#<dp_abs> EQ 0]
+  G91
+o391 endif
+o<dp_frame> endsub

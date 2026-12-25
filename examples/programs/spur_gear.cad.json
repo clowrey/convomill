@@ -1,0 +1,1704 @@
+{
+ "schema_version": 1,
+ "name": "spur_gear",
+ "units": "inch",
+ "origin": "center",
+ "stock_bbox": {
+  "x": [
+   -1.9333,
+   1.9333
+  ],
+  "y": [
+   -1.9333,
+   1.9333
+  ],
+  "z": [
+   -1.175,
+   0.05
+  ]
+ },
+ "stock": {
+  "x": 3.8666,
+  "y": 3.8666,
+  "z": 1.225
+ },
+ "part_script": "# Spur gear in any size: module or diametral pitch, hub, bore, keyway. Its mate, a sector or a pair too\nfrom build123d import *\nfrom mill import *\n\nunits(\"inch\")\n\n# Teeth\nteeth = 20              # How many\nsize = \"6 DP\"           # Size: 4 DP | 5 DP | 6 DP | 8 DP | 10 DP | 12 DP | 16 DP | 20 DP | 24 DP | module 1 | module 1.25 | module 1.5 | module 2 | module 2.5 | module 3 | module 4 | module 5 | own\npressure = \"20\"         # Pressure angle: 14.5 | 20 | 25\ntyped_in = \"inch\"       # Lengths below are typed in: inch | mm\nwidth = 0.5             # Width of the teeth\nmate = 40               # Teeth of the gear it runs with\nmake = \"this gear\"      # Make: this gear | its mate\n\n# Own size of teeth, for size = own\nown_module = 2          # Module\n\n# Bore\nbore = 0.75             # Diameter, 0 for none\nbore_fit = \"H7\"         # Fit: H7 | H8 | F7 | as it comes\nkeyway = \"usual\"        # Keyway: usual | none\nscrews = \"none\"         # Set screws: none | over the key | over the key and at 90 degrees\n\n# Hub\nhub = \"usual\"           # Hub on one side: usual | none | own\n\n# Own hub, for hub = own\nhub_wide = 1.5          # Diameter\nhub_long = 1            # Length, with the teeth\n\n# To save weight\nweb = \"none\"            # Between rim and hub: none | thinner\nholes = \"none\"          # Holes: usual | none | bolt circle\n\n# Bolt circle, for holes = bolt circle\nhole_count = 6          # How many\nhole_wide = 0.25        # Diameter\nhole_circle = 2.25      # Circle, diameter\n\n# More: How the teeth are made\ncutter = \"the biggest that fits\"          # End mill for the spaces: the biggest that fits | 1/4 | 3/16 | 1/8 | 7/64 | 3/32 | 5/64 | 1/16 | 6 mm | 5 mm | 4 mm | 3 mm | 2.5 mm | 2 mm | 1.5 mm | 1 mm\ntip = 0.01              # Bevel at the tips' corners, 0 for none\nbacklash = \"usual\"      # Play between the teeth: usual | none | own\nshift = \"by itself\"     # Profile shift, against thin roots: by itself | none | own\nkept = 0                # Only so many teeth, for a sector; 0 for all\n\n# Own play and shift, for backlash = own\nown_backlash = 0.004    # Play between the teeth\n\n# Own shift, for shift = own\nown_shift = 0.2         # Shift, in modules\n\npart = spur_gear(teeth, size, own_module, pressure, width, mate, make, shift, own_shift, backlash, own_backlash, tip, cutter, kept, typed_in,\n                 bore=bore, bore_fit=bore_fit, keyway=keyway, screws=screws, hub=hub, hub_wide=hub_wide, hub_long=hub_long, web=web, holes=holes, hole_count=hole_count, hole_wide=hole_wide, hole_circle=hole_circle)\nsetup(\"top\", origin=\"center\")\n",
+ "part_setup": "top",
+ "part_cam": {
+  "out": "ngc",
+  "material": "steel",
+  "maxRpm": 3750,
+  "spot": true,
+  "coolant": true,
+  "tabs": true,
+  "name": "spur_gear",
+  "over": {}
+ },
+ "part_cuts": {
+  "cuts": [
+   {
+    "key": "face",
+    "title": "FACE 3.8667 \u00d7 3.8667, 0.050 OFF",
+    "kind": "face",
+    "n": 1,
+    "z": 0,
+    "tool": 214,
+    "rpm": 420,
+    "feed": 10,
+    "skip": false,
+    "must": false,
+    "group": "face",
+    "plan": [
+     420,
+     10
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157,
+     211,
+     212,
+     213,
+     214,
+     215,
+     216,
+     217,
+     218,
+     219
+    ],
+    "options": [
+     214,
+     215,
+     213,
+     219,
+     218
+    ],
+    "notes": [
+     "the stock's top is at Z0.050 in this program: set Z by that"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "pocket -0.000 0.000 0.375",
+    "title": "OPEN POCKET 3.6667 \u00d7 3.6667",
+    "kind": "pocket",
+    "n": 1,
+    "z": -0.37499999999999994,
+    "tool": 154,
+    "rpm": 2400,
+    "feed": 29.5,
+    "skip": false,
+    "must": false,
+    "group": "light",
+    "plan": [
+     2400,
+     29.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     120,
+     119,
+     118,
+     117,
+     15
+    ],
+    "notes": [
+     "light, quick cuts: 0.375 deep and 0.085 from the side. Its edges must be that long"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "pocket 0.0469 0.000 0.875",
+    "title": "WINDOW 0.844 \u00d7 0.744, ITS WIDE PLACES",
+    "kind": "pocket",
+    "n": 1,
+    "z": -0.8949999999999999,
+    "tool": 116,
+    "size": [
+     0.84375,
+     0.74402
+    ],
+    "rpm": 3550,
+    "feed": 31,
+    "skip": false,
+    "must": false,
+    "group": "light",
+    "plan": [
+     3550,
+     31
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     16,
+     17,
+     18,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154
+    ],
+    "options": [
+     7,
+     151,
+     116,
+     6,
+     150
+    ],
+    "notes": [
+     "light, quick cuts: 0.895 deep and 0.0555 from the side. Its edges must be that long"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "walls -0.000 0.000 0.375",
+    "title": "WALLS OF OPEN POCKET 3.6667 \u00d7 3.6667",
+    "kind": "walls",
+    "n": 1,
+    "z": -0.37499999999999994,
+    "tool": 120,
+    "rpm": 650,
+    "feed": 10.5,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     650,
+     10.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     120,
+     119,
+     118,
+     117,
+     15
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "walls 0.0469 0.000 0.875",
+    "title": "WALLS OF WINDOW 0.844 \u00d7 0.744, AND NARROW PLACES",
+    "kind": "walls",
+    "n": 1,
+    "z": -0.8949999999999999,
+    "tool": 1,
+    "size": [
+     0.84375,
+     0.74402
+    ],
+    "rpm": 3750,
+    "feed": 8.2,
+    "skip": false,
+    "must": false,
+    "group": "light",
+    "plan": [
+     3750,
+     8.2
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     16,
+     17,
+     18,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154
+    ],
+    "options": [
+     1,
+     139,
+     106,
+     138,
+     105
+    ],
+    "notes": [
+     "light, quick cuts: 0.224 deep and 0.0075 from the side. Its edges must be that long",
+     "reaches 0.875 down, over 4 times the tool's diameter",
+     "0.0050 in stays for the last cut"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "outline",
+    "title": "OUTLINE 3.6667 \u00d7 3.6667",
+    "kind": "outline",
+    "n": 1,
+    "z": -0.8949999999999998,
+    "tool": 116,
+    "rpm": 3550,
+    "feed": 31,
+    "skip": false,
+    "must": false,
+    "group": "light",
+    "plan": [
+     3550,
+     31
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     7,
+     151,
+     116,
+     152,
+     6
+    ],
+    "notes": [
+     "light, quick cuts: 0.895 deep and 0.0555 from the side. Its edges must be that long"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "outline rest 1",
+    "title": "CORNERS OF THE OUTLINE 3.6667 \u00d7 3.6667",
+    "kind": "trim",
+    "n": 1,
+    "z": -0.8949999999999998,
+    "tool": 3,
+    "rpm": 3750,
+    "feed": 17.5,
+    "skip": false,
+    "must": false,
+    "group": "light",
+    "plan": [
+     3750,
+     17.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     17,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     111,
+     112,
+     113,
+     114,
+     115,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150
+    ],
+    "options": [
+     3,
+     145,
+     112,
+     111,
+     144
+    ],
+    "notes": [
+     "light, quick cuts: 0.4475 deep and 0.030 from the side. Its edges must be that long",
+     "only where the bigger one can't get"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "outline rest 2",
+    "title": "CORNERS OF THE OUTLINE 3.6667 \u00d7 3.6667",
+    "kind": "trim",
+    "n": 1,
+    "z": -0.8949999999999998,
+    "tool": 107,
+    "rpm": 3750,
+    "feed": 7.8,
+    "skip": false,
+    "must": false,
+    "group": "light",
+    "plan": [
+     3750,
+     7.8
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     17,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     111,
+     112,
+     113,
+     114,
+     115,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150
+    ],
+    "options": [
+     107,
+     140,
+     1,
+     139,
+     106
+    ],
+    "notes": [
+     "light, quick cuts: 0.2983 deep and 0.0084 from the side. Its edges must be that long",
+     "only where the bigger one can't get"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "edge",
+    "title": "FINISH THE OUTLINE 3.6667 \u00d7 3.6667",
+    "kind": "edge",
+    "n": 1,
+    "z": -0.8949999999999998,
+    "tool": 107,
+    "rpm": 3750,
+    "feed": 5.3,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     3750,
+     5.3
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     107,
+     140,
+     1,
+     139,
+     106
+    ],
+    "notes": [
+     "reaches 0.895 down, over 4 times the tool's diameter"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "size drill 0.750",
+    "title": "TO SIZE: BORE 0.750",
+    "kind": "bore",
+    "n": 1,
+    "z": -0.9049999999999999,
+    "tool": 153,
+    "size": [
+     0.75
+    ],
+    "rpm": 2100,
+    "feed": 16,
+    "skip": false,
+    "must": true,
+    "group": "bore",
+    "choices": [],
+    "options": [],
+    "notes": [
+     "takes the last 0.0050 in"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "size walls 0.0469 0.000 0.875",
+    "title": "TO SIZE: REST OF WINDOW 0.844 \u00d7 0.744",
+    "kind": "walls",
+    "n": 1,
+    "z": -0.8949999999999999,
+    "tool": 1,
+    "size": [
+     0.75041
+    ],
+    "rpm": 3750,
+    "feed": 8.2,
+    "skip": false,
+    "must": true,
+    "group": "finish",
+    "choices": [],
+    "options": [],
+    "notes": [
+     "takes the last 0.0050 in off what opens the bore, as a keyway"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "J-Z face",
+    "title": "FACE 2.500 \u00d7 2.250, 0.050 OFF",
+    "kind": "face",
+    "n": 1,
+    "z": -0.5624999999999999,
+    "tool": 214,
+    "rpm": 1000,
+    "feed": 33,
+    "skip": false,
+    "must": false,
+    "group": "face",
+    "plan": [
+     1000,
+     33
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157,
+     211,
+     212,
+     213,
+     214,
+     215,
+     216,
+     217,
+     218,
+     219
+    ],
+    "options": [
+     214,
+     215,
+     213,
+     219,
+     218
+    ],
+    "notes": [
+     "the stock's top is at Z-0.5125 in this program: set Z by that"
+    ],
+    "holding": 2
+   },
+   {
+    "key": "J-Z bore 1.2524",
+    "title": "BORE 1.2524",
+    "kind": "bore",
+    "n": 1,
+    "z": -0.8749999999999999,
+    "tool": 10,
+    "size": [
+     1.2524
+    ],
+    "rpm": 3750,
+    "feed": 45,
+    "skip": false,
+    "must": false,
+    "group": "bore",
+    "plan": [
+     3750,
+     45
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     10
+    ],
+    "notes": [],
+    "holding": 2
+   },
+   {
+    "key": "-Z face",
+    "title": "FACE 3.8667 \u00d7 3.8667, 0.300 OFF",
+    "kind": "face",
+    "n": 1,
+    "z": 0,
+    "tool": 214,
+    "rpm": 420,
+    "feed": 10,
+    "skip": false,
+    "must": false,
+    "group": "face",
+    "plan": [
+     420,
+     10
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157,
+     211,
+     212,
+     213,
+     214,
+     215,
+     216,
+     217,
+     218,
+     219
+    ],
+    "options": [
+     214,
+     215,
+     213,
+     219,
+     218
+    ],
+    "notes": [
+     "the stock's top is at Z0.300 in this program: set Z by that"
+    ],
+    "holding": 3
+   }
+  ],
+  "holes": [
+   {
+    "d": 0.75,
+    "n": 1,
+    "thread": "",
+    "ream": false,
+    "holding": 1
+   }
+  ],
+  "tools": [
+   {
+    "tool": 214,
+    "out": 0.33,
+    "deep": 0.3,
+    "wall": 0.3,
+    "say": ""
+   },
+   {
+    "tool": 154,
+    "out": 0.405,
+    "deep": 0.425,
+    "wall": 0.375,
+    "say": ""
+   },
+   {
+    "tool": 116,
+    "out": 0.925,
+    "deep": 0.945,
+    "wall": 0.895,
+    "say": ""
+   },
+   {
+    "tool": 120,
+    "out": 0.405,
+    "deep": 0.425,
+    "wall": 0.375,
+    "say": ""
+   },
+   {
+    "tool": 1,
+    "out": 0.925,
+    "deep": 0.945,
+    "wall": 0.895,
+    "say": "it goes 0.89 in down beside a wall: its edges, or a neck no thicker than it, must be that long"
+   },
+   {
+    "tool": 3,
+    "out": 0.55,
+    "deep": 0.945,
+    "wall": 0.52,
+    "say": ""
+   },
+   {
+    "tool": 107,
+    "out": 0.925,
+    "deep": 0.945,
+    "wall": 0.52,
+    "say": "it goes 0.52 in down beside a wall: its edges, or a neck no thicker than it, must be that long"
+   },
+   {
+    "tool": 153,
+    "out": 0.935,
+    "deep": 0.955,
+    "wall": 0.805,
+    "say": ""
+   },
+   {
+    "tool": 10,
+    "out": 0.3425,
+    "deep": 0.3625,
+    "wall": 0.3125,
+    "say": ""
+   }
+  ],
+  "tight": {
+   "sizes": [
+    {
+     "id": "hole 0.750",
+     "what": "hole",
+     "name": "Hole",
+     "how": "finish",
+     "tool": 153,
+     "n": 1,
+     "at": [
+      [
+       1.1102230246251565e-16,
+       1.1102230246251565e-16
+      ]
+     ],
+     "key": "size drill 0.750",
+     "sizes": [
+      {
+       "what": "hole",
+       "size": 0.7499999999999999,
+       "axis": "",
+       "side": "in",
+       "lo": 0,
+       "hi": 0.000826771653543307,
+       "said": "H7",
+       "own": true,
+       "want": 0.7504139999999999,
+       "first": 0.7404139999999999
+      }
+     ],
+     "left": 0.005,
+     "holding": 1
+    }
+   ]
+  },
+  "whole": {
+   "raw": {
+    "min": [
+     -1.933333333333334,
+     -1.933333333333334,
+     -1.1749999999999998
+    ],
+    "max": [
+     1.933333333333334,
+     1.933333333333334,
+     0.05
+    ]
+   },
+   "holdings": [
+    {
+     "n": 1,
+     "side": "Top",
+     "face": "+Z",
+     "setup": "top",
+     "origin": "center",
+     "words": "Top up",
+     "stand": "",
+     "say": "Push it against the stop, down on the parallels, and clamp it.",
+     "how": {
+      "kind": "vise",
+      "jaws": "Y",
+      "grip": 0.25,
+      "long": 3.8666666666666725,
+      "from": -1.933333333333334,
+      "to": 1.933333333333334,
+      "at": [
+       -1.9333316677517367,
+       1.9333316677517367
+      ],
+      "open": 3.8666633355034734,
+      "thin": false,
+      "lies": {
+       "z": -1.1749986938476562,
+       "share": 1,
+       "holds": true
+      },
+      "over": 0.9749986938476563,
+      "parallels": 1.5,
+      "words": "In the vise, 0.25 in deep in the jaws, on parallels 1.5 in high",
+      "touch": {
+       "at": [
+        -1.933333333333334,
+        1.933333333333334,
+        -1.1749999999999998
+       ],
+       "flat": [
+        true,
+        true,
+        true
+       ]
+      },
+      "stop": "left",
+      "fixed": "back",
+      "wide": 6,
+      "high": 1.75,
+      "thick": 3.866666666666668
+     },
+     "turn": null,
+     "zero": {
+      "wcs": "G54",
+      "all": [
+       "G54"
+      ],
+      "add": null,
+      "sure": null,
+      "from": null
+     },
+     "times": 1,
+     "box": {
+      "min": [
+       -1.933333333333334,
+       -1.933333333333334,
+       -1.1749999999999998
+      ],
+      "max": [
+       1.933333333333334,
+       1.933333333333334,
+       0.05
+      ]
+     },
+     "size": [
+      3.86667,
+      3.86667,
+      1.225
+     ],
+     "minutes": 84.14865764679817,
+     "changes": 10,
+     "tools": [
+      214,
+      154,
+      116,
+      120,
+      1,
+      3,
+      107,
+      153
+     ],
+     "ok": true,
+     "errors": [],
+     "left": []
+    },
+    {
+     "n": 2,
+     "fixture": true,
+     "shape": {
+      "deep": 0.3125,
+      "top": -0.5624999999999999,
+      "floor": -0.8749999999999999,
+      "raw": -0.5124999999999998,
+      "bottom": -2.5124999999999997,
+      "jaws": "Y",
+      "at": [
+       0.7083333333333339,
+       2.958333333333334
+      ],
+      "along": [
+       0.5833333333333339,
+       3.083333333333334
+      ],
+      "bar": [
+       2.5,
+       2,
+       1
+      ],
+      "gap": 0.25,
+      "low": 1.375,
+      "loops": [
+       [
+        {
+         "cx": 1.8333333,
+         "cy": 1.8333333,
+         "r": 0.6262,
+         "a0": -0.0208253,
+         "sw": -6.2831853
+        }
+       ]
+      ],
+      "corners": [],
+      "r": 0.16
+     },
+     "needs": "two aluminum bars, each 2.5 in long, 2 in high and 1 in thick, and a spacer 0.25 in wide and no higher than 1.375 in",
+     "side": "Bottom",
+     "face": "-Z",
+     "setup": "soft jaws",
+     "origin": "corner",
+     "words": "Soft jaws",
+     "stand": "",
+     "say": "Take the part out. Stand the two aluminum bars on the bed of the vise, one at each jaw, 2.5 in long, 2 in high, 1 in thick, their ends at the stop. Lay the spacer, 0.25 in wide, low between them, and clamp, about as tight as the part will be.",
+     "how": {
+      "kind": "vise",
+      "jaws": "Y",
+      "grip": 1.75,
+      "at": [
+       0.7083333333333339,
+       2.958333333333334
+      ],
+      "long": 2.5,
+      "from": 0.5833333333333339,
+      "to": 3.083333333333334,
+      "open": 2.25,
+      "lies": {
+       "z": -2.5124999999999997,
+       "share": 1,
+       "holds": true
+      },
+      "parallels": 0,
+      "touch": {
+       "at": [
+        0.5833333333333339,
+        2.958333333333334,
+        -2.5124999999999997
+       ],
+       "flat": [
+        true,
+        true,
+        true
+       ]
+      },
+      "stop": "left",
+      "fixed": "back",
+      "wide": 6,
+      "high": 1.75,
+      "words": "Two aluminum bars in the vise, closing front to back, with a spacer 0.25 in wide between them. The part's shape is cut 0.313 in deep into them"
+     },
+     "turn": {
+      "rows": [
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        -1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ],
+      "shift": [
+       1.833333333333334,
+       1.833333333333334,
+       -0.8749999999999999
+      ],
+      "axis": "X"
+     },
+     "zero": {
+      "wcs": "G55",
+      "all": [
+       "G55"
+      ],
+      "add": [
+       -2.516666666666668,
+       -1.025,
+       -0.1625000000000001
+      ],
+      "sure": {
+       "x": "",
+       "y": "",
+       "z": ""
+      },
+      "from": "G54"
+     },
+     "times": 1,
+     "box": {
+      "min": [
+       0.5833333333333339,
+       0.7083333333333339,
+       -2.5124999999999997
+      ],
+      "max": [
+       3.083333333333334,
+       2.958333333333334,
+       -0.5124999999999998
+      ]
+     },
+     "size": [
+      2.5,
+      2.25,
+      2
+     ],
+     "minutes": 0.9351240024148981,
+     "changes": 2,
+     "tools": [
+      214,
+      10
+     ],
+     "ok": true,
+     "errors": [],
+     "left": []
+    },
+    {
+     "n": 3,
+     "side": "Bottom",
+     "face": "-Z",
+     "setup": "bottom",
+     "origin": "corner",
+     "words": "Bottom up",
+     "stand": "Turn the part over front to back, so that its left side stays on the left.",
+     "say": "Open the vise only a little, take the spacer out and clean the pocket. The bars must stay where they are. Turn the part over front to back, so that its left side stays on the left. Lay it into the pocket, down on its floor, and clamp it.",
+     "how": {
+      "kind": "soft",
+      "why": "there are no two flat sides across from each other",
+      "lies": {
+       "z": -0.8749989685058592,
+       "share": 0.051215277777777776,
+       "holds": true
+      },
+      "words": "In the soft jaws just cut, 0.313 in deep: an ordinary vise can't hold it, there are no two flat sides across from each other",
+      "cut": 0.3125
+     },
+     "turn": {
+      "rows": [
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        1
+       ]
+      ],
+      "shift": [
+       0,
+       0,
+       0
+      ],
+      "axis": "X"
+     },
+     "zero": {
+      "wcs": "G56",
+      "all": [
+       "G56"
+      ],
+      "add": [
+       -2.516666666666668,
+       -1.025,
+       -0.1625000000000001
+      ],
+      "sure": {
+       "x": "",
+       "y": "",
+       "z": ""
+      },
+      "from": "G54"
+     },
+     "times": 1,
+     "box": {
+      "min": [
+       -0.10000000000000009,
+       -0.10000000000000009,
+       -0.8749999999999999
+      ],
+      "max": [
+       3.766666666666668,
+       3.766666666666668,
+       0.29999999999999993
+      ]
+     },
+     "size": [
+      3.86667,
+      3.86667,
+      1.175
+     ],
+     "minutes": 4.373347796743278,
+     "changes": 1,
+     "tools": [
+      214
+     ],
+     "ok": true,
+     "errors": [],
+     "left": []
+    }
+   ],
+   "ways": [
+    {
+     "id": "own",
+     "holdings": 3,
+     "done": true,
+     "taken": true,
+     "planned": true,
+     "minutes": 89.45712944595634,
+     "why": "",
+     "words": "Begun from its top, turned once, all of it made"
+    },
+    {
+     "id": "one",
+     "holdings": 1,
+     "done": false,
+     "taken": false,
+     "planned": false,
+     "minutes": 84.14865764679817,
+     "words": "Only from its top, held once",
+     "why": "What is cut from the other sides stays as it is"
+    }
+   ],
+   "never": "",
+   "check": {
+    "done": true,
+    "cell": 0.018276629205360086,
+    "left": [],
+    "words": "All of it is made"
+   }
+  }
+ },
+ "made_with": {
+  "214": [
+   3.0,
+   "3 in face mill, 6 inserts, sim tool"
+  ],
+  "154": [
+   0.70866,
+   "18 mm end mill, carbide, sim tool"
+  ],
+  "116": [
+   0.46875,
+   "15/32 end mill, 2 flute, carbide, sim tool"
+  ],
+  "120": [
+   2.0,
+   "2 in end mill, 4 flute, carbide, sim tool"
+  ],
+  "1": [
+   0.125,
+   "1/8 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  ],
+  "3": [
+   0.25,
+   "1/4 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  ],
+  "107": [
+   0.14062,
+   "9/64 end mill, 2 flute, carbide, sim tool"
+  ],
+  "153": [
+   0.62992,
+   "16 mm end mill, carbide, sim tool"
+  ],
+  "10": [
+   0.6875,
+   "11/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  ]
+ },
+ "made_text": "cdc794f0727c78944ccb06ac72315e9ace9f4009e9df39e7302b84c22d885fae",
+ "title": "Spur gear in any size: module or diametral pitch, hub, bore, keyway. Its mate, a sector or a pair too",
+ "example": true
+}

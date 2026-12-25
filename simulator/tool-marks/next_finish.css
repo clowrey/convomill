@@ -1,0 +1,6 @@
+/* Surface finish, under View (next_finish.js): its checkbox, and the line at the bottom of the 3D view that says what is shown */
+#finish-row { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; } #finish-row[hidden] { display: none; }
+#finish-row input { width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: var(--go); }
+#finish-line { position: absolute; left: 14px; right: 14px; bottom: 10px; display: flex; align-items: center; gap: 12px; font-size: 13px; line-height: 1.4; color: var(--dim); pointer-events: none; } #finish-line[hidden] { display: none; }
+#finish-line span { max-width: 74ch; } #finish-line button { flex: none; min-height: 36px; pointer-events: auto; } #finish-line button[hidden] { display: none; }
+@media (max-width: 760px) { #finish-line { left: 62px; right: 86px; top: 8px; bottom: auto; font-size: 12px; align-items: flex-start; } #finish-line span { max-height: 5.6em; overflow: hidden; } }

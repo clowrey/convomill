@@ -1,0 +1,2 @@
+#cut-tools { padding: 0 2px; } #cut-tools button.tool { width: 100%; min-height: 40px; margin: 0; background: none; border: 0; border-radius: 8px; text-align: left; white-space: normal; font-weight: 400; } #cut-tools button.tool:hover, #cut-tools button.tool.on { background: var(--raise); }
+#cuts.of-tool .cut:not(.mine) { opacity: .42; }

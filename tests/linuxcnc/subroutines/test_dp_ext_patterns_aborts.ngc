@@ -1,0 +1,17 @@
+(test_dp_ext_patterns_aborts.ngc - invalid input aborts for hole_line, hole_grid, chamfer, tslot)
+G20 G17 G90 G40 G94
+T7 M6 G43
+S2400 M3
+G0 X0 Y0 Z1
+
+(DEBUG, case line_bad_n expect=whole)
+o<dp_hole_line> call [0] [0] [1] [0] [0] [0] [-0.4] [0.1] [0.5] [1] [10] [0] [0] [0.02] [0] [0]
+(DEBUG, case grid_zero_dx expect=spacing)
+o<dp_hole_grid> call [0] [0] [0] [1] [3] [2] [0] [1] [-0.4] [0.1] [0.5] [1] [10] [0] [0] [0.02] [0] [0]
+(DEBUG, case chamfer_cw_big expect=flute)
+o<dp_chamfer> call [0] [0] [1.0] [0.3] [90] [0] [0] [0.1] [0.5] [0] [12] [6] [0]
+(DEBUG, case tslot_narrow expect=width)
+o<dp_tslot> call [0] [0] [2] [0] [0.3] [-0.5] [-0.2] [0.15] [0.1] [0.5] [0.4] [0] [10] [5] [0]
+(DEBUG, case tslot_thin expect=thinner)
+o<dp_tslot> call [0] [0] [2] [0] [0.6] [-0.3] [-0.2] [0.2] [0.1] [0.5] [0.4] [0] [10] [5] [0]
+M2

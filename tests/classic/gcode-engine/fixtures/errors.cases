@@ -1,0 +1,345 @@
+(errors.cases - one small program per case, each must stop with LinuxCNC's error message.)
+(A case starts at a "(case NAME)" line and ends before the next one. make_expected.mjs)
+(writes the messages rs274 gives to errors.expected.json.)
+(case arc_no_center)
+G20 G17 F10
+G2 X1 Y1
+M2
+(case arc_radius_mismatch)
+G20 G17 F10
+G2 X1 Y0 I0.3 J0.4
+M2
+(case arc_r_too_small)
+G20 G17 F10
+G2 X2 Y0 R0.5
+M2
+(case zero_feed)
+G20 G1 X1
+M2
+(case same_modal_group)
+G0 G1 X1 F10
+M2
+(case two_m_same_group)
+M3 M4 S100
+M2
+(case word_twice)
+G0 X1 X2
+M2
+(case p_word_unused)
+G0 X1 P1
+M2
+(case d_word_unused)
+G0 X1 D1
+M2
+(case l_word_unused)
+G0 X1 L1
+M2
+(case r_word_unused)
+G0 X1 R1
+M2
+(case q_word_unused)
+G0 X1 Q1
+M2
+(case h_word_unused)
+G0 X1 H1
+M2
+(case i_word_unused)
+G0 X1 I1
+M2
+(case k_word_unused)
+G1 X1 K1 F1
+M2
+(case e_word_unused)
+G0 X1 E1
+M2
+(case unknown_g)
+G7.5 X1
+M2
+(case unknown_m)
+M123
+M2
+(case bad_letter)
+G0 X1 @5
+M2
+(case unclosed_comment)
+G0 X1 (oops
+M2
+(case nested_comment)
+G0 X1 (a (b) c)
+M2
+(case div_zero)
+#1 = [1 / 0]
+M2
+(case sqrt_negative)
+#1 = SQRT[-1]
+M2
+(case ln_zero)
+#1 = LN[0]
+M2
+(case acos_range)
+#1 = ACOS[2]
+M2
+(case neg_power)
+#1 = [-2 ** 0.5]
+M2
+(case named_undefined)
+#1 = #<nothing>
+M2
+(case param_range)
+#1 = #[6000]
+M2
+(case param_nonint)
+#1 = #[1.5]
+M2
+(case readonly_param)
+#5400 = 1
+M2
+(case readonly_named)
+#<_x> = 1
+M2
+(case unbalanced_bracket)
+#1 = [1 + 2
+M2
+(case bad_operator)
+#1 = [1 & 2]
+M2
+(case cycle_no_r)
+G20 F10
+G81 X1 Y1 Z-1
+M2
+(case cycle_r_below_z)
+G20 F10
+G81 X1 Y1 Z0 R-1
+M2
+(case cycle_zero_l)
+G20 F10
+G81 X1 Y1 Z-1 R0.1 L0
+M2
+(case cycle_g83_no_q)
+G20 F10
+G83 X1 Y1 Z-1 R0.1
+M2
+(case cycle_g82_no_p)
+G20 F10
+G82 X1 Y1 Z-1 R0.1
+M2
+(case cycle_g84_no_spindle)
+G20 F10
+G84 X1 Y1 Z-1 R0.1
+M2
+(case cycle_with_comp)
+G20 F10 T1 M6
+G41 G1 X1 Y1
+G81 X2 Y2 Z-1 R0.1
+M2
+(case comp_tool_too_big)
+G20 F10 T15 M6
+G0 X0 Y0
+G41 G1 X1 Y0
+G1 X2
+G2 X2.2 Y-0.2 R0.2
+G1 Y-1
+M2
+(case comp_d_not_found)
+G20 F10
+G41 D99 G1 X1 Y1
+M2
+(case comp_twice)
+G20 F10 T1 M6
+G41 G1 X1 Y1
+G42 G1 X2 Y2
+M2
+(case comp_concave_gouge)
+G20 F10 T15 M6
+G0 X0 Y0
+G41 G1 X2 Y0
+G1 X2.1 Y0.1
+G1 X2.2 Y0
+M2
+(case comp_plane_xz_g40)
+G20 F10 T1 M6
+G18
+G41 G1 X1 Z1
+M2
+(case tool_not_found)
+T99 M6
+M2
+(case m6_no_tool)
+M6
+M2
+(case g10_bad_p)
+G10 L2 P10 X1
+M2
+(case g10_l20_r)
+G10 L20 P1 X1 R10
+M2
+(case g10_no_p)
+G10 L2 X1
+M2
+(case g43_bad_h)
+G43 H99
+M2
+(case g4_no_p)
+G4
+M2
+(case g4_neg_p)
+G4 P-1
+M2
+(case inverse_no_f)
+G20 G93 G1 X1
+M2
+(case g53_incremental)
+G91 G53 G0 X1
+M2
+(case g53_with_comp)
+G20 T1 M6 F10
+G41 G1 X1 Y1
+G53 G0 X0
+M2
+(case g28_with_comp)
+G20 T1 M6 F10
+G41 G1 X1 Y1
+G28
+M2
+(case g92_no_axis)
+G92
+M2
+(case negative_f)
+G1 X1 F-1
+M2
+(case negative_s)
+S-100
+M2
+(case negative_t)
+T-1
+M2
+(case n_too_big)
+N1234567 G0 X1
+M2
+(case abort)
+(abort, the program stopped here: #<_x>)
+M2
+(case abort_in_sub)
+o<s> sub
+  (abort, stop in sub #1)
+o<s> endsub
+o<s> call [3]
+M2
+(case sub_missing)
+o<nosuch> call
+M2
+(case endsub_outside)
+o<a> endsub
+M2
+(case if_dup)
+o1 if [1]
+o1 endif
+o1 if [1]
+o1 endif
+M2
+(case while_dup)
+#1 = 0
+o1 while [#1 LT 1]
+#1 = 1
+o1 endwhile
+o1 while [0]
+o1 endwhile
+M2
+(case break_repeat)
+o1 repeat [3]
+o1 break
+o1 endrepeat
+M2
+(case break_if)
+o1 if [1]
+o1 break
+o1 endif
+M2
+(case endwhile_undefined)
+o5 endwhile
+M2
+(case elseif_not_if)
+#1 = 0
+o1 while [#1 LT 1]
+#1 = 1
+o1 elseif [1]
+M2
+(case endif_not_if)
+#1 = 0
+o1 while [#1 LT 1]
+#1 = 1
+o1 endif
+M2
+(case endrepeat_wrong)
+#1 = 0
+o1 while [#1 LT 1]
+#1 = 1
+o1 endrepeat
+M2
+(case no_m2)
+G0 X1
+(case if_no_endif)
+o1 if [0]
+M2
+(case percent_no_end)
+%
+G0 X1
+(case sub_redefined)
+o<a> sub
+o<a> endsub
+o<a> sub
+o<a> endsub
+M2
+(case m72_no_context)
+M72
+M2
+(case m73_outside_sub)
+M73
+M2
+(case g33_1_no_k)
+G20 S100 M3
+G33.1 X1 Z-1
+M2
+(case g38_no_feed)
+G20
+G38.2 Z-1
+M2
+(case g38_zero_move)
+G20 F10
+G38.2 Z0
+M2
+(case g38_with_comp)
+G20 T1 M6 F10
+G41 G1 X1 Y1
+G38.2 Z-1
+M2
+(case spindle_speed_zero_g84)
+G20 F10 M3
+G84 X1 Y1 Z-1 R0.1
+M2
+(case g95_no_spindle)
+G20 G95 F0.01
+G1 X1
+M2
+(case g2_p_zero)
+G20 F10
+G2 X1 Y0 I0.5 J0 P0
+M2
+(case g64_q_without_p)
+G64 Q0.1
+M2
+(case axis_in_g80)
+G80 X1
+M2
+(case g0_no_axis_with_g92)
+G92.1 X1
+M2
+(case m66_bad)
+M66 P0 L5
+M2
+(case m68_no_e)
+M68 Q1
+M2
+(case m62_no_p)
+M62
+M2

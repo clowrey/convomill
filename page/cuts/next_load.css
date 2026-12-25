@@ -1,0 +1,15 @@
+/* Cutter's load, under View (next_load.js): the scale in the 3D view, and the band along the time line */
+#load-scale { position: absolute; left: 14px; bottom: 12px; max-width: 300px; padding: 9px 12px; background: rgb(24 25 28 / .92); border: 1px solid var(--line); border-radius: 10px; font-size: 13px; line-height: 1.35; pointer-events: none; }
+#load-scale[hidden], #tl-load[hidden] { display: none; }
+#finish-line:not([hidden]) ~ #load-scale { bottom: 62px; }
+#load-scale i { display: inline-block; flex: none; width: 18px; height: 8px; border-radius: 3px; }
+#load-scale .hard-steps { display: grid; gap: 2px; } #load-scale .hard-step { display: flex; align-items: center; gap: 9px; color: var(--dim); }
+#load-scale .hard-step.now { color: var(--text); font-weight: 600; } #load-scale .hard-step.now i { outline: 2px solid var(--text); outline-offset: 1px; }
+#load-scale .hard-says { margin-top: 7px; padding-top: 6px; border-top: 1px solid var(--line); min-width: 210px; } #load-scale p { margin: 0; } #load-scale p i { width: 10px; height: 10px; margin-right: 7px; }
+#tl-load { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 6px; pointer-events: none; image-rendering: pixelated; border-top: 1px solid var(--bg); }
+.cut .what em.hard { display: flex; align-items: center; gap: 6px; } .cut .what em.hard i { width: 7px; height: 7px; border-radius: 50%; }
+@media (max-width: 760px) {
+  #load-scale { left: 10px; right: 10px; top: 60px; bottom: auto !important; max-width: none; width: fit-content; padding: 5px 9px; font-size: 11px; background: rgb(24 25 28 / .86); }
+  #load-scale .hard-steps { display: flex; flex-wrap: wrap; gap: 2px 8px; } #load-scale .hard-step { gap: 4px; } #load-scale i { width: 11px; } #load-scale .hard-says { margin-top: 3px; padding-top: 3px; min-width: 0; }
+  #load-scale.told { font-size: 12px; } #load-scale.told .hard-steps { display: none; } #load-scale.told .hard-says { margin: 0; padding: 0; border: 0; }          /* (what is said of a place has its colour and its word) */
+}

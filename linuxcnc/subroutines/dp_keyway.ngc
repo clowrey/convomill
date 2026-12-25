@@ -1,0 +1,136 @@
+(info: dp_keyway - open-ended shaft keyway with safe plunge lead-in outside start end)
+o<dp_keyway> sub
+#<sx> = #1 (=0 Open start X)
+#<sy> = #2 (=0 Open start Y)
+#<length> = #3 (=1.5 Keyway length)
+#<wid> = #4 (=0.375 Keyway width)
+#<z> = #5 (=-0.187 Depth Z)
+#<r1> = #6 (=0.1 Ref plane 1)
+#<r2> = #7 (=0.5 Ref plane 2)
+#<rot> = #8 (=0 Direction angle deg)
+#<dz> = #9 (=0.06 Z step)
+#<fin> = #10 (=0 Finish wall stock)
+#<f> = #11 (=14 Feed rate)
+#<fp> = #12 (=8 Plunge feed)
+#<ff> = #13 (=0 Finish feed)
+#<dir> = #14 (=0 0=CCW 1=CW)
+
+#<dp_abs> = #<_absolute>
+#<dp_plane> = #<_plane>
+G90 G17
+
+(#5410 is in the machine's units also after G20 or G21: td is the tool diameter in the program's)
+#<td> = [#5410 * [1 + 24.4 * #<_metric>] / [1 + 24.4 * [#<_metric_machine> EQ 1]]]
+#<tr> = [#<td> / 2]
+o1801 if [#<tr> LE 0]
+  (abort, dp_keyway: tool has no diameter in the tool table)
+o1801 endif
+o1802 if [[#<length> LE 0] OR [#<wid> LE 0] OR [[#<wid> / 2] LT #<tr>]]
+  (abort, dp_keyway: keyway length must be > 0 and width >= tool diameter)
+o1802 endif
+o1803 if [#<z> GE #<r1>]
+  (abort, dp_keyway: depth Z must be below ref plane r1)
+o1803 endif
+o1804 if [[#<dz> LT 0] OR [#<ff> LT 0] OR [#<f> LE 0] OR [#<fp> LE 0] OR [#<fin> LT 0]]
+  (abort, dp_keyway: feeds must be > 0 and dz, fin, ff >= 0)
+o1804 endif
+o1840 if [#<length> LT #<tr>]
+  (abort, dp_keyway: keyway length must be >= tool radius)
+o1840 endif
+o1805 if [[#<dir> NE 0] AND [#<dir> NE 1]]
+  (abort, dp_keyway: dir must be 0 or 1)
+o1805 endif
+
+#<ff_eff> = #<ff>
+o1806 if [#<ff_eff> LE 0]
+  #<ff_eff> = #<f>
+o1806 endif
+#<top> = #<r1>
+o1807 if [#<r2> GT #<top>]
+  #<top> = #<r2>
+o1807 endif
+
+#<lead> = [#<tr> + 0.05]
+o1808 if [#<_metric> EQ 1]
+  #<lead> = [#<tr> + 1.25]
+o1808 endif
+
+#<ca> = COS[#<rot>]
+#<sa> = SIN[#<rot>]
+#<hw_fin> = [#<wid> / 2 - #<tr>]
+#<hw_rgh> = [#<hw_fin> - #<fin>]
+o1809 if [#<hw_rgh> LT 0]
+  #<hw_rgh> = 0
+o1809 endif
+#<u_end> = [#<length> - #<tr>]
+o1810 if [#<u_end> LT 0]
+  #<u_end> = 0
+o1810 endif
+
+#<nl> = 1
+o1811 if [#<dz> GT 0]
+  #<nl> = FUP[[#<r1> - #<z>] / #<dz> - 0.0001]
+  o1812 if [#<nl> LT 1]
+    #<nl> = 1
+  o1812 endif
+o1811 endif
+
+#<lx0> = [#<sx> - #<lead> * #<ca>]
+#<ly0> = [#<sy> - #<lead> * #<sa>]
+#<lx1> = [#<sx> + #<u_end> * #<ca>]
+#<ly1> = [#<sy> + #<u_end> * #<sa>]
+
+o1813 if [#<_z> LT #<top>]
+  G0 Z#<top>
+o1813 endif
+G0 X#<lx0> Y#<ly0>
+o1814 if [#<top> GT #<r1>]
+  G0 Z#<r1>
+o1814 endif
+
+#<k> = 1
+o1820 while [#<k> LE #<nl>]
+  #<zp> = [#<r1> - [#<r1> - #<z>] * #<k> / #<nl>]
+  o1821 if [#<k> GT 1]
+    G0 Z#<r1>
+    G0 X#<lx0> Y#<ly0>
+  o1821 endif
+  G1 Z#<zp> F#<fp>
+  G1 X#<lx1> Y#<ly1> F#<f>
+  o1822 if [#<hw_rgh> GT 0.0001]
+    #<s> = -1
+    o1823 if [#<dir> EQ 1]
+      #<s> = 1
+    o1823 endif
+    G1 X[#<lx1> - #<s> * #<hw_rgh> * #<sa>] Y[#<ly1> + #<s> * #<hw_rgh> * #<ca>] F#<f>
+    G1 X[#<lx0> - #<s> * #<hw_rgh> * #<sa>] Y[#<ly0> + #<s> * #<hw_rgh> * #<ca>] F#<f>
+    G1 X[#<lx0> + #<s> * #<hw_rgh> * #<sa>] Y[#<ly0> - #<s> * #<hw_rgh> * #<ca>] F#<f>
+    G1 X[#<lx1> + #<s> * #<hw_rgh> * #<sa>] Y[#<ly1> - #<s> * #<hw_rgh> * #<ca>] F#<f>
+    G1 X#<lx1> Y#<ly1> F#<f>
+  o1822 endif
+  G1 X#<lx0> Y#<ly0> F#<f>
+  #<k> = [#<k> + 1]
+o1820 endwhile
+
+o1830 if [[#<fin> GT 0.0001] AND [#<hw_fin> GT 0.0001]]
+  #<s> = -1
+  o1831 if [#<dir> EQ 1]
+    #<s> = 1
+  o1831 endif
+  G1 X[#<lx0> + #<s> * #<hw_fin> * #<sa>] Y[#<ly0> - #<s> * #<hw_fin> * #<ca>] F#<ff_eff>
+  G1 X[#<lx1> + #<s> * #<hw_fin> * #<sa>] Y[#<ly1> - #<s> * #<hw_fin> * #<ca>] F#<ff_eff>
+  G1 X[#<lx1> - #<s> * #<hw_fin> * #<sa>] Y[#<ly1> + #<s> * #<hw_fin> * #<ca>] F#<ff_eff>
+  G1 X[#<lx0> - #<s> * #<hw_fin> * #<sa>] Y[#<ly0> + #<s> * #<hw_fin> * #<ca>] F#<ff_eff>
+  G1 X#<lx0> Y#<ly0> F#<ff_eff>
+o1830 endif
+
+G0 Z#<top>
+o1890 if [#<dp_plane> EQ 180]
+  G18
+o1890 elseif [#<dp_plane> EQ 190]
+  G19
+o1890 endif
+o1891 if [#<dp_abs> EQ 0]
+  G91
+o1891 endif
+o<dp_keyway> endsub

@@ -1,0 +1,1484 @@
+{
+ "schema_version": 1,
+ "name": "camera_plate",
+ "units": "mm",
+ "origin": "center",
+ "stock_bbox": {
+  "x": [
+   -38.0,
+   38.0
+  ],
+  "y": [
+   -22.0,
+   22.0
+  ],
+  "z": [
+   -16.0,
+   1.0
+  ]
+ },
+ "stock": {
+  "x": 76.0,
+  "y": 44.0,
+  "z": 17.0
+ },
+ "part_script": "# Quick release plate for a camera: bevelled sides for the clamp, a slot for the camera's screw, two threads for stops, a recess for rubber.\nfrom build123d import *\nfrom mill import *\n\nunits(\"mm\")\nTOP = (Align.CENTER, Align.CENTER, Align.MAX)\n\n# Plate\nlength = 70             # Length\nwidth = 38              # Width\nthick = 10              # Thickness\ncorner = 4              # Corner radius\n\n# Bevelled sides\nbevel = 3.5             # Bevel, width\n\n# Slot for the 1/4 inch camera screw\nslot = 6.8              # Slot, width\nslot_long = 34          # Slot, length\nhead = 14               # Room for the screw's head, width\nhead_deep = 5           # Room for the head, depth\n\n# Rubber on the camera's side\nrubber_wide = 8         # Recess, width\nrubber_deep = 1         # Recess, depth\n\n# Stops\nstops = 58              # Threads, apart\n\npart = extrude(RectangleRounded(length, width, corner), -thick)\n\n# the clamp's side is up: it is the wide one, with the room for the head and the threads\npart -= extrude(SlotOverall(slot_long, slot), -thick)\npart -= extrude(SlotOverall(slot_long + head - slot, head), -head_deep)\npart -= tapped_hole(\"M4\", at=[(-stops / 2, 0), (stops / 2, 0)])\n\n# the camera's side: the clamp's jaws lean on the bevels and hold the plate down, a strip of rubber lies on either side of the slot\nfor y, turn in ((width / 2, 0), (-width / 2, 180)):\n    part -= Pos(0, y, -thick) * Rotation(0, 0, turn) * extrude(Plane.YZ * Polygon((0, 0), (-bevel, 0), (0, bevel), align=None), length, both=True)\nfor y in (slot / 2 + 2 + rubber_wide / 2, -slot / 2 - 2 - rubber_wide / 2):\n    part -= Pos(0, y, -thick) * extrude(RectangleRounded(length - 10, rubber_wide, 2), rubber_deep)\n\nsetup(\"top\", origin=\"center\")\n",
+ "part_setup": "top",
+ "part_cam": {
+  "out": "dp",
+  "material": "aluminum",
+  "maxRpm": 3750,
+  "spot": true,
+  "coolant": true,
+  "tabs": true,
+  "name": "camera_plate",
+  "over": {}
+ },
+ "part_cuts": {
+  "cuts": [
+   {
+    "key": "face",
+    "title": "FACE 76.00 \u00d7 44.00, 1.00 OFF",
+    "kind": "face",
+    "n": 1,
+    "z": 0,
+    "tool": 218,
+    "rpm": 1250,
+    "feed": 45,
+    "skip": false,
+    "must": false,
+    "group": "face",
+    "plan": [
+     1250,
+     45
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157,
+     211,
+     212,
+     213,
+     214,
+     215,
+     216,
+     217,
+     218,
+     219
+    ],
+    "options": [
+     218,
+     213,
+     219,
+     214,
+     215
+    ],
+    "notes": [
+     "the stock's top is at Z1.00 in this program: set Z by that"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "pocket 0.000 0.000 0.1969",
+    "title": "SLOT 41.20 \u00d7 14.00",
+    "kind": "pocket",
+    "n": 1,
+    "z": -0.19685039370078738,
+    "tool": 7,
+    "size": [
+     1.62205,
+     0.55118
+    ],
+    "rpm": 3750,
+    "feed": 37.5,
+    "skip": false,
+    "must": false,
+    "group": "clear",
+    "plan": [
+     3750,
+     37.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     16,
+     17,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152
+    ],
+    "options": [
+     5,
+     148,
+     114,
+     147,
+     4
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "walls 0.000 0.000 0.1969",
+    "title": "WALLS OF SLOT 41.20 \u00d7 14.00",
+    "kind": "walls",
+    "n": 1,
+    "z": -0.19685039370078738,
+    "tool": 7,
+    "size": [
+     1.62205,
+     0.55118
+    ],
+    "rpm": 3750,
+    "feed": 37.5,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     3750,
+     37.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     16,
+     17,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152
+    ],
+    "options": [
+     7,
+     151,
+     116,
+     6,
+     150
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "pocket 0.000 0.000 0.3937",
+    "title": "WINDOW 34.00 \u00d7 6.80",
+    "kind": "pocket",
+    "n": 1,
+    "z": -0.4137007874015748,
+    "tool": 3,
+    "size": [
+     1.33858,
+     0.26772
+    ],
+    "rpm": 3750,
+    "feed": 19,
+    "skip": false,
+    "must": false,
+    "group": "clear",
+    "plan": [
+     3750,
+     19
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     16,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145
+    ],
+    "options": [
+     142,
+     109,
+     141,
+     108,
+     107
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "walls 0.000 0.000 0.3937",
+    "title": "WALLS OF WINDOW 34.00 \u00d7 6.80",
+    "kind": "walls",
+    "n": 1,
+    "z": -0.4137007874015748,
+    "tool": 3,
+    "size": [
+     1.33858,
+     0.26772
+    ],
+    "rpm": 3750,
+    "feed": 19,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     3750,
+     19
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     16,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145
+    ],
+    "options": [
+     3,
+     145,
+     112,
+     111,
+     144
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "spot",
+    "title": "SPOT",
+    "kind": "spot",
+    "n": 2,
+    "z": -0.051968503937007866,
+    "tool": 22,
+    "rpm": 900,
+    "feed": 8.1,
+    "skip": false,
+    "must": true,
+    "group": "spot",
+    "plan": [
+     900,
+     8.1
+    ],
+    "choices": [
+     22,
+     221,
+     222,
+     223,
+     224,
+     225,
+     226,
+     227,
+     229,
+     230,
+     231,
+     232,
+     233,
+     234
+    ],
+    "options": [
+     22,
+     221,
+     222,
+     223,
+     224
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "drill 0.1299",
+    "title": "DRILL 3.30",
+    "kind": "drill",
+    "n": 2,
+    "z": -0.5705279688041562,
+    "tool": 465,
+    "rpm": 3750,
+    "feed": 8.8,
+    "skip": false,
+    "must": false,
+    "group": "drill",
+    "plan": [
+     3750,
+     8.8
+    ],
+    "choices": [
+     389,
+     465,
+     1,
+     104,
+     105,
+     106,
+     137,
+     138,
+     139
+    ],
+    "options": [
+     465
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "tap M4x0.7",
+    "title": "TAP M4x0.7",
+    "kind": "tap",
+    "n": 2,
+    "z": -0.5039370078740157,
+    "tool": 554,
+    "rpm": 600,
+    "feed": 16.53543307086614,
+    "skip": false,
+    "must": true,
+    "group": "tap",
+    "plan": [
+     600,
+     1.7
+    ],
+    "choices": [
+     554
+    ],
+    "options": [
+     554
+    ],
+    "notes": [
+     "a floating holder"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "outline",
+    "title": "OUTLINE 70.00 \u00d7 38.00",
+    "kind": "outline",
+    "n": 1,
+    "z": -0.413700787401576,
+    "tool": 7,
+    "rpm": 3750,
+    "feed": 37.5,
+    "skip": false,
+    "must": false,
+    "group": "clear",
+    "plan": [
+     3750,
+     37.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     7,
+     151,
+     116,
+     152,
+     6
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "edge",
+    "title": "FINISH THE OUTLINE 70.00 \u00d7 38.00",
+    "kind": "edge",
+    "n": 1,
+    "z": -0.413700787401576,
+    "tool": 7,
+    "rpm": 3750,
+    "feed": 37.5,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     3750,
+     37.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     7,
+     151,
+     116,
+     152,
+     6
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "-Z face",
+    "title": "FACE 76.00 \u00d7 44.00, 6.00 OFF",
+    "kind": "face",
+    "n": 1,
+    "z": 0,
+    "tool": 218,
+    "rpm": 1250,
+    "feed": 25,
+    "skip": false,
+    "must": false,
+    "group": "face",
+    "plan": [
+     1250,
+     25
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157,
+     211,
+     212,
+     213,
+     214,
+     215,
+     216,
+     217,
+     218,
+     219
+    ],
+    "options": [
+     218,
+     213,
+     219,
+     214,
+     215
+    ],
+    "notes": [
+     "the stock's top is at Z6.00 in this program: set Z by that"
+    ],
+    "holding": 2
+   },
+   {
+    "key": "-Z pocket 1.378 1.1181 0.0394",
+    "title": "POCKET 60.00 \u00d7 8.00",
+    "kind": "pocket",
+    "n": 1,
+    "z": -0.039370078740158666,
+    "tool": 141,
+    "size": [
+     2.3622,
+     0.31496
+    ],
+    "rpm": 3750,
+    "feed": 12,
+    "skip": false,
+    "must": false,
+    "group": "clear",
+    "plan": [
+     3750,
+     12
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     16,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147
+    ],
+    "options": [
+     111,
+     144,
+     110,
+     16,
+     143
+    ],
+    "notes": [],
+    "holding": 2
+   },
+   {
+    "key": "-Z pocket 1.378 0.378 0.0394",
+    "title": "POCKET 60.00 \u00d7 8.00",
+    "kind": "pocket",
+    "n": 1,
+    "z": -0.039370078740158666,
+    "tool": 141,
+    "size": [
+     2.3622,
+     0.31496
+    ],
+    "rpm": 3750,
+    "feed": 12,
+    "skip": false,
+    "must": false,
+    "group": "clear",
+    "plan": [
+     3750,
+     12
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     16,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147
+    ],
+    "options": [
+     111,
+     144,
+     110,
+     16,
+     143
+    ],
+    "notes": [],
+    "holding": 2
+   },
+   {
+    "key": "-Z walls 1.378 1.1181 0.0394",
+    "title": "WALLS OF POCKET 60.00 \u00d7 8.00",
+    "kind": "walls",
+    "n": 1,
+    "z": -0.039370078740158666,
+    "tool": 141,
+    "size": [
+     2.3622,
+     0.31496
+    ],
+    "rpm": 3750,
+    "feed": 12,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     3750,
+     12
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     16,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147
+    ],
+    "options": [
+     141,
+     108,
+     107,
+     140,
+     1
+    ],
+    "notes": [],
+    "holding": 2
+   },
+   {
+    "key": "-Z walls 1.378 0.378 0.0394",
+    "title": "WALLS OF POCKET 60.00 \u00d7 8.00",
+    "kind": "walls",
+    "n": 1,
+    "z": -0.039370078740158666,
+    "tool": 141,
+    "size": [
+     2.3622,
+     0.31496
+    ],
+    "rpm": 3750,
+    "feed": 12,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     3750,
+     12
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     16,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147
+    ],
+    "options": [
+     141,
+     108,
+     107,
+     140,
+     1
+    ],
+    "notes": [],
+    "holding": 2
+   },
+   {
+    "key": "-Z ball 0.500",
+    "title": "BALL MILL 2 SLOPES",
+    "kind": "surface",
+    "n": 2,
+    "z": -0.21061858029391406,
+    "tool": 31,
+    "rpm": 3750,
+    "feed": 56.5,
+    "skip": false,
+    "must": false,
+    "group": "surface",
+    "plan": [
+     3750,
+     56.5
+    ],
+    "choices": [
+     29,
+     30,
+     31,
+     161,
+     162,
+     163,
+     164,
+     165,
+     166,
+     167,
+     168,
+     169,
+     170,
+     171,
+     173,
+     174,
+     175,
+     176,
+     177,
+     178,
+     179,
+     180,
+     181,
+     182,
+     183,
+     184
+    ],
+    "options": [
+     31
+    ],
+    "notes": [
+     "ridges under 0.018"
+    ],
+    "holding": 2
+   }
+  ],
+  "holes": [
+   {
+    "d": 0.12992,
+    "n": 2,
+    "thread": "M4x0.7",
+    "ream": false,
+    "holding": 1
+   }
+  ],
+  "tools": [
+   {
+    "tool": 218,
+    "out": 0.2662,
+    "deep": 0.2362,
+    "wall": 0.1,
+    "say": ""
+   },
+   {
+    "tool": 7,
+    "out": 0.4437,
+    "deep": 0.4531,
+    "wall": 0.4137,
+    "say": ""
+   },
+   {
+    "tool": 3,
+    "out": 0.4437,
+    "deep": 0.4531,
+    "wall": 0.2169,
+    "say": ""
+   },
+   {
+    "tool": 22,
+    "out": 0.082,
+    "deep": 0.0913,
+    "wall": 0,
+    "say": ""
+   },
+   {
+    "tool": 465,
+    "out": 0.6005,
+    "deep": 0.6099,
+    "wall": 0.5705,
+    "say": ""
+   },
+   {
+    "tool": 554,
+    "out": 0.5339,
+    "deep": 0.5433,
+    "wall": 0.5039,
+    "say": ""
+   },
+   {
+    "tool": 141,
+    "out": 0.0694,
+    "deep": 0.2756,
+    "wall": 0.0394,
+    "say": ""
+   },
+   {
+    "tool": 31,
+    "out": 0.2406,
+    "deep": 0.4468,
+    "wall": 0.2106,
+    "say": ""
+   }
+  ],
+  "whole": {
+   "raw": {
+    "min": [
+     -1.4960629921259843,
+     -0.8661417322834646,
+     -0.6299212598425208
+    ],
+    "max": [
+     1.4960629921259843,
+     0.8661417322834646,
+     0.03937007874015748
+    ]
+   },
+   "holdings": [
+    {
+     "n": 1,
+     "side": "Top",
+     "face": "+Z",
+     "setup": "top",
+     "origin": "center",
+     "words": "Top up",
+     "stand": "",
+     "say": "Push it against the stop, down on the parallels, and clamp it.",
+     "how": {
+      "kind": "vise",
+      "jaws": "Y",
+      "grip": 0.125,
+      "long": 2.99212598425197,
+      "from": -1.4960629921259843,
+      "to": 1.4960629921259843,
+      "at": [
+       -0.8661404137959318,
+       0.8661404137959318
+      ],
+      "open": 1.7322808275918635,
+      "thin": false,
+      "lies": {
+       "z": -0.6299208692175209,
+       "share": 1,
+       "holds": true
+      },
+      "over": 0.5442909479576784,
+      "parallels": 1.625,
+      "words": "In the vise, 3.2 mm deep in the jaws, on parallels 41.3 mm high",
+      "touch": {
+       "at": [
+        -1.4960629921259843,
+        0.8661417322834646,
+        -0.6299212598425208
+       ],
+       "flat": [
+        true,
+        true,
+        true
+       ]
+      },
+      "stop": "left",
+      "fixed": "back",
+      "wide": 6,
+      "high": 1.75,
+      "thick": 1.7322834645669292
+     },
+     "turn": null,
+     "zero": {
+      "wcs": "G54",
+      "all": [
+       "G54"
+      ],
+      "add": null,
+      "sure": null,
+      "from": null
+     },
+     "times": 1,
+     "box": {
+      "min": [
+       -1.4960629921259843,
+       -0.8661417322834646,
+       -0.6299212598425208
+      ],
+      "max": [
+       1.4960629921259843,
+       0.8661417322834646,
+       0.03937007874015748
+      ]
+     },
+     "size": [
+      2.99213,
+      1.73228,
+      0.66929
+     ],
+     "minutes": 3.751982834601413,
+     "changes": 7,
+     "tools": [
+      218,
+      7,
+      3,
+      22,
+      465,
+      554
+     ],
+     "ok": true,
+     "errors": [],
+     "left": []
+    },
+    {
+     "n": 2,
+     "side": "Bottom",
+     "face": "-Z",
+     "setup": "bottom",
+     "origin": "corner",
+     "words": "Bottom up",
+     "stand": "Turn the part over front to back, so that its left side stays on the left.",
+     "say": "Turn the part over front to back, so that its left side stays on the left. Push it against the stop, down on the parallels, and clamp it.",
+     "how": {
+      "kind": "vise",
+      "jaws": "Y",
+      "grip": 0.125,
+      "long": 2.5246062992125995,
+      "from": 0.11564960629921257,
+      "to": 2.640255905511811,
+      "at": [
+       0.0017714982160432547,
+       1.4942914939099425
+      ],
+      "open": 1.4925199956938993,
+      "thin": false,
+      "lies": {
+       "z": -0.393700396776576,
+       "share": 0.6284722222222222,
+       "holds": true
+      },
+      "over": 0.5049208692175208,
+      "parallels": 1.625,
+      "words": "In the vise, 3.2 mm deep in the jaws, on parallels 41.3 mm high",
+      "touch": {
+       "at": [
+        0,
+        1.4960629921259843,
+        -0.393700787401576
+       ],
+       "flat": [
+        true,
+        true,
+        true
+       ]
+      },
+      "stop": "left",
+      "fixed": "back",
+      "wide": 6,
+      "high": 1.75,
+      "thick": 1.4960629921259843
+     },
+     "turn": {
+      "rows": [
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        -1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ],
+      "shift": [
+       1.3779527559055118,
+       0.7480314960629921,
+       -0.393700787401576
+      ],
+      "axis": "X"
+     },
+     "zero": {
+      "wcs": "G55",
+      "all": [
+       "G55"
+      ],
+      "add": [
+       -1.4960629921259843,
+       -0.6299212598425197,
+       -0.2362204724409448
+      ],
+      "sure": {
+       "x": "",
+       "y": "",
+       "z": ""
+      },
+      "from": "G54",
+      "height": "Z is as exact as the height that was typed for the block: measure it"
+     },
+     "times": 1,
+     "box": {
+      "min": [
+       -0.11811023622047245,
+       -0.11811023622047245,
+       -0.393700787401576
+      ],
+      "max": [
+       2.8740157480314963,
+       1.6141732283464567,
+       0.2362204724409448
+      ]
+     },
+     "size": [
+      2.99213,
+      1.73228,
+      0.62992
+     ],
+     "minutes": 5.877004955466515,
+     "changes": 3,
+     "tools": [
+      218,
+      141,
+      31
+     ],
+     "ok": true,
+     "errors": [],
+     "left": []
+    }
+   ],
+   "ways": [
+    {
+     "id": "own",
+     "holdings": 2,
+     "done": true,
+     "taken": true,
+     "planned": true,
+     "minutes": 9.628987790067928,
+     "why": "",
+     "words": "Begun from its top, turned once, all of it made"
+    },
+    {
+     "id": "one",
+     "holdings": 1,
+     "done": false,
+     "taken": false,
+     "planned": false,
+     "minutes": 3.751982834601413,
+     "words": "Only from its top, held once",
+     "why": "What is cut from the other sides stays as it is"
+    }
+   ],
+   "never": "",
+   "check": {
+    "done": true,
+    "cell": 0.010496171750588581,
+    "left": [],
+    "words": "All of it is made"
+   }
+  }
+ },
+ "made_with": {
+  "218": [
+   2.48031,
+   "63 mm face mill, 6 inserts, sim tool"
+  ],
+  "7": [
+   0.5,
+   "1/2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  ],
+  "3": [
+   0.25,
+   "1/4 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  ],
+  "22": [
+   0.5,
+   "[CHAMFER 90] 1/2 90-deg spot drill, sim tool, length 0"
+  ],
+  "465": [
+   0.12992,
+   "[DRILL 118] 3.3 mm drill, sim tool"
+  ],
+  "554": [
+   0.15748,
+   "M4x0.7 tap for a 3.3 mm hole, sim tool"
+  ],
+  "141": [
+   0.15748,
+   "4 mm end mill, carbide, sim tool"
+  ],
+  "31": [
+   0.5,
+   "[BALL] 1/2 ball end mill, carbide, sim tool, length 0"
+  ]
+ },
+ "made_text": "e2de1d0db3f66731c1fa0d62b18e724f16c40f6edf086cc86178a245c83f83e3",
+ "title": "Quick release plate for a camera: bevelled sides for the clamp, a slot for the camera's screw, two threads for stops, a recess for rubber",
+ "example": true
+}

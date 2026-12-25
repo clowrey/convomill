@@ -1,0 +1,54 @@
+(misc.ngc - spindle, coolant, dwell, modes, overrides, messages, block delete, N words)
+G20 G17 G90 G40 G94
+N10 T2 M6 G43
+N20 S1500 M3
+M7
+M8
+M9
+G4 P0.5
+G61
+G61.1
+G64
+G64 P0.005 Q0.002
+G93
+G1 X1 F2
+G94
+F12
+G95
+G1 X2 F0.01
+G94
+F10
+M48
+M49
+M50 P0
+M51 P0
+M52 P1
+M53 P1
+M62 P1
+M63 P1
+M64 P2
+M65 P2
+M68 E0 Q2.5
+M66 P0 L0
+M70
+M72
+M71
+M73
+M5
+M4 S500
+M19 R90 Q2 P0
+M3
+G33.1 X2 Y0 Z-0.5 K0.05
+G1 X3 F10
+/ G1 X9 (block delete: skipped)
+N100 G1 X4
+(a comment)
+(MSG, operator message)
+(DEBUG, debug #5410)
+M0
+M1
+G1 X5 ;semicolon comment
+G1 X6 (first comment) (second comment)
+S1000
+M60
+M30

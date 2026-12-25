@@ -1,0 +1,374 @@
+{
+ "arc_no_center": {
+  "error": "R i j k words all missing for arc",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... SET_FEED_RATE(10.0000)\n    9 N..... SELECT_PLANE(CANON_PLANE_XY)\n   10 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n   11 N..... ON_RESET()\n"
+ },
+ "arc_radius_mismatch": {
+  "error": "Radius to end of arc differs from radius to start: start=(X0.0000,Y0.0000) center=(X0.3000,Y0.4000) end=(X1.0000,Y0.0000) r1=0.5000 r2=0.8062 abs_err=0.3062 rel_err=37.9826%",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... SET_FEED_RATE(10.0000)\n    9 N..... SELECT_PLANE(CANON_PLANE_XY)\n   10 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n   11 N..... ON_RESET()\n"
+ },
+ "arc_r_too_small": {
+  "error": "Arc radius too small to reach end point",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... SET_FEED_RATE(10.0000)\n    9 N..... SELECT_PLANE(CANON_PLANE_XY)\n   10 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n   11 N..... ON_RESET()\n"
+ },
+ "zero_feed": {
+  "error": "Cannot do g1 with zero feed rate",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    9 N..... ON_RESET()\n"
+ },
+ "same_modal_group": {
+  "error": "Two g codes used from same modal group",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "two_m_same_group": {
+  "error": "Two m codes used from same modal group",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "word_twice": {
+  "error": "Multiple x words on one line",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "p_word_unused": {
+  "error": "P word with no G2 G3 G4 G10 G64 G5 G5.2 G76 G82 G86 G88 G89 or M50 M51 M52 M53 M62 M63 M64 M65 M66 M98 or user M code to use it",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "d_word_unused": {
+  "error": "D word with no G41, G41.1, G42, G42.1, G71, G71.1, G71.2 or G96 to use it",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "l_word_unused": {
+  "error": "L word with no G10, cutter compensation, canned cycle, digital/analog input, M98 or NURBS code",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "r_word_unused": {
+  "error": "R word with no g code that uses it",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "q_word_unused": {
+  "error": "Q word with no G5, G10, G64, G73, G76, G83, M19, M66, M67, M68 or user M code that uses it",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "h_word_unused": {
+  "error": "H word with no G43 or G76 to use it",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "i_word_unused": {
+  "error": "I word with no G2, G3, G5, G5.1, G10, G33.1, G76, or G87 to use it",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "k_word_unused": {
+  "error": "K word with no G2, G3, G33, G33.1, G76, or G87 to use it",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "e_word_unused": {
+  "error": "E word with no G70, G76, M66, M67 or M68 to use it",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "unknown_g": {
+  "error": "Unknown g code used",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "unknown_m": {
+  "error": "Unknown m code used: M123",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "bad_letter": {
+  "error": "Cannot specify both polar coordinate and X word",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "unclosed_comment": {
+  "error": "Unclosed comment found",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "nested_comment": {
+  "error": "Nested comment found",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "div_zero": {
+  "error": "Attempt to divide by zero",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "sqrt_negative": {
+  "error": "Negative argument to sqrt",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "ln_zero": {
+  "error": "Zero or negative argument to ln",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "acos_range": {
+  "error": "Argument to acos out of range",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "neg_power": {
+  "error": "Attempt to raise negative to non integer power",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "named_undefined": {
+  "error": "Named parameter #<nothing> not defined",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "param_range": {
+  "error": "Parameter number out of range",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "param_nonint": {
+  "error": "Non integer value for integer",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "readonly_param": {
+  "error": "Parameter is readonly",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "readonly_named": {
+  "error": "Cannot assign to read-only parameter #<_x>",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "unbalanced_bracket": {
+  "error": "Unclosed expression",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "bad_operator": {
+  "error": "Unknown operation",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "cycle_no_r": {
+  "error": "R clearance plane unspecified in cycle",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... SET_FEED_RATE(10.0000)\n    9 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n   10 N..... ON_RESET()\n"
+ },
+ "cycle_r_below_z": {
+  "error": "R less than z in cycle in xy plane",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... SET_FEED_RATE(10.0000)\n    9 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n   10 N..... ON_RESET()\n"
+ },
+ "cycle_zero_l": {
+  "error": "Cannot do zero repeats of cycle",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... SET_FEED_RATE(10.0000)\n    9 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n   10 N..... ON_RESET()\n"
+ },
+ "cycle_g83_no_q": {
+  "error": "Q word missing with g83",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... SET_FEED_RATE(10.0000)\n    9 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n   10 N..... STRAIGHT_TRAVERSE(0.0000, 0.0000, 0.1000, 0.0000, 0.0000, 0.0000)\n   11 N..... SET_MOTION_CONTROL_MODE(CANON_EXACT_PATH)\n   12 N..... ON_RESET()\n"
+ },
+ "cycle_g82_no_p": {
+  "error": "Dwell time p word missing with g82",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... SET_FEED_RATE(10.0000)\n    9 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n   10 N..... STRAIGHT_TRAVERSE(0.0000, 0.0000, 0.1000, 0.0000, 0.0000, 0.0000)\n   11 N..... SET_MOTION_CONTROL_MODE(CANON_EXACT_PATH)\n   12 N..... ON_RESET()\n"
+ },
+ "cycle_g84_no_spindle": {
+  "error": "Spindle not turning in G84",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... SET_FEED_RATE(10.0000)\n    9 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n   10 N..... STRAIGHT_TRAVERSE(0.0000, 0.0000, 0.1000, 0.0000, 0.0000, 0.0000)\n   11 N..... SET_MOTION_CONTROL_MODE(CANON_EXACT_PATH)\n   12 N..... STRAIGHT_TRAVERSE(1.0000, 1.0000, 0.1000, 0.0000, 0.0000, 0.0000)\n   13 N..... ON_RESET()\n"
+ },
+ "cycle_with_comp": {
+  "error": "Cannot use canned cycles with cutter compensation on",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... SET_FEED_RATE(10.0000)\n    9 N..... SELECT_TOOL(1)\n   10 N..... START_CHANGE()\n   11 N..... STOP_SPINDLE_TURNING(0)\n   12 N..... CHANGE_TOOL(1)\n   13 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n   14 N..... COMMENT(\"interpreter: cutter radius compensation on left\")\n   15 N..... ON_RESET()\n"
+ },
+ "comp_tool_too_big": {
+  "error": null,
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... SET_FEED_RATE(10.0000)\n    9 N..... SELECT_TOOL(15)\n   10 N..... START_CHANGE()\n   11 N..... STOP_SPINDLE_TURNING(0)\n   12 N..... CHANGE_TOOL(15)\n   13 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n   14 N..... STRAIGHT_TRAVERSE(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n   15 N..... COMMENT(\"interpreter: cutter radius compensation on left\")\n   16 N..... STRAIGHT_FEED(1.0000, 0.5000, 0.0000, 0.0000, 0.0000, 0.0000)\n   17 N..... STRAIGHT_FEED(2.0000, 0.5000, 0.0000, 0.0000, 0.0000, 0.0000)\n   18 N..... ARC_FEED(2.7000, -0.2000, 2.0000, -0.2000, -1, 0.0000, 0.0000, 0.0000, 0.0000)\n   19 N..... STRAIGHT_FEED(2.7000, -1.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n   20 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n   21 N..... SET_XY_ROTATION(0.0000)\n   22 N..... SET_FEED_MODE(0, 0)\n   23 N..... SET_FEED_RATE(0.0000)\n   24 N..... STOP_SPINDLE_TURNING(0)\n   25 N..... SET_SPINDLE_MODE(0 0.0000)\n   26 N..... PROGRAM_END()\n   27 N..... ON_RESET()\n"
+ },
+ "comp_d_not_found": {
+  "error": "Requested tool 99 not found in the tool table",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... SET_FEED_RATE(10.0000)\n    9 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n   10 N..... ON_RESET()\n"
+ },
+ "comp_twice": {
+  "error": "Cannot turn cutter radius comp on when on",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... SET_FEED_RATE(10.0000)\n    9 N..... SELECT_TOOL(1)\n   10 N..... START_CHANGE()\n   11 N..... STOP_SPINDLE_TURNING(0)\n   12 N..... CHANGE_TOOL(1)\n   13 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n   14 N..... COMMENT(\"interpreter: cutter radius compensation on left\")\n   15 N..... ON_RESET()\n"
+ },
+ "comp_concave_gouge": {
+  "error": "Straight feed in concave corner cannot be reached by the tool without gouging",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... SET_FEED_RATE(10.0000)\n    9 N..... SELECT_TOOL(15)\n   10 N..... START_CHANGE()\n   11 N..... STOP_SPINDLE_TURNING(0)\n   12 N..... CHANGE_TOOL(15)\n   13 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n   14 N..... STRAIGHT_TRAVERSE(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n   15 N..... COMMENT(\"interpreter: cutter radius compensation on left\")\n   16 N..... STRAIGHT_FEED(1.7929, 0.5000, 0.0000, 0.0000, 0.0000, 0.0000)\n   17 N..... ON_RESET()\n"
+ },
+ "comp_plane_xz_g40": {
+  "error": null,
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... SET_FEED_RATE(10.0000)\n    9 N..... SELECT_TOOL(1)\n   10 N..... START_CHANGE()\n   11 N..... STOP_SPINDLE_TURNING(0)\n   12 N..... CHANGE_TOOL(1)\n   13 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n   14 N..... SELECT_PLANE(CANON_PLANE_XZ)\n   15 N..... COMMENT(\"interpreter: cutter radius compensation on left\")\n   16 N..... STRAIGHT_FEED(1.0442, 0.0000, 0.9558, 0.0000, 0.0000, 0.0000)\n   17 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n   18 N..... SET_XY_ROTATION(0.0000)\n   19 N..... SELECT_PLANE(CANON_PLANE_XY)\n   20 N..... SET_FEED_MODE(0, 0)\n   21 N..... SET_FEED_RATE(0.0000)\n   22 N..... STOP_SPINDLE_TURNING(0)\n   23 N..... SET_SPINDLE_MODE(0 0.0000)\n   24 N..... PROGRAM_END()\n   25 N..... ON_RESET()\n"
+ },
+ "tool_not_found": {
+  "error": "Requested tool 99 not found in the tool table",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "m6_no_tool": {
+  "error": null,
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... START_CHANGE()\n    9 N..... STOP_SPINDLE_TURNING(0)\n   10 N..... CHANGE_TOOL(0)\n   11 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n   12 N..... SET_XY_ROTATION(0.0000)\n   13 N..... SET_FEED_MODE(0, 0)\n   14 N..... SET_FEED_RATE(0.0000)\n   15 N..... STOP_SPINDLE_TURNING(0)\n   16 N..... SET_SPINDLE_MODE(0 0.0000)\n   17 N..... PROGRAM_END()\n   18 N..... ON_RESET()\n"
+ },
+ "g10_bad_p": {
+  "error": "P value out of range (0-9) with G10 L2",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "g10_l20_r": {
+  "error": "R not allowed in G10 L20",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "g10_no_p": {
+  "error": "P value out of range (0-9) with G10 L2",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "g43_bad_h": {
+  "error": "Requested tool 99 not found in the tool table",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "g4_no_p": {
+  "error": "Dwell time missing with g4",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "g4_neg_p": {
+  "error": "Dwell time missing with g4",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "inverse_no_f": {
+  "error": "F word missing with inverse time g1 move",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... COMMENT(\"interpreter: feed mode set to inverse time\")\n    9 N..... SET_FEED_MODE(0, 0)\n   10 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n   11 N..... ON_RESET()\n"
+ },
+ "g53_incremental": {
+  "error": "Cannot use g53 incremental",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "g53_with_comp": {
+  "error": "Cannot use g53 with cutter radius comp",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... SET_FEED_RATE(10.0000)\n    9 N..... SELECT_TOOL(1)\n   10 N..... START_CHANGE()\n   11 N..... STOP_SPINDLE_TURNING(0)\n   12 N..... CHANGE_TOOL(1)\n   13 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n   14 N..... COMMENT(\"interpreter: cutter radius compensation on left\")\n   15 N..... ON_RESET()\n"
+ },
+ "g28_with_comp": {
+  "error": "Cannot use g28 or g30 with cutter radius comp",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... SET_FEED_RATE(10.0000)\n    9 N..... SELECT_TOOL(1)\n   10 N..... START_CHANGE()\n   11 N..... STOP_SPINDLE_TURNING(0)\n   12 N..... CHANGE_TOOL(1)\n   13 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n   14 N..... COMMENT(\"interpreter: cutter radius compensation on left\")\n   15 N..... ON_RESET()\n"
+ },
+ "g92_no_axis": {
+  "error": "All axes missing with g52 or g92",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "negative_f": {
+  "error": "Negative f word used",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "negative_s": {
+  "error": "Negative spindle speed used",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "negative_t": {
+  "error": "Negative tool id (tool not found)",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "n_too_big": {
+  "error": null,
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N1234567STRAIGHT_TRAVERSE(1.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    9 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n   10 N..... SET_XY_ROTATION(0.0000)\n   11 N..... SET_FEED_MODE(0, 0)\n   12 N..... SET_FEED_RATE(0.0000)\n   13 N..... STOP_SPINDLE_TURNING(0)\n   14 N..... SET_SPINDLE_MODE(0 0.0000)\n   15 N..... PROGRAM_END()\n   16 N..... ON_RESET()\n"
+ },
+ "abort": {
+  "error": " the program stopped here: 0.000000",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "abort_in_sub": {
+  "error": " stop in sub 3.000000",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "sub_missing": {
+  "error": "EOF in file:sub_missing.ngc seeking o-word: o<nosuch> from line: 1",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "endsub_outside": {
+  "error": "1: not in a subroutine definition: 'o<a> endsub'",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "if_dup": {
+  "error": "3: duplicate O-word label - already defined in line 1: 'o1 if [1]'",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "while_dup": {
+  "error": "5: duplicate O-word label: 'o1 while [0]' - defined in line 2",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "break_repeat": {
+  "error": "2: no matching while/do label: 'o1 break' (found 'repeat' in line 1)",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "break_if": {
+  "error": "2: no matching while/do label: 'o1 break' (found 'if' in line 1)",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "endwhile_undefined": {
+  "error": "1: undefined O-word label: 'o5 endwhile'",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "elseif_not_if": {
+  "error": "4: no matching 'if' label: 'o1 elseif [1]' (found 'while' in line 2)",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "endif_not_if": {
+  "error": "4: no matching label: '#1' (found 'while' in line 2): 'o1 endif'",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "endrepeat_wrong": {
+  "error": "4: no matching label: 'o1 endrepeat' (found 'while' in line 2)",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "no_m2": {
+  "error": "File ended with no percent sign (%) or program end (M2)",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... STRAIGHT_TRAVERSE(1.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    9 N..... ON_RESET()\n"
+ },
+ "if_no_endif": {
+  "error": "File ended with no percent sign (%) or program end (M2)",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "percent_no_end": {
+  "error": "File ended with no percent sign (%)",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... STRAIGHT_TRAVERSE(1.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    9 N..... ON_RESET()\n"
+ },
+ "sub_redefined": {
+  "error": "File:sub_redefined.ngc line:3 redefining sub: o|a| already defined in file:sub_redefined.ngc",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "m72_no_context": {
+  "error": "Cannot restore context from invalid stack frame - missing M70/M73?",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "m73_outside_sub": {
+  "error": null,
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    9 N..... SET_XY_ROTATION(0.0000)\n   10 N..... SET_FEED_MODE(0, 0)\n   11 N..... SET_FEED_RATE(0.0000)\n   12 N..... STOP_SPINDLE_TURNING(0)\n   13 N..... SET_SPINDLE_MODE(0 0.0000)\n   14 N..... PROGRAM_END()\n   15 N..... ON_RESET()\n"
+ },
+ "g33_1_no_k": {
+  "error": "K word missing with g33/g33.1",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... SET_SPINDLE_SPEED(0, 100.0000)\n    9 N..... START_SPINDLE_CLOCKWISE(0)\n   10 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n   11 N..... ON_RESET()\n"
+ },
+ "g38_no_feed": {
+  "error": "Cannot probe with zero feed rate",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    9 N..... ON_RESET()\n"
+ },
+ "g38_zero_move": {
+  "error": "Start point too close to probe point",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... SET_FEED_RATE(10.0000)\n    9 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n   10 N..... ON_RESET()\n"
+ },
+ "g38_with_comp": {
+  "error": "Cannot probe with cutter radius comp on",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... SET_FEED_RATE(10.0000)\n    9 N..... SELECT_TOOL(1)\n   10 N..... START_CHANGE()\n   11 N..... STOP_SPINDLE_TURNING(0)\n   12 N..... CHANGE_TOOL(1)\n   13 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n   14 N..... COMMENT(\"interpreter: cutter radius compensation on left\")\n   15 N..... ON_RESET()\n"
+ },
+ "spindle_speed_zero_g84": {
+  "error": null,
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... SET_FEED_RATE(10.0000)\n    9 N..... START_SPINDLE_CLOCKWISE(0)\n   10 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n   11 N..... STRAIGHT_TRAVERSE(0.0000, 0.0000, 0.1000, 0.0000, 0.0000, 0.0000)\n   12 N..... SET_MOTION_CONTROL_MODE(CANON_EXACT_PATH)\n   13 N..... STRAIGHT_TRAVERSE(1.0000, 1.0000, 0.1000, 0.0000, 0.0000, 0.0000)\n   14 N..... DISABLE_FEED_OVERRIDE()\n   15 N..... DISABLE_SPEED_OVERRIDE(0)\n   16 N..... STRAIGHT_FEED(1.0000, 1.0000, -1.0000, 0.0000, 0.0000, 0.0000)\n   17 N..... STOP_SPINDLE_TURNING(0)\n   18 N..... START_SPINDLE_COUNTERCLOCKWISE(0)\n   19 N..... DWELL(0.0000)\n   20 N..... STRAIGHT_FEED(1.0000, 1.0000, 0.1000, 0.0000, 0.0000, 0.0000)\n   21 N..... STOP_SPINDLE_TURNING(0)\n   22 N..... START_SPINDLE_CLOCKWISE(0)\n   23 N..... ENABLE_FEED_OVERRIDE()\n   24 N..... ENABLE_SPEED_OVERRIDE(0)\n   25 N..... SET_MOTION_CONTROL_MODE(CANON_CONTINUOUS, 0.000000)\n   26 N..... SET_NAIVECAM_TOLERANCE(0.0000)\n   27 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n   28 N..... SET_XY_ROTATION(0.0000)\n   29 N..... SET_FEED_MODE(0, 0)\n   30 N..... SET_FEED_RATE(0.0000)\n   31 N..... STOP_SPINDLE_TURNING(0)\n   32 N..... SET_SPINDLE_MODE(0 0.0000)\n   33 N..... PROGRAM_END()\n   34 N..... ON_RESET()\n"
+ },
+ "g95_no_spindle": {
+  "error": "Cannot feed with zero spindle speed in feed per rev mode",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... COMMENT(\"interpreter: feed mode set to units per revolution\")\n    9 N..... SET_FEED_MODE(0, 1)\n   10 N..... SET_FEED_RATE(0.0000)\n   11 N..... SET_FEED_RATE(0.0100)\n   12 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n   13 N..... ON_RESET()\n"
+ },
+ "g2_p_zero": {
+  "error": "P value should be 1 or greater with G2 or G3",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... SET_FEED_RATE(10.0000)\n    9 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n   10 N..... ON_RESET()\n"
+ },
+ "g64_q_without_p": {
+  "error": null,
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... SET_MOTION_CONTROL_MODE(CANON_CONTINUOUS, 0.000000)\n    9 N..... SET_NAIVECAM_TOLERANCE(0.1000)\n   10 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n   11 N..... SET_XY_ROTATION(0.0000)\n   12 N..... SET_FEED_MODE(0, 0)\n   13 N..... SET_FEED_RATE(0.0000)\n   14 N..... STOP_SPINDLE_TURNING(0)\n   15 N..... SET_SPINDLE_MODE(0 0.0000)\n   16 N..... PROGRAM_END()\n   17 N..... ON_RESET()\n"
+ },
+ "axis_in_g80": {
+  "error": "Cannot use axis values with g80",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "g0_no_axis_with_g92": {
+  "error": "Cannot use axis values without a g code that uses them",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "m66_bad": {
+  "error": "Zero timeout with wait type != immediate return",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "m68_no_e": {
+  "error": "Invalid analog index with M68",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ },
+ "m62_no_p": {
+  "error": "No valid P word with M62",
+  "canon": "    1 N..... USE_LENGTH_UNITS(CANON_UNITS_MM)\n    2 N..... SET_G5X_OFFSET(1, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    3 N..... SET_G92_OFFSET(0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000)\n    4 N..... SET_XY_ROTATION(0.0000)\n    5 N..... SET_FEED_REFERENCE(CANON_XYZ)\n    6 N..... USE_LENGTH_UNITS(CANON_UNITS_INCHES)\n    7 N..... ON_RESET()\n    8 N..... ON_RESET()\n"
+ }
+}

@@ -1,0 +1,41 @@
+(test_dp_ext_mill.ngc - valid cases for face_mill, rect_boss, circ_boss, helix_bore, thread_mill)
+G20 G17 G90 G40 G94
+T3 M6 G43 (1/4 in end mill)
+S3000 M3
+G0 X0 Y0 Z1
+
+(DEBUG, case face_zigzag tool=#5410)
+o<dp_face_mill> call [1] [1] [2.0] [1.2] [-0.06] [0.1] [0.5] [0] [0.03] [0.15] [0.1] [0.01] [16] [6] [12]
+(DEBUG, case face_rot tool=#5410)
+o<dp_face_mill> call [0] [0] [1.5] [1.0] [-0.05] [0.1] [0.5] [30] [0.05] [0] [0] [0] [16] [6] [0]
+
+(DEBUG, case rect_boss tool=#5410)
+o<dp_rect_boss> call [0] [0] [1.2] [0.8] [0.15] [2.2] [1.8] [-0.2] [0.1] [0.5] [15] [0.1] [0] [0.015] [14] [6] [10] [0]
+
+(DEBUG, case circ_boss tool=#5410)
+o<dp_circ_boss> call [1] [0] [1.0] [2.0] [-0.25] [0.1] [0.5] [0.125] [0] [0.015] [14] [6] [10] [0]
+
+(DEBUG, case helix_bore tool=#5410)
+o<dp_helix_bore> call [0] [0] [0.75] [-0.4] [0.1] [0.5] [0.08] [0.01] [12] [6] [8] [0]
+(DEBUG, case helix_bore_cw tool=#5410)
+o<dp_helix_bore> call [2] [1] [0.6] [-0.3] [0.1] [0.5] [0.1] [0] [12] [6] [0] [1]
+
+(DEBUG, case thread_int_rh tool=#5410)
+o<dp_thread_mill> call [0] [0] [0.625] [0.0625] [-0.35] [0.1] [0.5] [0] [0] [2] [10] [5]
+(DEBUG, case thread_ext_lh tool=#5410)
+o<dp_thread_mill> call [1] [-1] [0.5] [0.05] [-0.3] [0.1] [0.5] [1] [1] [1] [10] [5]
+
+(DEBUG, case npt_quarter_int tool=#5410)
+o<dp_npt_thread_mill> call [0] [0] [0.5361] [0.05556] [0] [-0.5] [0.1] [0.5] [1.7899] [0] [0] [2] [1] [10] [12]
+(DEBUG, case npt_half_ext tool=#5410)
+o<dp_npt_thread_mill> call [1] [1] [0.8156] [0.07143] [0] [-0.5] [0.1] [0.5] [1.7899] [1] [0] [2] [0] [10] [12]
+
+(DEBUG, setup)
+G0 X3 Y3 Z-0.1
+G18 G91
+(DEBUG, case modes_helix tool=#5410)
+o<dp_helix_bore> call [0] [0] [0.5] [-0.2] [0.1] [0.5] [0.05] [0] [10] [5] [0] [0]
+(DEBUG, modes after plane=#<_plane> absolute=#<_absolute>)
+G17 G90
+(DEBUG, case end)
+M2

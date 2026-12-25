@@ -1,0 +1,2 @@
+T3 P3 D0 Z1.3 ;T3 with no diameter, for the aborts that need a tool radius
+T16 P16 D0 Z2.6 ;T16 with no diameter

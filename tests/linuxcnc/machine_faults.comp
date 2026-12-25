@@ -1,0 +1,63 @@
+component machine_faults "A mill between the motors and the table, with known faults, for checking the console's machine checks without a machine";
+
+description """
+Each table lags behind its motor by half of *lost* on the side it came from, goes *per* / *real* of what the motor is told (the steps
+an inch that the configuration reckons with, and those that are true), and Y leans: x is less by *lean* for each unit of y.
+*true_x* ... are where the tool really is. A block stands there for the touch probe: its front runs along X and climbs by *askew*, its
+left and right sides run along Y and go to the right by *side* for each unit. All places are in machine units. Only for tests.
+""";
+
+pin in  float x "what the motor is told";
+pin in  float y;
+pin in  float z;
+pin out float true_x;
+pin out float true_y;
+pin out float true_z;
+pin out bit touch;
+pin in  bit finger "somebody touches the tip";
+pin io  bit there = 0 "the block is there";
+pin io  float tip = 0.25;
+pin io  float left = 0.0 "where the left side is, at the front";
+pin io  float right = 0.0;
+pin io  float front = 0.0 "where the front is, at the left";
+pin io  float askew = 0.0;
+pin io  float side = 0.0;
+param rw float lost_x = 0.0;
+param rw float lost_y = 0.0;
+param rw float lost_z = 0.0;
+param rw float per_x = 1.0;
+param rw float per_y = 1.0;
+param rw float per_z = 1.0;
+param rw float real_x = 1.0;
+param rw float real_y = 1.0;
+param rw float real_z = 1.0;
+param rw float lean = 0.0;
+variable double at[3];
+variable int begun;
+
+function _;
+license "GPL";
+;;
+
+static double pull(double table, double motor, double lost)
+{
+    if (table < motor - lost / 2) return motor - lost / 2;
+    if (table > motor + lost / 2) return motor + lost / 2;
+    return table;
+}
+
+FUNCTION(_)
+{
+    double fx, fy, d, e;
+    if (!begun) { at[0] = x; at[1] = y; at[2] = z; begun = 1; }
+    at[0] = pull(at[0], x, lost_x); at[1] = pull(at[1], y, lost_y); at[2] = pull(at[2], z, lost_z);
+    fy = at[1] * per_y / real_y;
+    fx = at[0] * per_x / real_x - lean * fy;
+    true_x = fx; true_y = fy; true_z = at[2] * per_z / real_z;
+    d = front + askew * (fx - left) - fy;                   /* how far outside the front it is, then the sides */
+    e = left + side * (fy - front) - fx;
+    if (e > d) d = e;
+    e = fx - right - side * (fy - front);
+    if (e > d) d = e;
+    touch = finger || (there && d <= tip / 2);
+}

@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>ConvoMill</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='3' y='3' width='58' height='58' rx='13' fill='%23fbbf24'/%3E%3Cpath d='M43 19.7a16.5 16.5 0 1 0 0 24.6' fill='none' stroke='%2318191c' stroke-width='11.5' stroke-linecap='round'/%3E%3Ccircle cx='43' cy='44.3' r='7.6' fill='%23ecebe6' stroke='%2318191c' stroke-width='2.6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="page.css">
+<link rel="stylesheet" href="help/next_help.css">
+<link rel="stylesheet" href="next_sections.css">
+<link rel="stylesheet" href="assistant/next_keys.css">
+<link rel="stylesheet" href="part/next_whole.css">
+<link rel="stylesheet" href="../simulator/tool-marks/next_finish.css">
+<link rel="stylesheet" href="library/next_history.css">
+<link rel="stylesheet" href="shop/next_first.css">
+<link rel="stylesheet" href="cuts/next_here.css">
+<link rel="stylesheet" href="money/next_money.css">
+<link rel="stylesheet" href="run/next_run.css">
+<link rel="stylesheet" href="new-part/welcome.css">
+<link rel="stylesheet" href="library/program_list.css">
+<link rel="stylesheet" href="cuts/cut_tools.css">
+<link rel="stylesheet" href="cuts/next_load.css">
+<link rel="stylesheet" href="new-part/new_part.css">
+<link rel="stylesheet" href="build-by-hand/build_big.css">
+<link rel="stylesheet" href="build-by-hand/ready.css">
+<link rel="stylesheet" href="build-by-hand/own.css">
+<link rel="stylesheet" href="photo/photo.css">
+<link rel="stylesheet" href="library/next_save.css">
+</head>
+<body>
+<!-- before another project takes the place of one that is not saved (next_save.js) -->
+<div id="save-first" role="dialog" aria-modal="true" aria-labelledby="save-title" hidden></div>
+<div id="app">
+  <!-- The bar at the top: one row, always. What stands where on this page is said here and nowhere else: a box is one element with an id, and it is filled by
+       its script wherever it stands. To move one, move its line (README, "The new page: what stands where"). -->
+  <header id="top">
+    <span id="logo" title="ConvoMill"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="13" fill="#fbbf24"/><path d="M43 19.7a16.5 16.5 0 1 0 0 24.6" fill="none" stroke="#18191c" stroke-width="11.5" stroke-linecap="round"/><circle cx="43" cy="44.3" r="7.6" fill="#ecebe6" stroke="#18191c" stroke-width="2.6"/></svg></span>
+    <button id="prog-btn" class="prog-btn" title="The open project"><i id="prog-from" class="from" hidden></i><span class="prog-words"><span id="prog-name">No program</span><span id="prog-saved" hidden></span></span></button>
+    <button id="b-save" title="Saves all of it: sizes, block, how it is held, tools, cuts, and what is typed and not made yet" hidden>Save</button>
+    <button id="b-lib" title="Library: your parts and programs, and the examples"><svg viewBox="0 0 20 18" width="20" height="18" aria-hidden="true"><path d="M2 2h4v14H2zM8 2h4v14H8zM14 3l3.6-1 1.6 13.4-3.6.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Library</span></button>
+    <button id="b-new" title="New part (N)"><i aria-hidden="true">+</i><span>New</span></button>
+    <nav id="levels" aria-label="Steps">
+      <button data-level="idea" title="What it is: words, a picture or a drawing, sizes, how many, the block">1 <span>Part</span></button>
+      <button data-level="cuts" title="How it is cut: every cut with its tool">2 <span>Cuts</span></button>
+      <button data-level="gcode" title="Time, tools, setup sheet, price and the program's text">3 <span>Program</span></button>
+    </nav>
+    <span class="grow"></span>
+    <!-- (on a phone these stand first in the menu) -->
+    <span id="top-views">
+      <button id="b-tools" class="top-btn" aria-pressed="false" title="All tools of the table, and which of them this shop has">Tools</button>
+      <button id="b-machine" class="top-btn" aria-pressed="false" title="Where the tool is, moving it by hand, and how fast it cuts">Machine</button>
+    </span>
+    <button id="b-more" class="top-btn" aria-expanded="false" aria-controls="menu" aria-label="Menu" title="This shop, handbook, full screen"><svg viewBox="0 0 18 14" width="18" height="14" aria-hidden="true"><path d="M1 1h16M1 7h16M1 13h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <button id="b-estop" title="Stops everything at once. Power turns the machine on again.">E-STOP</button>
+  </header>
+  <!-- The menu: what is seldom needed, one element for each. What else belongs here (calling somebody, checks of the machine) gets a line of its own -->
+  <div id="menu" role="group" aria-label="Menu" hidden>
+    <button id="b-run" title="What it cuts, how long until you are needed, and for what: to be read from three steps away, or on a phone">Big view</button>
+    <button id="b-shop"><b>This shop</b><small id="tl-shop-says"></small></button>
+    <button id="b-shelf"><b>Shelf</b><small id="shelf-says"></small></button>
+    <button id="b-first" title="Machine, vise, tools and what else programs count on, one after the other">Set up this shop</button>
+    <div id="menu-units" class="two"><span class="lbl">New parts are in</span><div class="seg"><button data-unit="inch">Inches</button><button data-unit="mm">Millimetres</button></div></div>
+    <div id="menu-kind" class="two"><span class="lbl">New programs are</span><div class="seg"><button data-kind="ngc">G-code</button><button data-kind="dp">Conversational</button></div><small id="menu-kind-says"></small></div>
+    <button id="b-papers">Quotes and invoices</button>
+    <button id="b-help" aria-expanded="false" title="From a drawing to a finished piece, and what the words mean">Handbook</button>
+    <button id="b-full" hidden>Full screen</button>
+    <div id="menu-login"></div>
+    <!-- what this is, and where it comes from -->
+    <details id="about">
+      <summary>About ConvoMill</summary>
+      <p>From a drawing to a checked milling program for LinuxCNC, in your browser. Free and open source, under the GNU GPL, version 3 or later.</p>
+      <p>Experimental: it has never run a real machine, and there is no warranty.</p>
+      <a href="https://github.com/clowrey/convomill" target="_blank" rel="noopener noreferrer">Source code on GitHub</a>
+      <a href="https://github.com/clowrey/convomill/issues" target="_blank" rel="noopener noreferrer">Say what went wrong, or what is missing</a>
+      <a href="https://convomill.pages.dev" target="_blank" rel="noopener noreferrer">convomill.pages.dev: the page to try it</a>
+    </details>
+  </div>
+  <div id="air" role="status" hidden></div>
+  <div id="call-bar" role="alert" hidden></div>
+
+  <main id="main">
+    <aside id="panel">
+      <!-- Make: say what you want, get the part -->
+      <section class="tab" data-for="make">
+        <!-- seen in every section: what is being made, what came of the last change, and in one line what is wrong or not made yet -->
+        <!-- the steps of a part that is being begun (new_part.js) -->
+        <div id="begin" hidden></div>
+        <div id="doing" role="status" hidden></div>
+        <div id="made" hidden></div>
+        <div id="before" hidden></div>
+        <div id="welcome" hidden></div>
+        <div id="first-offer" hidden></div>
+        <button id="said" hidden></button>
+
+        <!-- New part: what is there to begin from (new_part.js) -->
+        <div class="level" data-for="new" hidden><div id="new" class="scroll"></div></div>
+
+        <!-- 1 Part: what it is -->
+        <div class="level" data-for="idea">
+          <div class="scroll chat boxes">
+            <div id="nest" hidden></div>
+            <div id="card" hidden></div>
+            <div id="begin-in" hidden></div>
+            <div id="block" hidden></div>
+            <div id="shelf-piece" hidden></div>
+            <div id="sizes" hidden></div>
+            <div id="says" hidden></div>
+            <div id="copies" hidden></div>
+            <div id="bodies" hidden></div>
+            <div id="ai-log"></div>
+            <div class="extras"><button id="b-python" class="quiet" title="The part as a build123d script, to read and to change">Python</button></div>
+          </div>
+          <form id="ai-form">
+            <div id="ai-pic" hidden><img alt="The picture that goes with it"><span id="ai-pic-name" class="dim cut"></span><button type="button" id="ai-pic-off" class="quiet">Remove</button></div>
+            <textarea id="ai-text" rows="3" aria-label="What the assistant is to make or change"></textarea>
+            <input type="file" id="ai-file" accept="image/*" hidden>
+            <input type="file" id="step-file" accept=".step,.stp,.dxf,.svg,.STEP,.STP,.DXF,.SVG" hidden>
+            <div class="bar"><select id="ai-model" aria-label="Which assistant" title="Which assistant makes the part"></select><span class="grow"></span><button type="button" id="ai-add" title="A drawing, a sketch or a photo. You can also paste or drop one here.">Picture</button><button type="button" id="ai-mic">Talk</button><button type="submit" id="ai-send" class="solid">Make</button></div>
+          </form>
+        </div>
+
+        <!-- 2 Cuts: how it is cut -->
+        <div class="level" data-for="cuts" hidden>
+          <div class="scroll chat boxes">
+            <div id="cut-tools" hidden></div>
+            <div id="ways"></div>
+            <div id="hints" hidden></div>
+            <div id="holds" hidden></div>
+            <div id="cuts" hidden></div>
+            <div id="tight" hidden></div>
+            <div id="sides" hidden></div>
+            <div id="held" hidden></div>
+            <div id="job" hidden></div>
+            <p id="cuts-none" class="empty" hidden></p>
+          </div>
+        </div>
+
+        <!-- the part's Python, from its button in 1 Part -->
+        <div class="level" data-for="python" hidden>
+          <div class="bar">
+            <button id="python-back" class="quiet">Back</button>
+            <span id="part-name" hidden></span><span id="part-valid" class="pill" hidden></span>
+            <span id="part-dirty" class="amber" hidden title="Save keeps it with the program">Not saved</span>
+            <span class="grow"></span>
+            <button id="part-save" class="caps" title="Keep the script with the program">SAVE</button>
+            <button id="part-run" class="caps solid">RUN</button>
+          </div>
+          <div id="part-note" class="note" hidden></div>
+          <div class="code">
+            <div id="part-gutter"></div>
+            <div class="code-in"><div id="part-curline"></div>
+              <textarea id="part-text" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-label="build123d script"></textarea></div>
+          </div>
+          <span id="part-pos" hidden></span>
+          <div id="part-side" class="scroll"></div>
+        </div>
+
+        <!-- 3 Program: what comes out of it -->
+        <div class="level" data-for="gcode" hidden>
+          <div id="lines" class="seg" role="group" aria-label="The program as"><button data-lines="sum" class="on" title="Time, tools, setup sheet, price">Overview</button><button data-lines="cuts" title="What it cuts, one after the other">Cuts</button><button data-lines="dp" title="The conversational program, line by line">Conversational</button><button data-lines="ngc" title="Every line the machine gets">G-code</button></div>
+          <div id="sum" class="scroll chat boxes">
+            <div id="day" data-day-list hidden></div>
+            <div id="shelf-done" role="status" hidden></div>
+            <div id="times" hidden></div>
+            <div id="tools" hidden></div>
+            <div id="files" hidden></div>
+            <div id="price" hidden></div>
+            <div id="runs" hidden></div>
+            <div id="measure" hidden></div>
+            <div id="photos" hidden></div>
+            <p id="sum-none" class="empty" hidden></p>
+          </div>
+          <p id="st-count" class="dim cut" hidden></p>
+          <div id="steps" class="scroll steps" hidden></div>
+          <!-- the G-code, every line of it (gcode_text.js) -->
+          <div id="ng" hidden>
+            <div class="bar"><span id="ng-why" class="dim"></span><span id="ng-dirty" class="amber" hidden>Not saved</span><span class="grow"></span><button id="ng-back" class="quiet" title="Take back what was typed since the last save" hidden>Put back</button><button id="ng-save" class="solid" title="Check it, and put it in the program (Ctrl+S)" hidden>Save</button></div>
+            <div id="ng-note" class="note" role="status" hidden></div>
+            <div class="code">
+              <div id="ng-gutter" aria-hidden="true"><pre></pre></div>
+              <div class="code-in"><div id="ng-marks"></div>
+                <textarea id="ng-text" spellcheck="false" autocomplete="off" autocapitalize="characters" wrap="off" aria-label="The G-code, to change"></textarea>
+                <div id="ng-view" tabindex="0" aria-label="The G-code, to read"><div id="ng-rows"><pre></pre></div></div></div>
+            </div>
+          </div>
+          <!-- the program as text (prog2.js, the current interface's PROG 2) -->
+          <div id="typed" hidden>
+            <div class="bar"><span id="p2-name" hidden></span><span id="p2-valid" class="pill"></span><span id="p2-pos" class="dim"></span><span id="p2-dirty" class="amber" hidden title="Enter, or moving to another line, puts it in the program">Not in the program yet</span>
+              <span class="grow"></span>
+              <button id="p2-undo" class="quiet" title="Take back text not in the program yet, else the program's last change">Undo</button>
+              <button id="p2-renum" class="quiet" title="Renumber N1, N2, ... (repeat and subroutine references follow)">Renumber</button>
+              <button id="p2-save" title="Save this program to the list">Save</button></div>
+            <div id="p2-note" class="note" hidden></div>
+            <div class="code">
+              <div id="p2-gutter" title="Tap a number to go to that line; drag to scroll"></div>
+              <div class="code-in"><div id="p2-curline"></div>
+                <textarea id="p2-text" spellcheck="false" autocomplete="off" autocapitalize="characters" wrap="off" aria-label="The program, one event a line"
+                  title="Type a line as on the control, e.g. 3 X2 Y1.5 Z-.1 W.1 R.25 F12, then Enter: it goes into the program."></textarea></div>
+            </div>
+            <div id="p2-help" class="scroll"></div>
+          </div>
+        </div>
+        <div id="begin-foot" class="bar" hidden></div>
+      </section>
+
+      <!-- Get ready: only what is still missing before the cut, one thing at a time -->
+      <section class="tab" data-for="ready" hidden>
+        <div class="bar"><h2>Get ready to cut</h2><span class="grow"></span><button id="ready-back" class="quiet">Back</button></div>
+        <ol id="checks" class="scroll"></ol>
+        <p class="dim">Experimental, and without any warranty. Simulate first, then run it in the air.</p>
+      </section>
+
+      <!-- Machine: where the tool is and what it is doing; jogging and overrides by hand -->
+      <section class="tab" data-for="machine" hidden>
+        <div class="scroll">
+          <!-- the program waits for the part to be turned (next_whole.js) -->
+          <div id="turn" role="status" hidden></div>
+          <table id="dro"><thead><tr><th></th><th id="pos-head">Position</th><th>To go</th></tr></thead><tbody>
+            <tr><th>X</th><td id="wx"></td><td id="gx"></td></tr><tr><th>Y</th><td id="wy"></td><td id="gy"></td></tr><tr><th>Z</th><td id="wz"></td><td id="gz"></td></tr></tbody></table>
+          <div class="facts"><span id="f-feed"></span><span id="f-spdl"></span><span id="f-tool"></span><span id="f-wcs" title="The work offset: which of the kept zeros counts now"></span></div>
+          <div id="now"></div>
+          <div class="extras" id="check-box"><button id="b-check" title="How true the mill itself is, measured step by step">Check the machine</button></div>
+          <label class="ovr">Feed <input type="range" id="o-feed" min="0" max="150" step="5"><output id="o-feed-v"></output></label>
+          <label class="ovr">Spindle <input type="range" id="o-spdl" min="50" max="120" step="5"><output id="o-spdl-v"></output></label>
+          <label class="ovr" id="ovr-rapid">Rapids <span id="rapids" class="seg"><button data-rapid="5">5%</button><button data-rapid="25">25%</button><button data-rapid="50">50%</button><button data-rapid="100">100%</button></span></label>
+          <details id="call-me"></details>
+          <details id="by-hand"><summary>Jog and run by hand</summary>
+            <div id="jog-here"></div>
+            <div class="seg"><button id="m-power">Power</button><button type="button" id="jog-home-all">Home all</button><button type="button" id="jog-go-home">Go home</button></div>
+            <div class="lbl">Spindle <span id="jog-spdl-stat" class="pill"></span></div>
+            <div id="jog-spdl-dir" class="seg"><button data-spdl="CW" data-says="Clockwise, seen from above: the way cutters cut">CW</button><button data-spdl="CCW" data-says="The other way round">CCW</button><button data-spdl="OFF">Off</button><button data-spdl="AUTO" data-says="The program says it">Auto</button></div>
+            <div class="lbl">Brake</div>
+            <div id="jog-spdl-brk" class="seg"><button data-brake="AUTO">Auto</button><button data-brake="OFF">Off</button></div>
+            <div class="lbl">Coolant <span id="jog-cool-stat" class="pill"></span></div>
+            <div id="jog-cool-mode" class="seg"><button data-cool="OFF">Off</button><button data-cool="MAN">On</button><button data-cool="AUTO">Auto</button></div>
+            <div class="lbl">While cutting</div>
+            <div class="seg"><button id="o-single" title="Stop after every line">One line at a time</button><button id="o-m01" title="Stop where the program says M01">Optional stops</button></div>
+            <form id="mdi"><label class="lbl" for="mdi-text">Run one line now</label><div class="bar"><input id="mdi-text" placeholder="G0 X0 Y0" autocomplete="off" spellcheck="false"><button>Run line</button></div><div id="mdi-out" class="dim"></div></form>
+          </details>
+        </div>
+      </section>
+
+      <!-- The open project: opened from its name -->
+      <section class="tab" data-for="project" hidden>
+        <div class="bar"><h2 id="own-name"></h2><span class="grow"></span><button id="own-close" class="quiet">Close</button></div>
+        <div class="own-line"><p id="own-saved"></p><button id="own-save" class="solid">Save</button><button id="own-file" title="The program with its part, its drawing and the programs of its other sides, to open on another computer or on the one at the mill">Save as a file</button></div>
+        <div id="hist" hidden></div>
+      </section>
+
+      <!-- Library: all parts and programs, to open one -->
+      <section class="tab" data-for="programs" hidden>
+        <div class="bar"><h2>Library</h2><input id="cat-find" placeholder="Find" autocomplete="off" spellcheck="false" aria-label="Find in the library"><button id="cat-day" data-day-list hidden class="quiet" title="Today's jobs: what is cut today, in which order, and what to get ready for it">Today</button><button id="cat-runs" class="quiet" title="What this machine has cut, and when" hidden>Runs</button><button id="cat-close" class="quiet">Close</button></div>
+        <button id="cat-new">New part</button>
+        <div id="cat-from" class="chips" role="group" aria-label="Where programs come from"></div>
+        <div id="cat-list" class="scroll"></div>
+        <input type="file" id="cat-file" accept=".dp,.ngc,.nc,.tap,.millpart" hidden><div class="bar"><span id="cat-info" class="dim cut"></span><button id="cat-add" title="A program from this computer: G-code, a conversational one, or a part file (.millpart). You can also drop it here">Open a file</button><button id="cat-for-day" data-day-list title="Puts it on the list of today's jobs" hidden>For today</button><button id="cat-open" class="solid" disabled>Open</button></div>
+      </section>
+
+      <!-- Tools: the whole table, and which of them this shop has -->
+      <section class="tab" data-for="tools" hidden>
+        <div class="bar"><input id="tl-find" placeholder="Find a tool: 3/8, 10 mm, 1/4-20, T45" autocomplete="off" spellcheck="false" aria-label="Find a tool"><button id="tl-add" class="quiet" title="Add a tool to the table">Add</button><button id="tl-bring" class="quiet" title="Bring in a list of tools: a tool table, a CSV, or a CAM program's tool library">Bring in</button><button id="tl-prices" class="quiet" aria-pressed="false" title="What each tool costs, and how many are in the drawer: for many at once" hidden>Prices</button><button id="tl-cost" class="quiet" title="What tools cost this month, by tool and by job, and what to order" hidden>Costs</button><button id="tl-close" class="quiet">Close</button></div>
+        <div id="tl-kinds" class="chips" role="group" aria-label="Kinds of tools"></div>
+        <div class="bar"><span id="tl-info" class="dim cut"></span><button id="tl-all" class="quiet">Have all</button><button id="tl-none" class="quiet">Have none</button></div>
+        <div id="tl-box" hidden></div><input type="file" id="tl-file" accept=".tbl,.csv,.txt,.json,.tools" hidden>
+        <details id="tl-places" hidden><summary>In the changer: <span id="tl-places-says"></span></summary>
+          <div id="tl-places-in"></div>
+          <p class="dim">T is the tool's number, not its place. This list is kept here only: P in LinuxCNC's tool table stays as it is.</p></details>
+        <div id="tl-made" class="bar" hidden><span class="dim grow">End mills that don't say what they are made of</span><span class="seg"><button data-made="hss">High-speed steel</button><button data-made="carbide">Carbide</button></span></div>
+        <div id="tl-costs"></div>
+        <div id="tl-list" class="scroll"></div>
+      </section>
+
+      <!-- This shop: what new programs go by, from the menu -->
+      <section class="tab" data-for="shop" hidden>
+        <div class="bar"><h2>This shop</h2><span class="grow"></span><button id="shop-close" class="quiet">Close</button></div>
+        <div id="tl-shop" class="scroll">
+        <div id="tl-took"></div>
+        <label id="tl-change" class="two"><span class="lbl">A tool change</span><select aria-label="How long a tool change takes"><option value="0.15">A changer does it</option><option value="1">By hand, about 1 minute</option><option value="2">By hand, about 2 minutes</option><option value="4">By hand, about 4 minutes</option></select></label>
+        <label id="tl-holds" class="two" hidden><span class="lbl">It holds</span><span class="says"><input inputmode="numeric" autocomplete="off" placeholder="21" aria-label="How many tools the changer holds"> tools</span></label>
+        <div id="tl-fetch" class="two" title="Counted once for each program: it takes such a tool only where that saves more, or where nothing at hand can do it" hidden><span class="lbl">To fetch a tool</span><span class="says"><input inputmode="decimal" autocomplete="off" aria-label="Minutes to fetch a tool from the reserve"> min from the reserve, <input inputmode="decimal" autocomplete="off" aria-label="Minutes to fetch a tool from the long list"> min from the long list</span></div>
+        <label id="tl-by" class="two" title="By cost: what the time costs and what the cutters wear, by your prices. It takes longer to plan"><span class="lbl">Programs are chosen by</span><select aria-label="How programs are chosen"><option value="">Time</option><option value="cost">Cost, hour and tools</option></select></label>
+        <label id="tl-taps" class="two"><span class="lbl">Threads are</span><select aria-label="How threads are made"><option value="1">Tapped, in a floating holder</option><option value="">Milled</option></select></label>
+        <label id="tl-cool" class="two"><span class="lbl">Coolant</span><select aria-label="What programs switch on while they cut"><option value="flood">Flood</option><option value="mist">Mist or air</option><option value="none">None</option></select></label>
+        <label id="tl-force" class="two"><span class="lbl">It cuts</span><select aria-label="How hard the machine may cut"><option value="0.6">Gently: a light or worn machine</option><option value="1">As usual</option><option value="1.35">Hard: a stout machine</option></select></label>
+        <label id="tl-against" class="two"><span class="lbl">Its screws</span><select aria-label="Have the table's screws play"><option value="">Have no play</option><option value="1">Have play: cut against the feed (conventional)</option></select></label>
+        <details id="tl-vise"><summary>Vise: <span id="tl-vise-says"></span></summary><div id="tl-vise-in"></div></details>
+        <details id="tl-nose"><summary>Spindle's nose: <span id="tl-nose-says"></span></summary><div id="tl-nose-in"></div></details>
+        <details id="tl-spindle" open><summary>Spindle: <span id="tl-power"></span></summary>
+          <form><label>Motor, hp<input name="hp" inputmode="decimal" autocomplete="off"></label><label>Full power from, rpm<input name="full" inputmode="numeric" autocomplete="off"></label><label>Low gear up to, rpm<input name="low" inputmode="numeric" autocomplete="off" placeholder="none"></label><label>Top speed, rpm<input name="top" inputmode="numeric" autocomplete="off"></label><button class="solid">Save</button><button type="button" id="tl-power-own" class="quiet">As the machine's file says</button></form>
+          <p class="dim">New programs ask no more of it than this: about two thirds of the motor's plate, and less below the speed at which it gives all of that.</p></details>
+        </div>
+      </section>
+
+      <!-- The shelf: bars, plates and offcuts (next_shelf.js) -->
+      <section class="tab" data-for="shelf" hidden>
+        <div class="bar"><h2>Shelf</h2><span class="grow"></span><button id="shelf-close" class="quiet">Close</button></div>
+        <div id="shelf-list" class="scroll"></div>
+      </section>
+
+      <!-- Set up this shop: step by step the first time, then one page with all of it (next_first.js) -->
+      <section class="tab" data-for="first" hidden>
+        <div class="bar"><h2>Set up this shop</h2><span class="grow"></span><button id="first-close" class="quiet">Close</button></div>
+        <div id="first" class="scroll"></div>
+      </section>
+
+      <!-- Check the machine: how true the mill itself is (next_check.js) -->
+      <section class="tab" data-for="check" hidden>
+        <div class="bar"><h2>Check the machine</h2><span class="grow"></span><button id="check-close" class="quiet">Close</button></div>
+        <div id="check" class="scroll"></div>
+      </section>
+
+      <!-- Runs: what was cut before (next_runs.js) -->
+      <section class="tab" data-for="toolcost" hidden>
+        <div class="bar"><h2>What tools cost</h2><span class="grow"></span><button id="tc-save" title="This month for a spreadsheet">Save as CSV</button><button id="tc-close" class="quiet">Close</button></div>
+        <div id="tc-all" class="scroll"></div>
+      </section>
+      <section class="tab" data-for="runs" hidden>
+        <div class="bar"><h2>What was cut</h2><span class="grow"></span><button id="runs-save" title="All of it for a spreadsheet">Save as CSV</button><button id="runs-close" class="quiet">Close</button></div>
+        <div id="runs-all" class="scroll"></div>
+      </section>
+
+      <!-- Today's jobs (next_jobs.js): hidden for now, switches.js -->
+      <section class="tab" data-for="jobs" data-day-list hidden>
+        <div class="bar"><h2>Today’s jobs</h2><span class="grow"></span><button id="day-sheet" title="One page for the whole day: all tools and how far they stick out, the blocks, how they are held">Get these ready</button><button id="day-close" class="quiet">Close</button></div>
+        <div id="day-list" class="scroll"></div>
+      </section>
+
+      <!-- Quotes and invoices (next_papers.js) -->
+      <section class="tab" data-for="papers" hidden>
+        <div class="bar"><h2>Quotes and invoices</h2><span class="grow"></span><button id="papers-close" class="quiet">Close</button></div>
+        <div id="papers" class="scroll"></div>
+      </section>
+
+      <!-- Examples: requests with a known answer -->
+      <section class="tab" data-for="examples" hidden>
+        <div class="bar"><h2>Try an example</h2><span class="grow"></span><button id="ex-close" class="quiet">Close</button></div>
+        <div id="ex-kind" class="seg"><button data-kind="words" class="on">In words</button><button data-kind="picture">From a picture</button></div>
+        <div id="ex-list" class="scroll"></div>
+      </section>
+    </aside>
+    <div id="grip" title="Drag to resize"></div>
+
+    <section id="stage">
+      <div id="view3d"></div>
+      <!-- while a part is built by hand: its features, and the part from above, to work in (next_build_big.js) -->
+      <div id="big" role="group" aria-label="The part, to work on by hand"></div>
+      <button id="hide" title="Hide or show the panel" aria-label="Hide or show the panel">‹</button>
+      <div id="hud"><span id="hud-text"></span></div>
+      <div id="coming" role="status" hidden></div>
+      <div id="finish-line" role="status" hidden></div>
+      <div id="load-scale" role="status" hidden></div>
+      <!-- what was pressed on the part, and what can be changed for it (next_here.js) -->
+      <div id="here" role="dialog" aria-label="What was pressed on the part" hidden></div>
+      <div id="viewbar">
+        <div class="extras"><button id="run-open" title="What it cuts and when you are needed, large" hidden>Big view</button><button id="b-done" title="Back to the finished part" hidden>Finished part</button><button id="this-cut" aria-pressed="false" title="The cut that is picked, or that is being cut, strong; all others faint">This cut</button><button id="b-view" aria-expanded="false">View</button></div>
+        <div id="viewpop" hidden>
+          <div class="lbl">Show</div>
+          <div class="seg" id="shows"><button data-show="stock" class="on">Cut</button><button data-show="part">Part</button><button data-show="compare" title="Colours the cut where it differs from the part, seen from the side this program cuts. Striped: left for the other side">Compare</button></div>
+          <div class="lbl">Look from</div>
+          <div class="seg" id="views"><button data-view="iso">Corner</button><button data-view="top">Top</button><button data-view="front">Front</button><button data-view="fit" title="The part fills the view. Once more: its whole vise">Fit</button></div>
+          <div class="two-on"><button id="path" class="on" aria-pressed="true">Tool path</button><button id="b-vise" class="on" aria-pressed="true" title="The vise, as it holds the piece">Vise</button><button id="b-holder" class="on" aria-pressed="true" title="The tool holder and the spindle's nose over the cutter, while the program is played. Red: it hits something">Holder</button><button id="b-load" aria-pressed="false" title="How hard the cutter works, in colors along its way: gray in the air, blue light, yellow working, orange at its limit, red too much">Cutter's load</button></div>
+          <label id="finish-row" title="The marks that the teeth leave, reckoned from feed, speed and number of teeth. Drawn when the picture is at rest" hidden><input type="checkbox"> Surface finish</label>
+        </div>
+      </div>
+    </section>
+    <!-- the setup sheet, over the 3D view: to look at, then print or save -->
+    <section id="sheet" aria-label="Setup sheet" hidden>
+      <div class="bar"><h2 id="sheet-title">Setup sheet</h2><span class="grow"></span><button id="sheet-print">Print</button><button id="sheet-save" title="The sheet as a file, to keep or send">Save</button><button id="sheet-close" class="quiet">Close</button></div>
+      <iframe id="sheet-page" title="Setup sheet"></iframe>
+    </section>
+  </main>
+
+  <footer id="dock">
+    <div id="status"><span id="pill" class="pill">…</span><span id="msg" role="status"></span><button id="b-undo" hidden>Undo</button><span id="ask" hidden><button id="ask-no">Cancel</button><button id="ask-yes" class="solid"></button></span></div>
+    <button id="b-play" title="Watch the cut. Nothing moves on the machine. (Space)" ><span>Simulate</span></button>
+    <div id="tl" role="slider" tabindex="0" aria-label="Where in the program" aria-valuemin="0" aria-valuemax="100"><div id="tl-bands"></div><div id="tl-head"></div><canvas id="tl-load" height="1" hidden></canvas></div>
+    <div id="tl-time"></div>
+    <div id="acts">
+      <button id="b-measure" hidden>Measure it</button>
+      <button id="b-reset" hidden>Reset</button>
+      <button id="b-main"><span></span></button>
+    </div>
+  </footer>
+</div>
+
+<!-- the big view while it cuts (next_run.js): over all of the page, with an E-STOP of its own -->
+<section id="run" aria-label="Big view" hidden></section>
+
+<!-- the jog controls: page.js puts them in the zero step, or under Machine -->
+<div id="jogbox" class="jog" hidden>
+  <div id="jog-banner"><b id="jog-state-badge"></b> <span id="jog-reason"></span></div>
+  <span id="jog-wcs" hidden></span><span id="jog-units" hidden></span>
+  <div class="two"><span class="lbl">Step, <i id="jog-inc-unit">in</i></span><div id="jog-steps" class="seg"></div></div>
+  <div class="two"><span class="lbl">Speed, <i id="jog-rate-unit">in/min</i></span><div id="jog-rates" class="seg"></div></div>
+  <div id="jog-pad">
+    <button type="button" class="jog-btn yp" data-axis="Y" data-dir="1">Y+</button>
+    <button type="button" class="jog-btn xm" data-axis="X" data-dir="-1">X−</button>
+    <div id="jog-pad-mode"></div>
+    <button type="button" class="jog-btn xp" data-axis="X" data-dir="1">X+</button>
+    <button type="button" class="jog-btn ym" data-axis="Y" data-dir="-1">Y−</button>
+    <button type="button" class="jog-btn zp" data-axis="Z" data-dir="1">Z+</button>
+    <button type="button" class="jog-btn zm" data-axis="Z" data-dir="-1">Z−</button>
+  </div>
+  <button type="button" id="jog-stop-btn">Stop jog</button>
+  <div class="lbl" id="zero-lbl">Is the tool there? Set zero here for</div>
+  <div class="seg zeros"><button type="button" data-zero-axis="X">X</button><button type="button" data-zero-axis="Y">Y</button><button type="button" data-zero-axis="Z">Z</button><button type="button" data-zero-axis="XY">X and Y</button></div>
+</div>
+<script type="module" src="page.js"></script>
+</body>
+</html>

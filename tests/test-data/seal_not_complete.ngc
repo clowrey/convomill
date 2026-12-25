@@ -1,0 +1,132 @@
+(warning: line 24 <N52>: <C> Cavity Mill: guessed letter meanings, check against the manual: X <legacy centre X>, Y <legacy centre Y>, Z <legacy top surface Z>, W <legacy clearance / end Z>)
+G17 G40 G49 G80 G90 G91.1 G94
+G20
+(program name NOTDONE)
+(DP N10 <T>BEARING HOUSING 5.0 X 4.0 - 1.375 OD BEARING, COVER SEAL GROOVE)
+(BEARING HOUSING 5.0 X 4.0 - 1.375 OD BEARING, COVER SEAL GROOVE)
+(DP N11 <T>NOT COMPLETE, A TEST: OUTSIDE CUT 0.3 OF 0.75, TAPS NOT DRILLED)
+(NOT COMPLETE, A TEST: OUTSIDE CUT 0.3 OF 0.75, TAPS NOT DRILLED)
+(DP N12 <T>T7 1/2 END MILL - OUTSIDE FRAME CONTOUR)
+(T7 1/2 END MILL - OUTSIDE FRAME CONTOUR)
+(DP N14 <9>E1)
+G54
+(DP N16 <9>M6T7)
+T7 M6 G43 H7
+(DP N18 <9>M3S3800T7)
+S3800 M3
+(DP N20 <9>M8)
+M8
+(DP N22 <0>X0.Y0.Z0.5)
+o9001 if [#5422 LT 0.5]
+G0 Z0.5
+G0 X0 Y0
+o9001 else
+G0 X0 Y0
+G0 Z0.5
+o9001 endif
+(DP N24 <3>X5.Y4.R0.375Z-0.3W0.1O0.5C1D0K0.15L0.01F16.P6.)
+o<dp_frame> call [2.5] [2] [5] [4] [0.375] [-0.3] [0.1] [0.5] [2] [0] [16] [6] [0.15] [0.01] [0] [0] [0] [0]
+(DP N26 <0>Z1.)
+G0 Z1
+(DP N28 <9>M5)
+M5
+(DP N30 <T>T5 3/8 END MILL - 1.375 DIA BEARING BORE <G7 POCKET>)
+(T5 3/8 END MILL - 1.375 DIA BEARING BORE <G7 POCKET>)
+(DP N32 <9>M6T5)
+T5 M6 G43 H5
+(DP N34 <9>M3S4000T5)
+S4000 M3
+(DP N36 <0>X2.5Y2.Z0.5)
+o9002 if [#5422 LT 0.5]
+G0 Z0.5
+G0 X2.5 Y2
+o9002 else
+G0 X2.5 Y2
+G0 Z0.5
+o9002 endif
+(DP N38 <4>X2.5Y2.R0.6875Z-0.6W0.1O0.5C1D1K0.2L0.01F14.P6.G7)
+o<dp_circle> call [2.5] [2] [1.375] [-0.6] [0.1] [0.5] [3] [0] [14] [6] [0.2] [0.01] [0] [0] [0]
+(DP N40 <0>Z1.)
+G0 Z1
+(DP N42 <9>M5)
+M5
+(DP N44 <T>T3 1/4 BALL END MILL - FULL-RADIUS SEAL GROOVE FOR THE COVER O-RING CORD)
+(T3 1/4 BALL END MILL - FULL-RADIUS SEAL GROOVE FOR THE COVER O-RING CORD)
+(DP N46 <9>M6T3)
+T3 M6 G43 H3
+(DP N48 <9>M3S5000T3)
+S5000 M3
+(DP N50 <0>X2.5Y2.Z0.5)
+o9003 if [#5422 LT 0.5]
+G0 Z0.5
+G0 X2.5 Y2
+o9003 else
+G0 X2.5 Y2
+G0 Z0.5
+o9003 endif
+(DP N52 <C>T2X2.5Y2.Z0.R0.9D0.14K0.04F12.W0.5)
+o<dp_cavity_toroid> call [2.5] [2] [0] [0.9] [0.14] [0.04] [12] [0.5]
+(DP N54 <0>Z1.)
+G0 Z1
+(DP N56 <9>M5)
+M5
+(DP N58 <T>T11 3/4 BORING BAR - G5 FEED BORE, G7 DEAD BORE, G2 CBORE)
+(T11 3/4 BORING BAR - G5 FEED BORE, G7 DEAD BORE, G2 CBORE)
+(DP N60 <9>M6T11)
+T11 M6 G43 H11
+(DP N62 <9>M3S1200T11)
+S1200 M3
+(DP N64 <0>X1.Y2.Z0.5)
+o9004 if [#5422 LT 0.5]
+G0 Z0.5
+G0 X1 Y2
+o9004 else
+G0 X1 Y2
+G0 Z0.5
+o9004 endif
+(DP N66 <0>X1.Y2.Z-0.75W0.1O0.5G5F4.)
+o<dp_hole> call [1] [2] [-0.75] [0.1] [0.5] [5] [4] [0] [0] [0.02] [0] [0]
+(DP N68 <0>G0)
+(DP N70 <0>X4.Y2.Z-0.75W0.1O0.5G7F4.)
+o<dp_hole> call [4] [2] [-0.75] [0.1] [0.5] [7] [4] [0] [0] [0.02] [0] [0]
+(DP N72 <0>G0)
+(DP N74 <0>X0.75Y0.75Z-0.25W0.1O0.5G2L0.3F6.)
+o<dp_hole> call [0.75] [0.75] [-0.25] [0.1] [0.5] [2] [6] [0.3] [0] [0.02] [0] [0]
+(DP N76 <0>X4.25Y0.75)
+o<dp_hole> call [4.25] [0.75] [-0.25] [0.1] [0.5] [2] [6] [0.3] [0] [0.02] [0] [0]
+(DP N78 <0>X4.25Y3.25)
+o<dp_hole> call [4.25] [3.25] [-0.25] [0.1] [0.5] [2] [6] [0.3] [0] [0.02] [0] [0]
+(DP N80 <0>X0.75Y3.25)
+o<dp_hole> call [0.75] [3.25] [-0.25] [0.1] [0.5] [2] [6] [0.3] [0] [0.02] [0] [0]
+(DP N82 <0>G0)
+(DP N84 <0>Z1.)
+G0 Z1
+(DP N86 <9>M5)
+M5
+(DP N88 <T>T4 FLOATING TAP - MOUNTING BOSS HOLES)
+(T4 FLOATING TAP - MOUNTING BOSS HOLES)
+(DP N90 <9>M6T4)
+T4 M6 G43 H4
+(DP N92 <9>M3S500T4)
+S500 M3
+(DP N94 <0>X2.5Y0.75Z0.5)
+o9005 if [#5422 LT 0.5]
+G0 Z0.5
+G0 X2.5 Y0.75
+o9005 else
+G0 X2.5 Y0.75
+G0 Z0.5
+o9005 endif
+(DP N96 <0>X2.5Y0.75Z-0.55W0.1O0.5G4F25.)
+o<dp_hole> call [2.5] [0.75] [-0.55] [0.1] [0.5] [4] [25] [0] [0] [0.02] [0] [0]
+(DP N98 <0>X2.5Y3.25)
+o<dp_hole> call [2.5] [3.25] [-0.55] [0.1] [0.5] [4] [25] [0] [0] [0.02] [0] [0]
+(DP N100 <0>G0)
+(DP N102 <0>Z1.)
+G0 Z1
+(DP N104 <9>M9)
+M9
+(DP N106 <9>M5)
+M5
+(DP N108 <9>M30)
+M30

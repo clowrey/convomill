@@ -1,0 +1,50 @@
+/* A new part (new_part.js): the button in the bar, the steps over the panel, the question with its cards, and which part of a form is seen at which step. */
+#top #b-new { flex: none; margin-right: 6px; padding: 0 14px 0 11px; } #b-new i { font: 400 20px/1 var(--sans); margin-right: 6px; vertical-align: -2px; }
+#levels button.wait { opacity: .4; }
+@media (max-width: 760px) { #top #b-new { width: 40px; padding: 0; margin: 0; } #b-new i { margin: 0; } #b-new span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+
+/* (on a phone the name of the part keeps its room: the steps are numbers only, and + is away while a new part is begun) */
+@media (max-width: 420px) { #top { gap: 4px; padding-inline: 6px; } #top #b-new { width: 34px; min-width: 0; } #levels button { min-width: 30px; padding: 0 6px; } #levels button.on span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } #top:has(~ #main[data-begun]) #b-new { display: none; } }
+
+#begin { flex: none; display: grid; gap: 6px; padding-bottom: 10px; border-bottom: 1px solid var(--line); } #begin .bar { min-height: 0; } #begin h2 { margin: 0; font-size: 16px; } #begin .bar button { min-height: 34px; }
+#begin .three { display: grid; grid-template-columns: 1fr 1.35fr 1fr; gap: 6px; }
+#begin .three button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 9px; text-align: left; white-space: normal; font-size: 13px; line-height: 1.2; font-weight: 500; color: var(--dim); background: none; }
+#begin .three i { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1px solid currentColor; display: grid; place-items: center; font: 600 12px var(--sans); }
+#begin .three .now { color: var(--text); background: var(--raise); border-color: #7a7e88; font-weight: 700; opacity: 1; } #begin .three .now i { background: var(--text); color: #17181a; border-color: var(--text); }
+#begin .three .done { color: #9be3b6; }
+#begin-foot { flex: none; } #begin-foot .solid { padding: 0 20px; }
+
+/* while one is begun: no welcome and no offers, and nothing of the part that was open */
+#main[data-begun] :is(#welcome, #first-offer, #made, #b-python) { display: none; }
+#main[data-begun]:not([data-begun="idea"]) :is(#ai-form, #ai-log), #main[data-begun="idea"]:not([data-step="1"]):not(.sent) :is(#ai-form, #ai-log) { display: none; }
+#main:not([data-begun]) #ai-form.off { display: none; }
+#main[data-begun] :is(.lie > summary, .bd-name, .lie .leave, .lie .mk) { display: none; } #main[data-begun] .lie { border-top: 0; margin-top: 4px; }
+#main[data-step="1"] .lie > :not(.what), #main[data-step="2"] .lie > :is(.what, .last), #main[data-step="3"] .lie > :not(.last) { display: none; }
+#main[data-step="1"] .lie.nest > :is(.nest-lie, .foot), #main[data-step="2"] .lie.nest > :is(.nest-lie, .foot), #main[data-step="3"] .lie.nest > .foot { display: block; }
+#main:is([data-step="2"], [data-step="3"]) #card > .shapes, #main:is([data-step="2"], [data-step="3"]) #card .at-first, #main:is([data-step="2"], [data-step="3"]) #card > :is(h2, .src) { display: none; }
+#main[data-begun] #card { border-bottom: 0; } #main:not([data-step="2"]) #shelf-piece { order: 1; } #main[data-begun]:not([data-step="2"]) #shelf-piece { display: none; }
+#main:is([data-step="2"], [data-step="3"]) #sheet-line { display: none; }
+#begin-in { order: -1; } #begin-in h2 { margin: 0 0 8px; font-size: 20px; } #begin-in p { margin: 0 0 8px; } #begin-in .first { font-size: 17px; font-weight: 600; } #begin-in .two { margin: 6px 0; } #begin-in .two input, #begin-in select { width: 100%; }
+.called { display: grid; gap: 4px; margin: 14px 0 10px; } .called span { font-size: 13px; color: var(--dim); } .called input { width: 100%; font-weight: 600; }
+.why-held { margin: 6px 0; } textarea.py { width: 100%; min-height: 220px; font: 13px/1.5 var(--mono); white-space: pre; }
+/* (on a phone there is nothing to watch yet, and the form needs the room) */
+@media (max-width: 760px) { #main[data-begun] ~ #dock :is(#b-play, #tl, #tl-time) { display: none; } #main[data-begun="plate"] .nest > .two.what { display: block; } #main[data-begun="plate"] .nest > .two.what .lbl { display: block; margin-bottom: 4px; } }
+
+/* the question */
+#new { display: block; padding: 2px 6px 10px 2px; } #new > h2 { margin: 4px 0 12px; font-size: 22px; } #new > h3 { margin: 16px 0 8px; font: 600 13px var(--sans); color: var(--dim); }
+#new .ways-in { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#new .have { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-height: 148px; padding: 12px; text-align: left; white-space: normal; }
+#new .have i { display: block; height: 44px; } #new svg { display: block; width: 56px; height: 44px; fill: none; stroke: #9b9da5; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; } #new svg .lit { stroke: var(--sel); }
+#new .have b { display: block; font-size: 15px; line-height: 1.25; } #new .have small { display: block; margin-top: 4px; font-size: 13px; font-weight: 400; line-height: 1.35; color: var(--dim); }
+#new .left { display: grid; gap: 6px; margin: 2px 0 14px; } #new .left button { width: 100%; text-align: left; border-color: #8a6a1c; white-space: normal; padding: 8px 14px; }
+#new .last { margin: 10px 0 0; } #new .last button { padding: 0 4px; } #new > .dim { margin: 12px 2px 0; font-size: 13px; }
+#new .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
+#new .card { display: grid; gap: 4px; min-width: 0; min-height: 0; padding: 4px 4px 7px; font-size: 13px; white-space: normal; line-height: 1.25; overflow-wrap: anywhere; } #new .card .pic { width: 100%; height: auto; aspect-ratio: 58 / 44; }
+#new .pic.big { width: 232px; max-width: 100%; height: auto; aspect-ratio: 58 / 44; }
+@media (max-width: 760px) {
+  #main[data-begun="start"] #stage, #main[data-begun="like"] #stage, #main[data-begun="idea"] #stage, #main[data-begun="plate"][data-step="1"] #stage { display: none; }
+  #new .have { flex-direction: row; align-items: center; gap: 14px; min-height: 72px; padding: 10px 12px; } #new .have i { flex: none; } #new .ways-in { grid-template-columns: 1fr; gap: 8px; }
+  #begin .three { grid-template-columns: auto auto auto; } #begin .three button:not(.now) { padding: 4px 8px; justify-content: center; } #begin .three button:not(.now) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } #begin .three { grid-template-columns: repeat(3, minmax(44px, auto)); } #begin .three .now { justify-content: flex-start; }
+  #begin h2 { font-size: 15px; } #begin { gap: 4px; padding-bottom: 8px; }
+}
+#cat-new { width: 100%; }

@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<!-- handbook.html - help for somebody who has never milled, one idea a page. It is opened beside the page by a "?" (next_help.js), or by itself, and works
+     without a network and without its script: then all pages stand under each other, as they do in print. What stands in <q> is written on the console
+     exactly so (test_handbook.mjs looks for it), the first sentence of a word is what next_help.js says when the word is tapped. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handbook</title>
+<link rel="stylesheet" href="handbook.css">
+</head>
+<body>
+<header>
+  <a id="hb-top" href="#contents">Handbook</a>
+  <input id="hb-find" type="search" placeholder="Find" aria-label="Find in the handbook" autocomplete="off" hidden>
+  <button id="hb-print" hidden>Print</button>
+</header>
+
+<main>
+<nav id="contents">
+  <h1>Handbook</h1>
+  <p>For somebody who has never milled. Short pages: read the first part once, and look up the rest when you need it.</p>
+  <h2>Your first part</h2>
+  <ol>
+    <li><a href="#start">From an idea to a finished piece</a></li>
+    <li><a href="#describe">Begin a new part</a></li>
+    <li><a href="#steps">Three steps to a program</a></li>
+    <li><a href="#build">Build a part by hand</a></li>
+    <li><a href="#all-sides">Work on every side</a></li>
+    <li><a href="#ready-made">Motors, bearings and O-rings</a></li>
+    <li><a href="#own-blocks">Your own building blocks</a></li>
+    <li><a href="#gears">Gears and belt pulleys</a></li>
+    <li><a href="#trace">Trace a photo</a></li>
+    <li><a href="#check">Is the program right?</a></li>
+    <!-- and their names -->
+    <li><a href="#ready">Get ready to cut</a></li>
+    <li><a href="#air">Run it in the air first</a></li>
+    <li><a href="#cutting">While it cuts</a></li>
+    <li><a href="#change">When it asks for a tool</a></li>
+    <li><a href="#done">When it is done</a></li>
+  </ol>
+  <h2>Where is the tool?</h2>
+  <ol>
+    <li><a href="#axes">X, Y and Z</a></li>
+    <li><a href="#home">Home</a></li>
+    <li><a href="#zero">Zero</a></li>
+    <li><a href="#sides">Zero in X and Y</a></li>
+    <li><a href="#top">Zero in Z</a></li>
+    <li><a href="#lengths">Every tool has its own length</a></li>
+  </ol>
+  <h2>Holding the block</h2>
+  <ol>
+    <li><a href="#vise">In a vise</a></li>
+    <li><a href="#softjaws">Soft jaws</a></li>
+    <li><a href="#turn">Turning the part</a></li>
+    <li><a href="#clamps">With clamps</a></li>
+    <li><a href="#holder">The tool in its holder</a></li>
+  </ol>
+  <h2>Tools</h2>
+  <ol>
+    <li><a href="#tools">Which tool does what</a></li>
+    <li><a href="#carbide">High-speed steel or carbide</a></li>
+    <li><a href="#corners">Why inside corners stay round</a></li>
+    <li><a href="#shop">Tell the page what you have</a></li>
+  </ol>
+  <h2>Cutting</h2>
+  <ol>
+    <li><a href="#speed">Speed and feed</a></li>
+    <li><a href="#climb">Climb and conventional</a></li>
+    <li><a href="#chips">Chips and sound</a></li>
+    <li><a href="#coolant">Coolant</a></li>
+    <li><a href="#by-hand">Moving it by hand</a></li>
+  </ol>
+  <h2>When something is wrong</h2>
+  <ol>
+    <li><a href="#refused">The page says it can't be made</a></li>
+    <li><a href="#chatter">It howls or shakes</a></li>
+    <li><a href="#burns">It smokes, or the tool turns blue</a></li>
+    <li><a href="#broken">A tool broke</a></li>
+    <li><a href="#moved">The block moved</a></li>
+    <li><a href="#size">It came out too big or too small</a></li>
+  </ol>
+  <h2>Safety</h2>
+  <ol>
+    <li><a href="#estop">Stop, Reset and E-stop</a></li>
+    <li><a href="#never">What never to do</a></li>
+  </ol>
+  <h2>Words</h2>
+  <ol><li><a href="#words">Words explained</a></li></ol>
+</nav>
+
+<article id="start">
+  <h2>From an idea to a finished piece</h2>
+  <ol>
+    <li><a href="#describe">Begin a new part</a>: say what you have. The page makes the part and works out how to cut it.</li>
+    <li><a href="#check">Look at the result</a>. The page has compared the cut with the part, and says what it found.</li>
+    <li><a href="#ready">Get ready to cut</a>: power, home, the block, zero and the first tool, one after the other.</li>
+    <li><a href="#air">Run it in the air</a>, well above the block.</li>
+    <li>Set the true Z zero and cut. One hand stays at the red button on the machine.</li>
+    <li><a href="#change">Put in the next tool</a> when the machine asks for it.</li>
+    <li><a href="#done">Measure</a> before you take the piece out.</li>
+  </ol>
+  <p><b>For the first time</b> take a small flat plate of aluminum, about half an inch thick, with a few holes and one shallow pocket. Take a block that costs little: the first one may go wrong.</p>
+  <p class="care">Have somebody beside you who has milled before. This page can't see, hear or smell what happens at the machine.</p>
+</article>
+
+<article id="describe">
+  <h2>Begin a new part</h2>
+  <p>Press <q>New</q> at the top, or the N key. The page asks <q>What do you have?</q></p>
+  <ul>
+    <li><b>A drawing or 3D model.</b> A STEP, DXF or SVG file. You can also drop it on the page. A flat one is asked how thick the plate is and how deep each shape goes. Bent sheet metal can go to a laser shop: <q>Drawing for the laser</q>.</li>
+    <li><b>An idea.</b> Type or say the shape, the size and the material. A <q>Picture</q> of a sketch can go with it. This needs the assistant. Which one, its key and its cost are in the menu under the box.</li>
+    <li><b>A photo of a part to trace.</b> A gasket or an old broken part: <a href="#trace">trace its edges and holes</a>.</li>
+    <li><b>Just a block of metal.</b> <a href="#build">Put it together by hand</a>, with holes, pockets, slots, steps and text.</li>
+    <li><b>Several parts from one plate.</b> Different parts side by side, cut with one program.</li>
+    <li><b>Something like it.</b> A copy of an example or of one of your parts, to change. The one it is from stays as it is.</li>
+    <li><b>A program from somewhere.</b> A file with G-code, or a conversational one.</li>
+  </ul>
+  <p>Then come <a href="#steps">three steps</a>, and the program is made.</p>
+  <p>To open a part you have, press <q>Library</q> at the top. <q>Before</q> with a name opens the one you had before. Press the name of the open part to see what it was before each change: <q>Go back to this one</q> brings it back.</p>
+</article>
+
+<article id="steps">
+  <h2>Three steps to a program</h2>
+  <p>A new part has three steps: <q>What it is</q>, <q>Block and how it is held</q>, <q>Make it</q>. The page fills in what it would do, so <q>Next</q> is often enough. In a hurry press <q>Make it</q> at once. <q>Back</q> or the Esc key goes one step back. What you began is kept. The part you had open stays as it is: <q>Back to</q> and its name leads there at every step.</p>
+  <p>Under the name stands <q>Saved</q> or <q>Not saved</q>. <q>Save</q> keeps all of it, also sizes you have typed and not made yet. Before another part takes its place the page asks whether to save it first.</p>
+  <p>Say what the block really is: its material, how big it is and how it is held. The speeds go by the material. A block of steel that the page takes for aluminum breaks tools.</p>
+  <p>To change one thing later, press on it in the 3D view, choose, and press <q>Make it with the changes</q>. Or type it in the box under the part, where there is an assistant: hold it in clamps, no spotting, three of them.</p>
+</article>
+
+<article id="build">
+  <h2>Build a part by hand</h2>
+  <p>Take <q>Just a block of metal</q>. The big window shows the plate <q>From above</q>, or the part in <q>3D</q>. The list and the numbers are beside it.</p>
+  <ul>
+    <li><b>Put something in.</b> Press <q>Hole</q>, <q>Pocket</q>, <q>Slot</q> or another one at the top, then press on the plate. Or draw it: hold and pull. Then type the number that matters.</li>
+    <li><b>Move it.</b> Take it and pull. It catches at the middle, in line with others and at equal distances: a thin green line shows it. With the Shift key it goes in finer steps and catches nothing. A press puts a new one on the middle in the same way.</li>
+    <li><b>Make it bigger.</b> Pull at a side or at a small square. The pointer says which it will be: two arrows change the size, four arrows move the shape, a hand moves the picture.</li>
+    <li><b>The plate</b> is pulled at its right and upper edge.</li>
+    <li><b>Type a size.</b> Press on any number in the picture.</li>
+    <li><b>Red</b> can't be made. It says why, there and in the list. Yellow is only worth knowing.</li>
+  </ul>
+  <p>The arrow keys move what is picked, the Delete key takes it out, the Esc key lets go. <q>Undo</q> takes back whatever you did last, as often as you like.</p>
+  <p>The wheel or two fingers make the picture bigger, two fingers or the middle button move it. <q>Fit</q> brings all of it back.</p>
+</article>
+
+<article id="all-sides">
+  <h2>Work on every side</h2>
+  <p>A hole in the front is as easy as one on top. Press <q>Front</q>, <q>Back</q>, <q>Left</q>, <q>Right</q> or <q>Bottom</q> over the picture, then put it in as ever.</p>
+  <ul>
+    <li><b>In 3D</b> a press on a face takes that side. A new hole goes on the face under the pointer.</li>
+    <li><b>Each side</b> is drawn as you see it when you look at it. X goes to the right and Y up, from its lower left corner. A depth counts from that side.</li>
+    <li><b>Thin dashed lines</b> show what is on the other sides. Things catch in line with them, so two holes meet in the middle.</li>
+    <li><b>A wall that was set back:</b> a hole in it begins there. The list says how far down.</li>
+    <li><b>A dot</b> on a word: something is on that side. The list has the shapes side by side, and <q>Side</q> moves one to another.</li>
+    <li><b>The same on another side:</b> mark the shapes with Shift, or a finger that stays, and choose the side under <q>Copy to</q>.</li>
+  </ul>
+  <p>It says so when a hole has no flat place, when one hole takes the thread of another away, or when a wall gets thin.</p>
+  <p>A round part has only a top and a bottom. A photo lies behind the top, and raised pads stand only there. In a thick part the holes of your own blocks go as deep as the plate they came from. The program turns the part by itself: <a href="#turn">what happens at a turn</a>.</p>
+</article>
+
+<article id="ready-made">
+  <h2>Motors, bearings and O-rings</h2>
+  <p>A motor plate needs the right holes in the right places. The page knows them. Press <q>Ready-made</q> at the top while you build a part by hand.</p>
+  <ul>
+    <li><b>Find it.</b> Type what it is called: 608, or nema 23, or fan 120. Or look through the groups.</li>
+    <li><b>Put it.</b> Press it, then press on the plate. It moves, turns and goes as one thing. The dashed line is the motor or the bearing itself: it is not cut.</li>
+    <li><b>Say how it fits.</b> <q>Press</q>: it stays in. <q>Slide</q>: it goes in by hand. <q>Loose</q>: it can move. The page picks the size and shows it, and the program cuts it with care.</li>
+  </ul>
+  <p>For an O-ring type the hole it goes round, at <q>It goes round a hole of</q>. Then say where the pressure comes from.</p>
+  <p>Wrong one? <q>Another size</q> puts another one in its place. <q>Take apart</q> makes plain holes and pockets of it, for when yours is a little different.</p>
+  <p><b>A sprocket</b> is a part of its own: open the example sprocket. Choose the chain, how many teeth and the bore, and press <q>Make it</q>. The teeth, the bevel on their sides, the keyway and the hub follow from that. Or choose own, and type yours. When a size does not go with the others, the page says why, and what would.</p>
+  <p>The sizes come from standards and catalogs. Where makers differ it says so. Then measure yours before you cut. And measure the first bearing seat you make: a worn cutter knows nothing of tables.</p>
+</article>
+
+<article id="own-blocks">
+  <h2>Your own building blocks</h2>
+  <p>You have built a motor mount with its pocket and four threads, and want it again in the next part. Keep it.</p>
+  <ul>
+    <li><b>Mark the shapes.</b> Hold the Shift key and press one after the other, or pull a frame round them. On a phone keep a finger on one, then press the others. Pull one, and all go along.</li>
+    <li><b>Keep them.</b> Press <q>Keep as my own</q> and give them a name. A single shape has that button in the list, too. All of a part: <q>Ready-made</q>, <q>Mine</q>, <q>Keep this whole part</q>.</li>
+    <li><b>Put them in.</b> They stand under <q>Ready-made</q>, <q>Mine</q>. Press one, then press on the plate. It moves and turns as one thing. <q>Mirror</q> changes left and right. <q>How many</q> makes a row of it.</li>
+    <li><b>Change a size.</b> Pick it: its shapes stand in the list, each with its numbers. They stay in the unit you built them in. <q>Take apart</q> makes single shapes of it.</li>
+  </ul>
+  <p>Kept once more under the same name, the new one takes the place of the old one. Parts that have the old one stay as they are.</p>
+  <p>Steps, T-slots and V grooves belong to the edge of their plate. They, and what is on its other sides, come back only with a whole part on a new, empty plate.</p>
+  <p>The three dots beside a name: another name, <q>Save to a file</q> to give it to somebody, <q>Delete</q>. <q>Bring in from a file</q> takes what somebody gave you. In the copy on the web they are kept in your browser.</p>
+</article>
+
+<article id="gears">
+  <h2>Gears and belt pulleys</h2>
+  <p>Press <q>+ New</q>, then <q>A gear or a belt pulley</q>, and choose the kind. You get one that is finished and runs. Change its teeth, size and bore under <q>Sizes</q>, then press <q>Make it</q>.</p>
+  <ul>
+    <li><b>Size</b>: DP is teeth per inch of diameter, module is millimetres of diameter per tooth. Gears that run together have the same size and the same pressure angle.</li>
+    <li><b>Teeth of the gear it runs with</b>: the page says how far apart the two middles have to be. <q>Its mate</q> makes the other one.</li>
+    <li><b>End mill</b>: the page takes the biggest that goes through the gap between two teeth, and makes the bottom of the gap as round as that. Small teeth need a very thin end mill. A narrow gear is then much easier.</li>
+    <li><b>Few teeth</b> would get thin roots. The page moves the teeth outwards a little by itself, and the gear gets a bit bigger.</li>
+  </ul>
+  <p><b>Measure it.</b> <q>Sizes to check</q> has the size over two pins. Lay a pin in a gap, the other opposite, and measure over both. Too big: the teeth are too thick, so take a little more off.</p>
+  <p>Flanges of a pulley would hide its teeth from the cutter. They are thin rings that you screw on.</p>
+  <p class="more">Gears whose teeth wind round, as helical gears and worm wheels, can't be made with a cutter that only comes from above.</p>
+</article>
+<article id="trace">
+  <h2>Trace a photo</h2>
+  <p>For a gasket or a broken part without a drawing. Take <q>A photo of a part to trace</q>, or press <q>Photo</q> while you build.</p>
+  <ol>
+    <li><b>Take the picture.</b> Lay the part on a sheet of paper, all four corners in the picture. Hold the phone straight above, two feet away. Daylight is best.</li>
+    <li><b>Say how big it is.</b> The sheet's corners are found: pull one if it is wrong. Say which sheet it is, as small and big ones look alike, and how thick the part is. Or pull a line over <q>One known size</q>.</li>
+    <li><b>Check it.</b> Pull a line over a second size you know.</li>
+    <li><b>Press an edge.</b> The outline first: it becomes the plate. Then the holes and openings. Choose the size that is meant, then <q>Take it</q>. Holes that are alike come together.</li>
+  </ol>
+  <p>A picture of a drawing works, too. A number you type always counts more than the photo.</p>
+  <h3>What a photo can't do</h3>
+  <ul>
+    <li>It is right to about a hundredth of an inch. <b>Measure with calipers what has to fit.</b></li>
+    <li>Bright metal on white paper hardly shows. Go round its edges with a marker.</li>
+    <li>One lamp throws a hard shadow. Holes in a dark gasket then come out too small.</li>
+    <li>A torn edge is traced as it is. Pull its corners to where it was.</li>
+    <li>It can't see how deep anything is. All goes through until you say so.</li>
+    <li>A thick part looks bigger. Type its thickness, and stand further away.</li>
+  </ul>
+  <p>The photo stays in this browser. It is sent nowhere.</p>
+</article>
+
+<article id="check">
+  <h2>Is the program right?</h2>
+  <p>The card says it in one line. <q>The cut matches the part</q> is what you want to read. Else press <q>Show me</q>:</p>
+  <ul class="colours">
+    <li><i class="red"></i>Red: cut too deep. Don't run this program.</li>
+    <li><i class="blue"></i>Blue: metal is left on.</li>
+    <li><i class="striped"></i>Striped: left for the other side.</li>
+  </ul>
+  <p>Then press <q>Simulate</q> and watch it once. Nothing moves on the machine. Ask yourself: does it cut what I expect, and where will the vise or the clamps be?</p>
+  <p>To see how smooth it gets, tick <q>Surface finish</q> under <q>View</q> and zoom in. It shows the marks the teeth leave by feed and speed, not what chatter or a worn cutter adds.</p>
+  <p>To see how hard the cutter works, press <q>Cutter's load</q> under <q>View</q>. Its way turns gray in the air, blue where it has little to do, yellow where it works, orange at its limit, red where it is too much. Point at the path, or on a phone press it, to read more. The cut that is open in the list is drawn thicker.</p>
+  <h3>What the check can't know</h3>
+  <ul>
+    <li>Clamps and vise jaws you have not told it about, and bolts, stops or hoses.</li>
+    <li>Whether the block is really that big and that hard.</li>
+    <li>Whether the right tool is in, and whether zero is right.</li>
+  </ul>
+  <p>Those are yours to look at.</p>
+</article>
+
+<!-- pages of what lies beside the page (add-ons/) -->
+
+<article id="ready">
+  <h2>Get ready to cut</h2>
+  <p>The page shows one step at a time, and the big button at the bottom always does the open one. A step you have done has a green tick. Tap a step to open it again.</p>
+  <ol>
+    <li><b>Power.</b> The red button on the machine is out, the drives are on.</li>
+    <li><b>Home.</b> The machine learns <a href="#home">where it is</a>.</li>
+    <li><b>Stock.</b> Clamp the block the page names: <a href="#vise">in a vise</a> or <a href="#clamps">with clamps</a>.</li>
+    <li><b>Zero.</b> Show the machine <a href="#zero">where the block is</a>.</li>
+    <li><b>Tool length.</b> Show it <a href="#lengths">where the tool ends</a>.</li>
+  </ol>
+  <p><q>Take a photo</q> of the clamped block: it is shown here the next time.</p>
+  <p>Sometimes there is one more step: a tool that is not in the shop, a cutter that has to be carbide, a check that found something. Read those: <q>Cut anyway</q> is seldom the right answer.</p>
+  <p class="care">The ticks are your word. The page can't see whether the block is tight.</p>
+</article>
+
+<article id="air">
+  <h2>Run it in the air first</h2>
+  <p>A new program is run once above the block. A mistake then costs nothing. The page does it for you: your zero stays as it is.</p>
+  <ol>
+    <li>Do all steps of <q>Get ready to cut</q>, with the true zero.</li>
+    <li>Tap <q>Run it in the air first</q>. The page says how much higher everything will run. It counts the deepest cut, the block and the clamps it knows of. What it does not know, such as a tall bolt or a hose, you add: type a bigger number.</li>
+    <li>Under <q>Machine</q>, turn <q>Rapids</q> down to 25%.</li>
+    <li>Hold <q>Hold to run in the air</q>. The tool goes up first, then the whole program runs up there. A yellow line at the top says so all the time.</li>
+    <li>Watch where it goes. Is it over the block? Does it stay off the vise and the clamps?</li>
+    <li>It asks for every tool, as in the real cut. If the first one was enough for you, press <q>Reset</q>.</li>
+  </ol>
+  <p>The spindle turns as in the real cut, so keep your hands away. The coolant stays off.</p>
+  <p>Then the yellow line goes away by itself, and the heights are the real ones again. The page does not start a real cut before that.</p>
+  <p class="care">Leave Rapids at 25% for the first real cut as well, until the tool has gone down once. The run in the air does not show whether Z zero is right.</p>
+</article>
+
+<article id="cutting">
+  <h2>While it cuts</h2>
+  <p>Stand where you see the cutter and reach the red button on the machine, not in line with the flying chips. Glasses on.</p>
+  <ul>
+    <li><b><q>Stop</q></b> holds the movement at once. The spindle goes on turning, and so does the coolant. Then <q>Hold to continue</q>, or <q>Reset</q> to give up.</li>
+    <li><b><q>Feed</q></b> goes from 0 to 150%. Turn it down when it sounds hard. Turn it up again when it sounds easy: a cutter that only rubs gets blunt.</li>
+    <li><b><q>Spindle</q></b> goes from 50 to 120%.</li>
+    <li><b><q>Rapids</q></b> are the quick moves between the cuts. 25% is a good start.</li>
+  </ul>
+  <p><q>Big view</q> in the menu says in large letters what it cuts, how long until you are needed, and for what. <q>On a phone</q> there gives the address for your phone.</p>
+  <p>In a new program watch every first time: the first way down, the first pocket, the first hole. Stay at the machine for all of it.</p>
+  <p>The cut goes on without this page, also when the phone goes dark. Look again, and it shows where the tool is.</p>
+  <p class="care">Chips are sharp and hot. Only a brush, and only when the spindle stands still.</p>
+</article>
+
+<article id="change">
+  <h2>When it asks for a tool</h2>
+  <p>A mill without a changer stops at each tool and waits for you. The tool goes up, the spindle stops, and the line at the bottom says which tool it wants.</p>
+  <ol>
+    <li>Look: the status says <q>Tool change</q>, and the spindle <b>stands still</b>.</li>
+    <li>Take the old tool out. Hold it with a rag: the edges are sharp, and it is hot.</li>
+    <li>Wipe the holder and the spindle's taper. One chip in there and the tool runs crooked.</li>
+    <li>Put in the tool that is named. It must <a href="#holder">stick out</a> as far as the page says.</li>
+    <li><b>Take the wrench off the drawbar.</b></li>
+    <li><q>Measure T2</q>: bring the tool down until it touches, and press the button. Without a <a href="#lengths">length</a> the page does not go on.</li>
+    <li>Clear of the block? Then hold the green button.</li>
+  </ol>
+  <p>You don't have to stand there and wait: <q>Machine</q>, <q>Call me</q> makes a sound on this page when a tool or you are needed, or sends a line to your phone.</p>
+  <p>If there is little room under the spindle: <q>Measure T2</q> ends the wait, and then you can move the tool up by hand.</p>
+</article>
+
+<article id="done">
+  <h2>When it is done</h2>
+  <ol>
+    <li>Wait until the spindle stands still.</li>
+    <li>Brush the chips away. No hand, no rag, no air at your face.</li>
+    <li><b>Measure while the piece is still clamped.</b> What is too big can be cut again now, and only now. Let it cool first: warm metal is bigger. <q>Drawing</q> under <q>Program</q> has all sizes on paper, and its <q>Measuring report</q> a column to write in what you measured. <q>Save as PNG</q> and <q>Save as JPG</q> there, and on the <q>Setup sheet</q>, make a picture to send or print.</li>
+    <li>Too big? See <a href="#size">too big or too small</a>.</li>
+    <li>Take it out. It may be held by small bridges, called <a href="#w-tabs">tabs</a>: saw them through and file them off.</li>
+    <li>All edges are sharp as a knife. File or scrape them before anybody picks it up.</li>
+  </ol>
+  <p>Work on the other side? The card says so: <q>Make the other side</q> writes a second program, for the piece as it is now. Turn it over exactly as the card says.</p>
+  <p>One more of the same: <q>Cut another</q>. Is the block at the same stop? Then X and Y can stay. Set Z again for the new block: tap the Zero step, its tick is from the last one.</p>
+  <p>Made for somebody else? <q>Price</q> says what it costs, and <q>Put in a quote</q> makes a paper for the customer. It works at once: what is grey on it is made up, until you type your own. The invoice comes out of that with one press.</p>
+</article>
+
+<article id="axes">
+  <h2>X, Y and Z</h2>
+  <svg viewBox="0 0 240 130" role="img" aria-label="A block with three arrows: X to the right, Y to the back, Z up"><path class="metal" d="M50 70H150V110H50Z"/><path class="metal" d="M50 70L85 45H185L150 70Z"/><path class="metal" d="M150 70L185 45V85L150 110Z"/><path class="go" d="M50 70H225M217 65L225 70L217 75M50 70L108 28M98 30L108 28L104 37M50 70V8M45 16L50 8L55 16"/><circle class="dot" cx="50" cy="70" r="4"/><text x="222" y="88">X</text><text x="114" y="26">Y</text><text x="58" y="16">Z</text></svg>
+  <ul>
+    <li><b>X</b> goes left and right. <b>X+</b> is to the right.</li>
+    <li><b>Y</b> goes front and back. <b>Y+</b> is to the back.</li>
+    <li><b>Z</b> goes up and down. <b>Z+</b> is up. <b>Z−</b> is down, into the metal.</li>
+  </ul>
+  <p>All of it says how the <b>tool</b> moves over the block. On a knee mill it is the table that moves: at X+ it goes to the left, so that the tool gets further to the right.</p>
+  <p class="care">Not sure? Take a small step and look. Before any way across: Z+ first, up and clear.</p>
+</article>
+
+<article id="home">
+  <h2>Home</h2>
+  <p>When it is switched on, the machine doesn't know where its table stands. Home tells it. From then on it knows how far it can go, and stops before the end of its travel.</p>
+  <ul>
+    <li><b>With home switches</b> the axes go there by themselves. Is the way clear?</li>
+    <li><b>Without switches</b> there is a mark on each axis, one line on the part that moves and one on the part that stands. Jog slowly until the lines meet, on all three, and only then press <q>Home the machine</q>.</li>
+  </ul>
+  <p>Until then the machine doesn't know its limits, so it only goes slowly. Look, and stop in time.</p>
+  <p>Home is a place of the <b>machine</b>. It has nothing to do with your block: that is <a href="#zero">zero</a>.</p>
+</article>
+
+<article id="zero">
+  <h2>Zero</h2>
+  <svg viewBox="0 0 240 120" role="img" aria-label="A block from above, zero at its left front corner, a hole measured from there"><rect class="metal" x="40" y="20" width="150" height="75"/><circle class="gap" cx="130" cy="50" r="10"/><path class="go" d="M40 108H130M123 104L130 108L123 112M22 95V50M18 57L22 50L26 57"/><path class="thin" d="M130 50V108M22 50H130"/><circle class="dot" cx="40" cy="95" r="5"/><text x="46" y="89">0</text><text x="78" y="105">X 1.8</text><text x="1" y="78">Y</text><text x="1" y="90">0.9</text></svg>
+  <p>A program says: a hole 1.8 to the right and 0.9 to the back. From where? From <b>zero</b>: one point of the block, which you show to the machine.</p>
+  <p>The page says in the Zero step where it is, for example at the left front corner, on top of the block. Every program has its own.</p>
+  <ul>
+    <li>X or Y wrong by a tenth: the whole part sits a tenth beside its place.</li>
+    <li>Z too low: everything is cut too deep, at worst into the vise. This is the zero to look at twice.</li>
+  </ul>
+  <p>The page keeps X and Y of a part you have cut before: <q>Same zero as last time</q>. That is only right when the block lies in the very same place, against a stop. Z is set anew for every block.</p>
+  <p>After a finished piece the page asks where the next block sits. Press <q>It sits just the same</q> only when it lies against the same stop, at the same height, and is as thick as the last one.</p>
+</article>
+
+<article id="sides">
+  <h2>Zero in X and Y</h2>
+  <svg viewBox="0 0 240 110" role="img" aria-label="An edge finder touches the left side of the block"><path class="metal" d="M110 45H230V105H110Z"/><path class="tool" d="M80 2H116V34H80Z"/><path class="tool" d="M86 37H110V84H86Z"/><path class="thin" d="M98 2V108M110 84V108"/><path class="go" d="M30 60H74M66 55L74 60L66 65"/><text x="99" y="102">½</text></svg>
+  <p>The easiest way is an edge finder: a pin whose tip wobbles, and runs true at the moment it touches.</p>
+  <ol>
+    <li>Put it in and let it turn: <q>Machine</q>, <q>Jog and run by hand</q>, <q>CW</q>. That is about 1200 rpm.</li>
+    <li>In the Zero step open <q>With an edge finder</q> and type how wide its tip is.</li>
+    <li>Bring it beside the left side of the block, its tip below the top edge.</li>
+    <li>Jog towards the block in steps of 0.001 until the tip runs true, and with one more step jumps aside.</li>
+    <li>Press <q>Left</q>. The page counts half the tip by itself.</li>
+    <li>Up, and the same at the front.</li>
+  </ol>
+  <p>Zero in the middle of the block? Touch left and right: the page takes the middle.</p>
+  <p>Turn the spindle off before the finder comes out.</p>
+</article>
+
+<article id="top">
+  <h2>Zero in Z</h2>
+  <svg viewBox="0 0 240 110" role="img" aria-label="An end mill stands on a slip of paper on the block"><path class="metal" d="M20 70H220V105H20Z"/><path class="tool" d="M100 2H140V65H100Z"/><path class="line" d="M100 30L140 14M100 48L140 32M100 65L140 49"/><path class="paper" d="M60 65H180V70H60Z"/><path class="go" d="M186 67H214M207 62L214 67L207 72M194 62L186 67L194 72"/></svg>
+  <p>The spindle stands still for this.</p>
+  <ol>
+    <li>Put in the tool that the page names, and lay a slip of paper on the block.</li>
+    <li>Bring the tool down over it. For the last bit take steps of 0.001, and move the paper with your fingers beside the tool, never under it.</li>
+    <li>When the tool just grips the paper, stop, and press <q>Z</q>.</li>
+  </ol>
+  <p>Paper is about 0.004 in thick, so all of it is cut that much too shallow. Where that counts, pull the paper out, go 0.004 down and press Z then.</p>
+  <p>The page says where Z zero is: mostly on top of the block. A rough block is seldom flat, so touch where the part will be.</p>
+  <p class="care">Now up with it: Z+ until it is clear of the block and the clamps.</p>
+</article>
+
+<article id="lengths">
+  <h2>Every tool has its own length</h2>
+  <svg viewBox="0 0 240 110" role="img" aria-label="Two tools in the same spindle: one reaches further down than the other"><path class="holder" d="M45 5H95V30H45ZM145 5H195V30H145Z"/><path class="tool" d="M58 30H82V70H58ZM163 30H177V88L170 94L163 88Z"/><path class="metal" d="M10 95H230V108H10Z"/><path class="thin" d="M100 70H200"/><path class="go" d="M125 70V93M120 86L125 93L130 86M120 77L125 70L130 77"/></svg>
+  <p>Zero was set with the first tool. The next one is longer or shorter, so the machine has to know by how much. Otherwise it drives the longer one into the block.</p>
+  <p>So each tool is shown the surface once. At the change press <q>Measure T2</q>, bring the tool down until it just touches, and press <q>T2 touches</q>. The page counts the difference.</p>
+  <ul>
+    <li>Is the top cut away already? Then the page says which height to touch, or type it under <q>Height it touches</q>.</li>
+    <li>Each tool has a holder of its own and never comes out of it? Tick <q>My tools stay in their holders: remember their lengths</q>, and the page asks once. With collets don't tick it: a cutter that was out is never as long as before.</li>
+    <li>Another cutter in the same holder: <q>Another cutter is in T2</q>. Its length is asked for again.</li>
+  </ul>
+</article>
+
+<article id="vise">
+  <h2>In a vise</h2>
+  <svg viewBox="0 0 240 120" role="img" aria-label="A block in a vise, on two parallels, seen from the side"><path class="holder" d="M20 45H70V100H20ZM170 45H220V100H170ZM20 100H220V115H20Z"/><path class="metal" d="M70 25H170V72H70Z"/><path class="tool" d="M72 72H82V100H72ZM158 72H168V100H158Z"/><path class="go" d="M196 35H176M183 30L176 35L183 40"/><text x="96" y="92">parallels</text></svg>
+  <ol>
+    <li>Brush the vise clean. One chip under the block, and it lies crooked.</li>
+    <li>Lay the block on two <b>parallels</b>, flat bars of the same height, so that enough of it stands over the jaws.</li>
+    <li>Tighten, then knock the block down with a soft hammer until no parallel can be moved.</li>
+    <li>Try to move the block by hand. If it moves, it will fly.</li>
+  </ol>
+  <p>The jaws need a quarter inch of the block, better more. Tell the page: <q>Held</q>, <q>In a vise</q>, and how deep it is <q>Gripped</q>. Then the program stays above the jaws, and what they hold is cut from the other side.</p>
+  <p>A part that stands high has to sit deeper, or it tips. A program for the whole part says how deep, and on which parallels. Where it can't sit deeper it says so: then stand an angle plate or a jack against it, and take light cuts.</p>
+  <p>Holes that go right through need air underneath. Keep the parallels out from under them.</p>
+  <p class="care">Is the vise bolted to the table? Is the handle off?</p>
+</article>
+
+<article id="softjaws">
+  <h2>Soft jaws</h2>
+  <svg viewBox="0 0 240 120" role="img" aria-label="Two aluminum bars in the vise with the shape of the part cut into them, a spacer low between them"><path class="holder" d="M10 62H40V104H10ZM200 62H230V104H200ZM10 104H230V116H10Z"/><path class="metal" d="M40 50H70V66H100V104H40ZM200 50H170V66H140V104H200Z"/><path class="tool" d="M100 90H140V104H100Z"/><path class="thin" d="M120 14V84"/></svg>
+  <p>A round or odd part has nothing flat for the vise to grip. Then the program cuts <b>soft jaws</b> first: two aluminum bars with the part's own shape in them.</p>
+  <ol>
+    <li>The page says how big the bars are and how wide the spacer is. Saw them before you start.</li>
+    <li>At the stop, take the part out. Stand the bars on the bed of the vise, one at each jaw, with the spacer low between them. Clamp.</li>
+    <li>The program cuts the shape, and stops again.</li>
+    <li>Open the vise only a little. Take the spacer out and clean the pocket. Lay the part in, down on the floor, and clamp.</li>
+  </ol>
+  <p class="care">The bars must not move between the cut and the clamping. Then the part's zero is known, and nothing has to be found.</p>
+</article>
+
+<article id="turn">
+  <h2>Turning the part</h2>
+  <svg viewBox="0 0 240 120" role="img" aria-label="The part comes up out of the vise, turns over and goes back against the same stop"><path class="holder" d="M20 70H70V108H20ZM170 70H220V108H170ZM20 108H220V118H20Z"/><path class="metal" d="M70 58H170V88H70Z"/><path class="tool" d="M72 88H82V108H72ZM158 88H168V108H158Z"/><path class="go" d="M84 44A38 26 0 0 1 156 44M148 38L156 44L158 34"/><path class="thin" d="M120 14V56"/></svg>
+  <p>A part cut from several sides is <b>one program</b>. <q>2 Cuts</q> says how often it goes into the vise, and what is cut each time. The 3D view shows how it is turned. At its end <q>Compare</q> holds the whole piece against the part.</p>
+  <ol>
+    <li>The page asks once for <b>your vise</b>: its stop, its jaws and your parallels.</li>
+    <li>First time in: push the block against the stop. Touch X off at the side by the stop, Y at the jaw that stands still. Measure how high the block is.</li>
+    <li>At a turn the machine stops: tool up, spindle and coolant off. The page shows how the part goes in next.</li>
+    <li>Take the part out and file its edges. Brush the vise, the stop and the parallels clean.</li>
+    <li>Turn it as it is shown, push it against the stop, down on the parallels, and clamp it. The page says when other parallels go in.</li>
+    <li>Hold <q>It is turned: hold</q>. Its zero is known already, from the stop, the jaw and the parallels.</li>
+  </ol>
+  <p>Not sure that it sits as before, or no stop? <q>Find it with the probe</q> or <q>Touch it off by hand</q> ends the run there. The probe says how far off it sits, and puts the zero right if you want.</p>
+  <p>Stopped in the middle? Under <q>Get ready to cut</q> you can begin with any holding again. Everything before it has to be cut already.</p>
+  <p class="care">The vise must not move between two holdings. When it or the stop was moved, find the zero anew.</p>
+</article>
+
+<article id="clamps">
+  <h2>With clamps</h2>
+  <svg viewBox="0 0 240 110" role="img" aria-label="A clamp lies on the block and on a heel that is a little higher"><path class="metal" d="M110 60H230V92H110Z"/><path class="holder" d="M10 92H230V108H10Z"/><path class="tool" d="M20 48H45V92H20Z"/><path class="tool" d="M18 38L140 48V60L18 49Z"/><path class="holder" d="M86 20H98V92H86ZM78 28H106V41H78Z"/></svg>
+  <ul>
+    <li>The far end of the clamp stands a little <b>higher</b> than the end on the block. Lower, and it pushes on the edge and slips.</li>
+    <li>The bolt is close to the block, not close to the far end.</li>
+    <li>Two clamps at least, one on each side.</li>
+    <li>Under a part that is cut free there is a board that may be cut into, never the bare table.</li>
+  </ul>
+  <p>Tell the page: <q>Held</q>, <q>With clamps</q>. It shows where they stand in the 3D view, you can drag them, and the program goes round them. It believes what you say: put the real ones exactly there, no bigger and no higher.</p>
+  <p>Only a ring round the part is cut, last of all and slowly at the end. The metal outside of it stays, for the clamps. Small bridges, the <a href="#w-tabs">tabs</a>, hold it. Don't leave out the clamps for that.</p>
+</article>
+
+<article id="holder">
+  <h2>The tool in its holder</h2>
+  <svg viewBox="0 0 240 110" role="img" aria-label="Left a short tool, right a long one that bends"><path class="holder" d="M45 5H95V35H45ZM145 5H195V35H145Z"/><path class="tool" d="M60 35H80V62H60Z"/><path class="tool" d="M160 35H180Q180 75 190 98L171 102Q160 75 160 35Z"/><path class="metal" d="M10 62H60V78H100V108H10Z"/><text x="50" y="98">stiff</text><text x="198" y="98">bends</text></svg>
+  <p>As <b>short</b> as it can be, and as long as it must. A tool that sticks out twice as far bends eight times as much. It howls, it cuts crooked and it breaks.</p>
+  <p>The page says how far each tool must stick out at least, at the change and on the <q>Setup sheet</q>. Give it a little more than that, not an inch more.</p>
+  <p>It also looks whether the <b>holder</b> hits the block, the vise or a clamp, and draws it over the cutter: red means it hits. Say under <q>Tools</q> which holder a tool sits in and how long it is, else the usual sizes are assumed.</p>
+  <ul>
+    <li>Only the smooth shank goes in the holder, never the cutting edges.</li>
+    <li>The collet is the size of the shank, clean and dry.</li>
+    <li>A drill in a chuck: tighten it in all three holes.</li>
+  </ul>
+  <p>The spindle turns clockwise, seen from above. A cutter for the other way round only burns.</p>
+</article>
+
+<article id="tools">
+  <h2>Which tool does what</h2>
+  <p>The page chooses the tools. This is what it chooses from.</p>
+  <div class="tools">
+    <section id="t-endmill"><svg viewBox="0 0 160 112" aria-hidden="true"><path class="metal" d="M8 60H60V85H100V60H152V105H8Z"/><path class="tool" d="M60 4H100V85H60Z"/><path class="line" d="M60 45L100 27M60 65L100 47M60 85L100 67"/></svg><h3>End mill</h3><p>The one for nearly everything: pockets, slots, steps, the way round a part. Cuts with its side and its end.</p></section>
+    <section id="t-ball"><svg viewBox="0 0 160 112" aria-hidden="true"><path class="metal" d="M8 60H60V68A20 20 0 0 0 100 68V60H152V105H8Z"/><path class="tool" d="M60 4H100V68A20 20 0 0 1 60 68Z"/><path class="line" d="M60 42L100 24M60 62L100 44M66 82L100 64"/></svg><h3>Ball end mill</h3><p>A round end, for curved faces. It goes over them in many close lines, and that takes time.</p></section>
+    <section id="t-bull"><svg viewBox="0 0 160 112" aria-hidden="true"><path class="metal" d="M8 60H60V77A8 8 0 0 0 68 85H92A8 8 0 0 0 100 77V60H152V105H8Z"/><path class="tool" d="M60 4H100V77A8 8 0 0 1 92 85H68A8 8 0 0 1 60 77Z"/><path class="line" d="M60 45L100 27M60 65L100 47M62 82L100 66"/></svg><h3>Corner-radius end mill</h3><p>An end mill with rounded corners. Leaves a small round where a wall meets the floor. Along the foot of a slope or a dome it is much quicker than a small ball.</p></section>
+    <section id="t-face"><svg viewBox="0 0 160 112" aria-hidden="true"><path class="metal" d="M8 50H30V60H152V105H8Z"/><path class="tool" d="M68 4H92V26H116L126 56H34L44 26H68Z"/><path class="insert" d="M30 46H42V60H30ZM118 46H130V60H118Z"/></svg><h3>Face mill</h3><p>Wide. Makes the top of a block flat in a few ways across. It can't go straight down into metal.</p></section>
+    <section id="t-indexable"><svg viewBox="0 0 160 112" aria-hidden="true"><path class="metal" d="M8 52H52V85H152V105H8Z"/><path class="tool" d="M62 4H98V24H106V82H54V24H62Z"/><path class="insert" d="M52 62H66V85H52ZM94 62H108V85H94Z"/><circle class="gap" cx="59" cy="72" r="3"/><circle class="gap" cx="101" cy="72" r="3"/></svg><h3>Indexable cutter</h3><p>A steel body with screwed-on carbide teeth, the inserts. A blunt insert is turned or changed, the body stays. All its inserts must be of the same kind, and tight.</p></section>
+    <section id="t-drill"><svg viewBox="0 0 160 112" aria-hidden="true"><path class="metal" d="M8 50H66V88L80 96L94 88V50H152V108H8Z"/><path class="tool" d="M66 4H94V88L80 96L66 88Z"/><path class="line" d="M66 40L94 20M66 60L94 40M66 80L94 60"/></svg><h3>Drill</h3><p>Holes, straight down. A deep hole is drilled in bites, and the drill comes up between them to bring out the chips.</p></section>
+    <section id="t-spot"><svg viewBox="0 0 160 112" aria-hidden="true"><path class="metal" d="M8 60H68L80 72L92 60H152V105H8Z"/><path class="tool" d="M62 4H98V54L80 72L62 54Z"/><path class="line" d="M62 40L98 28"/></svg><h3>Spot drill</h3><p>Short and stiff. Makes a small dent first, so that the long drill starts in the right place and doesn't wander.</p></section>
+    <section id="t-chamfer"><svg viewBox="0 0 160 112" aria-hidden="true"><path class="metal" d="M8 60H64L84 80V105H8Z"/><path class="tool" d="M64 4H124V60L94 90L64 60Z"/><path class="line" d="M94 90L84 40M94 90L112 44"/></svg><h3>Chamfer mill</h3><p>A cone. Takes the sharp edge off, or makes a slant along it. Sinks the head of a flat screw, too.</p></section>
+    <section id="t-v"><svg viewBox="0 0 160 112" aria-hidden="true"><path class="metal" d="M8 60H66L80 84L94 60H152V105H8Z"/><path class="tool" d="M66 4H94V60L80 84L66 60Z"/><path class="line" d="M80 84V44"/></svg><h3>V tool</h3><p>A sharp point, for letters, fine lines and V grooves. The deeper it goes, the wider the line. The point breaks easily.</p></section>
+    <section id="t-tap"><svg viewBox="0 0 160 112" aria-hidden="true"><path class="metal" d="M8 50H66V102H94V50H152V108H8Z"/><path class="tool" d="M72 4H88V34L94 38L90 42L94 46L90 50L94 54L90 58L94 62L90 66L94 70L90 74L94 78L88 88H72L66 78L70 74L66 70L70 66L66 62L70 58L66 54L70 50L66 46L70 42L66 38L72 34Z"/><path class="line" d="M66 46L94 38M66 54L94 46M66 62L94 54M66 70L94 62M66 78L94 70"/></svg><h3>Tap</h3><p>Cuts the thread for a screw into a drilled hole, one turn a thread. In a holder that gives a little, a <a href="#w-floating">floating holder</a>. The hole must have the tap's own drill size.</p></section>
+    <section id="t-threadmill"><svg viewBox="0 0 160 112" aria-hidden="true"><path class="metal" d="M8 50H52V104H108V50H152V108H8Z"/><path class="tool" d="M58 4H82V40H76V78L88 84L76 90H64L52 84L64 78V40H58Z"/><path class="go" d="M60 66A24 8 0 0 0 92 60M84 60L92 60L91 67"/></svg><h3>Thread mill</h3><p>Smaller than the hole. Goes round in it and cuts the thread bit by bit. Slower than a tap, but one tool makes many sizes, and it seldom gets stuck.</p></section>
+    <section id="t-reamer"><svg viewBox="0 0 160 112" aria-hidden="true"><path class="metal" d="M8 50H66V108H8ZM94 50H152V108H94Z"/><path class="tool" d="M72 4H88V30H94V96L90 100H70L66 96V30H72Z"/><path class="line" d="M73 34V97M80 34V99M87 34V97"/></svg><h3>Reamer</h3><p>Makes a drilled hole exactly right and smooth, for a pin. Takes off only a hair, and always follows the hole that is there.</p></section>
+    <section id="t-undercut"><svg viewBox="0 0 160 112" aria-hidden="true"><path class="metal" d="M8 45H70V68H50V90H110V68H90V45H152V105H8Z"/><path class="tool" d="M74 4H86V68H110V90H50V68H74Z"/><path class="line" d="M62 90L66 68M78 90L82 68M94 90L98 68"/></svg><h3>T-slot and dovetail cutter</h3><p>Wider at the bottom than its neck, for slots that are wider underneath. It comes in from the side, never from above.</p></section>
+  </div>
+</article>
+
+<article id="carbide">
+  <h2>High-speed steel or carbide</h2>
+  <ul>
+    <li><b>High-speed steel</b> (HSS) is tough. It forgives a shake or a mistake. It must run slowly, or it burns.</li>
+    <li><b>Carbide</b> is much harder. It may run about three or four times as fast. But it is brittle: a fall on the floor, a loose block or a shaking machine and it chips.</li>
+  </ul>
+  <p>Which is it? Carbide is heavier and darker grey, and a magnet hardly holds it. HSS sticks to a magnet well. A coating, gold, purple or black, says nothing about it.</p>
+  <p>The page plans the speed by it. Under <q>Tools</q> it goes by the words of each tool, such as "1/2 end mill, 3 flute, carbide". For those that say nothing there is one switch: <q>End mills that don't say what they are made of</q>.</p>
+  <p class="care">High-speed steel at the speed of carbide is burnt in seconds. When the page asks <q>It is carbide</q>, look at the tool first.</p>
+</article>
+
+<article id="corners">
+  <h2>Why inside corners stay round</h2>
+  <svg viewBox="0 0 240 110" role="img" aria-label="A pocket from above: the round cutter leaves its own radius in the corner"><rect class="metal" x="10" y="5" width="220" height="100"/><path class="gap" d="M60 20H180A20 20 0 0 1 200 40V70A20 20 0 0 1 180 90H60A20 20 0 0 1 40 70V40A20 20 0 0 1 60 20Z"/><circle class="tool" cx="180" cy="40" r="20"/><path class="line" d="M200 20V40M200 20H180"/></svg>
+  <p>A cutter is round. It can't get into a sharp inside corner, and leaves its own radius there. A smaller cutter leaves less, and takes longer.</p>
+  <p>The page says so: <q>a round cutter leaves its radius there</q>. That is no mistake in the program.</p>
+  <ul>
+    <li>Best is to draw the corner round, a bit bigger than the cutter's radius.</li>
+    <li>Does a square piece have to fit in? Drill a small hole into each corner first.</li>
+    <li>Outside corners come out sharp by themselves.</li>
+  </ul>
+</article>
+
+<article id="shop">
+  <h2>Tell the page what you have</h2>
+  <p>Programs are planned with the tools in the table and for the machine you describe. <q>Set up this shop</q>, in the menu, asks for all of it in two minutes; the details are under <q>Tools</q>, in the bar at the top.</p>
+  <ul>
+    <li><b>Untick</b> what is not in the drawer. Nothing is planned with it then.</li>
+    <li><b>Say what each tool is</b>, in plain words: "3/8 end mill, 2 flute, carbide". The page chooses by these words, not by the diameter alone.</li>
+    <li><b>Edges and shank</b>: how long the cutting edges are and how thick the shank is. With them the page knows how deep a tool can go.</li>
+    <li><b><q>This shop</q></b>, in the menu at the top right: how long a tool change takes, the coolant, milled or tapped threads, and how hard the machine may cut. On a light, old or worn mill start with <q>Gently: a light or worn machine</q>.</li>
+    <li><b>New to it?</b> <q>Bring in</q>, <q>Common sets</q> has the cutters that small shops buy. Take only sets that you have.</li>
+    <li><b>What a tool costs</b>: under <q>Tools</q>, <q>Prices</q>. The price of a part then has its share of the cutters, and <q>Costs</q> shows what they cost this month. Say <q>New one in</q> each time you change one, and why: from that the page learns how long they last.</li>
+    <li><b>Spindle</b>: the motor's horsepower and the top speed, from its plate.</li>
+    <li><b><q>Shelf</q></b>, in the menu: your bars, plates and offcuts. In 1 Part the page then says which piece wastes least, and what to saw off.</li>
+  </ul>
+</article>
+
+<article id="speed">
+  <h2>Speed and feed</h2>
+  <p><b>Speed</b> is how fast the tool turns, in turns a minute (rpm). <b>Feed</b> is how fast it goes through the metal, in inches a minute.</p>
+  <ul>
+    <li>Harder metal: slower.</li>
+    <li>Bigger tool: slower, as its edge has a longer way round.</li>
+    <li>Both belong together. Every tooth has to take a real chip. Too much and it breaks, too little and it rubs, gets hot and goes blunt.</li>
+  </ul>
+  <p>The page works both out, from the material, the tool, what it is made of and what the spindle can do. They are careful starting values. Is the material on the card the one in the vise? Tool steel, cast iron, titanium and others are behind <q>More</q>, and the line under the list says what each one needs.</p>
+  <p>Try with <q>Feed</q> and <q>Spindle</q> while it cuts. If a tool ran at another feed the whole time, the page asks afterwards whether to keep it.</p>
+  <table>
+    <tr><th>1/2 end mill, HSS</th><th>rpm, about</th></tr>
+    <tr><td>Aluminum</td><td>2300</td></tr>
+    <tr><td>Mild steel</td><td>600</td></tr>
+    <tr><td>Stainless</td><td>400</td></tr>
+  </table>
+</article>
+
+<article id="climb">
+  <h2>Climb and conventional</h2>
+  <svg viewBox="0 0 240 120" role="img" aria-label="Two cutters from above, both turning clockwise. Climb: the metal is on the right of its way. Conventional: on the left"><path class="metal" d="M70 5H115V100H94V52A24 24 0 0 1 70 28Z"/><circle class="tool" cx="70" cy="52" r="24"/><path class="go" d="M70 52V20M65 28L70 20L75 28"/><path class="line" d="M70 67A15 15 0 1 1 82 61M82 54L82 61L89 59"/><path class="metal" d="M125 5H170V28A24 24 0 0 1 146 52V100H125Z"/><circle class="tool" cx="170" cy="52" r="24"/><path class="go" d="M170 52V20M165 28L170 20L175 28"/><path class="line" d="M170 67A15 15 0 1 1 182 61M182 54L182 61L189 59"/><text x="40" y="115">climb</text><text x="128" y="115">conventional</text></svg>
+  <p>The spindle always turns clockwise. So it matters on which side of the tool the metal is.</p>
+  <ul>
+    <li><b>Climb</b>: the metal is on the right of the tool's way. Each tooth begins with a thick chip and ends with nothing. Cleaner, cooler, and easier on the tool.</li>
+    <li><b>Conventional</b>: the metal is on the left. Each tooth begins by rubbing. But it pushes against the feed, never with it.</li>
+  </ul>
+  <p>The G-code that this page writes cuts pockets and outlines by <b>climb</b> milling.</p>
+  <p class="care">Climb milling pulls at the table. With ball screws that is right. With the old screws and their play the table can jump into the cutter and break it. Measure the play first: jog 0.01 to and fro, with a dial indicator at the table. More than a few thousandths has to be repaired: there is no switch here for conventional milling.</p>
+</article>
+
+<article id="chips">
+  <h2>Chips and sound</h2>
+  <p>They tell you more than any number.</p>
+  <table>
+    <tr><th>You see or hear</th><th>It means</th></tr>
+    <tr><td>Even, small, thick curls or commas</td><td>Good.</td></tr>
+    <tr><td>Dust, or thin needles</td><td>It rubs. A bit more feed, or less speed.</td></tr>
+    <tr><td>Blue steel chips from a high-speed steel tool</td><td>Too fast. Turn the spindle down. (From carbide, brown or blue chips are normal.)</td></tr>
+    <tr><td>Aluminum sticks to the cutter</td><td>Too dry. Stop, take it off, more coolant.</td></tr>
+    <tr><td>Chips stay in the pocket or the slot</td><td>They are cut again and again. Clear them out, at a stop.</td></tr>
+    <tr><td>An even hum or hiss</td><td>Good.</td></tr>
+    <tr><td>A howl or a rattle</td><td><a href="#chatter">It shakes.</a></td></tr>
+    <tr><td>A squeal that gets louder</td><td>The tool is blunt or too hot. Stop.</td></tr>
+    <tr><td>A bang, then quiet</td><td><a href="#broken">Something broke.</a> E-stop.</td></tr>
+  </table>
+</article>
+
+<article id="coolant">
+  <h2>Coolant</h2>
+  <p>It cools, it makes things slide, and it washes the chips out. The last is often the most important.</p>
+  <ul>
+    <li><b>Aluminum</b> sticks to a dry tool. Flood, mist, or a few drops of cutting oil.</li>
+    <li><b>Steel</b>: flood or oil for high-speed steel. Carbide can run dry with air. Hot and cold in turn cracks it, so give it coolant all the time or not at all.</li>
+    <li><b>Stainless</b>: plenty, and never let it rub.</li>
+    <li><b>Brass, cast iron and plastic</b> are mostly cut dry. Suck the dust off.</li>
+  </ul>
+  <p>Say once what the machine has: in the menu at the top right, <q>This shop</q>, <q>Coolant</q>. New programs switch it on by themselves.</p>
+  <p class="care">No water on magnesium: its chips burn, and water makes it far worse. If you don't know what a light grey block is, don't cut it. Don't breathe the mist.</p>
+</article>
+
+<article id="by-hand">
+  <h2>Moving it by hand</h2>
+  <p>To <b>jog</b> is to move an axis by its button. It is in the Zero step, and under <q>Machine</q>, <q>Jog and run by hand</q>.</p>
+  <ul>
+    <li><q>Step</q>: how far one press goes. <q>CONT</q>: it moves as long as you hold the button.</li>
+    <li>Near the block take 0.01, for the last bit 0.001. Look at the tool, not at the screen.</li>
+    <li><q>Stop jog</q> and the Esc key stop it. So does letting go.</li>
+    <li><q>CW</q> turns the spindle the way that cuts, <q>CCW</q> the other way. <q>Auto</q> leaves it to the program.</li>
+    <li><q>Go home</q> takes the tool up, then away from the block. Quick.</li>
+    <li><q>One line at a time</q>: the machine waits after every line of the program. Good for the first way down.</li>
+    <li><q>Run one line now</q> runs what is typed, at once. Leave it alone until you can read G-code.</li>
+  </ul>
+  <p class="care">Z+ first. Most crashes by hand are a way across with the tool still down.</p>
+</article>
+
+<article id="refused">
+  <h2>The page says it can't be made</h2>
+  <p>It writes no program that would harm the part. What it says, and what helps:</p>
+  <ul>
+    <li><b>No such tool</b> in the table, a tap or a reamer for example: get one and add it, <q>Add that tool</q>. Or make the part with a hole or a thread you have a tool for.</li>
+    <li><b>Edges or neck too short</b>: the pocket is deeper than the tool can go. A longer tool, a wider corner, or less deep. Is the length in the table right?</li>
+    <li><b>Something over it is not cut</b>: one cut stands on another that was left out. Put it back in.</li>
+    <li><b>A clamp or a jaw in the way</b>: hold it somewhere else, or grip less.</li>
+    <li><b>Work on its bottom or its side</b>: that needs the part turned over. The program stops for that by itself: <a href="#turn">how to turn it</a>. One made for a single side has <q>Make the other side</q>.</li>
+    <li><b>The block is too small</b>, or does not fit on the machine. Are inches taken for millimetres?</li>
+  </ul>
+  <p><q>Make what can be made</q> leaves the rest out, and says what. That is a true answer, not a finished part.</p>
+</article>
+
+<article id="chatter">
+  <h2>It howls or shakes</h2>
+  <p>This is called chatter: tool, block or machine swing. It leaves waves on the wall and breaks edges. Press <q>Stop</q>, and go from the top down:</p>
+  <ol>
+    <li><b>Is the block tight?</b> Knock on it. Does a thin part swing? Hold it nearer to the cut.</li>
+    <li><b>Is the tool as short as it can be?</b> This helps most.</li>
+    <li><b>Is it sharp?</b> Feel it with a fingernail, spindle off: a sharp edge scrapes.</li>
+    <li><b><q>Spindle</q></b> down to 80%, and if that is worse, up a little.</li>
+    <li><b><q>Feed</q></b> a little <em>up</em>, when the chips are like dust.</li>
+    <li>Less at a time: in the menu, <q>This shop</q>, <q>Gently: a light or worn machine</q>, and make the program again.</li>
+  </ol>
+  <p>Still there? A smaller cutter pushes less. Or lock what need not move, and look for play in the machine.</p>
+</article>
+
+<article id="burns">
+  <h2>It smokes, or the tool turns blue</h2>
+  <p>Oil on a hot tool smokes a little: that alone does no harm. More and more smoke, sparks or a blue tool mean trouble.</p>
+  <ol>
+    <li>Press <q>Stop</q>, then <q>Reset</q>, and take the tool up with Z+.</li>
+    <li>Look at the edges. Blue or shiny round edges are gone. The tool never cuts well again.</li>
+    <li>Look for the reason, or the next one burns as well:</li>
+  </ol>
+  <ul>
+    <li>High-speed steel, planned as <a href="#carbide">carbide</a>?</li>
+    <li>Harder material than the card says?</li>
+    <li>Feed turned down for a long time, so that it only rubbed?</li>
+    <li>Chips stuck in a deep slot, or no <a href="#coolant">coolant</a> there?</li>
+    <li>The spindle turning the wrong way? Clockwise, seen from above.</li>
+  </ul>
+</article>
+
+<article id="broken">
+  <h2>A tool broke</h2>
+  <ol>
+    <li>E-stop. The machine goes on without a tool, and the next one runs into what this one left.</li>
+    <li>Power on again, then Z+, up and clear.</li>
+    <li>Find <b>all</b> the pieces. One left in the pocket breaks the next tool. A drill that is stuck in its hole has to come out.</li>
+    <li>Why? Block loose, sticking out too far, blunt, chips packed, wrong material. Without the reason it happens again.</li>
+    <li>Put in a new one. Its length is <b>not</b> the old one's: set it again.</li>
+    <li>In <q>Get ready to cut</q>: <q>Start again at T2 instead</q> begins with this tool, and leaves out what the others have cut. If that is not there, choose it under <q>Begin with the first tool</q>.</li>
+  </ol>
+  <p class="care">That is only right while the block has not moved and is cut by all the tools before. Else start from the beginning, slowly.</p>
+</article>
+
+<article id="moved">
+  <h2>The block moved</h2>
+  <p>You hear a bump, or a wall suddenly has a step. Press <q>Stop</q>, then <q>Reset</q>, and take the tool up.</p>
+  <p>Zero is not where it was, so this piece can't simply go on. Don't push the block back by eye.</p>
+  <ol>
+    <li>Find out why: too little in the jaws, a chip under it, an oily jaw, one parallel loose, too hard a cut.</li>
+    <li>Clamp it better, and set X, Y and Z zero again. For a piece that is half cut, set them on faces that are finished.</li>
+    <li>Run it in the air, and see whether the tool goes where the metal is already gone.</li>
+  </ol>
+  <p>A cheap block is often better thrown away than saved.</p>
+</article>
+
+<article id="size">
+  <h2>It came out too big or too small</h2>
+  <p>First: is it cool, is the burr off, and did you measure twice?</p>
+  <table>
+    <tr><th>What is wrong</th><th>Look at</th></tr>
+    <tr><td>Outside a bit too big, pockets a bit too small</td><td>The cutter is thinner than the table says, or it bends. A reground cutter always is.</td></tr>
+    <tr><td>All depths wrong by the same</td><td>Z zero.</td></tr>
+    <tr><td>Depths wrong with one tool only</td><td>The length of that tool.</td></tr>
+    <tr><td>Everything beside its place</td><td>X or Y zero.</td></tr>
+    <tr><td>One side of the part thicker than the other</td><td>A chip under the block, or it was not knocked down.</td></tr>
+    <tr><td>25 times too big or too small</td><td>Inches taken for millimetres.</td></tr>
+  </table>
+  <p>The first one the page puts right for you: open <q>Measured, and it is a little off</q> under <q>Program</q>, type what you measured, and press <q>Make it again with that</q>. If the piece is still clamped, the new program takes off what was left on.</p>
+  <p>Is it always out by the same, or are round holes a little egg-shaped? Then measure the mill itself: <q>Machine</q>, <q>Check the machine</q> goes with you step by step.</p>
+  <p>Too small can't be put back. So let the first one be a trial piece.</p>
+  <p>Must a size be right, for a bearing or a pin? Say so under <q>Cuts</q>, <q>Sizes that must be right</q>: it is cut last and lightly. If you want, the program stops before that, and you measure.</p>
+</article>
+
+<article id="estop">
+  <h2>Stop, Reset and E-stop</h2>
+  <table>
+    <tr><th></th><th>What it does</th><th>When</th></tr>
+    <tr><td><b>Red button on the machine</b></td><td>Everything off, whatever the computer does.</td><td>Danger. Something breaks, slips or catches. Don't think: hit it.</td></tr>
+    <tr><td><b><q>E-STOP</q></b> on this page</td><td>The same by way of the computer and its network.</td><td>Only when you can't reach the red one.</td></tr>
+    <tr><td><b><q>Stop</q></b></td><td>Holds the movement. <b>Spindle and coolant go on.</b></td><td>To look, or when it sounds wrong.</td></tr>
+    <tr><td><b><q>Reset</q></b></td><td>Gives up this run.</td><td>After a stop, when you don't want to go on.</td></tr>
+  </table>
+  <p>After an E-stop: is everybody well? Then release the red button and turn the power on. The tool may still be in the metal: Z+ first, before anything goes across. The next start asks for what it needs.</p>
+  <p class="care">Try the red button once at the start of every day, with nothing cutting. Everybody in the shop knows where it is.</p>
+</article>
+
+<article id="never">
+  <h2>What never to do</h2>
+  <ul class="never">
+    <li>Gloves, rings, long sleeves, loose long hair or a cord round the neck at a turning spindle. It winds them up, and your hand with them.</li>
+    <li>Fingers, a rag or a brush near a turning cutter. It looks as if it stood still. It doesn't.</li>
+    <li>Leave the wrench on the drawbar, or the key in the chuck.</li>
+    <li>Take chips off by hand.</li>
+    <li>Measure, or touch the piece, while the spindle turns.</li>
+    <li>Cut without glasses. That goes for whoever watches, too.</li>
+    <li>Walk away from a machine that is cutting, or work alone at night.</li>
+    <li>Hold the piece with your hand, not even for one small hole.</li>
+    <li>Start it from another room, or while somebody has a hand in it. Look, and say it aloud.</li>
+    <li>Cut what you don't know. Magnesium burns, and some dusts are poison.</li>
+    <li>Bridge a guard, a switch or the red button.</li>
+    <li>Work tired. Tomorrow the block is still there.</li>
+  </ul>
+</article>
+
+<article id="words">
+  <h2>Words explained</h2>
+  <dl>
+    <dt id="w-block">Block</dt><dd>See Stock.</dd>
+    <dt id="w-burr">Burr</dt><dd>The thin, sharp rim of metal that a cutter leaves on an edge. Filed or scraped off.</dd>
+    <dt id="w-carbide">Carbide</dt><dd>A very hard material for cutters, much faster than high-speed steel, but it chips easily. <a href="#carbide">More</a></dd>
+    <dt id="w-chamfer">Chamfer</dt><dd>A slant instead of a sharp edge.</dd>
+    <dt id="w-chatter">Chatter</dt><dd>The tool or the block swings and howls. <a href="#chatter">More</a></dd>
+    <dt id="w-chuck">Collet, chuck</dt><dd>What grips the tool: a collet is a slit sleeve for one size, a chuck has three jaws for many.</dd>
+    <dt id="w-conversational">Conversational</dt><dd>A program in steps a person can read, such as "drill" or "pocket", which the machine turns into G-code by itself.</dd>
+    <dt id="w-coolant">Coolant</dt><dd>What cools the tool, makes it slide and washes the chips out. <a href="#coolant">More</a></dd>
+    <dt id="w-counterbore">Counterbore</dt><dd>A wider, flat step at the top of a hole, so that a screw's round head sits in it.</dd>
+    <dt id="w-countersink">Countersink</dt><dd>A cone at the top of a hole, for a flat screw's head.</dd>
+    <dt id="w-drawbar">Drawbar</dt><dd>The long bolt through the spindle that pulls the tool holder tight.</dd>
+    <dt id="w-dxf">DXF, SVG</dt><dd>Files with a flat drawing: lines without a depth.</dd>
+    <dt id="w-finder">Edge finder</dt><dd>A pin with a tip that jumps aside when it touches, to find out where a side of the block is. <a href="#sides">More</a></dd>
+    <dt id="w-face">Face</dt><dd>To cut the top of the block flat, before anything else.</dd>
+    <dt id="w-feed">Feed</dt><dd>How fast the tool goes through the metal, in inches or millimetres a minute. <a href="#speed">More</a></dd>
+    <dt id="w-fillet">Fillet</dt><dd>A round instead of a sharp corner.</dd>
+    <dt id="w-floating">Floating holder</dt><dd>A holder for taps that gives a little up and down, so that the tap follows its own thread and doesn't break.</dd>
+    <dt id="w-flute">Flute</dt><dd>The groove beside a cutting edge, where the chips go. "3 flute": three edges. Two or three for aluminum, four for steel.</dd>
+    <dt id="w-gcode">G-code</dt><dd>The language the machine reads: every move as a line of letters and numbers. You don't have to know it.</dd>
+    <dt id="w-gear">Low gear</dt><dd>Slow and strong, on a spindle with two gears. The program says which one it wants; change it only when the spindle stands still.</dd>
+    <dt id="w-hss">High-speed steel</dt><dd>A tough steel for cutters, cheaper and slower than carbide. HSS for short. <a href="#carbide">More</a></dd>
+    <dt id="w-holder">Holder</dt><dd>What sits in the spindle and grips the tool: the further the tool sticks out of it, the more it bends. <a href="#holder">More</a></dd>
+    <dt id="w-home">Home</dt><dd>The machine's own starting point, found once after it is switched on, so that it knows where it is and how far it can go. <a href="#home">More</a></dd>
+    <dt id="w-insert">Insert</dt><dd>A small carbide plate that is screwed on a cutter. <a href="#t-indexable">More</a></dd>
+    <dt id="w-jaws">Jaws</dt><dd>The two parts of a vise that grip the block. <a href="#vise">More</a></dd>
+    <dt id="w-jog">Jog</dt><dd>To move the machine by hand with its buttons, a step at a time or as long as one is held. <a href="#by-hand">More</a></dd>
+    <dt id="w-length">Tool length</dt><dd>How far a tool reaches down, counted from the one that Z zero was set with. <a href="#lengths">More</a></dd>
+    <dt id="w-m">M codes</dt><dd>Lines of a program that switch something: M3 spindle on, M8 coolant on, M6 tool change, M0 stop and wait.</dd>
+    <dt id="w-outline">Outline</dt><dd>The way round the outside of the part.</dd>
+    <dt id="w-parallels">Parallels</dt><dd>Two flat bars of the same height, to lay the block on in a vise.</dd>
+    <dt id="w-pocket">Pocket</dt><dd>A hollow with a flat floor and walls round it.</dd>
+    <dt id="w-rapid">Rapid</dt><dd>The quick moves between the cuts, through the air. The part of a program that hits clamps. <a href="#cutting">More</a></dd>
+    <dt id="w-reamer">Reamer</dt><dd>A tool that takes a drilled hole to its exact size. <a href="#t-reamer">More</a></dd>
+    <dt id="w-rpm">rpm</dt><dd>Turns a minute.</dd>
+    <dt id="w-spindle">Spindle</dt><dd>The part of the machine that turns the tool.</dd>
+    <dt id="w-spot">Spot</dt><dd>A small dent that shows the drill where to start.</dd>
+    <dt id="w-step">STEP</dt><dd>A file with a whole part in three dimensions, from a CAD program.</dd>
+    <dt id="w-stock">Stock</dt><dd>The block of metal before it is cut.</dd>
+    <dt id="w-tabs">Tabs</dt><dd>Small bridges that hold the part in its block until the end, about a quarter inch wide: you saw them through afterwards.</dd>
+    <dt id="w-tap">Tap</dt><dd>A tool that cuts a thread into a hole. <a href="#t-tap">More</a></dd>
+    <dt id="w-threadmill">Thread mill</dt><dd>A small cutter that goes round in a hole and cuts its thread bit by bit. <a href="#t-threadmill">More</a></dd>
+    <dt id="w-probe">Touch probe</dt><dd>A feeler in place of the tool, with which the machine finds the sides of the block by itself.</dd>
+    <dt id="w-table">Tool table</dt><dd>The machine's list of tools: the number, the width and the length of each, T1, T2 and so on. <a href="#shop">More</a></dd>
+    <dt id="w-offset">Work offset</dt><dd>One of the machine's nine places to keep a zero, named G54, G55 and so on: with one block it is always the first.</dd>
+    <dt id="w-zero">Zero</dt><dd>The one point of the block from which the program counts every distance. <a href="#zero">More</a></dd>
+  </dl>
+</article>
+</main>
+<footer id="hb-foot" hidden><a id="hb-prev"></a><a id="hb-next"></a></footer>
+<script type="module" src="handbook.js"></script>
+</body>
+</html>

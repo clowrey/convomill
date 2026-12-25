@@ -1,0 +1,1403 @@
+{
+ "schema_version": 1,
+ "name": "sensor_mount",
+ "units": "mm",
+ "origin": "corner",
+ "stock_bbox": {
+  "x": [
+   0.0,
+   80.0
+  ],
+  "y": [
+   0.0,
+   50.0
+  ],
+  "z": [
+   -30.0,
+   0.0
+  ]
+ },
+ "stock": {
+  "x": 80.0,
+  "y": 50.0,
+  "z": 30.0
+ },
+ "part_script": "# Sensor mount, cut from four sides: a pocket on top, three M5 threads in the front, a cable slot in the right side, a seat below.\nfrom build123d import *\nfrom mill import *\n\nunits(\"mm\")\nLOW = (Align.MIN, Align.MIN, Align.MIN)\nUP = (Align.CENTER, Align.CENTER, Align.MIN)\n\n# Block\nlength = 80             # Length\nwidth = 50              # Width\ntall = 30               # Height\n\n# Pocket on top\npocket_x = 50           # Pocket length\npocket_y = 28           # Pocket width\npocket_deep = 12        # Pocket depth\n\n# Front\nthreads_z = 9           # Threads, height of their middle\nspacing = 20            # Threads, apart\n\n# Below\nseat = 24               # Seat diameter\nseat_deep = 4           # Seat depth\n\npart = Box(length, width, tall, align=LOW)\npart -= Pos(12, (width - pocket_y) / 2, tall - pocket_deep) * extrude(Pos(pocket_x / 2, pocket_y / 2) * RectangleRounded(pocket_x, pocket_y, 5), pocket_deep)\npart -= [Pos(x, y, 0) * Cylinder(2.75, tall, align=UP) for x in (6, length - 6) for y in (6, width - 6)]\npart -= tapped_hole(\"M5\", at=[(length / 2 + n * spacing, 0, threads_z) for n in (-1, 0, 1)], depth=9, drill_depth=12, face=\"-Y\", method=\"machine_tap\")\npart -= Pos(length, width / 2, tall - 7) * Rotation(0, -90, 0) * Rotation(0, 0, 90) * extrude(SlotOverall(10, 6), 18)\npart -= Pos(37, width / 2, 0) * Cylinder(seat / 2, seat_deep, align=UP)\n\nbreak_edges(0.3)\nsetup(\"top\", origin=\"corner\")\n",
+ "part_setup": "top",
+ "part_cam": {
+  "out": "dp",
+  "material": "aluminum",
+  "maxRpm": 3750,
+  "spot": true,
+  "coolant": true,
+  "tabs": true,
+  "name": "sensor_mount",
+  "over": {}
+ },
+ "part_cuts": {
+  "cuts": [
+   {
+    "key": "pocket 1.4567 0.9843 0.4724",
+    "title": "POCKET 50.00 \u00d7 28.00",
+    "kind": "pocket",
+    "n": 1,
+    "z": -0.47244094488188976,
+    "tool": 149,
+    "size": [
+     1.9685,
+     1.10236
+    ],
+    "rpm": 3750,
+    "feed": 29.5,
+    "skip": false,
+    "must": false,
+    "group": "clear",
+    "plan": [
+     3750,
+     29.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     11,
+     154,
+     10,
+     153,
+     9
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "walls 1.4567 0.9843 0.4724",
+    "title": "WALLS OF POCKET 50.00 \u00d7 28.00",
+    "kind": "walls",
+    "n": 1,
+    "z": -0.47244094488188976,
+    "tool": 149,
+    "size": [
+     1.9685,
+     1.10236
+    ],
+    "rpm": 3750,
+    "feed": 29.5,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     3750,
+     29.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     149,
+     5,
+     148,
+     114,
+     147
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "spot",
+    "title": "SPOT",
+    "kind": "spot",
+    "n": 4,
+    "z": -0.08661417322834648,
+    "tool": 22,
+    "rpm": 900,
+    "feed": 8.1,
+    "skip": false,
+    "must": true,
+    "group": "spot",
+    "plan": [
+     900,
+     8.1
+    ],
+    "choices": [
+     22,
+     221,
+     222,
+     223,
+     224,
+     225,
+     226,
+     227,
+     229,
+     230,
+     231,
+     232,
+     233,
+     234
+    ],
+    "options": [
+     22,
+     221,
+     222,
+     223,
+     224
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "drill 0.2165",
+    "title": "DRILL 5.50",
+    "kind": "drill",
+    "n": 4,
+    "z": -1.2761575414268382,
+    "tool": 477,
+    "rpm": 3550,
+    "feed": 14,
+    "skip": false,
+    "must": false,
+    "group": "drill",
+    "plain": true,
+    "plan": [
+     3550,
+     14
+    ],
+    "choices": [
+     313,
+     477,
+     2,
+     16,
+     108,
+     109,
+     110,
+     141,
+     142,
+     143,
+     144
+    ],
+    "options": [
+     477
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "broken",
+    "title": "BREAK SHARP EDGES 0.30",
+    "kind": "broken",
+    "n": 6,
+    "z": -0.07181102362204725,
+    "tool": 244,
+    "rpm": 3750,
+    "feed": 22.5,
+    "skip": false,
+    "must": false,
+    "group": "broken",
+    "plan": [
+     3750,
+     22.5
+    ],
+    "choices": [
+     22,
+     221,
+     222,
+     223,
+     224,
+     241,
+     242,
+     243,
+     244,
+     245,
+     246,
+     247,
+     260,
+     261,
+     262,
+     263
+    ],
+    "options": [
+     244,
+     243,
+     245,
+     242,
+     223
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "-Z bore 0.9449",
+    "title": "BORE 24.00",
+    "kind": "bore",
+    "n": 1,
+    "z": -0.15748031496062992,
+    "tool": 11,
+    "size": [
+     0.94488
+    ],
+    "rpm": 3750,
+    "feed": 45,
+    "skip": false,
+    "must": false,
+    "group": "bore",
+    "plan": [
+     3750,
+     45
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     16,
+     17,
+     18,
+     19,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156
+    ],
+    "options": [
+     11,
+     154,
+     10,
+     153,
+     9
+    ],
+    "notes": [],
+    "holding": 2
+   },
+   {
+    "key": "-Z broken",
+    "title": "BREAK SHARP EDGES 0.30",
+    "kind": "broken",
+    "n": 6,
+    "z": -0.07181102362204725,
+    "tool": 244,
+    "rpm": 3750,
+    "feed": 22.5,
+    "skip": false,
+    "must": false,
+    "group": "broken",
+    "plan": [
+     3750,
+     22.5
+    ],
+    "choices": [
+     22,
+     221,
+     222,
+     223,
+     224,
+     241,
+     242,
+     243,
+     244,
+     245,
+     246,
+     247,
+     260,
+     261,
+     262,
+     263
+    ],
+    "options": [
+     244,
+     243,
+     245,
+     242,
+     223
+    ],
+    "notes": [],
+    "holding": 2
+   },
+   {
+    "key": "-Y spot",
+    "title": "SPOT",
+    "kind": "spot",
+    "n": 3,
+    "z": -0.0661417322834646,
+    "tool": 22,
+    "rpm": 900,
+    "feed": 8.1,
+    "skip": false,
+    "must": true,
+    "group": "spot",
+    "plan": [
+     900,
+     8.1
+    ],
+    "choices": [
+     22,
+     221,
+     222,
+     223,
+     224,
+     225,
+     226,
+     227,
+     229,
+     230,
+     231,
+     232,
+     233,
+     234
+    ],
+    "options": [
+     22,
+     221,
+     222,
+     223,
+     224
+    ],
+    "notes": [],
+    "holding": 3
+   },
+   {
+    "key": "-Y drill 0.1654",
+    "title": "DRILL 4.20",
+    "kind": "drill",
+    "n": 3,
+    "z": -0.5221170965599933,
+    "tool": 471,
+    "rpm": 3750,
+    "feed": 11,
+    "skip": false,
+    "must": false,
+    "group": "drill",
+    "plan": [
+     3750,
+     11
+    ],
+    "choices": [
+     378,
+     471,
+     1,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141
+    ],
+    "options": [
+     471
+    ],
+    "notes": [],
+    "holding": 3
+   },
+   {
+    "key": "-Y tap M5x0.8",
+    "title": "TAP M5x0.8",
+    "kind": "tap",
+    "n": 3,
+    "z": -0.4015748031496063,
+    "tool": 555,
+    "rpm": 600,
+    "feed": 18.897637795275596,
+    "skip": false,
+    "must": true,
+    "group": "tap",
+    "plan": [
+     600,
+     2.1
+    ],
+    "choices": [
+     555
+    ],
+    "options": [
+     555
+    ],
+    "notes": [
+     "a floating holder, and a bottoming tap for the full depth"
+    ],
+    "holding": 3
+   },
+   {
+    "key": "-Y broken",
+    "title": "BREAK SHARP EDGES 0.30",
+    "kind": "broken",
+    "n": 4,
+    "z": -0.07181102362204725,
+    "tool": 244,
+    "rpm": 3750,
+    "feed": 22.5,
+    "skip": false,
+    "must": false,
+    "group": "broken",
+    "plan": [
+     3750,
+     22.5
+    ],
+    "choices": [
+     22,
+     221,
+     222,
+     223,
+     224,
+     241,
+     242,
+     243,
+     244,
+     245,
+     246,
+     247,
+     260,
+     261,
+     262,
+     263
+    ],
+    "options": [
+     244,
+     243,
+     245,
+     242,
+     223
+    ],
+    "notes": [],
+    "holding": 3
+   },
+   {
+    "key": "+X pocket 0.2756 0.9843 0.7418",
+    "title": "SLOT 6.00 \u00d7 10.00",
+    "kind": "pocket",
+    "n": 1,
+    "z": -0.7417848110198975,
+    "tool": 111,
+    "size": [
+     0.23622,
+     0.3937
+    ],
+    "rpm": 3750,
+    "feed": 16.5,
+    "skip": false,
+    "must": false,
+    "group": "clear",
+    "plan": [
+     3750,
+     16.5
+    ],
+    "choices": [
+     1,
+     2,
+     16,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145
+    ],
+    "options": [
+     2,
+     143,
+     16,
+     110,
+     144
+    ],
+    "notes": [],
+    "holding": 4
+   },
+   {
+    "key": "+X walls 0.2756 0.9843 0.7418",
+    "title": "WALLS OF SLOT 6.00 \u00d7 10.00",
+    "kind": "walls",
+    "n": 1,
+    "z": -0.7417848110198975,
+    "tool": 111,
+    "size": [
+     0.23622,
+     0.3937
+    ],
+    "rpm": 3750,
+    "feed": 16.5,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     3750,
+     16.5
+    ],
+    "choices": [
+     1,
+     2,
+     16,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145
+    ],
+    "options": [
+     111,
+     144,
+     110,
+     16,
+     143
+    ],
+    "notes": [],
+    "holding": 4
+   },
+   {
+    "key": "+X broken",
+    "title": "BREAK SHARP EDGES 0.30",
+    "kind": "broken",
+    "n": 2,
+    "z": -0.07181102362204725,
+    "tool": 244,
+    "rpm": 3750,
+    "feed": 22.5,
+    "skip": false,
+    "must": false,
+    "group": "broken",
+    "plan": [
+     3750,
+     22.5
+    ],
+    "choices": [
+     22,
+     221,
+     222,
+     223,
+     224,
+     241,
+     242,
+     243,
+     244,
+     245,
+     246,
+     247,
+     260,
+     261,
+     262,
+     263
+    ],
+    "options": [
+     244,
+     243,
+     245,
+     242,
+     223
+    ],
+    "notes": [],
+    "holding": 4
+   }
+  ],
+  "holes": [
+   {
+    "d": 0.21654,
+    "n": 4,
+    "thread": "",
+    "ream": false,
+    "holding": 1
+   },
+   {
+    "d": 0.94488,
+    "n": 1,
+    "thread": "",
+    "ream": false,
+    "holding": 2
+   },
+   {
+    "d": 0.16535,
+    "n": 3,
+    "thread": "M5x0.8",
+    "ream": false,
+    "holding": 3
+   }
+  ],
+  "tools": [
+   {
+    "tool": 149,
+    "out": 0.5024,
+    "deep": 0.4724,
+    "wall": 0.4724,
+    "say": ""
+   },
+   {
+    "tool": 22,
+    "out": 0.1166,
+    "deep": 0.0866,
+    "wall": 0,
+    "say": ""
+   },
+   {
+    "tool": 477,
+    "out": 1.3062,
+    "deep": 1.2762,
+    "wall": 1.2762,
+    "say": ""
+   },
+   {
+    "tool": 244,
+    "out": 0.1018,
+    "deep": 0.0718,
+    "wall": 0,
+    "say": ""
+   },
+   {
+    "tool": 11,
+    "out": 0.1875,
+    "deep": 0.1575,
+    "wall": 0.1575,
+    "say": ""
+   },
+   {
+    "tool": 471,
+    "out": 0.5521,
+    "deep": 0.5221,
+    "wall": 0.5221,
+    "say": ""
+   },
+   {
+    "tool": 555,
+    "out": 0.4316,
+    "deep": 0.4016,
+    "wall": 0.4016,
+    "say": ""
+   },
+   {
+    "tool": 111,
+    "out": 0.7718,
+    "deep": 0.7418,
+    "wall": 0.7418,
+    "say": "it goes 18.8 mm down beside a wall: its edges, or a neck no thicker than it, must be that long"
+   }
+  ],
+  "whole": {
+   "raw": {
+    "min": [
+     0,
+     0,
+     -1.1811023622047243
+    ],
+    "max": [
+     3.149606299212598,
+     1.968503937007874,
+     0
+    ]
+   },
+   "holdings": [
+    {
+     "n": 1,
+     "side": "Top",
+     "face": "+Z",
+     "setup": "top",
+     "origin": "corner",
+     "words": "Top up",
+     "stand": "",
+     "say": "Push it against the stop, down on the parallels, and clamp it.",
+     "how": {
+      "kind": "vise",
+      "jaws": "Y",
+      "grip": 0.25,
+      "long": 3.149606299212595,
+      "from": 0,
+      "to": 3.149606299212598,
+      "at": [
+       1.8791779445537948e-06,
+       1.9685020578299297
+      ],
+      "open": 1.9685001786519851,
+      "thin": false,
+      "lies": {
+       "z": -1.1811018447034942,
+       "share": 1,
+       "holds": true
+      },
+      "over": 0.9311018447034942,
+      "parallels": 1.5,
+      "words": "In the vise, 6.3 mm deep in the jaws, on parallels 38.1 mm high",
+      "touch": {
+       "at": [
+        0,
+        1.968503937007874,
+        -1.1811023622047243
+       ],
+       "flat": [
+        true,
+        true,
+        true
+       ]
+      },
+      "stop": "left",
+      "fixed": "back",
+      "wide": 6,
+      "high": 1.75,
+      "thick": 1.968503937007874
+     },
+     "turn": null,
+     "zero": {
+      "wcs": "G54",
+      "all": [
+       "G54"
+      ],
+      "add": null,
+      "sure": null,
+      "from": null
+     },
+     "times": 1,
+     "box": {
+      "min": [
+       0,
+       0,
+       -1.1811023622047243
+      ],
+      "max": [
+       3.149606299212598,
+       1.968503937007874,
+       0
+      ]
+     },
+     "size": [
+      3.14961,
+      1.9685,
+      1.1811
+     ],
+     "minutes": 4.761188325726513,
+     "changes": 4,
+     "tools": [
+      149,
+      22,
+      477,
+      244
+     ],
+     "ok": true,
+     "errors": [],
+     "left": []
+    },
+    {
+     "n": 2,
+     "side": "Bottom",
+     "face": "-Z",
+     "setup": "bottom",
+     "origin": "corner",
+     "words": "Bottom up",
+     "stand": "Turn the part over front to back, so that its left side stays on the left.",
+     "say": "Turn the part over front to back, so that its left side stays on the left. Push it against the stop, down on the parallels, and clamp it.",
+     "how": {
+      "kind": "vise",
+      "jaws": "Y",
+      "grip": 0.25,
+      "long": 3.149606299212595,
+      "from": 0,
+      "to": 3.149606299212598,
+      "at": [
+       1.8791779445537948e-06,
+       1.9685020578299297
+      ],
+      "open": 1.9685001786519851,
+      "thin": false,
+      "lies": {
+       "z": -1.1811018447034942,
+       "share": 0.6305506216696269,
+       "holds": true
+      },
+      "over": 0.9311018447034942,
+      "parallels": 1.5,
+      "words": "In the vise, 6.3 mm deep in the jaws, on parallels 38.1 mm high",
+      "touch": {
+       "at": [
+        0,
+        1.968503937007874,
+        -1.1811023622047243
+       ],
+       "flat": [
+        true,
+        true,
+        true
+       ]
+      },
+      "stop": "left",
+      "fixed": "back",
+      "wide": 6,
+      "high": 1.75,
+      "thick": 1.968503937007874
+     },
+     "turn": {
+      "rows": [
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        -1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ],
+      "shift": [
+       0,
+       1.968503937007874,
+       -1.1811023622047243
+      ],
+      "axis": "X"
+     },
+     "zero": {
+      "wcs": "G55",
+      "all": [
+       "G55"
+      ],
+      "add": [
+       0,
+       0,
+       0
+      ],
+      "sure": {
+       "x": "",
+       "y": "",
+       "z": ""
+      },
+      "from": "G54",
+      "height": "Z is as exact as the height that was typed for the block: measure it"
+     },
+     "times": 1,
+     "box": {
+      "min": [
+       0,
+       0,
+       -1.1811023622047243
+      ],
+      "max": [
+       3.149606299212598,
+       1.968503937007874,
+       0
+      ]
+     },
+     "size": [
+      3.14961,
+      1.9685,
+      1.1811
+     ],
+     "minutes": 1.7400523924512972,
+     "changes": 2,
+     "tools": [
+      11,
+      244
+     ],
+     "ok": true,
+     "errors": [],
+     "left": []
+    },
+    {
+     "n": 3,
+     "side": "Front",
+     "face": "-Y",
+     "setup": "front",
+     "origin": "corner",
+     "words": "Front up",
+     "stand": "Stand it with its front up and its top towards the back. Its left side stays on the left.",
+     "say": "Stand it with its front up and its top towards the back. Its left side stays on the left. Push it against the stop, down on the parallels, now 25.4 mm high, and clamp it.",
+     "how": {
+      "kind": "vise",
+      "jaws": "Y",
+      "grip": 0.75,
+      "long": 2.755905511811021,
+      "from": 0,
+      "to": 3.149606299212598,
+      "at": [
+       2.772053395669407e-07,
+       1.1811020849993845
+      ],
+      "open": 1.181101807794045,
+      "thin": false,
+      "lies": {
+       "z": -1.9685024583230808,
+       "share": 1,
+       "holds": true
+      },
+      "over": 1.2185024583230808,
+      "parallels": 1,
+      "words": "In the vise, 19 mm deep in the jaws, on parallels 25.4 mm high",
+      "touch": {
+       "at": [
+        0,
+        1.1811023622047243,
+        -1.968503937007874
+       ],
+       "flat": [
+        true,
+        true,
+        true
+       ]
+      },
+      "stop": "left",
+      "fixed": "back",
+      "wide": 6,
+      "high": 1.75,
+      "thick": 1.1811023622047243
+     },
+     "turn": {
+      "rows": [
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ],
+       [
+        0,
+        1,
+        0
+       ]
+      ],
+      "shift": [
+       0,
+       0,
+       -1.968503937007874
+      ],
+      "axis": "X"
+     },
+     "zero": {
+      "wcs": "G56",
+      "all": [
+       "G56"
+      ],
+      "add": [
+       0,
+       0.7874015748031498,
+       0.28740157480314976
+      ],
+      "sure": {
+       "x": "",
+       "y": "",
+       "z": ""
+      },
+      "from": "G54",
+      "height": "Z is as exact as the height that was typed for the block: measure it"
+     },
+     "times": 1,
+     "box": {
+      "min": [
+       0,
+       0,
+       -1.968503937007874
+      ],
+      "max": [
+       3.149606299212598,
+       1.1811023622047243,
+       0
+      ]
+     },
+     "size": [
+      3.14961,
+      1.1811,
+      1.9685
+     ],
+     "minutes": 1.3433802587740178,
+     "changes": 4,
+     "tools": [
+      22,
+      471,
+      555,
+      244
+     ],
+     "ok": true,
+     "errors": [],
+     "left": []
+    },
+    {
+     "n": 4,
+     "side": "Right",
+     "face": "+X",
+     "setup": "right",
+     "origin": "corner",
+     "words": "Right up",
+     "stand": "Stand it with its right side up and its top to the left. Its front stays in front. It stands 80 mm high and is only 30 mm thick: hold it against something upright.",
+     "say": "Turn the vise first, so that its jaws close left to right. Its zero is found anew then. Stand it with its right side up and its top to the left. Its front stays in front. It stands 80 mm high and is only 30 mm thick: hold it against something upright. Push it against the stop, down on the parallels, now 15.9 mm high, and clamp it. Only 39.1 mm of the jaws touch it, and it is open in between. If it is not in their middle, clamp a 30 mm spacer between them at their other end, or the jaw tilts.",
+     "how": {
+      "kind": "vise",
+      "jaws": "X",
+      "grip": 1.125,
+      "long": 1.5378937007874036,
+      "from": 0,
+      "to": 1.968503937007874,
+      "at": [
+       2.772053395669407e-07,
+       1.1811020849993845
+      ],
+      "open": 1.181101807794045,
+      "thin": false,
+      "lies": {
+       "z": -3.1496062623031493,
+       "share": 1,
+       "holds": true
+      },
+      "over": 2.0246062623031493,
+      "parallels": 0.625,
+      "words": "In the vise, 28.6 mm deep in the jaws, on parallels 15.9 mm high",
+      "touch": {
+       "at": [
+        1.1811023622047243,
+        0,
+        -3.149606299212598
+       ],
+       "flat": [
+        true,
+        true,
+        true
+       ]
+      },
+      "stop": "left",
+      "fixed": "back",
+      "wide": 6,
+      "high": 1.75,
+      "thick": 1.1811023622047243,
+      "along": "Only 39.1 mm of the jaws touch it, and it is open in between. If it is not in their middle, clamp a 30 mm spacer between them at their other end, or the jaw tilts",
+      "notes": [
+       "Turn the vise first, so that its jaws close left to right. Its zero is found anew then"
+      ]
+     },
+     "turn": {
+      "rows": [
+       [
+        0,
+        -1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ],
+       [
+        1,
+        0,
+        0
+       ]
+      ],
+      "shift": [
+       1.1811023622047243,
+       0,
+       -3.149606299212598
+      ],
+      "axis": "Z"
+     },
+     "zero": {
+      "wcs": "G57",
+      "all": [
+       "G57"
+      ],
+      "add": null,
+      "sure": null,
+      "from": null
+     },
+     "times": 1,
+     "box": {
+      "min": [
+       0,
+       0,
+       -3.149606299212598
+      ],
+      "max": [
+       1.1811023622047243,
+       1.968503937007874,
+       0
+      ]
+     },
+     "size": [
+      1.1811,
+      1.9685,
+      3.14961
+     ],
+     "minutes": 3.238115038991749,
+     "changes": 2,
+     "tools": [
+      111,
+      244
+     ],
+     "ok": true,
+     "errors": [],
+     "left": []
+    }
+   ],
+   "ways": [
+    {
+     "id": "own",
+     "holdings": 4,
+     "done": true,
+     "taken": true,
+     "planned": true,
+     "minutes": 11.082736015943578,
+     "why": "",
+     "words": "Begun from its top, turned 3 times, all of it made"
+    },
+    {
+     "id": "one",
+     "holdings": 1,
+     "done": false,
+     "taken": false,
+     "planned": false,
+     "minutes": 4.761188325726513,
+     "words": "Only from its top, held once",
+     "why": "What is cut from the other sides stays as it is"
+    }
+   ],
+   "never": "",
+   "check": {
+    "done": true,
+    "cell": 0.013464377532887378,
+    "left": [],
+    "words": "All of it is made"
+   }
+  }
+ },
+ "made_with": {
+  "149": [
+   0.3937,
+   "10 mm end mill, carbide, sim tool"
+  ],
+  "22": [
+   0.5,
+   "[CHAMFER 90] 1/2 90-deg spot drill, sim tool, length 0"
+  ],
+  "477": [
+   0.21654,
+   "[DRILL 118] 5.5 mm drill, sim tool"
+  ],
+  "244": [
+   0.375,
+   "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
+  ],
+  "11": [
+   0.75,
+   "3/4 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  ],
+  "471": [
+   0.16535,
+   "[DRILL 118] 4.2 mm drill, sim tool"
+  ],
+  "555": [
+   0.19685,
+   "M5x0.8 tap for a 4.2 mm hole, sim tool"
+  ],
+  "111": [
+   0.21875,
+   "7/32 end mill, 2 flute, carbide, sim tool"
+  ]
+ },
+ "made_text": "086d4433fa78ab8145d0498937725aaf0cd6076c7e3e3c731878068a730eb6bc",
+ "title": "Sensor mount, cut from four sides: a pocket on top, three M5 threads in the front, a cable slot in the right side, a seat below",
+ "example": true
+}

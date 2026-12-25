@@ -1,0 +1,7 @@
+{
+ "schema_version": 1,
+ "name": "seal_housing_not_complete",
+ "units": "inch",
+ "part_script": "from build123d import *\nfrom mill import *\n\nunits(\"inch\")\nTOP = (Align.CENTER, Align.CENTER, Align.MAX)\n\n# A TEST: the program beside this does not finish the part, and the check has to say so.\n# It cuts the outside 0.3 deep instead of 0.75, and taps two holes that nobody drilled.\npart = Box(5, 4, 0.75, align=(Align.MIN, Align.MIN, Align.MAX))\npart = fillet(part.edges().filter_by(Axis.Z), 0.375)\n\n# bearing bore and the ball-nosed groove for the cover's seal\npart -= Pos(2.5, 2, 0) * Cylinder(0.6875, 0.6, align=TOP)\npart -= Pos(2.5, 2, -0.015) * Torus(0.9, 0.125)\npart -= Pos(2.5, 2, 0) * (Cylinder(1.025, 0.015, align=TOP) - Cylinder(0.775, 0.015, align=TOP))\n\n# two bores through, four counterbores\nfor x in (1, 4):\n    part -= Pos(x, 2, 0) * Cylinder(0.375, 0.75, align=TOP)\nfor x, y in [(0.75, 0.75), (4.25, 0.75), (4.25, 3.25), (0.75, 3.25)]:\n    part -= Pos(x, y, 0) * Cylinder(0.375, 0.25, align=TOP)\n\n# cover screws, tapped as deep as they are drilled\npart -= tapped_hole(\"5/16-18\", at=[(2.5, 0.75), (2.5, 3.25)], depth=0.55, drill_depth=0.55, tip=False)\n\nsetup(\"top\")\nvise(jaws=\"Y\", grip=0.25)\n",
+ "part_setup": ""
+}

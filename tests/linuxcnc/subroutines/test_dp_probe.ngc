@@ -1,0 +1,52 @@
+(test_dp_probe.ngc - dp_probe cases, checked by tests/linuxcnc/subroutines/check_ngc.py)
+(Each case starts with a DEBUG line "case NAME tool=#5410"; the next line is the call, the line)
+(after it prints the results. The standalone interpreter's G38.2 "touches" at the end of the)
+(probe move, so every result is predictable. Moves that set up a case follow a DEBUG setup line.)
+(Arguments: mode x y z dist f dia r2 setwcs)
+G20 G17 G90 G40 G94
+T16 M6 G43 (0.2 in stylus: radius 0.1)
+G0 X0 Y0 Z2
+(DEBUG, case xplus tool=#5410)
+o<dp_probe> call [0] [1] [2] [-0.3] [0.5] [5] [0] [1] [0]
+(DEBUG, result px=#<_dp_px> py=#<_dp_py> pz=#<_dp_pz> pd=#<_dp_pd>)
+(DEBUG, case xminus tool=#5410)
+o<dp_probe> call [1] [1] [2] [-0.3] [0.4] [5] [0] [1] [0]
+(DEBUG, result px=#<_dp_px> py=#<_dp_py> pz=#<_dp_pz> pd=#<_dp_pd>)
+(DEBUG, case yplus tool=#5410)
+o<dp_probe> call [2] [-1] [0.5] [-0.2] [0.3] [4] [0] [0.5] [0]
+(DEBUG, result px=#<_dp_px> py=#<_dp_py> pz=#<_dp_pz> pd=#<_dp_pd>)
+(DEBUG, case yminus tool=#5410)
+o<dp_probe> call [3] [-1] [0.5] [-0.2] [0.3] [4] [0] [0.5] [0]
+(DEBUG, result px=#<_dp_px> py=#<_dp_py> pz=#<_dp_pz> pd=#<_dp_pd>)
+(DEBUG, case zminus tool=#5410)
+o<dp_probe> call [4] [2] [2] [0.2] [0.5] [3] [0] [1] [0]
+(DEBUG, result px=#<_dp_px> py=#<_dp_py> pz=#<_dp_pz> pd=#<_dp_pd>)
+(DEBUG, case bore tool=#5410)
+o<dp_probe> call [5] [3] [1] [-0.25] [0.1] [5] [1.5] [0.5] [0]
+(DEBUG, result px=#<_dp_px> py=#<_dp_py> pz=#<_dp_pz> pd=#<_dp_pd>)
+(DEBUG, case boss tool=#5410)
+o<dp_probe> call [6] [-2] [-1] [-0.25] [0.15] [5] [2] [0.5] [0]
+(DEBUG, result px=#<_dp_px> py=#<_dp_py> pz=#<_dp_pz> pd=#<_dp_pd>)
+(DEBUG, setup)
+G0 Z0 (start below the clearance plane)
+G18 G91 (the caller's modes must come back)
+(DEBUG, case modes tool=#5410)
+o<dp_probe> call [0] [0] [0] [-0.3] [0.5] [5] [0] [1] [0]
+(DEBUG, modes after plane=#<_plane> absolute=#<_absolute>)
+G17 G90
+(DEBUG, case set_g55_x tool=#5410)
+o<dp_probe> call [0] [1] [2] [-0.3] [0.5] [5] [0] [1] [2]
+(DEBUG, wcs n=2 x=#5241 y=#5242 z=#5243)
+(DEBUG, case set_g54_z tool=#5410)
+o<dp_probe> call [4] [2] [2] [0.2] [0.5] [3] [0] [1] [1]
+(DEBUG, wcs n=1 x=#5221 y=#5222 z=#5223)
+(DEBUG, setup)
+G10 L2 P1 X0 Y0 Z0 (back to a zero G54 for the next case)
+(DEBUG, case set_g59_3_bore tool=#5410)
+o<dp_probe> call [5] [3] [1] [-0.25] [0.1] [5] [1.5] [0.5] [9]
+(DEBUG, wcs n=9 x=#5381 y=#5382 z=#5383)
+(DEBUG, case set_g56_boss tool=#5410)
+o<dp_probe> call [6] [-2] [-1] [-0.25] [0.15] [5] [2] [0.5] [3]
+(DEBUG, wcs n=3 x=#5261 y=#5262 z=#5263)
+(DEBUG, case end)
+M2

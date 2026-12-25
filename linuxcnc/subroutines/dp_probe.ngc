@@ -1,0 +1,200 @@
+(info: dp_probe - probe a point X+ X- Y+ Y- or Z-, a bore centre or a boss centre; can set a work offset)
+o<dp_probe> sub
+#<mode> = #1 (=4 Mode 0-6)
+#<x> = #2 (=0 Start X)
+#<y> = #3 (=0 Start Y)
+#<z> = #4 (=0 Probe Z)
+#<dist> = #5 (=0.5 Max travel)
+#<f> = #6 (=5 Probe feed)
+#<dia> = #7 (=1 Nominal dia)
+#<r2> = #8 (=1 Clearance Z)
+#<setwcs> = #9 (=0 Set G54..)
+(Modes: 0 X+, 1 X-, 2 Y+, 3 Y- single point at Z z; 4 Z- surface from start Z z; 5 bore centre,)
+(4 touches from inside, starting near the centre; 6 boss centre, 4 touches from outside.)
+(Moves: clearance r2 first if below it, rapid to the start XY at r2, feed down to z at the probe)
+(feed, G38.2. A guarded descent, G38.3, is not in the engine's subset. dist is the travel for)
+(modes 0-4; for 5 and 6 it is the allowance on each side of the nominal diameter dia: the probe)
+(starts dist outside the nominal boss wall and travels 2 x dist; in a bore it travels from the)
+(start to dist past the nominal wall. Stylus radius = tool table diameter / 2: single points are)
+(moved by it to the touched surface, diameters are corrected by it.)
+(Results: #<_dp_px> #<_dp_py> #<_dp_pz>: point, or bore/boss centre; #<_dp_pd>: measured)
+(diameter, average of the X and Y spans, 0 for the single-point modes.)
+(setwcs 1..9: G10 L20 makes the found point the origin of G54..G59.3 in the probed axes only,)
+(X for 0 1, Y for 2 3, Z for 4, X and Y for 5 6. End: at r2 above the start, or above the centre.)
+(No probe: G38.2 itself stops the program when it gets no contact. A machine without a probe can)
+(also set #<_dp_no_probe> = 1, for example in its startup code, and dp_probe aborts up front.)
+
+#<dp_abs> = #<_absolute>
+#<dp_plane> = #<_plane>
+G90 G17
+
+o801 if [EXISTS[#<_dp_no_probe>]]
+  o802 if [#<_dp_no_probe> NE 0]
+    (abort, dp_probe: no probe on this machine, _dp_no_probe is set)
+  o802 endif
+o801 endif
+o803 if [[#<mode> LT 0] OR [#<mode> GT 6] OR [#<mode> NE FIX[#<mode>]]]
+  (abort, dp_probe: mode must be 0 to 6)
+o803 endif
+o804 if [#<dist> LE 0]
+  (abort, dp_probe: travel dist must be > 0)
+o804 endif
+o805 if [#<f> LE 0]
+  (abort, dp_probe: probe feed must be > 0)
+o805 endif
+o806 if [#<r2> LT #<z>]
+  (abort, dp_probe: clearance r2 must not be below the probing Z)
+o806 endif
+o807 if [[#<setwcs> LT 0] OR [#<setwcs> GT 9] OR [#<setwcs> NE FIX[#<setwcs>]]]
+  (abort, dp_probe: setwcs must be 0, or 1 to 9 for G54 to G59.3)
+o807 endif
+(#5410 is in the machine's units also after G20 or G21: td is the tool diameter in the program's)
+#<td> = [#5410 * [1 + 24.4 * #<_metric>] / [1 + 24.4 * [#<_metric_machine> EQ 1]]]
+#<tr> = [#<td> / 2]
+o840 if [[#<mode> NE 4] AND [#<tr> LE 0]]
+  (abort, dp_probe: stylus diameter #<td> must be > 0 for XY/bore/boss probing)
+o840 endif
+o808 if [#<mode> GE 5]
+  o809 if [#<dia> LE 0]
+    (abort, dp_probe: bore and boss modes need the nominal diameter dia > 0)
+  o809 endif
+o808 endif
+o810 if [#<mode> EQ 5]
+  #<rn> = [#<dia> / 2 - #<tr>]
+  o811 if [#<rn> LE 0]
+    (abort, dp_probe: the stylus does not fit in the bore)
+  o811 endif
+o810 endif
+o812 if [#<mode> EQ 6]
+  #<rn> = [#<dia> / 2 + #<tr>]
+  o813 if [#<dist> GE #<rn>]
+    (abort, dp_probe: dist would take the probe past the boss centre)
+  o813 endif
+o812 endif
+
+o814 if [#<_z> LT #<r2>]
+  G0 Z#<r2>
+o814 endif
+#<_dp_pd> = 0
+
+o820 if [#<mode> LE 3]
+  (single point: probe from the start along one axis, back off to the start)
+  #<dx> = 0
+  #<dy> = 0
+  o821 if [#<mode> EQ 0]
+    #<dx> = 1
+  o821 elseif [#<mode> EQ 1]
+    #<dx> = -1
+  o821 elseif [#<mode> EQ 2]
+    #<dy> = 1
+  o821 else
+    #<dy> = -1
+  o821 endif
+  G0 X#<x> Y#<y>
+  G1 Z#<z> F#<f>
+  G38.2 X[#<x> + #<dx> * #<dist>] Y[#<y> + #<dy> * #<dist>] F#<f>
+  #<_dp_px> = [#5061 + #<dx> * #<tr>]
+  #<_dp_py> = [#5062 + #<dy> * #<tr>]
+  #<_dp_pz> = #5063
+  G0 X#<x> Y#<y>
+  G0 Z#<r2>
+  #<qx> = #<x>
+  #<qy> = #<y>
+o820 elseif [#<mode> EQ 4]
+  (surface: probe down from the start Z)
+  G0 X#<x> Y#<y>
+  G1 Z#<z> F#<f>
+  G38.2 Z[#<z> - #<dist>] F#<f>
+  #<_dp_px> = #5061
+  #<_dp_py> = #5062
+  #<_dp_pz> = #5063
+  G0 Z#<r2>
+  #<qx> = #<x>
+  #<qy> = #<y>
+o820 elseif [#<mode> EQ 5]
+  (bore: X+ and X- from the start, then Y+ and Y- through the X centre found)
+  #<reach> = [#<rn> + #<dist>]
+  G0 X#<x> Y#<y>
+  G1 Z#<z> F#<f>
+  G38.2 X[#<x> + #<reach>] F#<f>
+  #<xp> = #5061
+  G0 X#<x>
+  G38.2 X[#<x> - #<reach>] F#<f>
+  #<xm> = #5061
+  #<xc> = [[#<xp> + #<xm>] / 2]
+  G0 X#<xc>
+  G38.2 Y[#<y> + #<reach>] F#<f>
+  #<yp> = #5062
+  G0 Y#<y>
+  G38.2 Y[#<y> - #<reach>] F#<f>
+  #<ym> = #5062
+  #<yc> = [[#<yp> + #<ym>] / 2]
+  #<_dp_pz> = #5063
+  G0 Y#<yc>
+  G0 Z#<r2>
+  #<_dp_px> = #<xc>
+  #<_dp_py> = #<yc>
+  #<_dp_pd> = [[[#<xp> - #<xm>] + [#<yp> - #<ym>]] / 2 + 2 * #<tr>]
+  #<qx> = #<xc>
+  #<qy> = #<yc>
+o820 else
+  (boss: from outside on each side, up to r2 between the sides)
+  #<out> = [#<rn> + #<dist>]
+  #<in> = [#<rn> - #<dist>]
+  G0 X[#<x> + #<out>] Y#<y>
+  G1 Z#<z> F#<f>
+  G38.2 X[#<x> + #<in>] F#<f>
+  #<xp> = #5061
+  G0 X[#<x> + #<out>]
+  G0 Z#<r2>
+  G0 X[#<x> - #<out>]
+  G1 Z#<z> F#<f>
+  G38.2 X[#<x> - #<in>] F#<f>
+  #<xm> = #5061
+  G0 X[#<x> - #<out>]
+  G0 Z#<r2>
+  #<xc> = [[#<xp> + #<xm>] / 2]
+  G0 X#<xc> Y[#<y> + #<out>]
+  G1 Z#<z> F#<f>
+  G38.2 Y[#<y> + #<in>] F#<f>
+  #<yp> = #5062
+  G0 Y[#<y> + #<out>]
+  G0 Z#<r2>
+  G0 Y[#<y> - #<out>]
+  G1 Z#<z> F#<f>
+  G38.2 Y[#<y> - #<in>] F#<f>
+  #<ym> = #5062
+  #<_dp_pz> = #5063
+  G0 Y[#<y> - #<out>]
+  G0 Z#<r2>
+  #<yc> = [[#<yp> + #<ym>] / 2]
+  G0 X#<xc> Y#<yc>
+  #<_dp_px> = #<xc>
+  #<_dp_py> = #<yc>
+  #<_dp_pd> = [[[#<xp> - #<xm>] + [#<yp> - #<ym>]] / 2 - 2 * #<tr>]
+  #<qx> = #<xc>
+  #<qy> = #<yc>
+o820 endif
+
+(work offset: the tool now stands at qx qy r2, so these values put the origin at the found point)
+o830 if [#<setwcs> GT 0]
+  o831 if [#<mode> LE 1]
+    G10 L20 P#<setwcs> X[#<qx> - #<_dp_px>]
+  o831 elseif [#<mode> LE 3]
+    G10 L20 P#<setwcs> Y[#<qy> - #<_dp_py>]
+  o831 elseif [#<mode> EQ 4]
+    G10 L20 P#<setwcs> Z[#<r2> - #<_dp_pz>]
+  o831 else
+    G10 L20 P#<setwcs> X[#<qx> - #<_dp_px>] Y[#<qy> - #<_dp_py>]
+  o831 endif
+o830 endif
+
+o890 if [#<dp_plane> EQ 180]
+  G18
+o890 elseif [#<dp_plane> EQ 190]
+  G19
+o890 endif
+o891 if [#<dp_abs> EQ 0]
+  G91
+o891 endif
+o<dp_probe> endsub

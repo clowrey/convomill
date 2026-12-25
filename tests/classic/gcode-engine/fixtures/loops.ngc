@@ -1,0 +1,65 @@
+(loops.ngc - while, do, repeat, break, continue, if/elseif/else)
+G20 G90 G17 F10
+#<i> = 0
+o100 while [#<i> LT 5]
+  #<i> = [#<i> + 1]
+  o101 if [#<i> EQ 2]
+    o100 continue
+  o101 elseif [#<i> EQ 4]
+    o100 break
+  o101 else
+    G1 X#<i>
+  o101 endif
+o100 endwhile
+(DEBUG, while done i=#<i>)
+#<j> = 10
+o200 do
+  G1 Y[#<j> / 10]
+  #<j> = [#<j> + 1]
+o200 while [#<j> LT 3]
+(DEBUG, do ran once j=#<j>)
+o300 repeat [3]
+  G91 G1 Z-0.1
+o300 endrepeat
+G90
+#<a> = 0
+o400 repeat [2.5] (repeat counts round half to even: 2 passes)
+  #<a> = [#<a> + 1]
+o400 endrepeat
+o402 repeat [3.5]
+  #<a> = [#<a> + 10]
+o402 endrepeat
+(DEBUG, repeat a=#<a>)
+#<d> = 0
+o410 do
+  #<d> = [#<d> + 1]
+  o411 if [#<d> EQ 2]
+    o410 continue
+  o411 endif
+  o412 if [#<d> GE 4]
+    o410 break
+  o412 endif
+  G1 X[#<d> / 10]
+o410 while [1]
+(DEBUG, do with continue and break d=#<d>)
+#<k> = 0
+#<total> = 0
+o500 while [#<k> LT 3]
+  #<m> = 0
+  o501 while [#<m> LT 3]
+    #<total> = [#<total> + 1]
+    #<m> = [#<m> + 1]
+  o501 endwhile
+  #<k> = [#<k> + 1]
+o500 endwhile
+(DEBUG, nested total=#<total>)
+o600 if [0]
+  (DEBUG, not printed)
+o600 elseif [1]
+  (DEBUG, elseif taken)
+o600 elseif [1]
+  (DEBUG, second elseif not taken)
+o600 else
+  (DEBUG, else not taken)
+o600 endif
+M2

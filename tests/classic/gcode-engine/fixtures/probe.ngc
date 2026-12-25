@@ -1,0 +1,23 @@
+(probe.ngc - G38.x as the standalone interpreter runs it: the probe trips at the target)
+G20 G17 G90 G40 G94
+T16 M6 G43
+G0 X0 Y0 Z1
+F5
+G38.2 Z-1
+(DEBUG, probe 5061=#5061 5062=#5062 5063=#5063 5070=#5070 z=#<_z>)
+G0 Z1
+G38.3 X1
+(DEBUG, probe 5061=#5061 5070=#5070 x=#<_x>)
+G91 G38.2 Y-0.5
+G90
+(DEBUG, incremental probe 5062=#5062 y=#<_y>)
+G55 G0 X0 Y0
+G38.2 X0.5
+(DEBUG, probe in G55 5061=#5061)
+G54
+G21
+G0 Z10
+G38.2 Z-5
+(DEBUG, mm probe 5063=#5063 z=#<_z>)
+G20
+M2

@@ -1,0 +1,17 @@
+/* The drawing of the part (next_drawing.js), over the 3D view like the drawing for the laser: what is said of it on the left, the paper on the right */
+#drawing { position: absolute; z-index: 6; inset: 0; display: flex; flex-direction: column; background: var(--panel); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+#drawing > .bar { padding: 8px 14px; }
+.drawing-in { flex: 1; min-height: 0; display: grid; grid-template-columns: 340px 1fr; }
+.drawing-set { overflow: auto; padding: 6px 14px 20px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+.drawing-set p, .drawing-set h3 { margin: 0; } .drawing-set h3 { font-size: 15px; margin-top: 8px; } .drawing-set .dim { font-size: 14px; } .drawing-set > .quiet, .drawing-tools > .quiet { align-self: flex-start; padding: 0; }
+.drawing-set .two { grid-template-columns: 118px 1fr; } .drawing-set input, .drawing-set select, .drawing-set textarea { width: 100%; min-width: 0; min-height: 40px; } .drawing-set textarea { resize: vertical; }
+.drawing-tools { display: flex; flex-direction: column; gap: 8px; min-height: 92px; } .drawing-out { display: flex; gap: 10px; align-items: baseline; justify-content: space-between; } .drawing-out span { overflow-wrap: anywhere; }
+.drawing-paper { position: relative; overflow: auto; background: #6b7078; } .drawing-paper > svg { display: block; width: 100%; height: auto; } .drawing-paper > p { color: #fff; padding: 14px; } .drawing-paper > iframe { display: block; width: 100%; height: 100%; border: 0; background: #fff; color-scheme: light; }
+.sheet .hold { fill: transparent; stroke: none; } .sheet.edit .item { cursor: grab; touch-action: none; } .sheet.edit .item:hover .hold { fill: rgba(20, 110, 220, 0.12); } .sheet.edit .item.picked .hold { fill: rgba(20, 110, 220, 0.24); } .sheet.adding, .sheet.adding .item { cursor: crosshair; }
+.edge-dot { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: rgba(20, 110, 220, 0.75); pointer-events: none; }
+.drawing-print { position: fixed; right: 0; bottom: 0; width: 1px; height: 1px; border: 0; opacity: 0; }
+@media (max-width: 760px) {
+  #drawing { border-bottom: 0; } #drawing > .bar { padding: 6px 12px; flex-wrap: wrap; } #drawing > .bar h2 { flex: 1 1 100%; font-size: 17px; } #drawing > .bar .grow { display: none; } #drawing > .bar button { padding: 0 10px; flex: 1 1 auto; }
+  /* (the drawing first, what is said of it under it) */
+  .drawing-in { display: flex; flex-direction: column; overflow: auto; } .drawing-set { border-right: 0; overflow: visible; flex: none; } .drawing-paper { order: -1; flex: none; max-height: 52vh; border-bottom: 1px solid var(--line); } .drawing-paper > svg { width: 900px; } .drawing-paper > iframe { height: 80vh; }
+}

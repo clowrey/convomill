@@ -1,0 +1,160 @@
+(info: dp_oval_bowl - ball endmill ellipsoidal oval bowl pocket, Z levels from center out)
+o<dp_oval_bowl> sub
+#<cx> = #1 (=0 Center X)
+#<cy> = #2 (=0 Center Y)
+#<ztop> = #3 (=0 Top Z)
+#<zbot> = #4 (=-0.5 Bottom Z)
+#<len_x> = #5 (=3.0 Oval length X)
+#<wid_y> = #6 (=1.6 Oval width Y)
+#<dz> = #7 (=0.05 Z step)
+#<step> = #8 (=0.06 XY stepover)
+#<rot> = #9 (=0 Rotation deg)
+#<f> = #10 (=18 Feed rate)
+#<fp> = #11 (=8 Plunge feed)
+#<r2> = #12 (=0.5 Clearance Z)
+#<dir> = #13 (=0 0=CCW 1=CW)
+
+#<dp_abs> = #<_absolute>
+#<dp_plane> = #<_plane>
+G90 G17
+
+(#5410 is in the machine's units also after G20 or G21: td is the tool diameter in the program's)
+#<td> = [#5410 * [1 + 24.4 * #<_metric>] / [1 + 24.4 * [#<_metric_machine> EQ 1]]]
+#<tr> = [#<td> / 2]
+o1001 if [#<tr> LE 0]
+  (abort, dp_oval_bowl: ball endmill has no diameter in the tool table)
+o1001 endif
+#<a> = [#<len_x> / 2]
+#<b> = [#<wid_y> / 2]
+#<c> = [#<ztop> - #<zbot>]
+#<min_ab> = #<a>
+o1002 if [#<b> LT #<min_ab>]
+  #<min_ab> = #<b>
+o1002 endif
+o1003 if [[#<len_x> LE 0] OR [#<wid_y> LE 0] OR [#<min_ab> LE #<tr>]]
+  (abort, dp_oval_bowl: oval half-axes must be larger than ball radius)
+o1003 endif
+o1004 if [#<c> LE 0]
+  (abort, dp_oval_bowl: bottom Z must be below top Z)
+o1004 endif
+o1040 if [[#<min_ab> * #<min_ab> / #<c>] LT [#<tr> - 0.0001]]
+  (abort, dp_oval_bowl: bottom curvature radius min_ab^2/depth is smaller than ball radius)
+o1040 endif
+o1005 if [[#<dz> LE 0] OR [#<step> LT 0] OR [#<f> LE 0] OR [#<fp> LE 0]]
+  (abort, dp_oval_bowl: dz, feed, and plunge feed must be > 0 and step >= 0)
+o1005 endif
+o1006 if [#<r2> LT #<ztop>]
+  (abort, dp_oval_bowl: clearance r2 must not be below ztop)
+o1006 endif
+o1007 if [[#<dir> NE 0] AND [#<dir> NE 1]]
+  (abort, dp_oval_bowl: dir must be 0 or 1)
+o1007 endif
+
+#<eff_step> = #<step>
+o1008 if [#<eff_step> LE 0]
+  #<eff_step> = [0.6 * #<tr>]
+o1008 endif
+o1041 if [#<eff_step> GT [0.85 * #<td>]]
+  #<eff_step> = [0.85 * #<td>]
+o1041 endif
+#<ca> = COS[#<rot>]
+#<sa> = SIN[#<rot>]
+#<s> = 1
+o1009 if [#<dir> EQ 1]
+  #<s> = -1
+o1009 endif
+
+#<nl> = FUP[#<c> / #<dz> - 0.0001]
+o1010 if [#<nl> LT 1]
+  #<nl> = 1
+o1010 endif
+#<za> = [#<ztop> + #<dz>]
+o1011 if [#<za> GT #<r2>]
+  #<za> = #<r2>
+o1011 endif
+
+o1012 if [#<_z> LT #<r2>]
+  G0 Z#<r2>
+o1012 endif
+G0 X#<cx> Y#<cy>
+G0 Z#<za>
+
+#<nseg> = 48
+#<k> = 1
+o1020 while [#<k> LE #<nl>]
+  #<zt> = [#<ztop> - #<c> * #<k> / #<nl>]
+  #<zc> = [#<ztop> - [#<zt> + #<tr>]]
+  G1 Z#<zt> F#<fp>
+
+  #<s_lim> = 1.0
+  #<ip> = 0
+  o1021 while [#<ip> LE 16]
+    #<phi> = [90.0 * #<ip> / 16.0]
+    #<drz> = [#<tr> * COS[#<phi>]]
+    #<drr> = [#<tr> * SIN[#<phi>]]
+    #<zs> = [#<zc> + #<drz>]
+    o1022 if [#<zs> LE 0]
+      #<d_lip> = [#<tr> * #<tr> - #<zc> * #<zc>]
+      o1023 if [#<d_lip> GT 0]
+        #<d_lip> = SQRT[#<d_lip>]
+      o1023 else
+        #<d_lip> = 0
+      o1023 endif
+      #<sc> = [1.0 - #<d_lip> / #<min_ab>]
+      o1024 if [#<sc> LT #<s_lim>]
+        #<s_lim> = #<sc>
+      o1024 endif
+    o1022 elseif [#<zs> GE #<c>]
+      #<s_lim> = 0
+    o1022 else
+      #<fac> = SQRT[1.0 - [#<zs> / #<c>] * [#<zs> / #<c>]]
+      #<sc> = [#<fac> - #<drr> / #<min_ab>]
+      o1025 if [#<sc> LT #<s_lim>]
+        #<s_lim> = #<sc>
+      o1025 endif
+    o1022 endif
+    #<ip> = [#<ip> + 1]
+  o1021 endwhile
+
+  o1026 if [#<s_lim> GT 0.0001]
+    #<rx> = [#<a> * #<s_lim>]
+    #<ry> = [#<b> * #<s_lim>]
+    #<rmax> = #<rx>
+    o1027 if [#<ry> GT #<rmax>]
+      #<rmax> = #<ry>
+    o1027 endif
+    #<nr> = FUP[#<rmax> / #<eff_step> - 0.0001]
+    o1028 if [#<nr> LT 1]
+      #<nr> = 1
+    o1028 endif
+    #<j> = 1
+    o1030 while [#<j> LE #<nr>]
+      #<rxj> = [#<rx> * #<j> / #<nr>]
+      #<ryj> = [#<ry> * #<j> / #<nr>]
+      #<m> = 0
+      o1031 while [#<m> LE #<nseg>]
+        #<ang> = [#<s> * 360.0 * #<m> / #<nseg>]
+        #<lx> = [#<rxj> * COS[#<ang>]]
+        #<ly> = [#<ryj> * SIN[#<ang>]]
+        #<wx> = [#<cx> + #<lx> * #<ca> - #<ly> * #<sa>]
+        #<wy> = [#<cy> + #<lx> * #<sa> + #<ly> * #<ca>]
+        G1 X#<wx> Y#<wy> F#<f>
+        #<m> = [#<m> + 1]
+      o1031 endwhile
+      #<j> = [#<j> + 1]
+    o1030 endwhile
+    G1 X#<cx> Y#<cy> F#<f>
+  o1026 endif
+  #<k> = [#<k> + 1]
+o1020 endwhile
+
+G0 Z#<r2>
+o1090 if [#<dp_plane> EQ 180]
+  G18
+o1090 elseif [#<dp_plane> EQ 190]
+  G19
+o1090 endif
+o1091 if [#<dp_abs> EQ 0]
+  G91
+o1091 endif
+o<dp_oval_bowl> endsub

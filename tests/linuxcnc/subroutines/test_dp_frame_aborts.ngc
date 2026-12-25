@@ -1,0 +1,27 @@
+(test_dp_frame_aborts.ngc - invalid dp_frame input; check_ngc.py runs each case on its own)
+(and expects the interpreter to stop with the abort message before any motion.)
+G20 G17 G90 G40 G94
+T3 M6 G43 (1/4 in end mill)
+S3000 M3
+G0 X0 Y0 Z1
+(DEBUG, case bad_type expect=type)
+o<dp_frame> call [0] [0] [3] [2] [0] [-0.2] [0.1] [0.5] [5] [0] [10] [5] [0] [0] [0] [0] [0] [0]
+(DEBUG, case bad_dir expect=dir)
+o<dp_frame> call [0] [0] [3] [2] [0] [-0.2] [0.1] [0.5] [1] [-1] [10] [5] [0] [0] [0] [0] [0] [0]
+(DEBUG, case zero_width expect=width)
+o<dp_frame> call [0] [0] [0] [2] [0] [-0.2] [0.1] [0.5] [1] [0] [10] [5] [0] [0] [0] [0] [0] [0]
+(DEBUG, case corner_too_big expect=corner)
+o<dp_frame> call [0] [0] [3] [2] [1.1] [-0.2] [0.1] [0.5] [1] [0] [10] [5] [0] [0] [0] [0] [0] [0]
+(DEBUG, case z_above expect=below)
+o<dp_frame> call [0] [0] [3] [2] [0] [0.1] [0.1] [0.5] [1] [0] [10] [5] [0] [0] [0] [0] [0] [0]
+(DEBUG, case no_feed expect=feed)
+o<dp_frame> call [0] [0] [3] [2] [0] [-0.2] [0.1] [0.5] [1] [0] [0] [5] [0] [0] [0] [0] [0] [0]
+(DEBUG, case negative_fin expect=finish)
+o<dp_frame> call [0] [0] [3] [2] [0] [-0.2] [0.1] [0.5] [1] [0] [10] [5] [0] [-0.1] [0] [0] [0] [0]
+(DEBUG, case pocket_too_narrow expect=narrower)
+o<dp_frame> call [0] [0] [3] [0.2] [0] [-0.2] [0.1] [0.5] [3] [0] [10] [5] [0] [0] [0] [0] [0] [0]
+(DEBUG, case fin_too_big expect=finish)
+o<dp_frame> call [0] [0] [3] [0.4] [0] [-0.2] [0.1] [0.5] [1] [0] [10] [5] [0] [0.1] [0] [0] [0] [0]
+(DEBUG, case no_tool_dia expect=tool tools=tools_zero_dia.tbl)
+o<dp_frame> call [0] [0] [3] [2] [0] [-0.2] [0.1] [0.5] [2] [0] [10] [5] [0] [0] [0] [0] [0] [0]
+M2

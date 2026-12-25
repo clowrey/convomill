@@ -1,0 +1,1099 @@
+{
+ "schema_version": 1,
+ "name": "drawer_pull",
+ "units": "mm",
+ "origin": "center",
+ "stock_bbox": {
+  "x": [
+   -59.0,
+   59.0
+  ],
+  "y": [
+   -20.0,
+   20.0
+  ],
+  "z": [
+   -20.0,
+   1.0
+  ]
+ },
+ "stock": {
+  "x": 118.0,
+  "y": 40.0,
+  "z": 21.0
+ },
+ "part_script": "# Drawer pull with a bowed grip: rounded along its edges, two M4 threads in its feet.\nfrom build123d import *\nfrom mill import *\n\nunits(\"mm\")\n\n# Pull\nholes = 96              # Threads, apart\nhigh = 32               # Height\nthick = 12              # Width of the grip\nround_edge = 2          # Edges, radius\n\n# Grip\nleg = 14                # Feet, length\nbow = 12                # Bow of the grip\ngrip = 10               # Grip, height in the middle\n\n# Inside corners\ninner = 8               # Radius\n\nhalf, side = (holes + leg) / 2, high - bow\nouter = Polyline((-half, side), (-half, 0), (half, 0), (half, side)) + ThreePointArc((half, side), (0, high), (-half, side))\nunder = holes / 2 - leg / 2\nlow = side - grip + 2\nhollow = Polyline((-under, low), (-under, -1), (under, -1), (under, low)) + ThreePointArc((under, low), (0, high - grip), (-under, low))\nshape = make_face(outer)\nshape = fillet(shape.vertices().group_by(Axis.Y)[-1], inner + 2)\nroom = make_face(hollow)\nroom = fillet(room.vertices().group_by(Axis.Y)[-1], inner)\npart = extrude(shape - room, -thick)\n\n# rounded on both sides, but not where the feet stand on the drawer\nedges = [e for z in (0, -1) for e in part.edges().group_by(Axis.Z)[z] if e.center().Y > 0.01]\npart = fillet(edges, round_edge)\n\npart -= tapped_hole(\"M4\", at=[(-holes / 2, 0, -thick / 2), (holes / 2, 0, -thick / 2)], depth=9, drill_depth=12, face=\"-Y\", method=\"machine_tap\")\n\nsetup(\"top\", origin=\"center\")\nvise(jaws=\"Y\", grip=6)\n",
+ "part_setup": "top",
+ "part_cam": {
+  "out": "ngc",
+  "material": "aluminum",
+  "maxRpm": 3750,
+  "spot": true,
+  "coolant": true,
+  "tabs": true,
+  "name": "drawer_pull",
+  "over": {}
+ },
+ "part_cuts": {
+  "cuts": [
+   {
+    "key": "face",
+    "title": "FACE 118.00 \u00d7 40.00, 1.00 OFF",
+    "kind": "face",
+    "n": 1,
+    "z": 0,
+    "tool": 218,
+    "rpm": 1250,
+    "feed": 45,
+    "skip": false,
+    "must": false,
+    "group": "face",
+    "plan": [
+     1250,
+     45
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157,
+     211,
+     212,
+     213,
+     214,
+     215,
+     216,
+     217,
+     218,
+     219
+    ],
+    "options": [
+     218,
+     213,
+     219,
+     214,
+     215
+    ],
+    "notes": [
+     "the stock's top is at Z1.00 in this program: set Z by that"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "outline",
+    "title": "OUTLINE 110.00 \u00d7 32.00",
+    "kind": "outline",
+    "n": 1,
+    "z": -0.4924409448818898,
+    "tool": 7,
+    "rpm": 3750,
+    "feed": 37.5,
+    "skip": false,
+    "must": false,
+    "group": "clear",
+    "plan": [
+     3750,
+     37.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     7,
+     151,
+     116,
+     152,
+     6
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "edge",
+    "title": "FINISH THE OUTLINE 110.00 \u00d7 32.00",
+    "kind": "edge",
+    "n": 1,
+    "z": -0.4924409448818898,
+    "tool": 7,
+    "rpm": 3750,
+    "feed": 37.5,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     3750,
+     37.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     7,
+     151,
+     116,
+     152,
+     6
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "ball late 0.500",
+    "title": "BALL MILL ROUNDED EDGES, 10 FACES",
+    "kind": "surface",
+    "n": 2,
+    "z": -0.3155286653173007,
+    "tool": 31,
+    "rpm": 3750,
+    "feed": 56.5,
+    "skip": false,
+    "must": false,
+    "group": "surface",
+    "plan": [
+     3750,
+     56.5
+    ],
+    "choices": [
+     29,
+     30,
+     31,
+     161,
+     162,
+     163,
+     164,
+     165,
+     166,
+     167,
+     168,
+     169,
+     170,
+     171,
+     173,
+     174,
+     175,
+     176,
+     177,
+     178,
+     179,
+     180,
+     181,
+     182,
+     183,
+     184
+    ],
+    "options": [
+     31
+    ],
+    "notes": [
+     "ridges under 0.018"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "-Z face",
+    "title": "FACE 118.00 \u00d7 40.00, 8.00 OFF",
+    "kind": "face",
+    "n": 1,
+    "z": 0,
+    "tool": 218,
+    "rpm": 1250,
+    "feed": 25,
+    "skip": false,
+    "must": false,
+    "group": "face",
+    "plan": [
+     1250,
+     25
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157,
+     211,
+     212,
+     213,
+     214,
+     215,
+     216,
+     217,
+     218,
+     219
+    ],
+    "options": [
+     218,
+     213,
+     219,
+     214,
+     215
+    ],
+    "notes": [
+     "the stock's top is at Z8.00 in this program: set Z by that"
+    ],
+    "holding": 2
+   },
+   {
+    "key": "-Z ball 0.4724",
+    "title": "BALL MILL ROUNDED EDGES, 10 FACES",
+    "kind": "surface",
+    "n": 2,
+    "z": -0.19728145203585404,
+    "tool": 182,
+    "rpm": 3750,
+    "feed": 53,
+    "skip": false,
+    "must": false,
+    "group": "surface",
+    "plan": [
+     3750,
+     53
+    ],
+    "choices": [
+     29,
+     30,
+     31,
+     161,
+     162,
+     163,
+     164,
+     165,
+     166,
+     167,
+     168,
+     169,
+     170,
+     171,
+     173,
+     174,
+     175,
+     176,
+     177,
+     178,
+     179,
+     180,
+     181,
+     182,
+     183,
+     184
+    ],
+    "options": [
+     182
+    ],
+    "notes": [
+     "ridges under 0.018"
+    ],
+    "holding": 2
+   },
+   {
+    "key": "-Y spot",
+    "title": "SPOT",
+    "kind": "spot",
+    "n": 2,
+    "z": -0.051968503937007866,
+    "tool": 22,
+    "rpm": 900,
+    "feed": 8.1,
+    "skip": false,
+    "must": true,
+    "group": "spot",
+    "plan": [
+     900,
+     8.1
+    ],
+    "choices": [
+     22,
+     221,
+     222,
+     223,
+     224,
+     225,
+     226,
+     227,
+     229,
+     230,
+     231,
+     232,
+     233,
+     234
+    ],
+    "options": [
+     22,
+     221,
+     222,
+     223,
+     224
+    ],
+    "notes": [],
+    "holding": 3
+   },
+   {
+    "key": "-Y drill 0.1299",
+    "title": "DRILL 3.30",
+    "kind": "drill",
+    "n": 2,
+    "z": -0.5114728506939201,
+    "tool": 465,
+    "rpm": 3750,
+    "feed": 8.8,
+    "skip": false,
+    "must": false,
+    "group": "drill",
+    "plan": [
+     3750,
+     8.8
+    ],
+    "choices": [
+     389,
+     465,
+     1,
+     103,
+     104,
+     105,
+     106,
+     136,
+     137,
+     138,
+     139
+    ],
+    "options": [
+     465
+    ],
+    "notes": [],
+    "holding": 3
+   },
+   {
+    "key": "-Y tap M4x0.7",
+    "title": "TAP M4x0.7",
+    "kind": "tap",
+    "n": 2,
+    "z": -0.39566929133858264,
+    "tool": 554,
+    "rpm": 600,
+    "feed": 16.53543307086614,
+    "skip": false,
+    "must": true,
+    "group": "tap",
+    "plan": [
+     600,
+     1.7
+    ],
+    "choices": [
+     554
+    ],
+    "options": [
+     554
+    ],
+    "notes": [
+     "a floating holder, and a bottoming tap for the full depth"
+    ],
+    "holding": 3
+   }
+  ],
+  "holes": [
+   {
+    "d": 0.12992,
+    "n": 2,
+    "thread": "M4x0.7",
+    "ream": false,
+    "holding": 3
+   }
+  ],
+  "tools": [
+   {
+    "tool": 218,
+    "out": 0.345,
+    "deep": 0.315,
+    "wall": 0.1,
+    "say": ""
+   },
+   {
+    "tool": 7,
+    "out": 0.5224,
+    "deep": 0.5318,
+    "wall": 0.4924,
+    "say": ""
+   },
+   {
+    "tool": 31,
+    "out": 0.3455,
+    "deep": 0.3549,
+    "wall": 0.3155,
+    "say": ""
+   },
+   {
+    "tool": 182,
+    "out": 0.2273,
+    "deep": 0.5122,
+    "wall": 0.1973,
+    "say": ""
+   },
+   {
+    "tool": 22,
+    "out": 0.082,
+    "deep": 0.052,
+    "wall": 0,
+    "say": ""
+   },
+   {
+    "tool": 465,
+    "out": 0.5415,
+    "deep": 0.5115,
+    "wall": 0.5115,
+    "say": ""
+   },
+   {
+    "tool": 554,
+    "out": 0.4257,
+    "deep": 0.3957,
+    "wall": 0.3957,
+    "say": ""
+   }
+  ],
+  "whole": {
+   "raw": {
+    "min": [
+     -2.322834645669291,
+     -0.7874015767716532,
+     -0.7874015748031495
+    ],
+    "max": [
+     2.322834645669291,
+     0.7874015767716532,
+     0.03937007874015748
+    ]
+   },
+   "holdings": [
+    {
+     "n": 1,
+     "side": "Top",
+     "face": "+Z",
+     "setup": "top",
+     "origin": "center",
+     "words": "Top up",
+     "stand": "",
+     "say": "Push it against the stop, down on the parallels, and clamp it.",
+     "how": {
+      "kind": "vise",
+      "jaws": "Y",
+      "grip": 0.23622047244094488,
+      "long": 4.645669291338583,
+      "from": -2.322834645669291,
+      "to": 2.3228346456692917,
+      "at": [
+       -0.7874008990734107,
+       0.7874008990734107
+      ],
+      "open": 1.5748017981468214,
+      "thin": false,
+      "lies": {
+       "z": -0.7874014898345225,
+       "share": 1,
+       "holds": true
+      },
+      "over": 0.5905510961337351,
+      "parallels": 1.513779527559055,
+      "words": "In the vise, 6 mm deep in the jaws, on parallels 38.4 mm high",
+      "touch": {
+       "at": [
+        -2.322834645669291,
+        0.7874015767716532,
+        -0.7874015748031495
+       ],
+       "flat": [
+        true,
+        true,
+        true
+       ]
+      },
+      "stop": "left",
+      "fixed": "back",
+      "wide": 6,
+      "high": 1.75,
+      "thick": 1.5748031535433065
+     },
+     "turn": null,
+     "zero": {
+      "wcs": "G54",
+      "all": [
+       "G54"
+      ],
+      "add": null,
+      "sure": null,
+      "from": null
+     },
+     "times": 1,
+     "box": {
+      "min": [
+       -2.322834645669291,
+       -0.7874015767716532,
+       -0.7874015748031495
+      ],
+      "max": [
+       2.322834645669291,
+       0.7874015767716532,
+       0.03937007874015748
+      ]
+     },
+     "size": [
+      4.64567,
+      1.5748,
+      0.82677
+     ],
+     "minutes": 4.227288536449186,
+     "changes": 3,
+     "tools": [
+      218,
+      7,
+      31
+     ],
+     "ok": true,
+     "errors": [],
+     "left": []
+    },
+    {
+     "n": 2,
+     "side": "Bottom",
+     "face": "-Z",
+     "setup": "bottom",
+     "origin": "corner",
+     "words": "Bottom up",
+     "stand": "Turn the part over front to back, so that its left side stays on the left.",
+     "say": "Turn the vise first, so that its jaws close left to right. Its zero is found anew then. Turn the part over front to back, so that its left side stays on the left. Push it against the stop, down on the parallels, now 38.1 mm high, and clamp it. Only 15 mm of the jaws touch it. If it is not in their middle, clamp a 110 mm spacer between them at their other end, or the jaw tilts.",
+     "how": {
+      "kind": "vise",
+      "jaws": "X",
+      "grip": 0.25,
+      "long": 0.5905511825787401,
+      "from": 0.6791338603592517,
+      "to": 1.2696850429379918,
+      "at": [
+       0.00047622326628140655,
+       4.330232438151041
+      ],
+      "open": 4.3297562148847595,
+      "thin": false,
+      "lies": {
+       "z": -0.47244055425688974,
+       "share": 0.2638888888888889,
+       "holds": true
+      },
+      "over": 0.5374011841781495,
+      "parallels": 1.5,
+      "words": "In the vise, 6.3 mm deep in the jaws, on parallels 38.1 mm high",
+      "touch": {
+       "at": [
+        4.330708661417323,
+        9.962222710279195e-05,
+        -0.47244094488188976
+       ],
+       "flat": [
+        true,
+        true,
+        true
+       ]
+      },
+      "stop": "left",
+      "fixed": "back",
+      "wide": 6,
+      "high": 1.75,
+      "thick": 4.330708661417323,
+      "along": "Only 15 mm of the jaws touch it. If it is not in their middle, clamp a 110 mm spacer between them at their other end, or the jaw tilts",
+      "notes": [
+       "Turn the vise first, so that its jaws close left to right. Its zero is found anew then"
+      ]
+     },
+     "turn": {
+      "rows": [
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        -1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ],
+      "shift": [
+       2.1653543307086616,
+       0.6299212618110234,
+       -0.47244094488188976
+      ],
+      "axis": "X"
+     },
+     "zero": {
+      "wcs": "G55",
+      "all": [
+       "G55"
+      ],
+      "add": null,
+      "sure": null,
+      "from": null,
+      "where": "4 mm to the right of its left side and 4 mm behind its front, as it goes in"
+     },
+     "times": 1,
+     "box": {
+      "min": [
+       -0.15748031496062964,
+       -0.15748031496062986,
+       -0.47244094488188976
+      ],
+      "max": [
+       4.488188976377953,
+       1.4173228385826766,
+       0.3149606299212598
+      ]
+     },
+     "size": [
+      4.64567,
+      1.5748,
+      0.7874
+     ],
+     "minutes": 3.312119004884098,
+     "changes": 2,
+     "tools": [
+      218,
+      182
+     ],
+     "ok": true,
+     "errors": [],
+     "left": []
+    },
+    {
+     "n": 3,
+     "side": "Front",
+     "face": "-Y",
+     "setup": "front",
+     "origin": "corner",
+     "words": "Front up",
+     "stand": "Stand it with its front up and its top towards the back. Its left side stays on the left. It stands 32 mm high and is only 12 mm thick: hold it against something upright.",
+     "say": "Turn the vise first, so that its jaws close front to back. Its zero is found anew then. Stand it with its front up and its top towards the back. Its left side stays on the left. It stands 32 mm high and is only 12 mm thick: hold it against something upright. Only a small part of it lies on the parallels: put something under the rest. Push it against the stop, down on the parallels, now 31.8 mm high, and clamp it. Only 29.5 mm of the jaws touch it. If it is not in their middle, clamp a 12 mm spacer between them at their other end, or the jaw tilts.",
+     "how": {
+      "kind": "vise",
+      "jaws": "Y",
+      "grip": 0.5,
+      "long": 1.1614173228346456,
+      "from": 1.5846456692913389,
+      "to": 2.7460629921259847,
+      "at": [
+       3.906249999999987e-07,
+       0.47244055425688974
+      ],
+      "open": 0.47244016363188973,
+      "thin": false,
+      "lies": {
+       "z": -1.258910138260712,
+       "share": 0.07102272727272728,
+       "holds": true
+      },
+      "over": 0.9163904532213418,
+      "parallels": 1.25,
+      "words": "In the vise, 12.7 mm deep in the jaws, on parallels 31.8 mm high",
+      "tips": true,
+      "touch": {
+       "at": [
+        0.18630015942831382,
+        0.47244094488188976,
+        -1.259742901394944
+       ],
+       "flat": [
+        false,
+        true,
+        true
+       ]
+      },
+      "stop": "left",
+      "fixed": "back",
+      "wide": 6,
+      "high": 1.75,
+      "thick": 0.47244094488188976,
+      "along": "Only 29.5 mm of the jaws touch it. If it is not in their middle, clamp a 12 mm spacer between them at their other end, or the jaw tilts",
+      "notes": [
+       "Turn the vise first, so that its jaws close front to back. Its zero is found anew then"
+      ]
+     },
+     "turn": {
+      "rows": [
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ],
+       [
+        0,
+        1,
+        0
+       ]
+      ],
+      "shift": [
+       0,
+       0,
+       -1.2598425236220467
+      ],
+      "axis": "X"
+     },
+     "zero": {
+      "wcs": "G56",
+      "all": [
+       "G56"
+      ],
+      "add": null,
+      "sure": null,
+      "from": null
+     },
+     "times": 1,
+     "box": {
+      "min": [
+       -0.15748031496062964,
+       0,
+       -1.4173228385826766
+      ],
+      "max": [
+       4.488188976377953,
+       0.47244094488188976,
+       0.15748031496062986
+      ]
+     },
+     "size": [
+      4.33071,
+      0.47244,
+      1.25984
+     ],
+     "minutes": 0.7559841073628907,
+     "changes": 3,
+     "tools": [
+      22,
+      465,
+      554
+     ],
+     "ok": true,
+     "errors": [],
+     "left": []
+    }
+   ],
+   "ways": [
+    {
+     "id": "own",
+     "holdings": 3,
+     "done": true,
+     "taken": true,
+     "planned": true,
+     "minutes": 8.295391648696175,
+     "why": "",
+     "words": "Begun from its top, turned 2 times, all of it made"
+    },
+    {
+     "id": "one",
+     "holdings": 1,
+     "done": false,
+     "taken": false,
+     "planned": false,
+     "minutes": 4.227288536449186,
+     "words": "Only from its top, held once",
+     "why": "What is cut from the other sides stays as it is"
+    }
+   ],
+   "never": "",
+   "check": {
+    "done": true,
+    "cell": 0.012633188121508652,
+    "left": [],
+    "words": "All of it is made"
+   }
+  }
+ },
+ "made_with": {
+  "218": [
+   2.48031,
+   "63 mm face mill, 6 inserts, sim tool"
+  ],
+  "7": [
+   0.5,
+   "1/2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  ],
+  "31": [
+   0.5,
+   "[BALL] 1/2 ball end mill, carbide, sim tool, length 0"
+  ],
+  "182": [
+   0.47244,
+   "[BALL] 12 mm ball end mill, carbide, sim tool"
+  ],
+  "22": [
+   0.5,
+   "[CHAMFER 90] 1/2 90-deg spot drill, sim tool, length 0"
+  ],
+  "465": [
+   0.12992,
+   "[DRILL 118] 3.3 mm drill, sim tool"
+  ],
+  "554": [
+   0.15748,
+   "M4x0.7 tap for a 3.3 mm hole, sim tool"
+  ]
+ },
+ "made_text": "3f308abc72009fb309c6a243c00e5df83bb79b00f033709926d3a6d68057208e",
+ "title": "Drawer pull with a bowed grip: rounded along its edges, two M4 threads in its feet",
+ "example": true
+}
