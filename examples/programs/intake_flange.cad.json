@@ -1375,7 +1375,7 @@
       3.07087,
       0.90551
      ],
-     "minutes": 8.60415191236646,
+     "minutes": 8.308072677736181,
      "changes": 7,
      "tools": [
       214,
@@ -1498,7 +1498,7 @@
       3.07087,
       0.86614
      ],
-     "minutes": 6.212701864790897,
+     "minutes": 5.927642332462912,
      "changes": 2,
      "tools": [
       214,
@@ -1516,7 +1516,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 14.816853777157355,
+     "minutes": 14.235715010199094,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1526,7 +1526,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 8.60415191236646,
+     "minutes": 8.308072677736181,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1547,7 +1547,7 @@
   ],
   "10": [
    0.6875,
-   "11/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+   "11/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini"
   ],
   "22": [
    0.5,
@@ -1570,7 +1570,7 @@
    "[BALL] 1/2 ball end mill, carbide, sim tool, length 0"
   ]
  },
- "made_text": "14280f1d223e2a6f94a032197d1f1e8f568f95b4a98bdc391f4aa284e8ea3739",
+ "made_text": "56eee6a4f374e2d8267c5b3930ca308fc5307bfcd66bd66f934acfc58e26811d",
  "title": "Intake flange for two oval ports: rounded entries, raised gasket faces, M8 studs",
  "example": true
 }

@@ -1961,7 +1961,7 @@
       5.74803,
       0.74803
      ],
-     "minutes": 28.78376297080735,
+     "minutes": 27.737235273319524,
      "changes": 10,
      "tools": [
       214,
@@ -2089,7 +2089,7 @@
       5.74803,
       0.70866
      ],
-     "minutes": 10.083722965621282,
+     "minutes": 10.006495943016144,
      "changes": 2,
      "tools": [
       214,
@@ -2107,7 +2107,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 38.86748593642863,
+     "minutes": 37.74373121633567,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -2117,7 +2117,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 28.78376297080735,
+     "minutes": 27.737235273319524,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2169,7 +2169,7 @@
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ]
  },
- "made_text": "a241690aad375fb7df5e693a166d38b90567a85ccffdd642701e1af6ca0924d5",
+ "made_text": "e8c0bc1f0902d7345ef8cd4aba767fbf389706dfb34b9472af2ca757f21d45f7",
  "title": "Mounting plate for a router's spindle: a big bore, four long slots to move it up and down, pockets that save weight, a name",
  "example": true
 }

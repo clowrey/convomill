@@ -85,7 +85,7 @@ export function notchesOf(text, tools, dp = 0, most = 0.0005) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [, , STATIC, ...files] = process.argv, { parseToolCommentProfile } = await import(`${pathToFileURL(path.resolve(STATIC)).href}/tools.js`), table = fileURLToPath(new URL('../linuxcnc/practice-machine/tool.tbl', import.meta.url));
+  const [, , STATIC, ...files] = process.argv, { parseToolCommentProfile } = await import(`${pathToFileURL(path.resolve(STATIC)).href}/planner/tools/tool_comment.js`), table = fileURLToPath(new URL('../linuxcnc/practice-machine/tool.tbl', import.meta.url));
   const read = process.env.TOOLS ? JSON.parse(fs.readFileSync(process.env.TOOLS, 'utf8')) : fs.readFileSync(table, 'utf8').split('\n').map((l) => /^T(\d+) .*?D([\d.]+).*?;(.*)$/.exec(l)).filter(Boolean).map((m) => ({ tool: +m[1], diameter: +m[2], comment: m[3] }));
   const tools = read.map((t) => ({ ...t, profile: parseToolCommentProfile(t.comment || '', t.diameter) }));
   let bad = 0;

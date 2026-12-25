@@ -979,7 +979,7 @@
       4.48819,
       0.82677
      ],
-     "minutes": 23.379032150808158,
+     "minutes": 22.488177792916357,
      "changes": 9,
      "tools": [
       214,
@@ -1108,7 +1108,7 @@
       4.48819,
       0.7874
      ],
-     "minutes": 5.31036845473685,
+     "minutes": 5.082417987211937,
      "changes": 1,
      "tools": [
       214
@@ -1125,7 +1125,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 28.689400605545007,
+     "minutes": 27.570595780128293,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1135,7 +1135,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 23.379032150808158,
+     "minutes": 22.488177792916357,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1187,7 +1187,7 @@
    "1/2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ]
  },
- "made_text": "4ded1a6b5869a179758d7c6e58ddae0b14948fb5f091343b0eb1b63bfb00505b",
+ "made_text": "4de0adfc18648359ab2aeba533da9032f8d3a19c5312c5fb0de313145e049dab",
  "title": "Heat exchanger plate: a long channel winding to and fro, a groove for its seal, two threaded ports from below, screw holes round the edge",
  "example": true
 }

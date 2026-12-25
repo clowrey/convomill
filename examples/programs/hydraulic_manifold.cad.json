@@ -2392,7 +2392,7 @@
       2.75,
       2.25
      ],
-     "minutes": 14.251700784488643,
+     "minutes": 14.201653329274873,
      "changes": 7,
      "tools": [
       214,
@@ -2516,7 +2516,7 @@
       2.75,
       2.2
      ],
-     "minutes": 3.02077791888618,
+     "minutes": 2.9192702268723343,
      "changes": 2,
      "tools": [
       214,
@@ -3024,7 +3024,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 37.48565272654797,
+     "minutes": 37.33409757932035,
      "why": "",
      "words": "Begun from its top, turned 5 times, all of it made"
     },
@@ -3034,7 +3034,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 14.251700784488643,
+     "minutes": 14.201653329274873,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -3094,7 +3094,7 @@
    "[TSLOT H0.08 N0.25] 1/2 and up single-point thread mill, 3 flute, sim tool"
   ]
  },
- "made_text": "0fe303b02226003ea59ff21da66d9bdca2f455bec5ee5f281fbf788deea88ea6",
+ "made_text": "cdb6a297b1270e702ed67581e708f79ce5bb914aa2e284eb491d1aab5b23c0f8",
  "title": "Hydraulic manifold: a valve cavity on top, crossing bores, and a threaded port in each of its four sides",
  "example": true
 }

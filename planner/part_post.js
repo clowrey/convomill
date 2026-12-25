@@ -11,7 +11,6 @@ import { loadLines } from './other-ways/part_cost.js';
 import { inLines, wrapped } from './sides/part_whole_text.js';
 import { namedIn } from './tools/tool_name.js';
 
-const TWO_PI = 2 * Math.PI;
 const BRIEF = 200, LONG = 4e6;      // moves: a longer way over curved faces is written short; letters: so is all of a program that has more
 const AGAINST = 'cut against the feed, as set for this shop';
 const upper = (s) => String(s).toUpperCase().replace(/[×]/g, 'X').replace(/°/g, ' DEG').replace(/[()$;%]/g, ' ').replace(/[^\x20-\x7E]/g, ' ').replace(/ +/g, ' ').trim();
@@ -31,6 +30,47 @@ const gearOf = (info, c) => { const s = info.spindle; return s && s.low ? (c.rpm
 /** the tool in words; CARBIDE: these speeds are for that, whatever is in the holder. (Which hole a tap is for is not said: the program has its own hole, and that may be another drill's) */
 const toolLine = (c, mm) => { const words = namedIn(c.tool.comment).replace(/\b(?:solid )?carbide\b/i, ''), named = c.kind === 'tap' ? words.replace(/ for an? \S+(?: mm)? hole$/i, '') : words; return `T${c.tool.tool} ${mm ? (c.tool.diameter * 25.4).toFixed(2) : dia(c.tool.diameter)} ${edgeOf(c.tool) === 'carbide' ? 'CARBIDE ' : ''}${named.replace(/\s+/g, ' ').trim()}`; };
 
+/**
+ * How a bore is milled in G-code, as moves with their feeds: s: times the cut's. Climb milling goes left round inside a hole; against the feed all of it is the same in a mirror
+ */
+export function boreWay(c, p, against = false) {
+  const moves = [], over = against ? -1 : 1, left = against ? 2 : 3, tr = c.tool.diameter / 2, F0 = c.feed;
+  let [x, y] = [0, 0];                              // from the bore's middle
+  const G0 = (q) => moves.push({ g: 0, ...q }), to = (dx, dy, F, z) => { moves.push({ g: 1, x: p.x + dx, y: p.y + over * dy, ...(z === undefined ? {} : { z }), s: F / F0 }); [x, y] = [dx, dy]; };
+  const down = (z, F) => moves.push({ g: 1, z, s: F / F0 }), round = (dx, dy, i, j, F, z) => { moves.push({ g: left, x: p.x + dx, y: p.y + over * dy, ...(z === undefined ? {} : { z }), cx: p.x + x + i, cy: p.y + over * (y + j), s: F / F0, ...(dx === x && dy === y ? { full: true } : {}) }); [x, y] = [dx, dy]; };
+  /** on and off the wall along a quarter circle */
+  const wall = (side, rf, F) => { const a = Math.min(rf * 0.5, 0.1); to(side * (rf - a), -side * a, F); round(side * rf, 0, 0, side * a, F); round(side * rf, 0, -side * rf, 0, F); round(side * (rf - a), side * a, -side * a, 0, F); };
+  if (c.open) {
+    // a drilled hole opened by a smaller end mill: down inside it, out to the wall, a layer at a time; the wall last
+    const { r0, rr, rf, fin, halves, layer } = c.open, at = (r) => Math.max(c.feed * r / (r + tr), 0.1 * c.feed), metal = p.metal ?? p.from - GAP, count = Math.max(1, Math.ceil((metal - p.z) / layer - 1e-6));
+    G0({ x: p.x, y: p.y }); G0({ z: p.from });
+    for (let i = 1; i <= count; i++) {
+      down(metal + (p.z - metal) * i / count, c.plunge);        // slowly: at the bottom the drill's point left some
+      to(r0, 0, c.feed);
+      let r = r0, side = 1;
+      for (let k = 1; k <= halves; k++) { const e = r0 + (rr - r0) * k / halves; round(-side * e, 0, -side * (r + e) / 2, 0, at((r + e) / 2)); r = e; side = -side; }
+      round(side * r, 0, -side * r, 0, at(r));
+      if (i === count && fin) wall(side, rf, at(rf)); else to(0, 0, c.feed);
+    }
+    return moves;
+  }
+  const rf = c.d / 2 - tr, fin = rf > 0.03 ? 0.008 : 0, rr = rf - fin;          // roughing leaves fin on the wall
+  const rc = Math.min(rr, 0.85 * tr);                 // the helix: no post is left in its middle
+  const at = (r) => c.feed * r / (r + tr);            // F is the tool centre's: this keeps the edge's feed
+  G0({ x: p.x + rc, y: p.y }); x = rc;
+  G0({ z: p.from });
+  const turns = Math.max(1, Math.ceil((p.from - p.z) / c.pitch - 1e-6));
+  for (let i = 1; i <= turns; i++) round(rc, 0, -rc, 0, at(rc), p.from + (p.z - p.from) * i / turns);
+  round(rc, 0, -rc, 0, at(rc));
+  // outwards in half circles, the stepover shared between them
+  const halves = Math.max(0, Math.ceil(2 * (rr - rc) / c.step - 1e-6));
+  let r = rc, side = 1;
+  for (let i = 1; i <= halves; i++) { const e = rc + (rr - rc) * i / halves; round(-side * e, 0, -side * (r + e) / 2, 0, at(e)); r = e; side = -side; }
+  if (halves) round(side * r, 0, -side * r, 0, at(r));
+  if (fin) wall(side, rf, at(rf)); else to(0, 0, moves[moves.length - 1].s * F0);
+  return moves;
+}
+
 /** G-code. info: {name, setup, origin, mm, coolant: 'M8', 'M7' or '', brief: every way in few letters, as a program that is long gets it anyway} */
 export function writeGcode(plan, info) {
   const text = gcodeOf(plan, info);
@@ -45,8 +85,6 @@ function gcodeOf(plan, info) {
   const note = (s) => inLines(s, 200).forEach((t) => out.push(`(${t})`));
   const cuts = run(plan);
   const high = plan.clear + 0.9;
-  // inside a round hole climb milling goes left round; against the feed all of it is the same in a mirror
-  const over = plan.against ? -1 : 1, G3 = plan.against ? 'G2' : 'G3';
 
   note(`${info.name}: made from the part`);
   note(`setup ${info.setup}: ${info.origin}`);
@@ -157,8 +195,8 @@ function gcodeOf(plan, info) {
     const [px, py] = [{ v: p.x }, { v: p.y }];
     for (const m of p.path) {
       if (m.says) note(m.says);
-      const [X, Y, Z] = [m.x === undefined ? x : n(m.x), m.y === undefined ? y : n(m.y), m.z === undefined ? z : n(m.z)], moved = X !== x || Y !== y;
-      // too short to show in the program's decimals: an arc without a length would be read as a full turn
+      const [X, Y, Z] = [m.x === undefined ? x : n(m.x), m.y === undefined ? y : n(m.y), m.z === undefined ? z : n(m.z)], moved = X !== x || Y !== y || !!m.full;
+      // too short to show in the program's decimals: an arc without a length would be read as a full turn (`full`: it is one)
       if (!moved && Z === z) continue;
       const arc = m.g > 1 && moved, how = arc ? m.g : m.g ? 1 : 0, w = brief && how && how === mode ? [] : ['G' + how];
       if (moved && (!brief || arc || X !== x)) w.push('X' + short(X));
@@ -196,65 +234,8 @@ function gcodeOf(plan, info) {
       z -= c.peck;
     }
   }
-  // a drilled hole opened by a smaller end mill: down inside it, out to the wall, a layer at a time; the wall last
-  function opened(c, p) {
-    const { r0, rr, rf, fin, halves, layer } = c.open, tr = c.tool.diameter / 2;
-    const X = (dx) => 'X' + n(p.x + dx), Y = (dy) => 'Y' + n(p.y + over * dy), at = (r) => f(Math.max(c.feed * r / (r + tr), 0.1 * c.feed));
-    const metal = p.metal ?? p.from - GAP, count = Math.max(1, Math.ceil((metal - p.z) / layer - 1e-6));
-    g(`G0 ${X(0)} ${Y(0)}`);
-    g('G0', 'Z' + n(p.from));
-    for (let i = 1; i <= count; i++) {
-      g(`G1 Z${n(metal + (p.z - metal) * i / count)} F${f(c.plunge)}`);        // slowly: at the bottom the drill's point left some
-      g(`G1 ${X(r0)} F${f(c.feed)}`);
-      let r = r0, side = 1;
-      for (let k = 1; k <= halves; k++) {
-        const to = r0 + (rr - r0) * k / halves;
-        g(`${G3} ${X(-side * to)} ${Y(0)} I${n(-side * (r + to) / 2)} J0 F${at((r + to) / 2)}`);
-        r = to;
-        side = -side;
-      }
-      g(`${G3} ${X(side * r)} ${Y(0)} I${n(-side * r)} J0 F${at(r)}`);
-      if (i === count && fin) {
-        // on and off the wall along a quarter circle
-        const a = Math.min(rf * 0.5, 0.1);
-        g(`G1 ${X(side * (rf - a))} ${Y(-side * a)} F${at(rf)}`);
-        g(`${G3} ${X(side * rf)} ${Y(0)} I0 J${n(over * side * a)}`);
-        g(`${G3} ${X(side * rf)} ${Y(0)} I${n(-side * rf)} J0`);
-        g(`${G3} ${X(side * (rf - a))} ${Y(side * a)} I${n(-side * a)} J0`);
-      } else g(`G1 ${X(0)} ${Y(0)} F${f(c.feed)}`);
-    }
-  }
   function bore(c, p) {
-    if (c.open) { opened(c, p); return; }
-    const tr = c.tool.diameter / 2, rf = c.d / 2 - tr;
-    const fin = rf > 0.03 ? 0.008 : 0;
-    const rr = rf - fin;                                // roughing leaves fin on the wall
-    const rc = Math.min(rr, 0.85 * tr);                 // the helix: no post is left in its middle
-    const X = (dx) => 'X' + n(p.x + dx), Y = (dy) => 'Y' + n(p.y + over * dy);
-    const at = (r) => f(c.feed * r / (r + tr));         // F is the tool centre's: this keeps the edge's feed
-    g(`G0 ${X(rc)} ${Y(0)}`);
-    g('G0', 'Z' + n(p.from));
-    const turns = Math.max(1, Math.ceil((p.from - p.z) / c.pitch - 1e-6));
-    for (let i = 1; i <= turns; i++) g(`${G3} ${X(rc)} ${Y(0)} Z${n(p.from + (p.z - p.from) * i / turns)} I${n(-rc)} J0 F${at(rc)}`);
-    g(`${G3} ${X(rc)} ${Y(0)} I${n(-rc)} J0`);
-    // outwards in half circles, the stepover shared between them
-    const halves = Math.max(0, Math.ceil(2 * (rr - rc) / c.step - 1e-6));
-    let r = rc, side = 1;
-    for (let i = 1; i <= halves; i++) {
-      const to = rc + (rr - rc) * i / halves;
-      g(`${G3} ${X(-side * to)} ${Y(0)} I${n(-side * (r + to) / 2)} J0 F${at(to)}`);
-      r = to;
-      side = -side;
-    }
-    if (halves) g(`${G3} ${X(side * r)} ${Y(0)} I${n(-side * r)} J0`);
-    if (fin) {
-      // on and off the wall along a quarter circle
-      const a = Math.min(rf * 0.5, 0.1);
-      g(`G1 ${X(side * (rf - a))} ${Y(-side * a)} F${at(rf)}`);
-      g(`${G3} ${X(side * rf)} ${Y(0)} I0 J${n(over * side * a)}`);
-      g(`${G3} ${X(side * rf)} ${Y(0)} I${n(-side * rf)} J0`);
-      g(`${G3} ${X(side * (rf - a))} ${Y(side * a)} I${n(-side * a)} J0`);
-    } else g(`G1 ${X(0)} ${Y(0)}`);
+    path(c, { x: NaN, y: NaN, path: p.way || boreWay(c, p, plan.against) });          // (it goes over its place by itself)
   }
   // in and out at the same feed with the spindle turning on: coming out fast, or standing still, it would mark the wall
   function ream(c, p) { g('G0', 'Z' + n(p.from)); g(`G1 Z${n(p.z)} F${f(c.feed)}`); g('G1', 'Z' + n(p.from)); }

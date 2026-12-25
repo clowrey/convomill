@@ -5,22 +5,22 @@
  "origin": "center",
  "stock_bbox": {
   "x": [
-   -16.8585,
-   16.8585
+   -2.4585,
+   2.4585
   ],
   "y": [
-   -16.8585,
-   16.8585
+   -2.4585,
+   2.4585
   ],
   "z": [
    -0.1181,
-   0.5
+   0.02
   ]
  },
  "stock": {
-  "x": 33.717,
-  "y": 33.717,
-  "z": 0.6181
+  "x": 4.917,
+  "y": 4.917,
+  "z": 0.1381
  },
  "part_script": "# Clock wheel, or the pinion it drives, with cycloidal teeth of BS 978: any count, module and bore\nfrom build123d import *\nfrom mill import *\n\nunits(\"inch\")\n\n# Teeth\nteeth = 60              # Teeth of the wheel\nmate = 8                # Leaves of the pinion\nown_module = 1.5        # Module\nmake = \"the wheel\"      # Make: the wheel | the pinion\n\n# Body\ntyped_in = \"mm\"         # Lengths below are typed in: mm | inch\nwidth = 3               # Width of the teeth\nbore = 6                # Bore, diameter, 0 for none\nholes = \"none\"          # Holes that save weight: usual | none\n\n# More: How the teeth are made\ncutter = \"the biggest that fits\"          # End mill for the spaces: the biggest that fits | 3 mm | 2.5 mm | 2 mm | 1.5 mm | 1 mm | 0.8 mm | 0.5 mm | 1/8 | 7/64 | 3/32 | 5/64 | 1/16 | 1/32\n\npart = clock_wheel(teeth, own_module, mate, make, width, cutter, typed_in, bore=bore, holes=holes)\nsetup(\"top\", origin=\"center\")\n",
  "part_setup": "top",
@@ -38,19 +38,19 @@
   "cuts": [
    {
     "key": "face",
-    "title": "FACE 33.717 \u00d7 33.717, 0.500 OFF",
+    "title": "FACE 4.917 \u00d7 4.917, 0.020 OFF",
     "kind": "face",
     "n": 1,
     "z": 0,
     "tool": 214,
-    "rpm": 420,
-    "feed": 12.5,
+    "rpm": 650,
+    "feed": 19.5,
     "skip": false,
     "must": false,
     "group": "face",
     "plan": [
-     420,
-     12.5
+     650,
+     19.5
     ],
     "choices": [
      1,
@@ -136,7 +136,7 @@
      218
     ],
     "notes": [
-     "the stock's top is at Z0.500 in this program: set Z by that"
+     "the stock's top is at Z0.020 in this program: set Z by that"
     ]
    },
    {
@@ -220,21 +220,8 @@
      3,
      4,
      5,
-     6,
-     7,
-     8,
-     9,
-     10,
-     11,
-     12,
-     13,
-     14,
-     15,
      16,
      17,
-     18,
-     19,
-     20,
      101,
      102,
      103,
@@ -250,11 +237,6 @@
      113,
      114,
      115,
-     116,
-     117,
-     118,
-     119,
-     120,
      133,
      134,
      135,
@@ -271,15 +253,7 @@
      146,
      147,
      148,
-     149,
-     150,
-     151,
-     152,
-     153,
-     154,
-     155,
-     156,
-     157
+     149
     ],
     "options": [
      137,
@@ -305,15 +279,15 @@
   "tools": [
    {
     "tool": 214,
-    "out": 0.53,
-    "deep": 0.5,
-    "wall": 0.5,
+    "out": 0.05,
+    "deep": 0.02,
+    "wall": 0.02,
     "say": ""
    },
    {
     "tool": 137,
     "out": 0.1781,
-    "deep": 0.6481,
+    "deep": 0.1681,
     "wall": 0.1481,
     "say": ""
    }
@@ -329,7 +303,7 @@
    "2 mm end mill, carbide, sim tool"
   ]
  },
- "made_text": "9e5087ab3e23ecfeaa07552fb61258c0dd3aac1786e1f11d1ce1ef42744002ec",
+ "made_text": "0c09bce0a48b0f69be1702e5ce402193f7cf4400222f2aef589dd7298a5d137e",
  "title": "Clock wheel, or the pinion it drives, with cycloidal teeth of BS 978: any count, module and bore",
  "example": true
 }

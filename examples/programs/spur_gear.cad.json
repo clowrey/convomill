@@ -1370,7 +1370,7 @@
       3.86667,
       1.225
      ],
-     "minutes": 84.14865764679817,
+     "minutes": 82.94781608064754,
      "changes": 10,
      "tools": [
       214,
@@ -1529,7 +1529,7 @@
       2.25,
       2
      ],
-     "minutes": 0.9351240024148981,
+     "minutes": 0.8754791147385388,
      "changes": 2,
      "tools": [
       214,
@@ -1619,7 +1619,7 @@
       3.86667,
       1.175
      ],
-     "minutes": 4.373347796743278,
+     "minutes": 4.351181013881986,
      "changes": 1,
      "tools": [
       214
@@ -1636,7 +1636,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 89.45712944595634,
+     "minutes": 88.17447620926806,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1646,7 +1646,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 84.14865764679817,
+     "minutes": 82.94781608064754,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1695,10 +1695,10 @@
   ],
   "10": [
    0.6875,
-   "11/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+   "11/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini"
   ]
  },
- "made_text": "cdc794f0727c78944ccb06ac72315e9ace9f4009e9df39e7302b84c22d885fae",
+ "made_text": "bf1b428a6491b8507e0e19f6b847a92decc9c1559a3b2d43cd05d8db12aacdb7",
  "title": "Spur gear in any size: module or diametral pitch, hub, bore, keyway. Its mate, a sector or a pair too",
  "example": true
 }

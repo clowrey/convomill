@@ -28,6 +28,7 @@ import { noted } from './part_noted.js';
 import { leftOfWhole, checked } from './sides/part_left.js';
 import { tightOf, toolsWanted, splitCuts } from './tight-sizes/part_tight.js';
 import { easeCuts } from './speeds-and-feeds/part_load.js';
+import { quickenCuts } from './speeds-and-feeds/part_quicken.js';
 import { MATERIALS, forced } from './part_cam.js';
 
 /** a try with fewer tools that takes too much working out */
@@ -71,6 +72,7 @@ export const sizeOf = (c) => (c.comes ? (c.comes.length ? { size: c.comes } : {}
  *     way: 'drills': plain holes keep their drills | 'mill': all of them with one end mill | 'few': fewest tool changes | 'quick': quickest cutting; none: least time in all (part_ways.js),
  *     last: the number of the tool that is in the spindle when it begins, from the holding before it (part_whole.js): a program that begins with that one has a change less,
  *     after: the faces that are cut after this one, by the same program: the room behind a wall is left to them (part_ends.js),
+ *     steady: for tests: true: no feed is higher where there is nothing to cut, or little; 'slices': only where there is nothing (part_quicken.js),
  *     few: false: each cut keeps the tool that is quickest for it, however many changes that takes (part_fewer.js); a number: how much work the search for fewer may be (SEARCH.all),
  *     fresh: true: this part is freshPart()'s already, and nobody else's: what is worked out for one planning is there for the next one of the same whole part (part_whole.js),
  *     twin(text, whole): for tests: called for each try of that search with its program and the one that a planning from nothing gives,
@@ -214,7 +216,12 @@ function makeOne(part, o, say) {
     out.sizes = r.sizes; out.warnings.push(...r.warnings); plan.errors.push(...r.errors); Object.assign(out, r.ends ? { stop: true } : r.stop && !o.sized ? { mayStop: true } : {});
   }
   // the last look at what each cutter has to take (part_load.js). Where it is not known what earlier programs left, nothing is said of it
-  if (!o.piece || o.standing) easeCuts(plan, { mat: forced(MATERIALS[cam.material] || MATERIALS.aluminum, cam.machine.force || 1), limit: cam.maxRpm, spindle: cam.spindle, standing: o.standing || null, finished: o.finished || 0 });
+  if (!o.piece || o.standing) {
+    const how = { mat: forced(MATERIALS[cam.material] || MATERIALS.aluminum, cam.machine.force || 1), limit: cam.maxRpm, spindle: cam.spindle, machine: cam.machine, out: cam.out, standing: o.standing || null, finished: o.finished || 0 };
+    easeCuts(plan, how);
+    // (and faster where there is nothing to cut, or next to nothing: part_quicken.js)
+    if (o.steady !== true) quickenCuts(plan, { ...how, slices: o.steady !== 'slices' });
+  }
   const cuts = plan.cuts.filter((c) => !c.skip), many = (c) => (plan.copies && !c.once ? plan.copies.count : 1);
   // (all of it left out, as no tool here cuts any of it: that is said, with why. For another side of a part there is nothing then)
   const lost = o.piece ? [] : out.warnings.filter((w) => /^Not made: /.test(w)).map((w) => w.slice(10));

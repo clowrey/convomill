@@ -965,7 +965,7 @@
       1.9685,
       1.1811
      ],
-     "minutes": 4.761188325726513,
+     "minutes": 4.622204535141942,
      "changes": 4,
      "tools": [
       149,
@@ -1086,7 +1086,7 @@
       1.9685,
       1.1811
      ],
-     "minutes": 1.7400523924512972,
+     "minutes": 1.740057236555522,
      "changes": 2,
      "tools": [
       11,
@@ -1321,7 +1321,7 @@
       1.9685,
       3.14961
      ],
-     "minutes": 3.238115038991749,
+     "minutes": 3.1467891105637675,
      "changes": 2,
      "tools": [
       111,
@@ -1339,7 +1339,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 11.082736015943578,
+     "minutes": 10.85243114103525,
      "why": "",
      "words": "Begun from its top, turned 3 times, all of it made"
     },
@@ -1349,7 +1349,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 4.761188325726513,
+     "minutes": 4.622204535141942,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1397,7 +1397,7 @@
    "7/32 end mill, 2 flute, carbide, sim tool"
   ]
  },
- "made_text": "086d4433fa78ab8145d0498937725aaf0cd6076c7e3e3c731878068a730eb6bc",
+ "made_text": "6860c425d842ced0909cc0e1d6a9e8fa4280e8e29507e6e1b3d7dd4d51dacb0d",
  "title": "Sensor mount, cut from four sides: a pocket on top, three M5 threads in the front, a cable slot in the right side, a seat below",
  "example": true
 }

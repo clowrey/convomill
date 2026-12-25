@@ -43,9 +43,9 @@ export function standingOf(piece, heights) {
 }
 
 /** one straight or round move from a to b as a function of 0 to 1, and how long it is */
-function wayOf(a, m) {
+export function wayOf(a, m) {
   const b = [m.x ?? a[0], m.y ?? a[1], m.z ?? a[2]], dz = b[2] - a[2];
-  if (!(m.g > 1) || (b[0] === a[0] && b[1] === a[1])) { const d = b.map((v, i) => v - a[i]); return { b, flat: Math.hypot(d[0], d[1]), long: Math.hypot(...d), at: (t) => a.map((v, i) => v + d[i] * t) }; }
+  if (!(m.g > 1) || (!m.full && b[0] === a[0] && b[1] === a[1])) { const d = b.map((v, i) => v - a[i]); return { b, flat: Math.hypot(d[0], d[1]), long: Math.hypot(...d), at: (t) => a.map((v, i) => v + d[i] * t) }; }
   const r = Math.hypot(a[0] - m.cx, a[1] - m.cy), w = Math.atan2(a[1] - m.cy, a[0] - m.cx);
   let s = Math.atan2(b[1] - m.cy, b[0] - m.cx) - w;
   if (m.g === 3) while (s <= 1e-9) s += TAU; else while (s >= -1e-9) s -= TAU;
@@ -242,6 +242,7 @@ export function easeCuts(plan, o) {
     const shares = c.light ? c.light.shares : SHARES, wavy = c.use === 'rougher', deep1 = o.mat.deep * D * (wavy ? 1.5 : 1), usual = speedsOf(o.mat, 'mill', D, c.tool, o.limit, o.spindle, Math.max(0, max[2] - (p.z ?? min[2]))), stands = deep1 * D * SHARES.slot * (usual.tooth || o.mat.tooth * D) * (wavy ? 1.25 : 1), power = powerAt(o.spindle, c.rpm) * o.mat.power;
     const most = ball ? MOST : mostOf(max[2] - (p.z ?? min[2]), D);
     const pace = Math.max(0.05 * D, 0.7 * Math.min(v.cx, v.cy)), bin = 0.15 * D;
+    let peak = 0;                                       // the most it takes, in what a slot of the usual depth takes
     const out = [], runs = [], cutsAt = [];             // cutsAt: each move at feed with its marks, to be written once all are known
     let at = p.start && p.start.x != null ? [p.start.x, p.start.y, p.start.z ?? null] : [p.x, p.y, null], held = false, run = null, tail = [], rapid = 0;           // tail: what the last bins took, over the ends of moves
     const take = (x, y, z) => {
@@ -279,7 +280,7 @@ export function easeCuts(plan, o) {
         const A = sum / Math.max(s, 0.6 * bin), deep = sum > 0 ? sq / sum : 0;
         if (level && run && A > 0.8 * D * deep && deep > SLOT * deep1) { run.long += ds; run.down = Math.max(run.down, deep); }
         // (held against all of the way over which it took that, and at the feed of each bit of it: the end of the move before this one is slowed down too)
-        if (!steep) for (const q of tail) { const load = Math.max(A * q[6] / stands / most, A * q[5] / power); if (load > 1) q[3][q[4]] = Math.min(q[3][q[4]], Math.max(D < 0.0625 ? THIN : LEAST, load > 9 ? 1 / load : Math.floor(20 / load) / 20)); }
+        if (!steep) for (const q of tail) { const load = Math.max(A * q[6] / stands / most, A * q[5] / power); peak = Math.max(peak, Math.min(1, load) * most); if (load > 1) q[3][q[4]] = Math.min(q[3][q[4]], Math.max(D < 0.0625 ? THIN : LEAST, load > 9 ? 1 / load : Math.floor(20 / load) / 20)); }
       }
       cutsAt.push({ m, way, level, n, marks });
     });
@@ -297,6 +298,7 @@ export function easeCuts(plan, o) {
         i = e;
       }
     }
+    p.most = peak;
     return { path: held ? out : null, rapid, layers: runs.filter((r) => r.long > 0.3 * D).map((r) => ({ ...r, n: Math.ceil(r.down / (1.2 * deep1) - 1e-6) })) };
   }
 }

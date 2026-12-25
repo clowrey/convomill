@@ -1,5 +1,5 @@
 # Clock wheel, or the pinion it drives, with cycloidal teeth of BS 978: any count, module and bore
-# block: 15 0.5 0 brass
+# block: 0.6 0.02 0 brass
 # gcode
 from build123d import *
 from mill import *

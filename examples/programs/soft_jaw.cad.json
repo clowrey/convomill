@@ -547,7 +547,7 @@
   ],
   "12": [
    0.8125,
-   "13/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+   "13/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini"
   ],
   "22": [
    0.5,
@@ -558,7 +558,7 @@
    "[DRILL 118] 17/32 drill, sim tool"
   ]
  },
- "made_text": "d3f1bf948fd23a011d53b80548613699a7556282b93148678c01621c54c9a8ab",
+ "made_text": "0c062dca2b5e08dc4f4761695370d7f4937d3d8a199f942c58524684fce86840",
  "title": "Soft jaw for a 6 inch vise: two counterbored screw holes and a step that holds thin parts",
  "example": true
 }

@@ -2213,7 +2213,7 @@
       6.8,
       1.225
      ],
-     "minutes": 31.306154216325595,
+     "minutes": 30.063575469720412,
      "changes": 12,
      "tools": [
       214,
@@ -2305,7 +2305,7 @@
       6.8,
       1.175
      ],
-     "minutes": 11.299672052805906,
+     "minutes": 11.09982754008499,
      "changes": 3,
      "tools": [
       214,
@@ -2324,7 +2324,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 42.6058262691315,
+     "minutes": 41.1634030098054,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -2334,7 +2334,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 31.306154216325595,
+     "minutes": 30.063575469720412,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2383,7 +2383,7 @@
   ],
   "12": [
    0.8125,
-   "13/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+   "13/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini"
   ],
   "629": [
    0.2505,
@@ -2394,7 +2394,7 @@
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ]
  },
- "made_text": "0107cbb8ebd2ab2e0513431e877fda10216051e79c427ac5456a2c7ec483a94a",
+ "made_text": "23c2fe3dd230504e09b21d1a0119a7c8270b95432762337b072df48a96da72d8",
  "title": "Gearbox cover: a bearing seat in the middle and one beside it, ribs between hub and rim, an O-ring groove, a bolt circle and two dowel holes",
  "example": true
 }

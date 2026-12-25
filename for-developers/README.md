@@ -12,7 +12,7 @@ Nothing here is needed to use ConvoMill. **To start it:** [run.sh](../run.sh) at
 | [check_sides.mjs](check_sides.mjs) | cuts the programs of a part in a model, and holds that against the part |
 | [check_load.mjs](check_load.mjs) | would a machinist let this program run? |
 | [load_table.mjs](load_table.mjs) | where do the minutes of the examples go: in the air, light work, at the limit |
-| [check_ribs.mjs](check_ribs.mjs) | does a cutter come down at rapid where a thin rib still stands? |
+| [check_ribs.mjs](check_ribs.mjs) | does a cutter come down at rapid where a thin rib still stands, or go over it at a feed for the air? |
 | [check_rounds.mjs](check_rounds.mjs) | are there notches along a rounded edge? From the program alone |
 | [side_parts.py](side_parts.py) | parts with work on several sides, for these two |
 | [dp_moves.py](dp_moves.py) | the moves of a conversational program |

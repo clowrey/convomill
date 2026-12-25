@@ -1094,7 +1094,7 @@
       3.3,
       0.65
      ],
-     "minutes": 10.894181728946705,
+     "minutes": 10.749959389086634,
      "changes": 9,
      "tools": [
       214,
@@ -1215,7 +1215,7 @@
       3.3,
       0.6
      ],
-     "minutes": 5.346493509507341,
+     "minutes": 5.297847032234614,
      "changes": 2,
      "tools": [
       214,
@@ -1233,7 +1233,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 16.240675238454045,
+     "minutes": 16.047806421321248,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1243,7 +1243,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 10.894181728946705,
+     "minutes": 10.749959389086634,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1264,7 +1264,7 @@
   ],
   "10": [
    0.6875,
-   "11/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+   "11/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini"
   ],
   "3": [
    0.25,
@@ -1291,7 +1291,7 @@
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ]
  },
- "made_text": "0ffe346e3ad27d45c74215352eaf2abcfc043c66c9657a80f63e8b3e272c6f7c",
+ "made_text": "4339f195f166e4d10af80adfd3d6424c1ddb40d6e34ef46821bc5e333c015052",
  "title": "Angle gauge: a half disc with an engraved scale from 0 to 180 degrees and an arm's pivot, edges broken",
  "example": true
 }

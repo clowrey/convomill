@@ -880,7 +880,7 @@
       1.5,
       0.975
      ],
-     "minutes": 12.054915145867026,
+     "minutes": 11.397961761280277,
      "changes": 2,
      "tools": [
       217,
@@ -999,7 +999,7 @@
       1.5,
       0.925
      ],
-     "minutes": 4.2758564244373956,
+     "minutes": 4.169288763607996,
      "changes": 1,
      "tools": [
       217
@@ -1016,7 +1016,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 16.33077157030442,
+     "minutes": 15.567250524888273,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1026,7 +1026,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 12.054915145867026,
+     "minutes": 11.397961761280277,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1050,7 +1050,7 @@
    "14 mm end mill, carbide, sim tool"
   ]
  },
- "made_text": "2416ee0c20003e2c9565af53921e633cb17257ccd1637644d5b94b0c695f7984",
+ "made_text": "f23c40b48481cc51977f6bd88c91df3c8970df416394538e76d9328669381460",
  "title": "Strap clamp for the mill table: a long slot for the stud, a step for the nose, rounded ends",
  "example": true
 }

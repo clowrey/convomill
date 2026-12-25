@@ -165,7 +165,8 @@ export function checkUndercuts({ res, setup, segments, tools, block = null, plac
     const got = Math.max(0, ...moves.filter((m) => !m.h.blind && !m.rapid && Math.min(m.a[2], m.b[2]) > g.floor - 0.01 && Math.max(m.a[2], m.b[2]) < g.top).flatMap((m) => [m.a, m.b].map((p) => Math.hypot(p[0] - px - g.x, p[1] - py - g.y)).filter((d) => d < g.R).map((d) => d + m.h.R)));
     return { key: g.key, at: [g.x + px + g.R, g.y + py, (g.top + g.floor) / 2], depth: g.R - got, none: got < g.B + 0.3 * (g.R - g.B) };
   })).filter((q) => q.none || q.depth > LEFT);
-  out.deep.sort((a, b) => b.depth - a.depth);
+  // (as deep in two places, to a ten thousandth: the one in a slot says more)
+  out.deep.sort((a, b) => Math.round(b.depth * 1e4) - Math.round(a.depth * 1e4) || !!b.slot - !!a.slot || b.depth - a.depth);
   out.left.sort((a, b) => (b.none || 0) - (a.none || 0) || b.depth - a.depth);
   if (block && moves.length) out.metal = standing(segments, moves, heads, block, tools);
   return out;

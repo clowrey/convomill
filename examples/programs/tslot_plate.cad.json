@@ -1091,7 +1091,7 @@
       3.8,
       1.15
      ],
-     "minutes": 26.02126410587389,
+     "minutes": 25.08051463645563,
      "changes": 10,
      "tools": [
       214,
@@ -1217,7 +1217,7 @@
       3.8,
       1.1
      ],
-     "minutes": 5.603012090996271,
+     "minutes": 5.5606276970568755,
      "changes": 2,
      "tools": [
       214,
@@ -1235,7 +1235,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 31.62427619687016,
+     "minutes": 30.641142333512505,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1245,7 +1245,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 26.02126410587389,
+     "minutes": 25.08051463645563,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1321,7 +1321,7 @@
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ]
  },
- "made_text": "f82ec659b467369b5030b07ad1b91ee565a2703dcc23b334d5e8feb4b21164ee",
+ "made_text": "0f99fb2f494130e0f3f07a6b6651fe59f2aa46aee59abfab3ad2093e80f8b0f3",
  "title": "T-slot fixture plate: two slots for 1/4 T-nuts, sunk screws at the corners, two pins, edges broken",
  "example": true
 }

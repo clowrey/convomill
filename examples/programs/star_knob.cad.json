@@ -1082,7 +1082,7 @@
       3.3,
       1.1
      ],
-     "minutes": 4.249763372823308,
+     "minutes": 4.245528712511693,
      "changes": 5,
      "tools": [
       214,
@@ -1420,7 +1420,7 @@
       3.875,
       2
      ],
-     "minutes": 3.410348264680859,
+     "minutes": 3.36878066556755,
      "changes": 2,
      "tools": [
       214,
@@ -1510,7 +1510,7 @@
       3.3,
       1.05
      ],
-     "minutes": 2.300302847045004,
+     "minutes": 2.2365151876044895,
      "changes": 1,
      "tools": [
       214
@@ -1527,7 +1527,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 9.960414484549172,
+     "minutes": 9.850824565683732,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1537,7 +1537,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 4.249763372823308,
+     "minutes": 4.245528712511693,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1577,7 +1577,7 @@
    "0.4 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ]
  },
- "made_text": "edf3553c0bf932ddd977ede37b3b8bc0b201bb63244c80ce7add62ccca25c7a2",
+ "made_text": "9c172c8deaf8212d2c705ed430f2b9e824ac2ae4a48569454bba91a0996329f2",
  "title": "Star knob: lobes round the rim, a rounded top edge, a counterbore and a hole for a 3/8 screw",
  "example": true
 }

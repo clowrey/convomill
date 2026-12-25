@@ -1,23 +1,39 @@
-// check_ribs.mjs - does a cutter go down at rapid, or along, where a thin rib still stands? The program of a part's first side is cut in a map of heights with squares of 0.004 in, so that a rib a few
+// check_ribs.mjs - does a cutter go down at rapid, or along, where a thin rib still stands? Or at a feed that is only meant for places where nothing is (part_quicken.js)? The program of a part's first side is cut in a map of heights with squares of 0.004 in, so that a rib a few
 // thousandths wide is seen: check_sides.mjs, check_load.mjs and the kit's verify.mjs have squares of up to 0.02 in, and what is thinner falls between them.
 //   node check_ribs.mjs STATIC FOLDER [NAME ...]      FOLDER/NAME/job.json as for check_load.mjs
 //   TOOLS=tools.json: the tool table; BLOCK=1,0: from a block so much bigger on each side and on top (none under it); CELL=0.004
 // Where each square is looked at is scattered: a rib along an axis would else fall between all of a row. Each move is stamped as the whole way that the cutter goes, not in steps. A rapid's cutter is 0.0005 in thinner on each side: it may touch a wall
-// (RIM=0.002: as in the kit's verify.mjs). Corner rounding cutters, taps and T-slot cutters are left out.
+// (RIM=0.002: as in the kit's verify.mjs). The feeds for the air are those that are not there when it is planned
+// without them, on the same way. Corner rounding cutters, taps and T-slot cutters are left out.
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { movesOf, modules } from './check_load.mjs';
 
-/** -> {worst: how high the metal is that a rapid move meets, at: [x, y, z, line, title], cells} */
-export function ribsIn(gcode, block, tools, cell = 0.004, rim = 5e-4) {
-  const byT = new Map(tools.map((t) => [t.tool, t])), [x0, y0] = block.min, nx = Math.ceil((block.max[0] - x0) / cell), ny = Math.ceil((block.max[1] - y0) / cell), map = new Float32Array(nx * ny).fill(block.max[2]), out = { worst: 0, at: null, cells: 0 };
+/** The lines of a program where it goes faster than another one that goes the very same way: planned with steady: 'slices', and with steady: true. Those are the feeds for the air */
+export function fasterThan(steady, now, times = 1.1) {
+  const lines = new Set(), chains = (text) => { const out = [[]]; movesOf(text, (a, b, q) => { const long = q.arc ? Math.hypot(q.arc.sweep * q.arc.r, b[2] - a[2]) : Math.hypot(...b.map((v, i) => v - a[i])); if (q.rapid) { if (out[out.length - 1].length) out.push([]); } else if (long > 1e-9) out[out.length - 1].push([long, q.feed, q.line]); }); return out.filter((c) => c.length); };
+  const [was, is] = [chains(steady), chains(now)];
+  if (was.length !== is.length) throw new Error(`not the same way: ${was.length} and ${is.length} stretches at feed`);
+  was.forEach((c, n) => {
+    const all = (l) => l.reduce((s, q) => s + q[0], 0), k = all(c) / all(is[n]);
+    if (Math.abs(k - 1) > 0.02 && Math.abs(all(c) - all(is[n])) > 2e-3) throw new Error(`not the same way in stretch ${n}: ${all(c)} and ${all(is[n])}`);
+    let [i, end, at] = [0, c[0][0], 0];
+    for (const [long, feed, line] of is[n]) { const mid = (at + long / 2) * k; while (i < c.length - 1 && end < mid) { i += 1; end += c[i][0]; } if (feed > times * c[i][1]) lines.add(line); at += long; }
+  });
+  return lines;
+}
+
+/** quick(move): is this feed only for places where nothing is
+ *  -> {worst: how high the metal is that a rapid move meets, at: [x, y, z, line, title], cells, quick: the same of moves at such a feed} */
+export function ribsIn(gcode, block, tools, cell = 0.004, rim = 5e-4, quick = null) {
+  const byT = new Map(tools.map((t) => [t.tool, t])), [x0, y0] = block.min, nx = Math.ceil((block.max[0] - x0) / cell), ny = Math.ceil((block.max[1] - y0) / cell), map = new Float32Array(nx * ny).fill(block.max[2]), none = () => ({ worst: 0, at: null, cells: 0 }), out = { ...none(), quick: none() };
   // (the last squares of a row reach over the block's edge: nothing stands there)
   const xOf = (k, j) => x0 + (k + (0.5 + 0.7548777 * k + 0.5698403 * j) % 1) * cell, yOf = (k, j) => y0 + (j + (0.5 + 0.5698403 * k + 0.7548777 * j) % 1) * cell;
   for (let j = 0; j < ny; j += 1) for (let k = 0; k < nx; k += 1) if ((k === nx - 1 && xOf(k, j) > block.max[0]) || (j === ny - 1 && yOf(k, j) > block.max[1])) map[j * nx + k] = -Infinity;
   const line = (a, b, q, s) => {
     if (Math.min(a[2], b[2]) >= block.max[2]) return;
-    const R = s.r - (q.rapid ? rim : 0), l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(l / Math.max(0.02, s.r / 2)), l ? Math.ceil(Math.abs(b[2] - a[2]) / 5e-4) : 1);          // (down a ramp in steps of half a thousandth)
+    const R = s.r - (q.free ? rim : 0), into = q.rapid ? out : out.quick, l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(l / Math.max(0.02, s.r / 2)), l ? Math.ceil(Math.abs(b[2] - a[2]) / 5e-4) : 1);          // (down a ramp in steps of half a thousandth)
     for (let i = 1; i <= n; i += 1) {
       const p = a.map((v, k) => v + (b[k] - v) * (i - 1) / n), e = a.map((v, k) => v + (b[k] - v) * i / n), low0 = l ? Math.max(p[2], e[2]) : Math.min(p[2], e[2]), dx = e[0] - p[0], dy = e[1] - p[1], ll = dx * dx + dy * dy;
       for (let j = Math.max(0, Math.floor((Math.min(p[1], e[1]) - R - y0) / cell)); j < Math.min(ny, (Math.max(p[1], e[1]) + R - y0) / cell); j += 1) {
@@ -28,7 +44,7 @@ export function ribsIn(gcode, block, tools, cell = 0.004, rim = 5e-4) {
           if (d > R) continue;
           const low = low0 + s.low(d), off = map[c] - low;
           if (off <= 1e-4) continue;
-          if (q.rapid && off > 1e-3) { out.cells += 1; if (off > out.worst) { out.worst = off; out.at = [+(x + p[0]).toFixed(3), +(y + p[1]).toFixed(3), +low.toFixed(3), q.line, q.title]; } }
+          if (q.free && off > 1e-3) { into.cells += 1; if (off > into.worst) { into.worst = off; into.at = [+(x + p[0]).toFixed(3), +(y + p[1]).toFixed(3), +low.toFixed(3), q.line, q.title]; } }
           map[c] = low;
         }
       }
@@ -41,6 +57,7 @@ export function ribsIn(gcode, block, tools, cell = 0.004, rim = 5e-4) {
   movesOf(gcode, (a, b, q) => {
     const s = shapeOf(q.tool);
     if (!s) return;
+    q.free = q.rapid || !!(quick && quick(q));
     if (!q.arc) { line(a, b, q, s); return; }
     // (in chords no further than half a thousandth from the arc)
     const { cx, cy, r, a: from, sweep } = q.arc, n = Math.max(2, Math.ceil(Math.abs(sweep) / Math.min(0.5, Math.sqrt(8 * 5e-4 / Math.max(r, 1e-3)))));
@@ -59,9 +76,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const t0 = performance.now(), { part, options = {} } = JSON.parse(fs.readFileSync(file).toString())[0], tools = (table || options.tools).map((t) => ({ ...t, comment: t.comment || '', profile: m.parseToolCommentProfile(t.comment || '', t.diameter) }));
     const { min, max } = placePart({ ...part, edges: [] }, part.setups[0], 'inch').bounds, block = more ? { min: [min[0] - more[0], min[1] - more[0], min[2]], max: [max[0] + more[0], max[1] + more[0], max[2] + more[1]] } : options.block || { min, max };
     try {
-      const w = makeProgram(part, { ...options, tools, block, out: 'ngc', partial: true });
+      const w = makeProgram(part, { ...options, tools, block, out: 'ngc', partial: true, steady: 'slices' });
       if (!w.ok) { console.log(`none ${name}: ${w.errors.join('; ').slice(0, 160)}`); continue; }
-      const r = ribsIn(w.program, block, tools, Math.max(Number(process.env.CELL) || 0.004, Math.sqrt((block.max[0] - block.min[0]) * (block.max[1] - block.min[1]) / 4e7)), Number(process.env.RIM) || 5e-4);
+      const slow = makeProgram(part, { ...options, tools, block, out: 'ngc', partial: true, steady: true }), air = fasterThan(slow.program, w.program), r = ribsIn(w.program, block, tools, Math.max(Number(process.env.CELL) || 0.004, Math.sqrt((block.max[0] - block.min[0]) * (block.max[1] - block.min[1]) / 4e7)), Number(process.env.RIM) || 5e-4, (q) => air.has(q.line));
+      if (r.quick.worst > 1e-3) console.log(`FAST ${name.padEnd(20)} at a feed for the air ${r.quick.worst.toFixed(3)} deep into metal, ${r.quick.cells} squares, at X${r.quick.at[0]} Y${r.quick.at[1]} Z${r.quick.at[2]}, line ${r.quick.at[3]}, ${r.quick.at[4]}`);
       console.log(`${r.worst > 1e-3 ? 'RIB ' : 'ok  '} ${name.padEnd(20)} ${w.cuts.length} cuts ${((performance.now() - t0) / 1000).toFixed(1)} s${r.at ? `: a rapid move goes ${r.worst.toFixed(3)} deep into metal, ${r.cells} squares, at X${r.at[0]} Y${r.at[1]} Z${r.at[2]}, line ${r.at[3]}, ${r.at[4]}` : ''}`);
     } catch (e) { console.log(`ERR  ${name}: ${e.stack.split('\n').slice(0, 3).join(' | ')}`); }
   }

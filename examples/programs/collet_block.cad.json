@@ -1243,7 +1243,7 @@
       2.25,
       3
      ],
-     "minutes": 23.34043734455234,
+     "minutes": 23.266057310715308,
      "changes": 5,
      "tools": [
       214,
@@ -1366,7 +1366,7 @@
       2.25,
       2.95
      ],
-     "minutes": 5.079673917120974,
+     "minutes": 4.873196101973698,
      "changes": 3,
      "tools": [
       214,
@@ -1506,7 +1506,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 28.913488275924948,
+     "minutes": 28.63263042694064,
      "why": "",
      "words": "Begun from its top, turned 2 times, all of it made"
     },
@@ -1516,7 +1516,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 23.34043734455234,
+     "minutes": 23.266057310715308,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1541,7 +1541,7 @@
   ],
   "10": [
    0.6875,
-   "11/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+   "11/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini"
   ],
   "245": [
    0.5,
@@ -1568,7 +1568,7 @@
    "1/4-20 tap, sim tool, length 0"
   ]
  },
- "made_text": "0e47a39854a5c11f5cf696e0838291ad538b0d6624b5a357b438b44ebfe33cf2",
+ "made_text": "77e7a64165b3198fb1f768b05bc4f69cac69c29ee808ab3068d07676298935ab",
  "title": "Square collet block: a bore right through with a seat at its mouth, a set screw, and a number at each of its four sides",
  "example": true
 }

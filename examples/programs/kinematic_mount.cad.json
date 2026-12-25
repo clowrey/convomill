@@ -1560,7 +1560,7 @@
       2.75,
       0.85
      ],
-     "minutes": 7.762899504117112,
+     "minutes": 6.720330799094771,
      "changes": 9,
      "tools": [
       214,
@@ -1685,7 +1685,7 @@
       2.75,
       0.8
      ],
-     "minutes": 6.943696788308473,
+     "minutes": 6.825553771861636,
      "changes": 4,
      "tools": [
       214,
@@ -1820,7 +1820,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 15.418269496515794,
+     "minutes": 14.257557775046617,
      "why": "",
      "words": "Begun from its top, turned 2 times, all of it made"
     },
@@ -1830,7 +1830,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 7.762899504117112,
+     "minutes": 6.720330799094771,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1894,7 +1894,7 @@
    "#8-32 tap for a #29 hole, sim tool"
   ]
  },
- "made_text": "f91c22cbf987428f5d4af3f4b056a4080a6d721848ca54b8b86b56871b25bd97",
+ "made_text": "c67376eeed46382a5226ae72b50aee6c22bee55b1e62f89b59fea07381179780",
  "title": "Mirror mount for a 1 in mirror: two fine threads to tilt it, a ball seat to turn on, two springs",
  "example": true
 }

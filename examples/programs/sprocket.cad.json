@@ -1426,7 +1426,7 @@
       3.62098,
       1.225
      ],
-     "minutes": 18.93693641180221,
+     "minutes": 18.538286953818027,
      "changes": 10,
      "tools": [
       214,
@@ -1584,7 +1584,7 @@
       2,
       2
      ],
-     "minutes": 1.0953955724766749,
+     "minutes": 1.0345802517134273,
      "changes": 2,
      "tools": [
       214,
@@ -1674,7 +1674,7 @@
       3.62098,
       1.175
      ],
-     "minutes": 4.795165360230487,
+     "minutes": 4.696155962029579,
      "changes": 2,
      "tools": [
       214,
@@ -1692,7 +1692,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 24.827497344509375,
+     "minutes": 24.269023167561034,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1702,7 +1702,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 18.93693641180221,
+     "minutes": 18.538286953818027,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1750,7 +1750,7 @@
    "5/8 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ]
  },
- "made_text": "d857f50d221dddbf58405e8f3c63d53978cada36f2b71beac29c28d8ef70d913",
+ "made_text": "fc47a1078db5e0fb9275b21b8022ce66e71738f10b2d27fa0093546099eeb0a4",
  "title": "Sprocket for any usual roller chain, inch or metric: teeth, bore, keyway, hub, holes. 9 to 60 teeth",
  "example": true
 }
