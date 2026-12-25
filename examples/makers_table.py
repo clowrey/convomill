@@ -1,0 +1,108 @@
+"""makers_table.py - the sizes that makers.py builds: what has to come out is typed here from makers' lists, not taken from the examples."""
+mm = lambda v: v / 25.4          # noqa: E731
+
+TABLE = {
+    "pipe_flange": [
+        ("1_1_2in", {}, {"box": (5, 5, 0.87), "bores": {1.95: 1, 0.625: 4, -2.56: 1, -2.88: 1}}),
+        ("2in", {"size": "2 in class 150"}, {"box": (6, 6, 1), "bores": {2.44: 1, 0.75: 4, -3.06: 1, -3.62: 1}}),
+        ("half", {"size": "1/2 in class 150"}, {"box": (3.5, 3.5, 0.62), "bores": {0.88: 1, 0.625: 4, -1.19: 1}}),
+        ("1in_blind", {"size": "1 in class 150", "kind": "blind"}, {"box": (4.25, 4.25, 0.56), "bores": {0.625: 4, -2: 1}}),
+        ("3in_flat", {"size": "3 in class 150", "face": "flat"}, {"box": (7.5, 7.5, 1.12), "bores": {3.57: 1, 0.75: 4, -4.25: 1}}),
+        ("4in", {"size": "4 in class 150"}, {"box": (9, 9, 1.31), "bores": {4.57: 1, 0.75: 8, -5.31: 1}}),
+        ("dn25", {"size": "DN 25 PN16"}, {"box": (mm(115), mm(115), mm(28)), "bores": {mm(34.5): 1, mm(14): 4, -mm(52): 1}}),
+        ("dn50_plate", {"size": "DN 50 PN16", "kind": "slip-on, flat plate", "face": "flat"}, {"box": (mm(165), mm(165), mm(20)), "bores": {mm(61.5): 1, mm(18): 4}}),
+        ("dn100_blind", {"size": "DN 100 PN16", "kind": "blind"}, {"box": (mm(220), mm(220), mm(20)), "bores": {mm(18): 8, -mm(158): 1}}),
+        ("own", {"size": "own", "bolts": "own"}, {"box": (5, 5, 1), "bores": {1.95: 1, 0.625: 6, -2.75: 1}}),
+        ("dn80_own", {"size": "DN 80 PN16", "bolts": "own", "bolts_in": "mm", "hole_count": 4, "hole_wide": 14, "hole_circle": 165}, {"box": (mm(200), mm(200), mm(34)), "bores": {mm(14): 4}}),
+    ],
+    # (makers' own: 1/2 in 1-1/8 x 13/32, 3/4 in 1-1/2 x 1/2, 1-1/2 in 2-3/8 x 9/16, 12 mm 28 x 11, 16 mm 34 x 13)
+    "shaft_collar": [
+        ("3_4", {}, {"box": (1.5, None, 0.46875), "bores": {0.75: 1, 0.375: 1}, "threads": 1}),
+        ("1_4", {"shaft": 0.25}, {"threads": 1}),
+        ("1_2", {"shaft": 0.5}, {"box": (1.125, None, 0.40625), "bores": {0.5: 1, 0.3125: 1}, "threads": 1}),
+        ("1_1_2", {"shaft": 1.5}, {"box": (2.375, None, 0.53125), "threads": 1}),
+        ("half", {"make": "one half of a clamping one"}, {"threads": 1}),
+        ("half25mm", {"make": "one half of a clamping one", "shaft": 25, "typed_in": "mm"}, {"threads": 1}),
+        ("12mm", {"shaft": 12, "typed_in": "mm"}, {"box": (mm(28), None, mm(11)), "bores": {mm(12): 1, mm(8): 1}, "threads": 1}),
+        ("30mm", {"shaft": 30, "typed_in": "mm"}, {"threads": 1}),
+        ("set1", {"shaft": 1, "make": "ring with a set screw"}, {"threads": 1}),
+    ],
+    # (makers' own: 1/2 in 1-1/8 x 1-3/4, 3/4 in 1-1/2 x 2-1/4, 1 in 1-3/4 x 3)
+    "shaft_coupling": [
+        ("1_2", {}, {"box": (1.125, None, 1.75), "threads": 4}),
+        ("1_4", {"shaft": 0.25, "other": 0.25}, {"threads": 4}),
+        ("3_4", {"shaft": 0.75, "other": 0.75}, {"box": (1.5, None, 2.25), "threads": 4}),
+        ("1", {"shaft": 1, "other": 1}, {"threads": 4}),
+        ("1_2_3_8", {"shaft": 0.5, "other": 0.375}, {"bores": {0.5: 1, 0.375: 1}, "threads": 4}),
+        ("8_5mm", {"shaft": 8, "other": 5, "typed_in": "mm"}, {"threads": 4}),
+        ("20mm", {"shaft": 20, "other": 20, "typed_in": "mm"}, {"threads": 4}),
+        ("set14mm", {"shaft": 14, "other": 12, "typed_in": "mm", "make": "set screws"}, {"threads": 4}),
+    ],
+    # (these two are in millimetres)
+    "bearing_housing": [
+        ("6202", {}, {"bores": {35: 1, 30.8: 1, 37: 1, 6.6: 4, 11: 4}}),
+        ("608", {"bearing": "608"}, {"bores": {22: 1, 20: 1, 23: 0, 5.5: 4}}),
+        ("6206_round", {"bearing": "6206", "make": "round flange"}, {"bores": {62: 1, 56: 1, 65: 1, 9: 4}}),
+        ("6000_round", {"bearing": "6000", "make": "round flange", "sits": "pressed in"}, {"bores": {26: 1, 24: 1, 5.5: 4}}),
+        ("6204_block", {"bearing": "6204", "make": "pillow block"}, {"bores": {47: 1, 41.4: 1, 49.5: 1, 9: 2}}),
+        ("608_block", {"bearing": "608", "make": "pillow block", "heads": "on top", "ring": "yes"}, {"bores": {22: 1, 20: 1, 23: 1, 5.5: 2}}),
+        ("6006_top", {"bearing": "6006", "heads": "on top"}, {"bores": {55: 1, 50: 1, 58: 1, 9: 4}}),
+        ("6201_block", {"bearing": "6201", "make": "pillow block"}, {"bores": {32: 1, 27.8: 1, 6.6: 2, 11: 2}}),
+        ("own", {"bearing": "own", "b_out": 40, "b_under": 34, "b_wide": 16}, {"bores": {40: 1, 34: 1, 6.6: 4}}),
+    ],
+    "motor_plate": [
+        ("23", {}, {"box": (None, 65, 10), "bores": {5.5: 8, 6.6: 4}}),
+        ("17", {"motor": "NEMA 17"}, {"bores": {3.4: 8, 5.5: 4}}),
+        ("34", {"motor": "NEMA 34", "travel": 12}, {}),
+        ("23_round", {"travel": 0}, {"bores": {38.225: 1, 5.5: 4, 6.6: 4}}),
+        ("servo60", {"motor": "servo 60 mm", "travel": 0}, {"bores": {50.1: 1, 5.5: 4}}),
+        ("servo80", {"motor": "servo 80 mm"}, {}),
+        ("17_foot", {"motor": "NEMA 17", "make": "bracket with a foot"}, {}),
+        ("23_foot", {"make": "bracket with a foot"}, {}),
+    ],
+    "t_nut": [
+        ("5_8", {}, {"box": (1, 1, 0.625), "threads": 1}),
+        ("7_16", {"slot": "7/16 in"}, {"box": (0.688, 0.672, 0.375), "threads": 1}),
+        ("9_16", {"slot": "9/16 in"}, {"box": (0.875, 0.86, 0.531), "threads": 1}),
+        ("13_16", {"slot": "13/16 in"}, {"box": (1.312, 1.297, 0.781), "threads": 1}),
+        ("8mm", {"slot": "8 mm"}, {"box": (mm(13), mm(13), mm(10)), "threads": 1}),
+        ("14mm", {"slot": "14 mm"}, {"box": (mm(22), mm(22), mm(16)), "threads": 1}),
+        ("22mm", {"slot": "22 mm"}, {"box": (mm(35), mm(35), mm(28)), "threads": 1}),
+        ("own", {"slot": "own", "long": 2, "thread": "M10"}, {"threads": 1}),
+    ],
+    "vise_jaw": [
+        ("6", {}, {"box": (6, 1.75, 1), "bores": {0.5313: 2, 0.8125: 2}}),
+        ("4", {"vise_size": "4 in"}, {"box": (4, 1.75, 1), "bores": {0.397: 2, 0.625: 2}}),
+        ("6_ends", {"make": "step at both ends"}, {"bores": {0.5313: 2}}),
+        ("6_v", {"make": "V upright"}, {"bores": {0.5313: 2}}),
+        ("6_v_lying", {"make": "V lying", "v_wide": 0.3, "high": 2}, {"bores": {0.5313: 2}}),
+        ("4_v120", {"vise_size": "4 in", "make": "V upright", "v_angle": 120}, {"bores": {0.397: 2}}),
+        ("6_long", {"length": 1.5, "make": "plain", "high": 2, "thick": 1.25}, {"box": (9, 2, 1.25), "bores": {0.5313: 2}}),
+        ("own", {"vise_size": "own", "bolt": "M10"}, {"box": (5, 1.75, 1), "bores": {0.4331: 2}}),
+    ],
+    "step_block": [
+        ("1_2", {}, {"box": (None, 2, 1.25)}),
+        ("3_8", {"size": "for 3/8 in studs"}, {"box": (None, 1.5, 1)}),
+        ("m16", {"size": "for M16 studs"}, {"box": (None, 2.5, 1.5)}),
+        ("own", {"size": "own", "o_step": 0.1875}, {}),
+        ("clamp_1_2", {"make": "clamp"}, {"box": (4.5, 0.625, 1.25)}),
+        ("clamp_3_8", {"make": "clamp", "size": "for 3/8 in studs"}, {"box": (4, 0.5, 1)}),
+        ("clamp_m12", {"make": "clamp", "size": "for M12 studs"}, {"box": (4.5, 0.625, 1.25)}),
+        ("clamp_m16", {"make": "clamp", "size": "for M16 studs"}, {"box": (6, 0.75, 1.5)}),
+    ],
+}
+
+# what is refused, at which size, and a word of what is said
+REFUSED = {
+    "pipe_flange": [({"size": "2 in class 150", "bolts": "own", "hole_circle": 5.8}, "hole_circle", "5.275 in"), ({"bolts": "own", "bolts_in": "mm", "hole_wide": 16, "hole_circle": 150}, "hole_circle", "108.5 mm"), ({"bolts": "own", "hole_count": 24}, "hole_count", "one another"), ({"size": "own", "own_hub": 3.6}, "own_hub", "bolt holes"),
+                    ({"size": "own", "own_bore": 2.7}, "own_hub", "no wall"), ({"size": "own", "own_long": 0.5}, "own_long", "flat plate"), ({"size": "own", "own_face": 6}, "own_face", "wider")],
+    "shaft_collar": [({"shaft": 3}, "shaft", "2 in"), ({"sizes": "own", "own_wide": 1.2}, "own_wide", "no room"), ({"sizes": "own", "own_long": 0.3}, "own_long", "no room")],
+    "shaft_coupling": [({"other": 0.1}, "other", "from 0.2"), ({"shaft": 1.5}, "other", "too thin"), ({"sizes": "own", "own_long": 1}, "own_long", "four")],
+    "bearing_housing": [({"bearing": "own", "ring": "yes"}, "ring", "in the list"), ({"sizes": "own", "own_thick": 15}, "own_thick", "behind"), ({"sizes": "own", "own_apart": 30}, "own_apart", "into the bearing"), ({"sizes": "own", "own_wide": 50}, "own_wide", "edge"),
+                        ({"sizes": "own", "make": "pillow block", "own_high": 15}, "own_high", "bottom")],
+    "motor_plate": [({"travel": 90}, "travel", "60 mm"), ({"motor": "servo 80 mm", "travel": 10}, "travel", "into the ring"), ({"sizes": "own", "own_wide": 50}, "own_wide", "too narrow"), ({"sizes": "own", "own_long": 65}, "own_long", "too short"), ({"motor": "own", "m_apart": 25}, "m_apart", "ring"),
+                    ({"sizes": "own", "make": "bracket with a foot", "own_foot": 20}, "own_foot", "no room")],
+    "t_nut": [({"thread": "5/8-11"}, "thread", "neck"), ({"slot": "own", "s_wide": 0.7}, "s_wide", "mouth"), ({"slot": "own", "s_deep": 0.42}, "s_deep", "deeper"), ({"long": 9}, "long", "6")],
+    "vise_jaw": [({"high": 1.2}, "high", "top"), ({"thick": 0.6}, "thick", "too thin"), ({"ledge_down": 1}, "ledge_down", "heads"), ({"make": "V upright", "v_wide": 4}, "v_wide", "at most"), ({"vise_size": "own", "apart": 6}, "apart", "at most")],
+    "step_block": [({"size": "own", "o_step": 0.05}, "o_step", "0.08"), ({"size": "own", "make": "clamp", "o_wide": 0.8}, "o_wide", "narrow"), ({"size": "own", "make": "clamp", "o_thick": 0.3}, "o_thick", "from")],
+}

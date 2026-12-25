@@ -7,6 +7,7 @@ What stands under *Examples* in the list of programs.
 | | |
 |---|---|
 | [sprockets.py](sprockets.py) | the sprocket in many sizes, held against the standards |
+| [makers.py](makers.py)<br>[makers_table.py](makers_table.py) | flanges, collars, couplings, housings, motor plates, T-nuts, step blocks and vise jaws in many sizes, held against makers' lists |
 | [gears.py](gears.py) | gears and pulleys in many sizes, held against makers' tables |
 | [make_parts.py](make_parts.py) | `make_parts.py NAME` makes an example's program again from its part |
 | [example_pictures.py](example_pictures.py)<br>[example_pictures.mjs](example_pictures.mjs) | draw their small pictures |

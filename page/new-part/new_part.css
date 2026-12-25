@@ -36,6 +36,7 @@
 #new .have { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-height: 148px; padding: 12px; text-align: left; white-space: normal; }
 #new .have i { display: block; height: 44px; } #new svg { display: block; width: 56px; height: 44px; fill: none; stroke: #9b9da5; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; } #new svg .lit { stroke: var(--sel); }
 #new .have b { display: block; font-size: 15px; line-height: 1.25; } #new .have small { display: block; margin-top: 4px; font-size: 13px; font-weight: 400; line-height: 1.35; color: var(--dim); }
+#new .find { width: 100%; } #new .kinds > h3 { margin: 16px 0 8px; font: 600 13px var(--sans); color: var(--dim); } #new .have .pic { width: 100%; height: auto; aspect-ratio: 58 / 44; max-width: 132px; } #new .not-here { margin: 12px 2px 0; font-size: 13px; } #new .not-here summary { cursor: pointer; color: var(--dim); }
 #new .left { display: grid; gap: 6px; margin: 2px 0 14px; } #new .left button { width: 100%; text-align: left; border-color: #8a6a1c; white-space: normal; padding: 8px 14px; }
 #new .last { margin: 10px 0 0; } #new .last button { padding: 0 4px; } #new > .dim { margin: 12px 2px 0; font-size: 13px; }
 #new .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
@@ -43,6 +44,7 @@
 #new .pic.big { width: 232px; max-width: 100%; height: auto; aspect-ratio: 58 / 44; }
 @media (max-width: 760px) {
   #main[data-begun="start"] #stage, #main[data-begun="like"] #stage, #main[data-begun="idea"] #stage, #main[data-begun="plate"][data-step="1"] #stage { display: none; }
+  #new .have .pic { width: 92px; }
   #new .have { flex-direction: row; align-items: center; gap: 14px; min-height: 72px; padding: 10px 12px; } #new .have i { flex: none; } #new .ways-in { grid-template-columns: 1fr; gap: 8px; }
   #begin .three { grid-template-columns: auto auto auto; } #begin .three button:not(.now) { padding: 4px 8px; justify-content: center; } #begin .three button:not(.now) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } #begin .three { grid-template-columns: repeat(3, minmax(44px, auto)); } #begin .three .now { justify-content: flex-start; }
   #begin h2 { font-size: 15px; } #begin { gap: 4px; padding-bottom: 8px; }

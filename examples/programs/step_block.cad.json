@@ -1,0 +1,840 @@
+{
+ "schema_version": 1,
+ "name": "step_block",
+ "units": "inch",
+ "origin": "center",
+ "stock_bbox": {
+  "x": [
+   -1.225,
+   1.225
+  ],
+  "y": [
+   -1.1,
+   1.1
+  ],
+  "z": [
+   -1.55,
+   0.05
+  ]
+ },
+ "stock": {
+  "x": 2.45,
+  "y": 2.2,
+  "z": 1.6
+ },
+ "part_script": "# Step block for the mill's table, and the strap clamp whose heel stands on it: stairs that hold a clamp at any height\nfrom math import floor\n\nfrom build123d import *\nfrom mill import *\n\nunits(\"inch\")\n\n# What\nmake = \"step block\"     # Make: step block | clamp\nsize = \"for 1/2 in studs\"               # Size: for 3/8 in studs | for 1/2 in studs | for 5/8 in studs | for M10 studs | for M12 studs | for M16 studs | own\n\n# Own size, for size = own\no_wide = 1.25           # Width\no_step = 0.25           # Steps, height: the same for block and clamp\no_high = 2              # Block, height\no_long = 4.5            # Clamp, length\no_thick = 0.625         # Clamp, thickness\no_stud = 0.5            # Stud, thickness\n\n# width, height of a step, the block's height, the clamp's length and thickness, the stud: our own sizes, about as clamping sets have them\nSETS = {\"for 3/8 in studs\": (1, 0.25, 1.5, 4, 0.5, 0.375), \"for 1/2 in studs\": (1.25, 0.25, 2, 4.5, 0.625, 0.5), \"for 5/8 in studs\": (1.5, 0.25, 2.5, 6, 0.75, 0.625),\n        \"for M10 studs\": (1, 0.25, 1.5, 4, 0.5, 0.3937), \"for M12 studs\": (1.25, 0.25, 2, 4.5, 0.625, 0.4724), \"for M16 studs\": (1.5, 0.25, 2.5, 6, 0.75, 0.63)}\nwide, step, high, long, thick, stud = SETS[size] if size != \"own\" else (o_wide, o_step, o_high, o_long, o_thick, o_stud)\nneed(0.5 <= wide <= 3, \"from 0.5 to 3 in\", \"o_wide\")\nneed(0.08 <= step <= 0.5, \"from 0.08 to 0.5 in\", \"o_step\")\nneed(4 * step <= high <= 5, f\"from {4 * step:.3g} to 5 in\", \"o_high\")\nr = min(0.1, 0.45 * step)                           # as round as a cutter leaves that is stout enough to go all along, in the steps' inside corners: the outside ones are bevelled a little more, so that they go right in\nTOP = (Align.CENTER, Align.CENTER, Align.MAX)\nbevel = 1.05 * r\n\n\ndef stairs(n, up=1):\n    \"\"\"the corners of n steps that go up to the right, from (0, 0) to (n steps, n steps), their outside corners bevelled\"\"\"\n    out = [(0, 0)]\n    for i in range(n):\n        x, y = i * step, (i + 1) * step\n        out += [(x, y - bevel), (x + bevel, y), (x + step, y)]\n    return out\n\n\nif make == \"step block\":\n    # it lies on its side: its steps go up to the right, its foot is at the front\n    n = floor(high / step + 1e-6) - 2\n    first = high - n * step                         # the lowest step\n    back = 2 * step                                 # the top's landing\n    line = [(x, y + first) for x, y in stairs(n)]\n    x1 = n * step + back\n    flat = [(x, y) for x, y in line[1:]]\n    shape = Polygon((-step, 0), (x1, 0), (x1, high), *reversed(flat), (0, first), (-step, first), align=None)\n    inside = [v for v in shape.vertices() if any(abs(v.X - i * step) < 1e-4 and abs(v.Y - first - i * step) < 1e-4 for i in range(n))]\n    shape = fillet(inside, r)\n    part = Pos(step - x1 / 2 - step / 2, -high / 2) * extrude(shape, -wide)\n    say_note(\"Two of them, one on the other with their steps together, make a block of any height. It holds the heel of a clamp a little higher than the part.\")\nelse:\n    need(long >= 6 * stud, f\"at least {6 * stud:.3g} in for this stud\", \"o_long\")\n    need(long <= 12, \"at most 12 in\", \"o_long\")\n    need(wide >= 2 * stud, f\"too narrow for this stud: at least {2 * stud:.3g} in\", \"o_wide\")\n    need(0.75 * stud <= thick <= 2, f\"from {0.75 * stud:.3g} to 2 in\", \"o_thick\")\n    # it lies on its back: X from its nose to its heel, its underside is up\n    n = floor(0.8 * thick / step + 1e-6)\n    need(n >= 1, f\"no room for a step: at least {1.25 * step:.3g} in\", \"o_thick\")\n    slot, slot_long, middle = stud + 0.0625, min(0.4 * long, long - 3 * step - 3 * stud), 0.47 * long\n    # seen from the side: its nose is thinner, its heel has steps that hang on those of a block\n    line = [(long - x, y - n * step) for x, y in stairs(n)]\n    shape = Polygon((0, -thick), (0, -0.25 * thick), (0.1 * long, 0), (long - n * step, 0), *[(x, y) for x, y in reversed(line[1:])], (long, -n * step), (long, -thick), align=None)\n    shape = make_face(shape.wire()) if not shape.faces() else shape\n    inside = [v for v in shape.vertices() if any(abs(v.X - (long - i * step)) < 1e-4 and abs(v.Y - (i - n) * step) < 1e-4 for i in range(1, n))]\n    shape = fillet(inside, r) if inside else shape\n    part = Pos(-long / 2, 0, -wide / 2) * extrude(shape, wide / 2, both=True)\n    part -= Pos(middle - long / 2, 0, -wide / 2) * Rot(90, 0, 0) * extrude(SlotOverall(slot_long, slot), 2 * thick, both=True)\n    say_note(\"Set the stud near the part, not near the block, and the heel a little higher than the nose.\")\npart = part.solids()[0]\nbreak_edges(0.01)\nsetup(\"top\", origin=\"center\")\n",
+ "part_setup": "top",
+ "part_cam": {
+  "out": "ngc",
+  "material": "steel",
+  "maxRpm": 3750,
+  "spot": true,
+  "coolant": true,
+  "tabs": true,
+  "name": "step_block",
+  "over": {}
+ },
+ "part_cuts": {
+  "cuts": [
+   {
+    "key": "face",
+    "title": "FACE 2.450 \u00d7 2.200, 0.050 OFF",
+    "kind": "face",
+    "n": 1,
+    "z": 0,
+    "tool": 214,
+    "rpm": 420,
+    "feed": 10,
+    "skip": false,
+    "must": false,
+    "group": "face",
+    "plan": [
+     420,
+     10
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157,
+     211,
+     212,
+     213,
+     214,
+     215,
+     216,
+     217,
+     218,
+     219
+    ],
+    "options": [
+     214,
+     215,
+     213,
+     219,
+     218
+    ],
+    "notes": [
+     "the stock's top is at Z0.050 in this program: set Z by that"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "outline",
+    "title": "OUTLINE 2.250 \u00d7 2.000",
+    "kind": "outline",
+    "n": 1,
+    "z": -1.27,
+    "tool": 9,
+    "rpm": 2700,
+    "feed": 33,
+    "skip": false,
+    "must": false,
+    "group": "light",
+    "plan": [
+     2700,
+     33
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     7,
+     151,
+     116,
+     152,
+     6
+    ],
+    "notes": [
+     "light, quick cuts: 1.270 deep and 0.0663 from the side. Its edges must be that long"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "edge",
+    "title": "FINISH THE OUTLINE 2.250 \u00d7 2.000",
+    "kind": "edge",
+    "n": 1,
+    "z": -1.27,
+    "tool": 16,
+    "rpm": 3750,
+    "feed": 11,
+    "skip": false,
+    "must": false,
+    "group": "light",
+    "plan": [
+     3750,
+     11
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     16,
+     143,
+     2,
+     142,
+     109
+    ],
+    "notes": [
+     "light, quick cuts: 0.4233 deep and 0.012 from the side. Its edges must be that long",
+     "reaches 1.270 down, over 4 times the tool's diameter"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "broken",
+    "title": "BREAK SHARP EDGES 0.010",
+    "kind": "broken",
+    "n": 1,
+    "z": -0.06999999999999999,
+    "tool": 244,
+    "rpm": 3670,
+    "feed": 14.5,
+    "skip": false,
+    "must": false,
+    "group": "broken",
+    "plan": [
+     3670,
+     14.5
+    ],
+    "choices": [
+     22,
+     221,
+     222,
+     223,
+     224,
+     241,
+     242,
+     243,
+     244,
+     245,
+     246,
+     247,
+     260,
+     261,
+     262,
+     263
+    ],
+    "options": [
+     244,
+     243,
+     245,
+     242,
+     223
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "-Z face",
+    "title": "FACE 2.450 \u00d7 2.200, 0.300 OFF",
+    "kind": "face",
+    "n": 1,
+    "z": 0,
+    "tool": 214,
+    "rpm": 420,
+    "feed": 10,
+    "skip": false,
+    "must": false,
+    "group": "face",
+    "plan": [
+     420,
+     10
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157,
+     211,
+     212,
+     213,
+     214,
+     215,
+     216,
+     217,
+     218,
+     219
+    ],
+    "options": [
+     214,
+     215,
+     213,
+     219,
+     218
+    ],
+    "notes": [
+     "the stock's top is at Z0.300 in this program: set Z by that"
+    ],
+    "holding": 2
+   },
+   {
+    "key": "-Z broken",
+    "title": "BREAK SHARP EDGES 0.010",
+    "kind": "broken",
+    "n": 1,
+    "z": -0.06999999999999999,
+    "tool": 244,
+    "rpm": 3670,
+    "feed": 14.5,
+    "skip": false,
+    "must": false,
+    "group": "broken",
+    "plan": [
+     3670,
+     14.5
+    ],
+    "choices": [
+     22,
+     221,
+     222,
+     223,
+     224,
+     241,
+     242,
+     243,
+     244,
+     245,
+     246,
+     247,
+     260,
+     261,
+     262,
+     263
+    ],
+    "options": [
+     244,
+     243,
+     245,
+     242,
+     223
+    ],
+    "notes": [],
+    "holding": 2
+   }
+  ],
+  "holes": [],
+  "tools": [
+   {
+    "tool": 214,
+    "out": 0.33,
+    "deep": 0.3,
+    "wall": 0.3,
+    "say": ""
+   },
+   {
+    "tool": 9,
+    "out": 1.3,
+    "deep": 1.32,
+    "wall": 1.27,
+    "say": ""
+   },
+   {
+    "tool": 16,
+    "out": 1.3,
+    "deep": 1.32,
+    "wall": 1.27,
+    "say": "it goes 1.27 in down beside a wall: its edges, or a neck no thicker than it, must be that long"
+   },
+   {
+    "tool": 244,
+    "out": 0.1,
+    "deep": 0.12,
+    "wall": 0,
+    "say": ""
+   }
+  ],
+  "whole": {
+   "raw": {
+    "min": [
+     -1.225,
+     -1.1,
+     -1.55
+    ],
+    "max": [
+     1.225,
+     1.1,
+     0.05
+    ]
+   },
+   "holdings": [
+    {
+     "n": 1,
+     "side": "Top",
+     "face": "+Z",
+     "setup": "top",
+     "origin": "center",
+     "words": "Top up",
+     "stand": "",
+     "say": "Push it against the stop, down on the parallels, and clamp it.",
+     "how": {
+      "kind": "vise",
+      "jaws": "Y",
+      "grip": 0.25,
+      "long": 2.4499999999999997,
+      "from": -1.225,
+      "to": 1.225,
+      "at": [
+       -1.0999984700520837,
+       1.0999984700520837
+      ],
+      "open": 2.1999969401041675,
+      "thin": false,
+      "lies": {
+       "z": -1.549999609375,
+       "share": 1,
+       "holds": true
+      },
+      "over": 1.349999609375,
+      "parallels": 1.5,
+      "words": "In the vise, 0.25 in deep in the jaws, on parallels 1.5 in high",
+      "touch": {
+       "at": [
+        -1.225,
+        1.1,
+        -1.55
+       ],
+       "flat": [
+        true,
+        true,
+        true
+       ]
+      },
+      "stop": "left",
+      "fixed": "back",
+      "wide": 6,
+      "high": 1.75,
+      "thick": 2.2
+     },
+     "turn": null,
+     "zero": {
+      "wcs": "G54",
+      "all": [
+       "G54"
+      ],
+      "add": null,
+      "sure": null,
+      "from": null
+     },
+     "times": 1,
+     "box": {
+      "min": [
+       -1.225,
+       -1.1,
+       -1.55
+      ],
+      "max": [
+       1.225,
+       1.1,
+       0.05
+      ]
+     },
+     "size": [
+      2.45,
+      2.2,
+      1.6
+     ],
+     "minutes": 14.879231466200988,
+     "changes": 4,
+     "tools": [
+      214,
+      9,
+      16,
+      244
+     ],
+     "ok": true,
+     "errors": [],
+     "left": []
+    },
+    {
+     "n": 2,
+     "side": "Bottom",
+     "face": "-Z",
+     "setup": "bottom",
+     "origin": "corner",
+     "words": "Bottom up",
+     "stand": "Turn the part over front to back, so that its left side stays on the left.",
+     "say": "Turn the part over front to back, so that its left side stays on the left. Push it against the stop, down on the parallels, now 1.25 in high, and clamp it. Its end at the stop is open in the middle: set the stop so that it touches 1.754 in from its front, where the end is full. Only 0.651 in of the jaws touch it. If it is not in their middle, clamp a 2 in spacer between them at their other end, or the jaw tilts.",
+     "how": {
+      "kind": "vise",
+      "jaws": "Y",
+      "grip": 0.5,
+      "long": 0.6507812500000001,
+      "from": 1.584375,
+      "to": 2.23515625,
+      "at": [
+       -0.0020028645833333946,
+       2.002002864583332
+      ],
+      "open": 2.0040057291666655,
+      "thin": false,
+      "lies": {
+       "z": -1.249998388671875,
+       "share": 0.58984375,
+       "holds": true
+      },
+      "over": 1.0499983886718751,
+      "parallels": 1.25,
+      "words": "In the vise, 0.5 in deep in the jaws, on parallels 1.25 in high",
+      "touch": {
+       "at": [
+        0,
+        2,
+        -1.25
+       ],
+       "flat": [
+        true,
+        true,
+        true
+       ],
+       "beside": [
+        1.501,
+        2.002
+       ]
+      },
+      "stop": "left",
+      "fixed": "back",
+      "wide": 6,
+      "high": 1.75,
+      "thick": 2,
+      "notes": [
+       "Its end at the stop is open in the middle: set the stop so that it touches 1.754 in from its front, where the end is full"
+      ],
+      "along": "Only 0.651 in of the jaws touch it. If it is not in their middle, clamp a 2 in spacer between them at their other end, or the jaw tilts"
+     },
+     "turn": {
+      "rows": [
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        -1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ],
+      "shift": [
+       1.125,
+       1,
+       -1.25
+      ],
+      "axis": "X"
+     },
+     "zero": {
+      "wcs": "G55",
+      "all": [
+       "G55"
+      ],
+      "add": [
+       -1.225,
+       -0.8999999999999999,
+       -0.55
+      ],
+      "sure": {
+       "x": "",
+       "y": "",
+       "z": ""
+      },
+      "from": "G54",
+      "height": "Z is as exact as the height that was typed for the block: measure it"
+     },
+     "times": 1,
+     "box": {
+      "min": [
+       -0.10000000000000009,
+       -0.10000000000000009,
+       -1.25
+      ],
+      "max": [
+       2.35,
+       2.1,
+       0.30000000000000004
+      ]
+     },
+     "size": [
+      2.45,
+      2.2,
+      1.55
+     ],
+     "minutes": 3.1008803651555783,
+     "changes": 2,
+     "tools": [
+      214,
+      244
+     ],
+     "ok": true,
+     "errors": [],
+     "left": []
+    }
+   ],
+   "ways": [
+    {
+     "id": "own",
+     "holdings": 2,
+     "done": true,
+     "taken": true,
+     "planned": true,
+     "minutes": 17.980111831356567,
+     "why": "",
+     "words": "Begun from its top, turned once, all of it made"
+    },
+    {
+     "id": "one",
+     "holdings": 1,
+     "done": false,
+     "taken": false,
+     "planned": false,
+     "minutes": 14.879231466200988,
+     "words": "Only from its top, held once",
+     "why": "What is cut from the other sides stays as it is"
+    }
+   ],
+   "never": "",
+   "check": {
+    "done": true,
+    "cell": 0.014218785338505202,
+    "left": [],
+    "words": "All of it is made"
+   }
+  }
+ },
+ "made_with": {
+  "214": [
+   3.0,
+   "3 in face mill, 6 inserts, sim tool"
+  ],
+  "9": [
+   0.625,
+   "5/8 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  ],
+  "16": [
+   0.2,
+   "0.2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  ],
+  "244": [
+   0.375,
+   "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
+  ]
+ },
+ "made_text": "7a976c636f41b0b172b75d264f34ea18aea0b28aeead735b041f1db6acfe8aec",
+ "title": "Step block for the mill's table, and the strap clamp whose heel stands on it: stairs that hold a clamp at any height",
+ "example": true
+}

@@ -1,0 +1,1303 @@
+{
+ "schema_version": 1,
+ "name": "bearing_housing",
+ "units": "mm",
+ "origin": "center",
+ "stock_bbox": {
+  "x": [
+   -30.5,
+   30.5
+  ],
+  "y": [
+   -30.5,
+   30.5
+  ],
+  "z": [
+   -27.0,
+   1.3
+  ]
+ },
+ "stock": {
+  "x": 61.0,
+  "y": 61.0,
+  "z": 28.3
+ },
+ "part_script": "# Housing for a ball bearing, 608 and 6000 to 6206: a square or round flange, or a pillow block, with its fit, holding ring and screws\nfrom math import ceil, sqrt\n\nfrom build123d import *\nfrom mill import *\n\nunits(\"mm\")\n\n# Bearing\nbearing = \"6202\"        # Bearing: 608 | 6000 | 6001 | 6002 | 6003 | 6004 | 6005 | 6006 | 6200 | 6201 | 6202 | 6203 | 6204 | 6205 | 6206 | own\nsits = \"slides in by hand\"              # How it sits: slides in by hand | light press | pressed in\nring = \"from 35 mm outside on\"          # Groove for a holding ring in front of it: from 35 mm outside on | yes | no\n\n# Housing\nmake = \"square flange\"  # Make: square flange | round flange | pillow block\nheads = \"sunk\"          # Screw heads: sunk | on top\nsizes = \"usual\"         # Its sizes: usual | own\n\n# Own sizes, for sizes = own\ntyped_in = \"mm\"         # Lengths are typed in: mm | inch\nown_wide = 60           # Side, diameter, or length of the foot\nown_thick = 20          # Thickness, along the shaft\nown_apart = 45          # Screws, apart; on a round flange their circle\nown_high = 30           # Pillow block: middle of the shaft over its foot\n\n# Own bearing, for bearing = own\nb_out = 35              # Outside diameter, mm\nb_wide = 11             # Width, mm\nb_under = 30            # Hole behind it, mm\n\n# As the makers have them, mm: shaft, outside, width, the biggest hole behind it that still holds its outer ring; the groove for a DIN 472 ring: diameter, width, from the edge at least\nBALL = {\"608\": (8, 22, 7, 20, 23, 1.1, 1.5), \"6000\": (10, 26, 8, 24, 27.2, 1.3, 1.8), \"6001\": (12, 28, 8, 26, 29.4, 1.3, 2.1), \"6002\": (15, 32, 9, 30, 33.7, 1.3, 2.6), \"6003\": (17, 35, 10, 33, 37, 1.6, 3),\n        \"6004\": (20, 42, 12, 38, 44.5, 1.85, 3.8), \"6005\": (25, 47, 12, 43, 49.5, 1.85, 3.8), \"6006\": (30, 55, 13, 50, 58, 2.15, 4.5), \"6200\": (10, 30, 9, 25.8, 31.4, 1.3, 2.1), \"6201\": (12, 32, 10, 27.8, 33.7, 1.3, 2.6),\n        \"6202\": (15, 35, 11, 30.8, 37, 1.6, 3), \"6203\": (17, 40, 12, 35.8, 42.5, 1.85, 3.8), \"6204\": (20, 47, 14, 41.4, 49.5, 1.85, 3.8), \"6205\": (25, 52, 15, 46.4, 55, 2.15, 4.5), \"6206\": (30, 62, 16, 56, 65, 2.15, 4.5)}\n# up to this outside: the screw, the hole it goes through, its head's room across and deep\nSCREWS = [(28, \"M5\", 5.5, 10, 5.4), (42, \"M6\", 6.6, 11, 6.4), (999, \"M8\", 9, 15, 8.6)]\nown, one = bearing == \"own\", 25.4 if typed_in == \"inch\" else 1\nsaid = lambda v: f\"{v / one:.4g} in\" if one > 1 else f\"{v:.4g} mm\"          # noqa: E731\nif own:\n    need(10 <= b_out <= 120, \"from 10 to 120 mm\", \"b_out\")\n    need(2 <= b_wide <= 40, \"from 2 to 40 mm\", \"b_wide\")\n    need(3 <= b_under <= b_out - 1.5, f\"from 3 mm to {b_out - 1.5:g} mm: something has to hold the bearing\", \"b_under\")\n    need(ring != \"yes\", \"the groove is known here for the bearings in the list only: choose no\", \"ring\")\n    O, W, under = b_out, b_wide, b_under\nelse:\n    _, O, W, under, groove, groove_wide, edge = BALL[bearing]\n    if ring != \"no\" and groove_wide < 1.58:\n        say_note(f\"The groove for this bearing's ring is only {groove_wide:g} mm wide: \" + (\"the usual thinnest key seat cutters (1/16 in) are too thick for it. Look whether you have one that goes in.\" if ring == \"yes\" else \"too thin for the usual key seat cutters, so it is left out. Press or glue the bearing in, or choose yes if you have such a cutter.\"))\nring = not own and (ring == \"yes\" or ring != \"no\" and groove_wide >= 1.58)\nscrew, hole, head, sink = next(r[1:] for r in SCREWS if O <= r[0])\nsunk, block = heads == \"sunk\", make == \"pillow block\"\nroom = head / 2 + 2                                  # a screw's middle is no nearer to an edge\nwall = max(5, round(O / 8))                          # metal round the bearing, and behind it\nseat = W + (edge + groove_wide if ring else 0)       # how deep the bearing's bore is\nshoulder = max(3, round(O / 14))\n\n# ---------------------------------------------------------------- how big\nthick = seat + shoulder\nif not block and sunk:\n    thick = max(thick, sink + 4)\nif block:\n    thick = max(thick, head + 5)\nthick, foot = ceil(thick), max(8, round(O / 5)) + (sink if sunk and block else 0)\nclear = O / 2 + head / 2 + (5 if ring else 3.5)      # how far the screws are from the shaft's middle\nif block:\n    body = 2 * (O / 2 + wall + (2 if ring else 0))\n    apart = ceil((body + head + 8) / 5) * 5\n    wide = ceil((apart + 2 * room) / 5) * 5\n    up = ceil(O / 2 + max(wall, 8) + 2)\nelif make == \"round flange\":\n    apart = ceil(2 * clear)\n    wide = ceil((apart + 2 * room) / 5) * 5\nelse:\n    apart = ceil(sqrt(2) * clear)\n    wide = ceil(max(apart + 2 * room, O + 2 * wall) / 5) * 5\n    apart = min(wide - 2 * room, apart + 4)\nif sizes == \"own\":\n    thick, wide, apart, up = own_thick * one, own_wide * one, own_apart * one, own_high * one\n    need(thick >= seat + 2, f\"nothing is left behind the bearing: at least {said(seat + 2)}\", \"own_thick\")\n    need(thick >= (head + 2 if block else sink + 2 if sunk else 5), f\"no room for the {screw} screws: at least {said(head + 2 if block else sink + 2 if sunk else 5)}\", \"own_thick\")\n    need(thick <= 100, f\"at most {said(100)}\", \"own_thick\")\n    if block:\n        need(up >= O / 2 + 5, f\"the bearing comes out at the bottom: at least {said(O / 2 + 5)}\", \"own_high\")\n        need(up <= 3 * O, f\"at most {said(3 * O)}\", \"own_high\")\n        need(apart >= body + head + 4, f\"the screws stand in the bearing's body: at least {said(body + head + 4)}\", \"own_apart\")\n    else:\n        least = 2 * (O / 2 + head / 2 + 1.5) / (1 if make == \"round flange\" else sqrt(2))\n        need(apart >= least, f\"the {screw} screws run into the bearing: at least {said(ceil(least * 10) / 10)}\", \"own_apart\")\n        need(wide >= O + 8, f\"no wall is left round the bearing: at least {said(O + 8)}\", \"own_wide\")\n    need(wide >= apart + head + 1, f\"the screws run out of the edge: at least {said(apart + head + 1)}\", \"own_wide\")\n    need(wide <= 260, f\"at most {said(260)}\", \"own_wide\")\n    foot = min(foot, up - 1) if block else 0\n\n# ---------------------------------------------------------------- the shape. The shaft stands upright at X0 Y0, the side where the bearing goes in is on top\nTOP = (Align.CENTER, Align.CENTER, Align.MAX)\nif block:\n    side = Pos(0, foot / 2 - up) * Rectangle(wide, foot) + Pos(0, -up / 2) * Rectangle(body, up) + Circle(body / 2)\n    corners = [v for v in side.vertices() if abs(abs(v.X) - body / 2) < 0.01 and abs(v.Y - foot + up) < 0.01]\n    side = fillet(corners, min(4, (apart - body - head) / 2 - 0.3)) if corners else side          # (as far as the screws' heads leave room)\n    side = fillet([v for v in side.vertices() if abs(abs(v.X) - wide / 2) < 0.01 and v.Y > foot - up - 0.01], 2)\n    part = extrude(side, -thick)\n    for x in (-apart / 2, apart / 2):\n        down = Pos(x, foot - up, -thick / 2) * Rot(90, 0, 0)\n        part -= down * Cylinder(hole / 2, foot, align=(Align.CENTER, Align.CENTER, Align.MIN))\n        if sunk:\n            part -= down * Cylinder(head / 2, sink, align=(Align.CENTER, Align.CENTER, Align.MIN))\nelse:\n    part = Cylinder(wide / 2, thick, align=TOP) if make == \"round flange\" else extrude(RectangleRounded(wide, wide, min(room, wide / 6)), -thick)\n    places = PolarLocations(apart / 2, 4, start_angle=45) if make == \"round flange\" else GridLocations(apart, apart, 2, 2)\n    part -= places * Cylinder(hole / 2, thick, align=TOP)\n    if sunk:\n        part -= places * Cylinder(head / 2, sink, align=TOP)\npart -= Cylinder(O / 2, seat, align=TOP)\npart -= Cylinder(under / 2, thick, align=TOP)\nif ring:\n    part -= circlip_groove(O, groove, groove_wide, at=(0, 0, -edge))\npart = part.solids()[0]\nhold_size(\"hole\", O, {\"slides in by hand\": \"H7\", \"light press\": \"K7\", \"pressed in\": \"N7\"}[sits])\nbreak_edges(0.3)\n\nsay_note(f\"Four {screw} screws.\" if not block else f\"Two {screw} screws.\")\nif ring:\n    say_note(f\"Holding ring: DIN 472, for a {O:g} mm bore.\")\nsetup(\"top\", origin=\"center\")\n",
+ "part_setup": "top",
+ "part_cam": {
+  "out": "ngc",
+  "material": "aluminum",
+  "maxRpm": 3750,
+  "spot": true,
+  "coolant": true,
+  "tabs": true,
+  "name": "bearing_housing",
+  "over": {}
+ },
+ "part_cuts": {
+  "cuts": [
+   {
+    "key": "face",
+    "title": "FACE 61.00 \u00d7 61.00, 1.30 OFF",
+    "kind": "face",
+    "n": 1,
+    "z": 0,
+    "tool": 214,
+    "rpm": 1000,
+    "feed": 32.5,
+    "skip": false,
+    "must": false,
+    "group": "face",
+    "plan": [
+     1000,
+     32.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157,
+     211,
+     212,
+     213,
+     214,
+     215,
+     216,
+     217,
+     218,
+     219
+    ],
+    "options": [
+     214,
+     215,
+     213,
+     219,
+     218
+    ],
+    "notes": [
+     "the stock's top is at Z1.30 in this program: set Z by that"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "spot",
+    "title": "SPOT",
+    "kind": "spot",
+    "n": 4,
+    "z": -0.10393700787401576,
+    "tool": 22,
+    "rpm": 900,
+    "feed": 8.1,
+    "skip": false,
+    "must": true,
+    "group": "spot",
+    "plan": [
+     900,
+     8.1
+    ],
+    "choices": [
+     22,
+     221,
+     222,
+     223,
+     224,
+     225,
+     226,
+     227,
+     229,
+     230,
+     231,
+     232,
+     233,
+     234
+    ],
+    "options": [
+     22,
+     221,
+     222,
+     223,
+     224
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "drill 0.2598",
+    "title": "DRILL 6.60",
+    "kind": "drill",
+    "n": 4,
+    "z": -0.8560953076870528,
+    "tool": 482,
+    "rpm": 2950,
+    "feed": 14,
+    "skip": false,
+    "must": false,
+    "group": "drill",
+    "plain": true,
+    "plan": [
+     2950,
+     14
+    ],
+    "choices": [
+     425,
+     482,
+     1,
+     2,
+     3,
+     16,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145
+    ],
+    "options": [
+     482,
+     2,
+     143
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "bore 1.378",
+    "title": "BORE 35.00",
+    "kind": "bore",
+    "n": 1,
+    "z": -0.6141732283464567,
+    "tool": 150,
+    "rpm": 3750,
+    "feed": 32.5,
+    "skip": false,
+    "must": false,
+    "group": "bore",
+    "plan": [
+     3750,
+     32.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     150
+    ],
+    "notes": [
+     "0.127 mm stays for the last cut"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "bore 1.2126",
+    "title": "BORE 30.80",
+    "kind": "bore",
+    "n": 1,
+    "z": -0.7780314960629922,
+    "tool": 150,
+    "size": [
+     1.2126
+    ],
+    "rpm": 3750,
+    "feed": 32.5,
+    "skip": false,
+    "must": false,
+    "group": "bore",
+    "plan": [
+     3750,
+     32.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     150
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "bore 0.4331",
+    "title": "COUNTERBORE 11.00",
+    "kind": "plunge",
+    "n": 4,
+    "z": -0.25196850393700787,
+    "tool": 150,
+    "rpm": 3750,
+    "feed": 13,
+    "skip": false,
+    "must": false,
+    "group": "plunge",
+    "plan": [
+     3750,
+     32.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     16,
+     17,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     684
+    ],
+    "options": [
+     150
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "outline",
+    "title": "OUTLINE 55.00 \u00d7 55.00",
+    "kind": "outline",
+    "n": 1,
+    "z": -0.7680314960629921,
+    "tool": 150,
+    "rpm": 3750,
+    "feed": 40.5,
+    "skip": false,
+    "must": false,
+    "group": "light",
+    "plan": [
+     3750,
+     40.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     7,
+     151,
+     116,
+     152,
+     6
+    ],
+    "notes": [
+     "light, quick cuts: 19.51 deep and 2.20 from the side. Its edges must be that long"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "edge",
+    "title": "FINISH THE OUTLINE 55.00 \u00d7 55.00",
+    "kind": "edge",
+    "n": 1,
+    "z": -0.7680314960629921,
+    "tool": 150,
+    "rpm": 3750,
+    "feed": 32.5,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     3750,
+     32.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     150,
+     6,
+     115,
+     17,
+     116
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "size bore 1.378",
+    "title": "TO SIZE: BORE 35.00",
+    "kind": "bore",
+    "n": 1,
+    "z": -0.6141732283464567,
+    "tool": 150,
+    "size": [
+     1.37844
+    ],
+    "rpm": 3750,
+    "feed": 32.5,
+    "skip": false,
+    "must": true,
+    "group": "bore",
+    "choices": [],
+    "options": [],
+    "notes": [
+     "takes the last 0.127 mm"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "clip 1.457 0.063 0.118",
+    "title": "GROOVE \u230037.00 \u00d7 1.60 IN A BORE",
+    "kind": "under",
+    "n": 1,
+    "z": -0.18110236220472442,
+    "tool": 706,
+    "rpm": 1150,
+    "feed": 2.3,
+    "skip": false,
+    "must": false,
+    "group": "under",
+    "plan": [
+     1150,
+     2.3
+    ],
+    "choices": [
+     706
+    ],
+    "options": [
+     706
+    ],
+    "notes": [
+     "T706's neck must be 3.01 long or more, 4.6 mm from its end to its shank",
+     "it goes down the middle of the bore, once round, and back to the middle before it comes up"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "broken",
+    "title": "BREAK SHARP EDGES 0.30",
+    "kind": "broken",
+    "n": 6,
+    "z": -0.07181102362204725,
+    "tool": 22,
+    "rpm": 3750,
+    "feed": 22.5,
+    "skip": false,
+    "must": false,
+    "group": "broken",
+    "plan": [
+     3750,
+     22.5
+    ],
+    "choices": [
+     22,
+     221,
+     222,
+     223,
+     224,
+     241,
+     242,
+     243,
+     244,
+     245,
+     246,
+     247,
+     260,
+     261,
+     262,
+     263
+    ],
+    "options": [
+     244,
+     243,
+     245,
+     242,
+     223
+    ],
+    "notes": [
+     "180 mm of their length stays sharp: there is no room for this cutter"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "-Z face",
+    "title": "FACE 61.00 \u00d7 61.00, 8.00 OFF",
+    "kind": "face",
+    "n": 1,
+    "z": 0,
+    "tool": 214,
+    "rpm": 1000,
+    "feed": 16.5,
+    "skip": false,
+    "must": false,
+    "group": "face",
+    "plan": [
+     1000,
+     16.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157,
+     211,
+     212,
+     213,
+     214,
+     215,
+     216,
+     217,
+     218,
+     219
+    ],
+    "options": [
+     214,
+     215,
+     213,
+     219,
+     218
+    ],
+    "notes": [
+     "the stock's top is at Z8.00 in this program: set Z by that"
+    ],
+    "holding": 2
+   },
+   {
+    "key": "-Z broken",
+    "title": "BREAK SHARP EDGES 0.30",
+    "kind": "broken",
+    "n": 6,
+    "z": -0.07181102362204725,
+    "tool": 244,
+    "rpm": 3750,
+    "feed": 22.5,
+    "skip": false,
+    "must": false,
+    "group": "broken",
+    "plan": [
+     3750,
+     22.5
+    ],
+    "choices": [
+     22,
+     221,
+     222,
+     223,
+     224,
+     241,
+     242,
+     243,
+     244,
+     245,
+     246,
+     247,
+     260,
+     261,
+     262,
+     263
+    ],
+    "options": [
+     244,
+     243,
+     245,
+     242,
+     223
+    ],
+    "notes": [],
+    "holding": 2
+   }
+  ],
+  "holes": [
+   {
+    "d": 0.25984,
+    "n": 4,
+    "thread": "",
+    "ream": false,
+    "holding": 1
+   },
+   {
+    "d": 0.43307,
+    "n": 4,
+    "thread": "",
+    "ream": false,
+    "over": 0.25984,
+    "holding": 1
+   },
+   {
+    "d": 1.2126,
+    "n": 1,
+    "thread": "",
+    "ream": false,
+    "holding": 1
+   },
+   {
+    "d": 1.37795,
+    "n": 1,
+    "thread": "",
+    "ream": false,
+    "over": 1.2126,
+    "holding": 1
+   }
+  ],
+  "tools": [
+   {
+    "tool": 214,
+    "out": 0.345,
+    "deep": 0.315,
+    "wall": 0.315,
+    "say": ""
+   },
+   {
+    "tool": 22,
+    "out": 0.1339,
+    "deep": 0.1551,
+    "wall": 0,
+    "say": ""
+   },
+   {
+    "tool": 482,
+    "out": 0.8861,
+    "deep": 0.9073,
+    "wall": 0.8561,
+    "say": ""
+   },
+   {
+    "tool": 150,
+    "out": 0.808,
+    "deep": 0.8292,
+    "wall": 0.768,
+    "say": ""
+   },
+   {
+    "tool": 706,
+    "out": 0.2111,
+    "deep": 0.2323,
+    "say": "its neck must be 3 mm long"
+   },
+   {
+    "tool": 244,
+    "out": 0.1018,
+    "deep": 0.3868,
+    "wall": 0,
+    "say": ""
+   }
+  ],
+  "tight": {
+   "sizes": [
+    {
+     "id": "hole 1.378",
+     "what": "hole",
+     "name": "Hole",
+     "how": "finish",
+     "tool": 150,
+     "n": 1,
+     "at": [
+      [
+       0,
+       0
+      ]
+     ],
+     "key": "size bore 1.378",
+     "sizes": [
+      {
+       "what": "hole",
+       "size": 1.3779527559055118,
+       "axis": "",
+       "side": "in",
+       "lo": 0,
+       "hi": 0.000984251968503937,
+       "said": "H7",
+       "own": true,
+       "want": 1.3784447559055117,
+       "first": 1.3684447559055117
+      }
+     ],
+     "left": 0.005,
+     "holding": 1
+    }
+   ]
+  },
+  "whole": {
+   "raw": {
+    "min": [
+     -1.2007874015748032,
+     -1.2007874015748032,
+     -1.0629921259842519
+    ],
+    "max": [
+     1.2007874015748032,
+     1.2007874015748032,
+     0.051181102362204724
+    ]
+   },
+   "holdings": [
+    {
+     "n": 1,
+     "side": "Top",
+     "face": "+Z",
+     "setup": "top",
+     "origin": "center",
+     "words": "Top up",
+     "stand": "",
+     "say": "Push it against the stop, down on the parallels, and clamp it.",
+     "how": {
+      "kind": "vise",
+      "jaws": "Y",
+      "grip": 0.25,
+      "long": 2.4015748031496034,
+      "from": -1.2007874015748032,
+      "to": 1.200787401574803,
+      "at": [
+       -1.2007851219037073,
+       1.2007851219037073
+      ],
+      "open": 2.4015702438074147,
+      "thin": false,
+      "lies": {
+       "z": -1.0629914114403909,
+       "share": 1,
+       "holds": true
+      },
+      "over": 0.8641725138025955,
+      "parallels": 1.5,
+      "words": "In the vise, 6.3 mm deep in the jaws, on parallels 38.1 mm high",
+      "touch": {
+       "at": [
+        -1.2007874015748032,
+        1.2007874015748032,
+        -1.0629921259842519
+       ],
+       "flat": [
+        true,
+        true,
+        true
+       ]
+      },
+      "stop": "left",
+      "fixed": "back",
+      "wide": 6,
+      "high": 1.75,
+      "thick": 2.4015748031496065
+     },
+     "turn": null,
+     "zero": {
+      "wcs": "G54",
+      "all": [
+       "G54"
+      ],
+      "add": null,
+      "sure": null,
+      "from": null
+     },
+     "times": 1,
+     "box": {
+      "min": [
+       -1.2007874015748032,
+       -1.2007874015748032,
+       -1.0629921259842519
+      ],
+      "max": [
+       1.2007874015748032,
+       1.2007874015748032,
+       0.051181102362204724
+      ]
+     },
+     "size": [
+      2.40157,
+      2.40157,
+      1.11417
+     ],
+     "minutes": 8.904106349507112,
+     "changes": 6,
+     "tools": [
+      214,
+      22,
+      482,
+      150,
+      706
+     ],
+     "ok": true,
+     "errors": [],
+     "left": []
+    },
+    {
+     "n": 2,
+     "side": "Bottom",
+     "face": "-Z",
+     "setup": "bottom",
+     "origin": "corner",
+     "words": "Bottom up",
+     "stand": "Turn the part over front to back, so that its left side stays on the left.",
+     "say": "Turn the part over front to back, so that its left side stays on the left. Push it against the stop, down on the parallels, and clamp it. Only 41.9 mm of the jaws touch it. If it is not in their middle, clamp a 55 mm spacer between them at their other end, or the jaw tilts.",
+     "how": {
+      "kind": "vise",
+      "jaws": "Y",
+      "grip": 0.25,
+      "long": 1.651082677165353,
+      "from": 0.25713582677165353,
+      "to": 1.9082185039370079,
+      "at": [
+       -0.0028346135657603354,
+       2.168188944274423
+      ],
+      "open": 2.1710235578401833,
+      "thin": false,
+      "lies": {
+       "z": -0.7480314110943651,
+       "share": 0.4479166666666667,
+       "holds": true
+      },
+      "over": 0.8129920410156248,
+      "parallels": 1.5,
+      "words": "In the vise, 6.3 mm deep in the jaws, on parallels 38.1 mm high",
+      "touch": {
+       "at": [
+        0,
+        2.1653543307086616,
+        -0.7480314960629921
+       ],
+       "flat": [
+        true,
+        true,
+        true
+       ]
+      },
+      "stop": "left",
+      "fixed": "back",
+      "wide": 6,
+      "high": 1.75,
+      "thick": 2.1653543307086616,
+      "along": "Only 41.9 mm of the jaws touch it. If it is not in their middle, clamp a 55 mm spacer between them at their other end, or the jaw tilts"
+     },
+     "turn": {
+      "rows": [
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        -1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ],
+      "shift": [
+       1.0826771653543308,
+       1.0826771653543308,
+       -0.7480314960629921
+      ],
+      "axis": "X"
+     },
+     "zero": {
+      "wcs": "G55",
+      "all": [
+       "G55"
+      ],
+      "add": [
+       -1.2007874015748032,
+       -0.9645669291338583,
+       -0.3149606299212597
+      ],
+      "sure": {
+       "x": "",
+       "y": "",
+       "z": ""
+      },
+      "from": "G54",
+      "height": "Z is as exact as the height that was typed for the block: measure it"
+     },
+     "times": 1,
+     "box": {
+      "min": [
+       -0.11811023622047245,
+       -0.11811023622047245,
+       -0.7480314960629921
+      ],
+      "max": [
+       2.2834645669291342,
+       2.2834645669291342,
+       0.3149606299212597
+      ]
+     },
+     "size": [
+      2.40157,
+      2.40157,
+      1.06299
+     ],
+     "minutes": 3.0191706463781864,
+     "changes": 2,
+     "tools": [
+      214,
+      244
+     ],
+     "ok": true,
+     "errors": [],
+     "left": []
+    }
+   ],
+   "ways": [
+    {
+     "id": "own",
+     "holdings": 2,
+     "done": true,
+     "taken": true,
+     "planned": true,
+     "minutes": 11.923276995885299,
+     "why": "",
+     "words": "Begun from its top, turned once, all of it made"
+    },
+    {
+     "id": "one",
+     "holdings": 1,
+     "done": false,
+     "taken": false,
+     "planned": false,
+     "minutes": 8.904106349507112,
+     "words": "Only from its top, held once",
+     "why": "What is cut from the other sides stays as it is"
+    }
+   ],
+   "never": "",
+   "check": {
+    "done": true,
+    "cell": 0.012890642584162289,
+    "left": [],
+    "words": "All of it is made"
+   }
+  }
+ },
+ "made_with": {
+  "214": [
+   3.0,
+   "3 in face mill, 6 inserts, sim tool"
+  ],
+  "22": [
+   0.5,
+   "[CHAMFER 90] 1/2 90-deg spot drill, sim tool, length 0"
+  ],
+  "482": [
+   0.25984,
+   "[DRILL 118] 6.6 mm drill, sim tool"
+  ],
+  "150": [
+   0.43307,
+   "11 mm end mill, carbide, sim tool"
+  ],
+  "706": [
+   0.5,
+   "[TSLOT H0.0625 N0.19] #204 key seat cutter, sim tool"
+  ],
+  "244": [
+   0.375,
+   "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
+  ]
+ },
+ "made_text": "6ecbeee515f798eca4d093021762e17e364f47ba57603f0ae7685adb5d641ec7",
+ "title": "Housing for a ball bearing, 608 and 6000 to 6206: a square or round flange, or a pillow block, with its fit, holding ring and screws",
+ "example": true
+}

@@ -9,12 +9,12 @@ const S = new URL('../../../', import.meta.url).href, { registerHooks } = await 
 const { WAYS, stepsOf, freeName, wordsFor, renamed, createNewPart } = await import(`${S}page/new-part/new_part.js`);
 
 const FILES = [{ name: 'star_knob.ngc', origin: { example: true, from: ['python'] } }, { name: 'MINE.ngc', mtime: 2, origin: { from: ['step'] } }, { name: 'BARE.ngc', mtime: 3, origin: { from: ['gcode'] } }];
-async function make(more = {}) {
+async function make({ files = async () => FILES, ...more } = {}) {
   const { document: doc } = createPage('<div id="main"><div id="new"></div><div id="in"><div id="more"></div></div><div id="bar"></div><div id="foot"></div></div>'), $ = (id) => doc.getElementById(id), did = [], is = { open: true, help: true, may: true, ready: false, goes: true, busy: false, left: [], ...more };
   const el = (tag, cls = '', text = '') => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text !== '') e.textContent = text; return e; };
   const name = { value: '', hint: 'PLATE' };
   const n = createNewPart({ el, box: $('new'), bar: $('bar'), foot: $('foot'), more: $('more'), main: $('main'), has: () => is.open, was: () => ({ name: 'BOX', pic: '' }), library: () => did.push('library'), assistant: () => is.help, may: () => is.may, begins: (k) => did.push(`begins ${k}`), ends: (back, was) => did.push(`ends ${back} ${was.kind}`), moved: () => {}, left: () => is.left,
-    files: async () => FILES, recent: () => [], picture() {}, open: (f) => did.push(`open ${f}`), copy: async (f, as) => { did.push(`copy ${f} ${as}`); return ''; }, way: (id) => did.push(id), ready: () => is.ready, goesOn: () => is.goes, make: () => did.push('make'), busy: () => is.busy, last: () => ['4 × 3', 'Held in a vise'], name(set) { if (set !== undefined) name.value = set; return name; } });
+    files, recent: () => [], picture() {}, open: (f) => did.push(`open ${f}`), copy: async (f, as) => { did.push(`copy ${f} ${as}`); return ''; }, way: (id) => did.push(id), ready: () => is.ready, goesOn: () => is.goes, make: () => did.push('make'), busy: () => is.busy, last: () => ['4 × 3', 'Held in a vise'], name(set) { if (set !== undefined) name.value = set; return name; } });
   const press = (t, where = 'main') => { const b = $(where).querySelectorAll('button').find((q) => t.test(q.textContent)); assert.ok(b, `${t}`); b.click(); }, steps = () => $('bar').querySelectorAll('.three button').map((b) => (b.classList.contains('now') ? 'now' : b.classList.contains('done') ? 'done' : b.disabled ? 'off' : 'can'));
   return { n, $, did, is, press, steps, name, quiet: () => new Promise((r) => { setTimeout(r); }) };
 }
@@ -71,6 +71,18 @@ test('something like it: parts only, a free name, and a copy', async () => {
   p.$('new').querySelector('input').type('my knob'); p.press(/^Open it to change/, 'foot'); await p.quiet(); assert.equal(p.did.at(-1), 'copy star_knob.ngc my_knob');
   assert.equal(freeName('LID_2', ['lid_2', 'LID', 'lid_3']), 'LID_4');
   assert.deepEqual(stepsOf('plate')[0], 'Which parts, how many');
+});
+test('a usual part by its sizes: groups with a name and a line, found by a word, and a copy of the one that was pressed', async () => {
+  const usual = { files: async () => [...FILES, { name: 'pipe_flange.ngc', origin: { example: true, from: ['python'] } }, { name: 'spur_gear.ngc', origin: { example: true, from: ['python'] } }] };
+  const p = await make(usual); p.n.open(); await p.quiet(); p.$('new').querySelector('[data-way=kind]').click(); await p.quiet();
+  const kinds = () => p.$('new').querySelectorAll('[data-usual]').map((b) => b.dataset.usual), find = p.$('new').querySelector('input');
+  assert.match(p.$('new').textContent, /What kind of part\?/);
+  assert.deepEqual(kinds(), ['pipe_flange', 'spur_gear']);
+  find.type('asme'); assert.deepEqual(kinds(), ['pipe_flange']);
+  find.type('teapot'); assert.deepEqual(kinds(), []); assert.match(p.$('new').textContent, /None of these is called that/);
+  find.type(''); p.$('new').querySelector('[data-usual=spur_gear]').click();
+  assert.equal(p.$('new').querySelector('input').value, 'spur_gear_2');
+  p.press(/^Open it to change/, 'foot'); await p.quiet(); assert.equal(p.did.at(-1), 'copy spur_gear.ngc spur_gear_2');
 });
 test('the assistant hears that it is a new part, and what was said of the block', () => {
   assert.equal(wordsFor('A plate with a hole', { material: 'steel', block: '4 x 3 x 1 in', held: 'in a vise' }, true), 'A new part, not a change of the open one: A plate with a hole. Material: steel. The block is 4 x 3 x 1 in. It is held in a vise.');

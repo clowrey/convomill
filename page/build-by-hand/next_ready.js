@@ -54,12 +54,12 @@ export async function createReady(el, store, own = null) {
       // (what a port is looked for by; it is no thing of the table but a thread)
       const pipe = /\b(npt|bsp\w*|ports?|pipe thread)\b|^\s*g ?\d/i.test(text);
       if (pipe) out.push(el('p', 'dim', 'A port with a pipe thread is a hole: close this, choose Hole, and take Threaded. NPT from 1/16 to 1/2 is in its list; other pipe threads are not.'));
-      const gear = /\b(gears?|racks?|pulleys?|sprockets?|timing|gt2|htd)\b/i.test(text);
-      if (gear) out.push(el('p', 'dim', 'A gear, a rack, a sprocket or a belt pulley is a part of its own: New, A gear or a belt pulley.'));
+      const kind = /\b(gears?|racks?|pulleys?|sprockets?|timing|gt2|htd|pipe flanges?|shaft collars?|collars?|couplings?|t-?nuts?|(?:vise|soft) jaws?|pillow blocks?|housings?)\b/i.test(text);
+      if (kind) out.push(el('p', 'dim', 'Gears, pulleys, sprockets, pipe flanges, shaft collars, couplings, bearing housings, T-nuts and vise jaws are parts of their own: New, A usual part, by its sizes.'));
       const my = ctx.mine ? own.find(text) : [];
       if (my.length) { const g = el('div', 'rd-cards'); g.append(...my.map((b) => own.card(b, how))); out.push(title('Mine'), g, ...(got.length ? [title('All')] : [])); }
       if (got.length) out.push(cards(got.slice(0, SOME)));
-      if (!got.length && !my.length && !pipe && !gear) out.push(el('p', 'dim', `Nothing is called \u201c${text}\u201d here. Try its size, as 22 or M5.`)); else if (got.length > SOME) out.push(el('p', 'dim', `${got.length - SOME} more: type a little more of its name`));
+      if (!got.length && !my.length && !pipe && !kind) out.push(el('p', 'dim', `Nothing is called \u201c${text}\u201d here. Try its size, as 22 or M5.`)); else if (got.length > SOME) out.push(el('p', 'dim', `${got.length - SOME} more: type a little more of its name`));
     } else if (group === 'own') out.push(...own.draw(how));
     else if (!group) {
       const last = used().map((id) => byId.get(id));

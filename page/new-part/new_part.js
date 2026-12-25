@@ -3,6 +3,7 @@
 // besides the words, the last look before it is made. The forms of a drawing, of Build and of a plate are the page's own (page.js, next_build.js, next_nest.js): they are shown a step at a time
 // (new_part.css). What is begun and left is kept and offered again. How it looks: new_part.css. Tests: test_new_part.mjs.
 import { groupsOf, nameOf, stemOf } from '../library/program_list.js';
+import { KINDS, NOT_HERE, kindsFor, notHereFor } from './part_kinds.js';
 
 const draw = (inside) => `<svg viewBox="0 0 56 44" aria-hidden="true">${inside}</svg>`;
 /** the ways to a part: [id, name, one line, its drawing] */
@@ -13,21 +14,10 @@ export const WAYS = [
   ['block', 'Just a block of metal', 'Build it from numbers: a plate or a round piece, with holes, pockets, slots, steps and text', draw('<path d="M5 20 28 9l23 11-23 11ZM5 20v9l23 11 23-11v-9M28 31v9"/><ellipse class="lit" cx="28" cy="20" rx="8" ry="4"/>')],
   ['plate', 'Several parts from one plate', 'Different parts side by side, cut with one program', draw('<rect x="5" y="6" width="46" height="32" rx="2"/><path class="lit" d="M11 12h14v9H11ZM11 27h20v6H11Z"/><circle class="lit" cx="40" cy="17" r="6"/><circle class="lit" cx="41" cy="31" r="3"/>')],
   ['like', 'Something like it', 'Take an example or one of your parts, and change it', draw('<path d="M5 15 17 9l12 6-12 6ZM5 15v10l12 6 12-6V15M17 21v10"/><path class="lit" d="M31 21 42 15l10 6-10 6ZM31 21v14l11 6 10-6V21M42 27v14"/>')],
-  ['gear', 'A gear or a belt pulley', 'Spur gear, ring gear, rack, clock wheel, pulley or sprocket, by its teeth and size', draw('<path d="M25 6h6l1 5 5 2 4-3 4 4-3 4 2 5 5 1v6l-5 1-2 5 3 4-4 4-4-3-5 2-1 4h-6l-1-4-5-2-4 3-4-4 3-4-2-5-5-1v-6l5-1 2-5-3-4 4-4 4 3 5-2Z" transform="translate(4.500 1) scale(.84)"/><circle class="lit" cx="28" cy="23.500" r="6"/>')],
+  ['kind', 'A usual part, by its sizes', 'Flange, gear, pulley, sprocket, shaft collar, coupling, bearing housing, motor plate, T-nut or vise jaw', draw('<path d="M25 6h6l1 5 5 2 4-3 4 4-3 4 2 5 5 1v6l-5 1-2 5 3 4-4 4-4-3-5 2-1 4h-6l-1-4-5-2-4 3-4-4 3-4-2-5-5-1v-6l5-1 2-5-3-4 4-4 4 3 5-2Z" transform="translate(4.500 1) scale(.84)"/><circle class="lit" cx="28" cy="23.500" r="6"/>')],
   ['program', 'A program from somewhere', 'A G-code or conversational file', draw('<path d="M12 4h20l10 10v26H12Z"/><path d="M32 4v10h10"/><path class="lit" d="M19 20h16M19 26h11M19 32h14"/>')],
 ];
 const NAMES = { '': ['What it is', 'Block and how it is held', 'Make it'], plate: ['Which parts, how many', 'Plate and how it is held', 'Make it'], like: ['Which one', 'Its name', 'Change it'] };
-/** what "A gear or a belt pulley" offers: [the example it begins from, its name, one line] */
-export const GEARS = [
-  ['spur_gear', 'Spur gear', 'Straight teeth outside. Also its mate, or only a part of the way round (a sector)'],
-  ['ring_gear', 'Ring gear', 'Teeth inside a ring, and holes to screw it down'],
-  ['gear_rack', 'Rack', 'A straight bar with teeth'],
-  ['belt_pulley', 'Belt pulley', 'GT2, HTD, T5, T10, XL and L'],
-  ['sprocket', 'Sprocket', 'For roller chain, inch or metric'],
-  ['clock_wheel', 'Clock wheel', 'Cycloidal teeth, wheel or pinion'],
-];
-/** what is not offered, and why */
-export const NO_GEARS = 'Not here: helical and herringbone gears, worm wheels, spiral bevel and hypoid gears. Their teeth wind round, so a cutter that only comes from above can\'t reach their undersides. They need more axes or a gear cutting machine. Straight bevel gears can be reached from above, but a small ball end mill takes hours for one, so they are not offered either.';
 /** the names of the three steps */
 export const stepsOf = (kind) => NAMES[kind] || NAMES[''];
 /** a name nobody has: PART_2 beside PART */
@@ -64,7 +54,7 @@ export function renamed(pack, name) {
  */
 export function createNewPart({ box, bar, foot, more, ...ctx }) {
   const { el } = ctx, none = { on: false, kind: '', step: 1, sent: false };
-  let at = { ...none }, files = [], gears = false, like = null, called = '', wrong = '', said = { material: '', block: '', held: '' }, no = 0;
+  let at = { ...none }, files = [], kinds = false, look = '', like = null, called = '', wrong = '', said = { material: '', block: '', held: '' }, no = 0;
   const button = (text, act, cls = '') => { const b = el('button', cls, text); b.type = 'button'; b.onclick = act; return b; };
   const mark = () => { const d = ctx.main; if (at.on) { d.dataset.begun = at.kind || 'start'; d.dataset.step = String(at.step); } else { d.removeAttribute('data-begun'); d.removeAttribute('data-step'); } d.classList.toggle('sent', at.on && at.sent); };
   const ready = () => (at.kind === 'like' ? !!like : !!at.kind && ctx.ready());
@@ -136,7 +126,7 @@ export function createNewPart({ box, bar, foot, more, ...ctx }) {
     if (left.length) { const d = el('div', 'left'); d.append(...left.map((q) => button(`Go on with ${q.words}`, q.go))); out.push(d); }
     out.push(el('h2', '', 'What do you have?'));
     const ways = el('div', 'ways-in'), help = ctx.assistant();
-    ways.append(...WAYS.filter(([id]) => id !== 'idea' || help).map((w) => card(w, () => { if (w[0] === 'like' || w[0] === 'gear') beginLike(w[0] === 'gear'); else ctx.way(w[0]); })));
+    ways.append(...WAYS.filter(([id]) => id !== 'idea' || help).map((w) => card(w, () => { if (w[0] === 'like' || w[0] === 'kind') beginLike(w[0] === 'kind'); else ctx.way(w[0]); })));
     out.push(ways);
     if (!help) out.push(el('p', 'dim', 'There is no assistant here, so nobody makes a part from words or a picture.'));
     const end = el('p', 'last');
@@ -149,21 +139,35 @@ export function createNewPart({ box, bar, foot, more, ...ctx }) {
   // ------------------------------------------------------------------ something like it
   function beginLike(only = false) {
     if (!is('like')) return;
-    gears = only;
+    kinds = only;
+    look = '';
     const mine = no;
     ctx.files().then((list) => { files = list; if (mine === no) drawLike(); }).catch(() => { if (mine === no) { wrong = 'The library did not come'; drawLike(); } });
+  }
+  /** the parts whose sizes come out of tables, in groups; what is typed over them leaves those it is said of */
+  function drawKinds(choose) {
+    const find = el('input', 'find'), all = el('div', 'kinds'), of = new Map(files.map((f) => [stemOf(f).toLowerCase(), f]));
+    Object.assign(find, { value: look, placeholder: 'Find: flange, bearing, chain', autocomplete: 'off', spellcheck: false });
+    find.setAttribute('aria-label', 'Find a kind of part');
+    const draw1 = () => {
+      const why = notHereFor(look), got = kindsFor(look).map(([group, list]) => [group, list.filter(([id]) => of.has(id))]).filter(([, list]) => list.length);
+      all.replaceChildren(...got.flatMap(([group, list]) => {
+        const box1 = el('div', 'ways-in');
+        box1.append(...list.map(([id, name, words]) => { const f = of.get(id), b = button('', () => choose(f), 'have'), pic = el('i', 'pic'), text = el('span'); ctx.picture(pic, f); text.append(el('b', '', name), el('small', '', words)); b.dataset.usual = id; b.append(pic, text); return b; }));
+        return [el('h3', '', group), box1];
+      }), ...why.map((t) => el('p', 'verdict', `Not here: ${t}`)), ...(got.length || why.length ? [] : [el('p', 'verdict', KINDS.some(([, list]) => list.some(([id]) => of.has(id))) ? 'None of these is called that. Build it from a block, or look in the library.' : 'The examples they begin from are not in the list of programs here')]));
+    };
+    find.oninput = () => { look = find.value; draw1(); };
+    draw1();
+    const not = el('details', 'not-here');
+    not.append(el('summary', '', 'What is not here, and why'), ...NOT_HERE.map((t) => el('p', 'dim', t)));
+    box.replaceChildren(el('h2', '', 'What kind of part?'), ...(wrong ? [el('p', 'verdict bad', wrong)] : []), find, all, el('p', 'dim', 'Each begins as a finished one that runs. Then you choose its size under Sizes: the rest follows from the tables.'), not);
   }
   function drawLike() {
     const g = groupsOf(files.filter((f) => { const o = f.origin || {}; return !o.other_side && !(o.from || ['gcode']).includes('gcode'); }));
     if (at.step === 1) {
-      const own = gears ? GEARS.map(([stem, name, words]) => ({ name, words, f: files.find((f) => stemOf(f).toLowerCase() === stem) })).filter((q) => q.f) : [];
       const choose = (f) => { like = f; called = freeName(stemOf(f), files.map(stemOf)); wrong = ''; fresh2 = true; to(2); fresh2 = false; };
-      if (gears) {
-        const list = el('div', 'ways-in');
-        list.append(...own.map(({ name, words, f }) => { const b = button('', () => choose(f), 'have'), pic = el('i', 'pic'), text = el('span'); ctx.picture(pic, f); text.append(el('b', '', name), el('small', '', words)); b.dataset.gear = stemOf(f); b.append(pic, text); return b; }));
-        box.replaceChildren(el('h2', '', 'Which kind?'), ...(wrong ? [el('p', 'verdict bad', wrong)] : []), list, ...(own.length ? [el('p', 'dim', 'Each begins as a finished one that runs. Then you change its teeth, size, bore and hub under Sizes.')] : [el('p', 'verdict bad', 'The examples they begin from are not in the list of programs here')]), el('p', 'dim', NO_GEARS));
-        return;
-      }
+      if (kinds) { drawKinds(choose); return; }
       box.replaceChildren(el('h2', '', 'Which one is it like?'), ...(wrong ? [el('p', 'verdict bad', wrong)] : []), ...(g.mine.length ? [el('h3', '', 'Yours'), tiles(g.mine, choose)] : []), ...(g.examples.length ? [el('h3', '', 'Examples'), tiles(g.examples, choose)] : []));
       return;
     }

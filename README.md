@@ -21,7 +21,7 @@ The cut in 3D, at any moment of the program. Each color is a tool.
 | [<img src="docs/pictures/gears.webp" alt="A spur gear with hub and keyway, and beside it the sizes to check: over two pins, over three teeth, and how far apart the gears stand">](docs/pictures/gears.webp)<br>**Gears, racks, belt pulleys and sprockets** from their sizes. It says what to measure, such as the size over two pins. | [<img src="docs/pictures/ways.webp" alt="Three ways to make a part, with a drill for each hole, with the quickest cutting, or with one end mill, each with its tools and minutes">](docs/pictures/ways.webp)<br>**Ways to make it,** each with its tools, tool changes and minutes. |
 | [<img src="docs/pictures/one-plate.webp" alt="Four different parts side by side in one plate">](docs/pictures/one-plate.webp)<br>**Several parts from one plate,** cut with one program. | [<img src="docs/pictures/carved-text.webp" alt="A name plate with carved letters, held by clamps and still on its tabs">](docs/pictures/carved-text.webp)<br>**Carved letters.** Type your own words. The program goes round the clamps. |
 | [<img src="docs/pictures/drawing.webp" alt="A drawing with views, a section, sizes and a table of holes">](docs/pictures/drawing.webp)<br>**A drawing with its sizes,** worked out from the part, to print or save. | [<img src="docs/pictures/setup-sheet.webp" alt="A setup sheet with block, zero, time and a table of tools">](docs/pictures/setup-sheet.webp)<br>**The setup sheet:** block, zero, tools, and how far each has to stick out. |
-| [<img src="docs/pictures/examples.webp" alt="Small pictures of the examples in the library">](docs/pictures/examples.webp)<br>**46 examples** to open and change. | [<img src="docs/pictures/phone.webp" alt="Three phones: beginning a part, a part being cut, and its tools">](docs/pictures/phone.webp)<br>**On a phone** too. |
+| [<img src="docs/pictures/examples.webp" alt="Small pictures of the examples in the library">](docs/pictures/examples.webp)<br>**54 examples** to open and change. | [<img src="docs/pictures/phone.webp" alt="Three phones: beginning a part, a part being cut, and its tools">](docs/pictures/phone.webp)<br>**On a phone** too. |
 
 ConvoMill is for **three-axis mills that run [LinuxCNC](https://linuxcnc.org)**, for small shops, and for people who are not machinists. It runs in a web browser.
 
@@ -49,6 +49,7 @@ Some parts need 16 MB more.
 - **Bring in** a STEP file, a flat DXF drawing or an SVG picture, or write the part in Python ([build123d](https://build123d.readthedocs.io)).
 - **Build** one by hand: a plate or a round piece with holes, threads, pockets, slots, T-slots, V grooves, steps, raised pads and text, on any of its six sides.
 - **Ready-made shapes:** press a motor, a ball bearing, an O-ring, a pin or a fan, then the plate. The holes come out of a table of 743 things, with the fit you choose.
+- **Usual parts, by their sizes:** pipe flanges, bearing housings, motor plates, shaft collars, couplings, T-nuts, step blocks and vise jaws. Say which pipe, shaft or motor: the rest comes out of tables.
 - **Gears:** spur and ring gears, racks, clock wheels, pulleys for toothed belts (GT2, HTD, T5, T10, XL, L), and sprockets for sixteen roller chains, American and metric.
   Type the teeth, the size and the bore. Small teeth need thin end mills and take long: the spur gear among the examples is cut in an hour and a half.
 - **Trace a photo** of a gasket or an old broken part that lies on a sheet of paper. It says where things are to about a hundredth of an inch, so measure what has to fit.
@@ -87,7 +88,8 @@ Some parts need 16 MB more.
 | what the page shows, and where | [page/](page/) | `page/page.html`, `page/page.js` |
 | the steps 1 Part, 2 Cuts, 3 Program | [page/part/](page/part/), [page/cuts/](page/cuts/), [page/program/](page/program/) | `next_sizes.js`, `next_cuts.js`, `gcode_text.js` |
 | building a part by hand, the ready-made motors and bearings | [page/build-by-hand/](page/build-by-hand/) | `next_build.js`, `shapes_data.js` |
-| gears, racks, belt pulleys | [planner/python/](planner/python/); the page to choose one in [page/new-part/](page/new-part/) | `gear_teeth.py`; `new_part.js` |
+| the usual parts by their sizes: flanges, collars, housings | [examples/parts/](examples/parts/); the page to choose one in [page/new-part/](page/new-part/) | `pipe_flange.py`; `part_kinds.js` |
+| gears, racks, belt pulleys | [planner/python/](planner/python/); the page to choose one in [page/new-part/](page/new-part/) | `gear_teeth.py`; `part_kinds.js` |
 | how a program is made from a part | [planner/](planner/) | `planner/part_make.js` |
 | how one kind of cut is made: holes, pockets, edges, grooves, curved faces, letters | its folder in [planner/](planner/) | its README |
 | the sizes of screws and threads | [planner/holes/](planner/holes/) | `screw_sizes.js` |

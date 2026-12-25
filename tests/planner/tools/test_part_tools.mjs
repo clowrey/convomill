@@ -57,6 +57,13 @@ function movesOf(gcode) {
   return out;
 }
 
+test('a hole over a narrower opening that is no hole of its own ends on a floor: milled, as a drill\'s point would go into the ring round it', () => {
+  // (a coupling for 1/2 and 3/8 in shafts, whose slit takes a wide piece out of the narrow bore: "Not made: Drill 0.500")
+  const p = planOne([[0.5, 0, 0.875]], { gap: 0.02 });
+  assert.deepEqual([p.errors, p.cuts.filter((c) => c.error), cutOf(p, 'drill')], [[], [], undefined]);
+  assert.ok(cutOf(p, 'bore').at.every((q) => Math.abs(q.z + 0.875) < 1e-6));
+  assert.ok(cutOf(planOne([[0.5, 0, 0.875]], { gap: 0.4 }), 'drill'));          // with room for the point it stays drilled
+});
 test('a hole is reamed when its size is a reamer\'s and no drill\'s', () => {
   for (const [d, no] of [[0.2505, 629], [0.2495, 627], [0.5005, 641], [0.3745, 633], [6.012 / 25.4, 656], [8.015 / 25.4, 658]]) {
     const p = planOne([[d, 0, 0.75]]), ream = cutOf(p, 'ream'), drill = cutOf(p, 'drill');

@@ -2,7 +2,7 @@
 // with the page behind one line. Searching, or one kind only, is the plain list (renderCatalog() in page.js). Tests: test_program_list.mjs.
 
 /** the examples that show most, in this order; the others follow by their names */
-export const BEST = ['bearing_seal_housing', 'gearbox_cover', 'electronics_box', 'hydraulic_manifold', 'compass_rose', 'stepped_cube', 'star_knob', 'heat_exchanger_plate', 'sensor_mount', 'bicycle_stem', 'pump_cover', 'drone_frame', 'dished_tray', 'spur_gear', 'sprocket', 'belt_pulley', 'motor_mount', 'spindle_plate', 'heat_sink', 'bearing_block', 'angle_gauge', 'name_plate'];
+export const BEST = ['bearing_seal_housing', 'gearbox_cover', 'electronics_box', 'hydraulic_manifold', 'compass_rose', 'stepped_cube', 'star_knob', 'heat_exchanger_plate', 'sensor_mount', 'bicycle_stem', 'pump_cover', 'drone_frame', 'dished_tray', 'pipe_flange', 'spur_gear', 'sprocket', 'bearing_housing', 'belt_pulley', 'shaft_coupling', 'motor_plate', 'motor_mount', 'spindle_plate', 'heat_sink', 'bearing_block', 'angle_gauge', 'name_plate'];
 export const stemOf = (f) => f.name.replace(/\.[^.]+$/, '');
 /** electronics_box: Electronics box */
 export const nameOf = (f) => { const t = stemOf(f).replace(/[_-]+/g, ' ').trim(); return t.charAt(0).toUpperCase() + t.slice(1); };

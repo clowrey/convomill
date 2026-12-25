@@ -71,6 +71,7 @@ The service has **three pages**:
   - [Build: a part from a few numbers](#build-a-part-from-a-few-numbers)
   - [Changing sizes](#changing-sizes)
   - [Ready-made shapes: motors, bearings, O-rings and the like](#ready-made-shapes-motors-bearings-o-rings-and-the-like)
+  - [Usual parts, by their sizes](#usual-parts-by-their-sizes)
   - [Gears, racks and belt pulleys](#gears-racks-and-belt-pulleys)
   - [The drawing of the part, and the measuring report](#the-drawing-of-the-part-and-the-measuring-report)
   - [Sheet metal: a drawing for the laser](#sheet-metal-a-drawing-for-the-laser)
@@ -201,7 +202,7 @@ and has a card for each way:
 | A drawing or 3D model | STEP: which side is up, its unit. DXF, SVG: thickness, how deep each shape goes. Dropping a file on the page is the same | `openDrawing()` |
 | An idea | the assistant's box, emptied, with Picture, Talk and *Try an example*. Step 2 asks for material, block and holding, and what is typed there goes along as words. Not there without an assistant | `sendText()`, `wordsFor()` |
 | Just a block of metal | the form of [Build](#build-a-part-from-a-few-numbers) | `openBuild()` |
-| A gear or a belt pulley | which kind, then as *Something like it*, from the example of that kind: [Gears](#gears-racks-and-belt-pulleys) | `GEARS`, `copy()` |
+| A usual part, by its sizes | which kind (in groups, with a field to find one), then as *Something like it*, from the example of that kind: [Usual parts](#usual-parts-by-their-sizes) | `KINDS` in `part_kinds.js`, `copy()` |
 | Several parts from one plate | [the plate](#different-parts-out-of-one-plate): which parts, then the plate, then its name | `next_nest.js` |
 | Something like it | an example or a part of one's own, copied under a name of its own (`renamed()`: the program's part file, given back under the new name) and opened | `copy()` |
 | A program from somewhere | a file chooser; the program is opened | `openFile()` |
@@ -1980,7 +1981,7 @@ the colour that says where the program comes from.
 
 ### The examples
 
-46 parts, each with its block, its program and sizes to change. `examples/parts/NAME.py` is the part, `examples/make_parts.py NAME` makes its program again (into `examples/programs`), `examples/example_pictures.py` its small picture.
+54 parts, each with its block, its program and sizes to change. `examples/parts/NAME.py` is the part, `examples/make_parts.py NAME` makes its program again (into `examples/programs`), `examples/example_pictures.py` its small picture.
 After a new one also `python3 program_list.py`; which come first in the list is `BEST` in `page/library/program_list.js`.
 
 | Example | What it is | Holdings | Program |
@@ -1988,6 +1989,7 @@ After a new one also `python3 program_list.py`; which come first in the list is 
 | `angle_gauge` | Angle gauge: a half disc with an engraved scale from 0 to 180 degrees and an arm's pivot, edges broken | 2 | conversational |
 | `angle_plate` | Angle plate with a web: two legs at a right angle, two slots for clamping bolts in each, a hole in the web to hang it by | 4 | G-code |
 | `bearing_block` | Bearing block for a 22 mm bearing: reamed for two dowels, four tapped holes, its number engraved, edges broken | 1 | conversational |
+| `bearing_housing` | Housing for a ball bearing, 608 and 6000 to 6206: a square or round flange, or a pillow block, with fit, holding ring and screws | 2 | G-code |
 | `bearing_seal_housing` | A housing for a 1-3/8 ball bearing, 5 x 4 x 3/4 aluminum, sealed by an O-ring under its cover | 2 | conversational |
 | `belt_pulley` | Toothed belt pulley: GT2, HTD, T5, T10, XL and L, any number of teeth, with screws for its flanges | 3 | G-code |
 | `bicycle_stem` | Bicycle stem, made lying on its side: a clamp with a split and two screws for the steerer tube, a half round seat for the handlebar, a window that saves weight | 5 | G-code |
@@ -2015,20 +2017,27 @@ After a new one also `python3 program_list.py`; which come first in the list is 
 | `motor_adapter` | Motor adapter, put together on the page with Build: change its numbers with Change the part | 1 | conversational |
 | `motor_bearing_plate` | Mounting plate for a NEMA 23 motor, put together with Ready-made: its ring and its screws, and a bearing for its shaft in the middle | 1 | conversational |
 | `motor_mount` | Mounting plate for a NEMA 17 motor: pilot bore, motor screws with sunk heads, four holes to bolt it down | 1 | G-code |
+| `motor_plate` | Motor plate or bracket for NEMA 17, 23, 34 and servo motors, with slots to tighten a belt | 2 | G-code |
 | `name_plate` | Name plate: two lines of letters with serifs, carved with a V tool, in a plate with round corners and two holes | 1 | G-code |
 | `pillow_block` | Pillow block, the lower half: a half bore, slots in its feet, a grease port that meets the bore | 3 | conversational |
+| `pipe_flange` | Pipe flange: ASME class 150 or EN PN16, slip-on or blind, 1/2 to 4 in, or a bolt circle of your own | 3 | G-code |
 | `pump_cover` | Pump cover: O-ring groove round a shallow chamber, and screw holes on a circle | 3 | G-code |
 | `ring_gear` | Ring gear with teeth inside, and holes to screw it down: any size, module or diametral pitch | 3 | G-code |
 | `sensor_mount` | Sensor mount, cut from four sides: a pocket on top, three M5 threads in the front, a cable slot in the right side, a seat below | 4 | conversational |
+| `shaft_collar` | Shaft collar, 1/4 to 2 in or 6 to 50 mm: clamping in one piece, in two halves, or with a set screw | 4 | G-code |
+| `shaft_coupling` | Rigid shaft coupling for two shafts, also of two sizes: clamping, or with set screws | 4 | G-code |
 | `soft_jaw` | Soft jaw for a 6 inch vise: two counterbored screw holes and a step that holds thin parts | 1 | conversational |
 | `spindle_plate` | Mounting plate for a router's spindle: a big bore, four long slots to move it up and down, pockets that save weight, a name | 2 | conversational |
 | `sprocket` | Sprocket for any usual roller chain, inch or metric: 9 to 60 teeth with bevelled sides, bore, keyway, hub, set screws, holes. See [below](#the-sprocket) | 3 | G-code |
 | `spur_gear` | Spur gear in any size: module or diametral pitch, hub, bore, keyway. Its mate, a sector or a pair too | 3 | G-code |
 | `star_knob` | Star knob: lobes round the rim, a rounded top edge, a counterbore and a hole for a 3/8 screw | 3 | G-code |
+| `step_block` | Step block for the table, and the strap clamp whose heel stands on it | 2 | G-code |
 | `stepped_cube` | Stepped cube: the same bores, one in the other, from all six sides until they meet | 6 | conversational |
 | `strap_clamp` | Strap clamp for the mill table: a long slot for the stud, a step for the nose, rounded ends | 2 | conversational |
+| `t_nut` | T-nut for the slots of a mill's table, inch and metric | 2 | G-code |
 | `tool_post_holder` | Tool holder for a lathe's quick change post: four set screws, a dovetail behind | 3 | G-code |
 | `tslot_plate` | T-slot fixture plate: two slots for 1/4 T-nuts, sunk screws at the corners, two pins, edges broken | 2 | G-code |
+| `vise_jaw` | Soft jaw for a 4 or 6 in vise with its bolt holes: plain, with a step, or with a V | 2 | G-code |
 | `window_cover` | Round cover with a window, put together with Ready-made: an O-ring groove round the window, six sunk screws | 1 | conversational |
 | `work_stop` | Work stop for the mill table: a tongue for its slot, and a 1/2 rod at two heights | 4 | conversational |
 
@@ -2437,9 +2446,30 @@ feature. It catches with its middle, and is one thing: moved, turned (*Turn 90°
 `test_shapes.mjs` holds the table against its own rules: the fits once more from the rule of ISO 286, bore, shoulders and seat against each other, the squeeze of an O-ring (15 to 30 %) and the room in its groove, square against bolt circle; and puts every line on a plate in both units. `test_next_ready.mjs` is the
 panel. `test_shapes.py` makes a program of some of every group, and measures bores, distances and depths on the moves of LinuxCNC's own interpreter against the standard's numbers. `test_bore_groove.mjs` has the groove. Never tried on a real machine.
 
+### Usual parts, by their sizes
+
+**A usual part, by its sizes** under New shows parts whose sizes come out of tables: choose the pipe, the shaft or the motor, and the rest follows. `page/new-part/part_kinds.js` has them in groups, each with a line and the words it is found by, there and in the library's *Find*. Each is an
+example (`examples/parts/NAME.py`) whose first lines are choices with a value that works. What does not go together is said at its field with `need()`. A new kind is an example, a line in `KINDS`, and rows in `examples/makers_table.py`.
+
+| Kind | Where its sizes are from |
+|---|---|
+| `pipe_flange` | ASME B16.5 class 150, 1/2 to 4 in: a maker's table and a chart in millimetres, which agree. The thickness of a flat face leaves out the 0.06 in of the raised one. EN 1092-1 PN16, DN 15 to 100: the standard's table and three makers' tables. DN 65 has 8 holes in the standard of 2018, older ones have 4 |
+| `bearing_housing` | the table of *Ready-made* (three or four catalogs, ISO 286, DIN 472). Walls and screws are our own rule: a screw for the size of the bearing, metal round it for its head. The groove for a holding ring is left out by itself with bearings under 35 mm outside: it is 1.1 or 1.3 mm wide, and the usual thinnest key seat cutters have 1/16 in |
+| `motor_plate` | the table of *Ready-made* (drawings of several makers). Plate, slots and foot are our own rule |
+| `shaft_collar`, `shaft_coupling` | our own rule, from what the clamping screw's head needs. It comes to what makers have: 1/2 in: 1-1/8 x 13/32, 3/4 in: 1-1/2 wide, 12 mm: 28 x 11. The couplings of 1/2 and 3/4 in are as wide and long as a maker's |
+| `t_nut` | DIN 508, 8 to 22 mm: three makers' tables. 7/16, 9/16, 11/16 and 13/16 in: ASME B5.1, from one source, and within 0.05 in of what a maker sells. 5/8 in: two makers, that standard has no such slot |
+| `vise_jaw` | bolts 2-1/2 in apart (4 in vise, 3/8 in) and 3-7/8 in (6 in vise, 1/2 in): two makers. How far they are from the underside, 0.687 and 0.937 in, is from one: measure yours |
+| `step_block` | our own sizes, about as clamping sets have them |
+
+- **The slit of a collar or coupling** is as wide as a stout end mill needs, 0.1 to 0.27 in, where a maker's saw leaves 0.06: a cutter that thin would take hours in steel. A collar is cut from the top, a coupling's slit from both ends.
+- **One half of a collar** is its own other half, turned half round. Its bore is truly round only when the two are screwed together and finished.
+- **Not made**: V-belt pulleys. Their groove runs round the rim under its edge, and nothing that comes from above gets there; it is lathe work. A keyway in a coupling is not planned: narrow and that deep, it is broached.
+- **Proof**: `examples/makers.py [KIND ...] [--to FOLDER]` builds eight or nine sizes of each, measures them on the solid against what makers' lists say, and tries what has to be refused; `test_makers.py` does two of each and every choice. With `--to` it writes the jobs for `check_sides.mjs`, `check_load.mjs` and
+  `check_ribs.mjs`. Nothing of it was cut on a real mill.
+
 ### Gears, racks and belt pulleys
 
-**A gear or a belt pulley** under New has six kinds, each an example with its sizes: `spur_gear`, `ring_gear`, `gear_rack`, `belt_pulley`, `sprocket`, `clock_wheel` (`GEARS` in `page/new-part/new_part.js`). All but the sprocket are a list of sizes and one call:
+**Gears, belts and chains** are a group of the [usual parts](#usual-parts-by-their-sizes) under New, each an example with its sizes: `spur_gear`, `ring_gear`, `gear_rack`, `belt_pulley`, `sprocket`, `clock_wheel`. All but the sprocket are a list of sizes and one call:
 `part = spur_gear(teeth, size, ...)`. The work is done in `planner/python/gear_teeth.py`, which `mill.py` hands on, so a script of one's own can have them too. What can't be is said at its field with `need()`'s words: `At bore: too big for these teeth: at most about 2.1 in`.
 
 - **The teeth** are the true form. A spur gear is what a rack cuts that rolls along it: an involute and, in the root, the curve of the rack's rounded tip. A ring has the involute from the inside. Curves become arcs, tangent to one another, within 0.002 mm (0.00008 in), so the program has G2 and G3 and no small straight moves.

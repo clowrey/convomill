@@ -782,13 +782,14 @@ function placeOf(p, o) {
   const out = (r) => Math.max(0.1 * r, r - p.thin + 1e-3), W = (o.next || 0) / 2, far = Math.max(out(off), W ? W + out(W) + 0.01 - R : 0), side = (is, over) => (!is ? 0 : over < 0.6 * o.tool ? over + 1.45 * R : far), rim = open ? { x0: side(open.x0, b.x0 - s.x0), x1: side(open.x1, s.x1 - b.x1), y0: side(open.y0, b.y0 - s.y0), y1: side(open.y1, s.y1 - b.y1) } : null;
   const beyond = (x, y) => x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1, mine = (x, y) => p.cells[p.cellAt(x, y)];
   const inside = !open ? () => Infinity : (x, y) => (!mine(x, y) ? -1 : !beyond(x, y) ? Infinity : Math.min(rim.x0 - (b.x0 - x), rim.x1 - (x - b.x1), rim.y0 - (b.y0 - y), rim.y1 - (y - b.y1)));
-  const metal = (x, y, e) => x > s.x0 - e && x < s.x1 + e && y > s.y0 - e && y < s.y1 + e && (open || !beyond(x, y));
+  const metal = (x, y, e) => x > s.x0 - e && x < s.x1 + e && y > s.y0 - e && y < s.y1 + e && (open || !beyond(x, y)) && !(o.nothing && o.nothing(x, y));
   return { solid: p.solid, raster: p.raster, near, along: (step, visit) => { alongWalls(traced ? clamps : p.walls, step, visit); if (traced) p.near.along(step, visit); }, metal, inside, rim };
 }
 
 /**
  * A pocket cleared like that, fin left on its walls: the moves, or null when it can't be (then rings do it: clearPath in part_pockets.js).
- * o: as clearPath's, and bite, layer: how deep at a time, stock: {x0, y0, x1, y1}, next: the diameter of the cutter for the walls
+ * o: as clearPath's, and bite, layer: how deep at a time, stock: {x0, y0, x1, y1}, next: the diameter of the cutter for the walls,
+ * nothing(x, y): the block is gone there, right through, since the side before
  */
 export function lightPocket(p, o) {
   const R = o.tool / 2, off = R + o.fin, b = p.bounds, s = o.stock, open = p.open;

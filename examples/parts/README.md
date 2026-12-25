@@ -4,4 +4,4 @@ A file for each, readable and short: names with numbers at the top, then the sha
 
 **Begin with** [heat_sink.py](heat_sink.py).
 
-41 parts. The first line of each says what it is.
+54 parts. The first line of each says what it is.

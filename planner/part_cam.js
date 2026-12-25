@@ -38,6 +38,13 @@ export { MATERIALS, materialOf };
  *  speed. This is for a machine nobody has said anything about: a small one */
 export const SPINDLE = { hp: 3, full: 1500, low: 0 };
 /** what a roughing end mill with a wavy edge may do more than a plain one, and what it leaves on the walls for the last cut: they are wavy too */
+/** How much wider each round of the spiral in a bore of diameter d is. Deeper than the cutter is wide it takes little from the side, and in hard metal the less the deeper it goes, so that it never has more to cut
+ *  than in a slot. Where all that is left beside the helix is no more than that, it goes in one */
+const boreStep = (D, d, deep, mat) => {
+  const usual = (deep > D ? 0.15 : 0.4) * D, most = (deep > D ? 0.6 : 0.9) * mat.deep * D * D / deep;
+  return (d - D) / 2 - 0.008 - 0.425 * D <= most ? usual : Math.min(usual, most);
+};
+const ROUND = [[0, 0], [1, 0], [0.7, 0.7], [0, 1], [-0.7, 0.7], [-1, 0], [-0.7, -0.7], [0, -1], [0.7, -0.7]];          // a place and eight about it
 const WAVY = { tooth: 1.25, deep: 1.5, fin: 0.02 };
 const SHARE = 0.65;                     // of the plate, what is counted on at the tool: belts and gears take some, and some is kept back
 export const powerAt = (s, rpm) => s.hp * SHARE * Math.min(1, rpm / (s.low && rpm <= s.low ? s.low : s.full));
@@ -331,7 +338,7 @@ export function planHoles(found, tools, opts) {
     const tr = t.diameter / 2, rf = d / 2 - tr, rr = rf > 0.03 ? rf - 0.008 : rf, rc = Math.min(rr, 0.85 * tr);
     const round = (r) => 2 * Math.PI * (r + tr) / speeds(mat, 'mill', t.diameter, t, limit, spindle).feed;
     const pitch = Math.min(0.15 * t.diameter, mat.ramp * Math.PI * Math.min(d - t.diameter, 0.85 * t.diameter));
-    const step = (deep > t.diameter ? 0.15 : 0.4) * t.diameter;
+    const step = boreStep(t.diameter, d, deep, mat);
     return (Math.ceil((deep + GAP) / pitch) + 1) * round(rc) + (Math.ceil(2 * (rr - rc) / step) / 2) * round((rr + rc) / 2) + round(rr) + round(rf);
   };
   const drillMinutes = (t, z) => 1.3 * (z + GAP + tip(t)) / speeds(mat, 'drill', t.diameter, t, limit, spindle).feed;          // (the way out for its chips, too)
@@ -540,6 +547,8 @@ export function planHoles(found, tools, opts) {
     const trueD = (D) => (leaves(D) ? D : Math.min(D, p.narrow) - 2e-4);
     const o = { from, top, gap: GAP, clear, ramp: mat.ramp, against };
     const stock = { x0: opts.stock.min[0], y0: opts.stock.min[1], x1: opts.stock.max[0], y1: opts.stock.max[1] };
+    // beside a round part that the first side was cut all the way round there is nothing left of its block: only where that is so for a little way all about, as a thin rib would be met at rapid
+    const nothing = p.open && opts.below ? (x, y) => ROUND.every(([a, b]) => opts.below(x + 0.045 * a, y + 0.045 * b) >= top - 2e-3) : null;
     const make = (cutter, key, run) => {
       const k = JSON.stringify([key, cutter.diameter, passFor(cutter, 1.5 * cutter.diameter), from, top, clear, stuff, stock, up ? [up.r, up.left, up.rough, up.fin] : 0]);        // (with how the one around it was cleared: that may be another cutter the next time)
       return kept([p], k, () => { try { return checked(p, run, trueD(cutter.diameter), from); } catch (e) { return { error: e.message }; } });
@@ -579,7 +588,7 @@ export function planHoles(found, tools, opts) {
     const pool = wound.length ? [...roomy, ...wound] : roomy, named = wanted(pool), find = (once, tools = named) => bestWay({ ...rough, space: p.space, down, open: !!p.open, once, many: once ? 0 : p.walls.length > 150 || (p.traced && p.traced.yes) ? 1 : 2, last: skipped(v.key) ? null : v.tool,
       tools: own || snug || !roomy.length ? [c.tool, ...sizesFor(tools.filter(inserted), c)] : [...sizesFor(tools.filter((t) => !inserted(t)), c, [usual, v.tool]), ...sizesFor(tools.filter(inserted), c)], sure: usual, layer: layerOf, wide: stepOf, apart: inserted, change: (t) => change(t, c),
       feed: (t) => feedFor(t, deep, inRings(t)), rings: (t) => timed(rings(t), feedFor(t, deep, inRings(t)), SHARES), light: mayBe(p) && !snug && !once ? (t) => (winding || inserted(t) ? null : lightOf(t, down, deep)) : null,
-      lightly: (t, cut) => timed(make(t, `light ${cut.bite} ${cut.layer} ${cut.quick} ${p.open && v.tool ? v.tool.diameter : 0}`, () => lightPocket(p, { ...by(t.diameter), bite: cut.bite, layer: cut.layer, quick: cut.quick, next: v.tool ? v.tool.diameter : 0, stock }) || noWay()), cut.feed, cut.shares),
+      lightly: (t, cut) => timed(make(t, `light ${cut.bite} ${cut.layer} ${cut.quick} ${p.open && v.tool ? v.tool.diameter : 0}`, () => lightPocket(p, { ...by(t.diameter), bite: cut.bite, layer: cut.layer, quick: cut.quick, next: v.tool ? v.tool.diameter : 0, stock, nothing }) || noWay()), cut.feed, cut.shares),
       ...extra, rest: (t, big, first) => trims(t, widthOf(big, t), leftBy1(first)), after: (t, first) => sides(widthOf(t, v.tool), leftBy1(first)).minutes });
     let way = find(vast && !!usual);
     if (!way.tool && vast && usual) way = find(false);
@@ -761,7 +770,9 @@ export function planHoles(found, tools, opts) {
       // an earlier setup made the narrower hole below: this one ends on a floor. Its middle is not open: that drill went
       // only a little past the floor, and what lies nearer to this side is solid
       const made = l === last ? (h.cut || []).filter((q) => q.type === 'cyl' && q.top <= l.bottom + 1e-4 && q.r < l.r).sort((a, b) => b.top - a.top)[0] : null;
-      const end = l !== last || made ? 'step' : h.end === 'point' || (next && next.type === 'cone') ? 'point' : h.end;
+      let end = l !== last || made ? 'step' : h.end === 'point' || (next && next.type === 'cone') ? 'point' : h.end;
+      // over a narrower opening that is no hole of its own, as a wide slit goes through its wall: there is a ring all round that the drill's point would go into, so it is a floor
+      if (end === 'open' && !l.thread && !l.drilled) { const t = drillFor(l.r * 2).tool; if (t && roomFor(t, h) - tip(t) < 0.005 && millFor(l.r * 2, top - l.bottom).tool) end = 'step'; }
       const gap = end === 'open' ? h.gap : 0;
       // one with a fit is made under size first, as any hole of that size, and then reamed
       const ream = l.thread ? null : reaming(h, l, end, gap, lt, entry, next);
@@ -1058,7 +1069,11 @@ export function planHoles(found, tools, opts) {
     const spotAt = (t, q, p) => {
       const flat = (t.profile.tip_dia || 0) / 2, slope = tan((t.profile.tip_angle || 90) / 2), w = Math.min(q.d * 0.8, t.diameter * 0.8);        // smaller than the hole, so nothing of it is left
       // no deeper than the hole itself: a shallow one has a floor
-      const z = Math.max(p.z, p.top - Math.max(0.02, (w / 2 - flat) / slope));
+      const bite = Math.max(0.02, (w / 2 - flat) / slope);
+      let z = Math.max(p.z, p.top - bite);
+      // on a round face that an earlier holding has cut the metal begins under the hole's upper edge: down to it, but nowhere wider than the hole
+      const low = opts.empty ? opts.empty(p.x, p.y, Math.max(flat, 0.1 * q.d), p.top) : p.top;
+      if (low > p.z && low < p.top - 1e-3) z = Math.min(z, Math.max(p.z, low - bite, opts.empty(p.x, p.y, Math.min(q.d, t.diameter) / 2, p.top) - (q.d / 2 - flat) / slope));
       return p.top < top - 1e-6 && topAt(p.x, p.y, Math.min(t.diameter / 2, flat + (top - z) * slope)) > p.top + 1e-6 ? null : z;
     };
     const missing = new Map(), misses = (t) => { if (!missing.has(t)) missing.set(t, drilled.reduce((n, q) => n + q.at.filter((p) => spotAt(t, q, p) === null).length, 0)); return missing.get(t); };
@@ -1147,7 +1162,7 @@ export function planHoles(found, tools, opts) {
       if (c.kind === 'plunge' && c.use === 'mill') c.feed = typed(c).feed || nice(c.feed * 0.4);
       c.plunge = nice(c.feed * 0.4);
       c.pitch = Math.min(0.15 * c.tool.diameter, mat.ramp * Math.PI * Math.min(c.d - c.tool.diameter, 0.85 * c.tool.diameter));
-      c.step = c.deep > c.tool.diameter ? 0.15 * c.tool.diameter : 0.4 * c.tool.diameter;
+      c.step = boreStep(c.tool.diameter, c.d, c.deep, mat);
     }
     if (c.tool && c.kind === 'drill') { c.peck = c.tool.diameter; if (!plain(c)) { const far = Math.max(...c.at.map((p) => p.top - p.z)); c.peck = 4 * far; c.notes.push(`goes down in one stroke${far > 3 * c.d ? `, ${size(far)} deep: over 3 times its diameter its chips may jam` : ''}`); } }
     if (c.kind === 'bore' && c.pilot) c.open = opening(mat, c.tool, c.d, c.pilot);

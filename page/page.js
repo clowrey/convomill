@@ -113,6 +113,7 @@ import { createFirst } from './shop/next_first.js';
 import { viseWithPicture } from './shop/vise_picture.js';
 import { createWelcome, viseHere } from './new-part/welcome.js';
 import { createNewPart, renamed, wordsFor } from './new-part/new_part.js';
+import { wordsOf } from './new-part/part_kinds.js';
 import { checksOf, saysOf } from '../planner/part_says.js';
 import { createProgramList } from './library/program_list.js';
 import { createCutTools } from './cuts/cut_tools.js';
@@ -3766,7 +3767,7 @@ function programRow(f) {
 }
 function renderCatalog() {
   const q = $('cat-find').value.trim().toLowerCase();
-  const found = files.filter((f) => !q || `${f.name} ${f.title} ${(f.origin || {}).prompt || ''} ${(f.origin || {}).step || ''} ${(f.origin || {}).dxf || (f.origin || {}).svg || ''} ${(f.origin || {}).title || ''} ${(f.origin || {}).based || ''}`.toLowerCase().includes(q));
+  const found = files.filter((f) => !q || `${f.name} ${f.title} ${(f.origin || {}).prompt || ''} ${(f.origin || {}).step || ''} ${(f.origin || {}).dxf || (f.origin || {}).svg || ''} ${(f.origin || {}).title || ''} ${(f.origin || {}).based || ''} ${(f.origin || {}).example ? wordsOf(f.name.replace(/\.[^.]+$/, '')) : ''}`.toLowerCase().includes(q));
   const has = (f, k) => fromOf(f.origin).includes(k);
   const chip = (k, name, n) => {
     const b = el('button', fromPick === k ? 'on' : '');
