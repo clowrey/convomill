@@ -958,6 +958,307 @@
     "holding": 1
    },
    {
+    "key": "J-Z face",
+    "title": "FACE 3.000 \u00d7 3.000, 0.050 OFF",
+    "kind": "face",
+    "n": 1,
+    "z": -0.5,
+    "tool": 214,
+    "rpm": 1000,
+    "feed": 33,
+    "skip": false,
+    "must": false,
+    "group": "face",
+    "plan": [
+     1000,
+     33
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157,
+     211,
+     212,
+     213,
+     214,
+     215,
+     216,
+     217,
+     218,
+     219
+    ],
+    "options": [
+     214,
+     215,
+     213,
+     219,
+     218
+    ],
+    "notes": [
+     "the stock's top is at Z-0.450 in this program: set Z by that"
+    ],
+    "holding": 2
+   },
+   {
+    "key": "J-Z pocket 1.7557 1.7416 1.250",
+    "title": "POCKET 1.7636 \u00d7 2.035, ITS WIDE PLACES",
+    "kind": "pocket",
+    "n": 1,
+    "z": -1.25,
+    "tool": 156,
+    "size": [
+     1.76365,
+     2.03527
+    ],
+    "rpm": 3550,
+    "feed": 53.5,
+    "skip": false,
+    "must": false,
+    "group": "light",
+    "plan": [
+     3550,
+     53.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     118,
+     117,
+     15,
+     157,
+     14
+    ],
+    "notes": [
+     "light, quick cuts: 0.750 deep and 0.173 from the side. Its edges must be that long"
+    ],
+    "holding": 2
+   },
+   {
+    "key": "J-Z walls 1.7557 1.7416 1.250",
+    "title": "WALLS OF POCKET 1.7636 \u00d7 2.035, AND NARROW PLACES",
+    "kind": "walls",
+    "n": 1,
+    "z": -1.25,
+    "tool": 113,
+    "size": [
+     1.76365,
+     2.03527
+    ],
+    "rpm": 3750,
+    "feed": 26.5,
+    "skip": false,
+    "must": false,
+    "group": "light",
+    "plan": [
+     3750,
+     26.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     113,
+     146,
+     3,
+     145,
+     112
+    ],
+    "notes": [
+     "light, quick cuts: 0.375 deep and 0.056 from the side. Its edges must be that long",
+     "its sharp inside corners keep the cutter's radius, 0.1406"
+    ],
+    "holding": 2
+   },
+   {
     "key": "-Z face",
     "title": "FACE 3.8875 \u00d7 3.8805, 0.300 OFF",
     "kind": "face",
@@ -1059,7 +1360,7 @@
     "notes": [
      "the stock's top is at Z0.300 in this program: set Z by that"
     ],
-    "holding": 2
+    "holding": 3
    },
    {
     "key": "-Z broken",
@@ -1103,7 +1404,7 @@
      223
     ],
     "notes": [],
-    "holding": 2
+    "holding": 3
    },
    {
     "key": "+X pocket 0.625 3.0134 1.4963",
@@ -1195,7 +1496,7 @@
      13
     ],
     "notes": [],
-    "holding": 3
+    "holding": 4
    },
    {
     "key": "+X walls 0.625 3.0134 1.4963",
@@ -1288,7 +1589,7 @@
     "notes": [
      "its sharp inside corners keep the cutter's radius, 0.203"
     ],
-    "holding": 3
+    "holding": 4
    },
    {
     "key": "+X drill 0.213",
@@ -1315,7 +1616,7 @@
     "notes": [
      "no spot first: T22 is too wide to go down beside the walls there"
     ],
-    "holding": 3
+    "holding": 4
    },
    {
     "key": "+X drill 0.266",
@@ -1350,7 +1651,7 @@
     "notes": [
      "no spot first: T22 is too wide to go down beside the walls there"
     ],
-    "holding": 3
+    "holding": 4
    },
    {
     "key": "+X tap 1/4-28",
@@ -1377,7 +1678,7 @@
     "notes": [
      "a floating holder"
     ],
-    "holding": 3
+    "holding": 4
    }
   ],
   "holes": [
@@ -1400,14 +1701,14 @@
     "n": 1,
     "thread": "1/4-28",
     "ream": false,
-    "holding": 3
+    "holding": 4
    },
    {
     "d": 0.266,
     "n": 1,
     "thread": "",
     "ream": false,
-    "holding": 3
+    "holding": 4
    }
   ],
   "tools": [
@@ -1486,6 +1787,13 @@
     "out": 0.98,
     "deep": 1,
     "wall": 0,
+    "say": ""
+   },
+   {
+    "tool": 156,
+    "out": 0.78,
+    "deep": 0.8,
+    "wall": 0.75,
     "say": ""
    },
    {
@@ -1693,23 +2001,140 @@
     },
     {
      "n": 2,
+     "fixture": true,
+     "shape": {
+      "deep": 0.75,
+      "top": -0.5,
+      "floor": -1.25,
+      "raw": -0.45,
+      "bottom": -2.45,
+      "jaws": "Y",
+      "at": [
+       0.26345775348062417,
+       3.2634577534806244
+      ],
+      "along": [
+       0.34367017341417627,
+       3.3436701734141763
+      ],
+      "bar": [
+       3,
+       2,
+       1.25
+      ],
+      "gap": 0.5,
+      "low": 0.875,
+      "loops": [
+       [
+        {
+         "x0": 2.1588928,
+         "y0": 0.9195906,
+         "x1": 2.1584562,
+         "y1": 0.9188435
+        },
+        {
+         "cx": 2.0031769,
+         "cy": 0.8802651,
+         "r": 0.1599999,
+         "a0": 0.2435142,
+         "sw": -3.1971736
+        },
+        {
+         "x0": 1.8459942,
+         "y0": 0.8503725,
+         "x1": 1.8437164,
+         "y1": 0.8487124
+        },
+        {
+         "x0": 1.8437164,
+         "y0": 0.8487124,
+         "x1": 1.8414551,
+         "y1": 0.8503582
+        },
+        {
+         "cx": 1.6842715,
+         "cy": 0.8802465,
+         "r": 0.1599999,
+         "a0": -0.1879058,
+         "sw": -3.1972594
+        },
+        {
+         "x0": 1.5289944,
+         "y0": 0.9188339,
+         "x1": 1.5285772,
+         "y1": 0.9195495
+        },
+        {
+         "cx": 1.8436829,
+         "cy": 1.8367839,
+         "r": 0.9698508,
+         "a0": -1.9017036,
+         "sw": -4.9934629
+        },
+        {
+         "cx": 1.8444397,
+         "cy": 1.8357912,
+         "r": 0.9686611,
+         "a0": -0.6115913,
+         "sw": -0.6285882
+        }
+       ]
+      ],
+      "corners": [
+       [
+        2.003177,
+        0.880265
+       ],
+       [
+        1.684272,
+        0.880247
+       ]
+      ],
+      "r": 0.16
+     },
+     "needs": "two aluminum bars, each 3 in long, 2 in high and 1.25 in thick, and a spacer 0.5 in wide and no higher than 0.875 in",
      "side": "Bottom",
      "face": "-Z",
-     "setup": "bottom",
+     "setup": "soft jaws",
      "origin": "corner",
-     "words": "Bottom up",
-     "stand": "Turn the part over front to back, so that its left side stays on the left.",
-     "say": "Turn the part over front to back, so that its left side stays on the left. Lay it into its soft jaws and clamp it.",
+     "words": "Soft jaws",
+     "stand": "",
+     "say": "Take the part out. Stand the two aluminum bars on the bed of the vise, one at each jaw, 3 in long, 2 in high, 1.25 in thick, their ends at the stop. Lay the spacer, 0.5 in wide, low between them, and clamp, about as tight as the part will be.",
      "how": {
-      "kind": "soft",
-      "why": "there are no two flat sides across from each other",
+      "kind": "vise",
+      "jaws": "Y",
+      "grip": 1.75,
+      "at": [
+       0.26345775348062417,
+       3.2634577534806244
+      ],
+      "long": 3,
+      "from": 0.34367017341417627,
+      "to": 3.3436701734141763,
+      "open": 3,
       "lies": {
-       "z": -1.249998388671875,
-       "share": 0.12586805555555555,
+       "z": -2.45,
+       "share": 1,
        "holds": true
       },
-      "words": "In soft jaws with its own shape: an ordinary vise can't hold it, there are no two flat sides across from each other. They are not cut in this program: they can't be cut here: POCKET 1.7636 \u00d7 2.035: 0.750 stays uncut at X1.660 Y0.732, 0.300 \u00d7 0.180 wide and at 1 more place",
-      "no": "they can't be cut here: POCKET 1.7636 \u00d7 2.035: 0.750 stays uncut at X1.660 Y0.732, 0.300 \u00d7 0.180 wide and at 1 more place"
+      "parallels": 0,
+      "touch": {
+       "at": [
+        0.34367017341417627,
+        3.2634577534806244,
+        -2.45
+       ],
+       "flat": [
+        true,
+        true,
+        true
+       ]
+      },
+      "stop": "left",
+      "fixed": "back",
+      "wide": 6,
+      "high": 1.75,
+      "words": "Two aluminum bars in the vise, closing front to back, with a spacer 0.5 in wide between them. The part's shape is cut 0.75 in deep into them"
      },
      "turn": {
       "rows": [
@@ -1741,10 +2166,108 @@
       "all": [
        "G55"
       ],
-      "add": null,
-      "sure": null,
-      "from": null,
-      "where": "0.1 in to the right of its left side and 0.1 in behind its front, as it goes in"
+      "add": [
+       -2.2874201734141764,
+       -1.3231854997690289,
+       -0.6000000999999999
+      ],
+      "sure": {
+       "x": "",
+       "y": "",
+       "z": ""
+      },
+      "from": "G54"
+     },
+     "times": 1,
+     "box": {
+      "min": [
+       0.34367017341417627,
+       0.26345775348062417,
+       -2.45
+      ],
+      "max": [
+       3.3436701734141763,
+       3.2634577534806244,
+       -0.45
+      ]
+     },
+     "size": [
+      3,
+      3,
+      2
+     ],
+     "minutes": 2.7149283718768134,
+     "changes": 3,
+     "tools": [
+      214,
+      156,
+      113
+     ],
+     "ok": true,
+     "errors": [],
+     "left": []
+    },
+    {
+     "n": 3,
+     "side": "Bottom",
+     "face": "-Z",
+     "setup": "bottom",
+     "origin": "corner",
+     "words": "Bottom up",
+     "stand": "Turn the part over front to back, so that its left side stays on the left.",
+     "say": "Open the vise only a little, take the spacer out and clean the pocket. The bars must stay where they are. Turn the part over front to back, so that its left side stays on the left. Lay it into the pocket, down on its floor, and clamp it.",
+     "how": {
+      "kind": "soft",
+      "why": "there are no two flat sides across from each other",
+      "lies": {
+       "z": -1.249998388671875,
+       "share": 0.12586805555555555,
+       "holds": true
+      },
+      "words": "In the soft jaws just cut, 0.75 in deep: an ordinary vise can't hold it, there are no two flat sides across from each other",
+      "cut": 0.75
+     },
+     "turn": {
+      "rows": [
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        0,
+        1
+       ]
+      ],
+      "shift": [
+       0,
+       0,
+       0
+      ],
+      "axis": "X"
+     },
+     "zero": {
+      "wcs": "G56",
+      "all": [
+       "G56"
+      ],
+      "add": [
+       -2.2874201734141764,
+       -1.3231854997690289,
+       -0.6000000999999999
+      ],
+      "sure": {
+       "x": "",
+       "y": "",
+       "z": ""
+      },
+      "from": "G54"
      },
      "times": 1,
      "box": {
@@ -1775,14 +2298,14 @@
      "left": []
     },
     {
-     "n": 3,
+     "n": 4,
      "side": "Right",
      "face": "+X",
      "setup": "right",
      "origin": "corner",
      "words": "Right up",
      "stand": "Stand it with its right side up and its top to the left. Its front stays in front. It stands 3.688 in high and is only 1.25 in thick: hold it against something upright.",
-     "say": "Turn the vise first, so that its jaws close left to right. Its zero is found anew then. Stand it with its right side up and its top to the left. Its front stays in front. It stands 3.688 in high and is only 1.25 in thick: hold it against something upright. Only a small part of it lies on the parallels: put something under the rest. Push it against the stop, down on the parallels, now 1 in high, and clamp it. Only 0.97 in of the jaws touch it. If it is not in their middle, clamp a 0.375 in spacer between them at their other end, or the jaw tilts.",
+     "say": "Take the part and the aluminum bars out of the vise. Turn the vise first, so that its jaws close left to right. Its zero is found anew then. Stand it with its right side up and its top to the left. Its front stays in front. It stands 3.688 in high and is only 1.25 in thick: hold it against something upright. Only a small part of it lies on the parallels: put something under the rest. Push it against the stop, down on the parallels, now 1 in high, and clamp it. Only 0.97 in of the jaws touch it. If it is not in their middle, clamp a 0.375 in spacer between them at their other end, or the jaw tilts.",
      "how": {
       "kind": "vise",
       "jaws": "X",
@@ -1853,9 +2376,9 @@
       "axis": "Z"
      },
      "zero": {
-      "wcs": "G56",
+      "wcs": "G57",
       "all": [
-       "G56"
+       "G57"
       ],
       "add": null,
       "sure": null,
@@ -1895,11 +2418,11 @@
    "ways": [
     {
      "id": "own",
-     "holdings": 3,
+     "holdings": 4,
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 25.13419205522561,
+     "minutes": 27.849120427102424,
      "why": "",
      "words": "Begun from its top, turned 2 times, all of it made"
     },
@@ -1969,6 +2492,10 @@
    0.375,
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ],
+  "156": [
+   0.86614,
+   "22 mm end mill, carbide, sim tool"
+  ],
   "115": [
    0.40625,
    "13/32 end mill, 2 flute, carbide, sim tool"
@@ -1986,7 +2513,7 @@
    "1/4-28 tap for a #3 hole, sim tool"
   ]
  },
- "made_text": "263bec07aaec72d85ff8cd9deb46394e490230948882420de7a944cdfd8b4df3",
+ "made_text": "9ff2650eb0ef4fb7ffcc74d54f9656a7ae1cd2bf593499cdad6925fb133bbdf7",
  "title": "Hub for a kart or cart axle: holds a wheel, a sprocket or a brake disc, by a clamping slit or a key, for 3/4 to 2 in and 20 to 50 mm axles",
  "example": true
 }
