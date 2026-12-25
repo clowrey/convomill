@@ -146,6 +146,16 @@ def bring(to: Path, came: Path = folders.PROGRAMS, before: tuple[Path, ...] = ()
     return count
 
 
+def outside(folder: Path, demo: bool = False) -> Path:
+    """Where the service keeps programs whose INI says folder. The examples' own folder in ConvoMill is only read: with CONVOMILL_DATA set they are copied into that one, and
+    everything that is saved goes there. So does the demo where it is not set, into a folder beside the shop's own programs: what is tried there is never among them"""
+    if folder.resolve() != folders.PROGRAMS or not (demo or os.environ.get("CONVOMILL_DATA")):
+        return folder
+    to = default() if os.environ.get("CONVOMILL_DATA") else default().parent / "demo" / "programs"
+    bring(to)
+    return to
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("folder", nargs="?", type=Path)

@@ -201,8 +201,8 @@ export function buildBox(el, d, { go, changed, win }) {
     said.set(`${i}.${at}${q.key}`, { text, input });
     return c;
   }
-  /** a row of blocks: turned or told otherwise, they lie as far apart as they are long now. was: what was changed, as it was */
-  function spaced(i, s, was) { if (!isOwn(s)) return; Object.assign(s, answeredOwn(form, s, { ...s, ...was })); const f = said.get(`${i}.gap`); if (f && f.input !== box.ownerDocument.activeElement) f.input.value = s.gap; }
+  /** a row of blocks: turned or told otherwise, they lie as far apart as they are long now, and the row stays on the plate. was: what was changed, as it was */
+  function spaced(i, s, was) { if (!isOwn(s)) return; const now = answeredOwn(form, s, { ...s, ...was }); Object.assign(s, now); for (const key of Object.keys(now)) { const f = said.get(`${i}.${key}`); if (f && f.input !== box.ownerDocument.activeElement) f.input.value = s[key]; } }
   /** a font from this computer for a text */
   function ownFont(i, of) {
     const file = Object.assign(el('input'), { type: 'file', accept: '.ttf,.otf,.ttc' });

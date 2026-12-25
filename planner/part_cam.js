@@ -167,7 +167,7 @@ export function edgeOf(tool) {
 }
 /** a material's values for a machine that may cut harder or has to cut more gently: less deep at a time, and a smaller bite of each tooth. force: 1 as usual */
 export const forced = (mat, force = 1) => (force === 1 ? mat : { ...mat, deep: mat.deep * force ** 0.65, tooth: mat.tooth * force ** 0.35, bite: force ** 0.35 });
-/** reach: how deep below the top it goes; area: how much metal it takes at once, across its way, in square inches (0: as in a full pass) */
+/** reach: how deep below the top it goes; area: how much metal it takes at once, across its way, in square inches (0: as in a full pass; of a drill: nothing was drilled there before) */
 export function speedsOf(mat, use, d, tool, limit, spindle = SPINDLE, reach = 0, area = 0) {
   // (single-point thread mills, taps, countersinks and spot drills stay with the careful speeds)
   const own = tool && ['mill', 'face', 'drill'].includes(use) ? insertOf(tool) : null, how = { limit, power: (r) => powerAt(spindle, r), low: spindle.low };
@@ -204,6 +204,13 @@ export function speedsOf(mat, use, d, tool, limit, spindle = SPINDLE, reach = 0,
     // (a wavy edge breaks the chips: a bigger bite)
     const tooth = use === 'mill' ? (tool && tool.use === 'rougher' ? WAVY.tooth : 1) * Math.max(soft, full * Math.min(1, 4.5 * d / Math.max(reach, 1e-9))) : full;
     return { rpm, feed: feedAt(rpm, tooth), tooth, teeth };
+  }
+  if (use === 'drill' && tool) {
+    // the spindle has to turn it as well: it takes no more in a turn than there is power for, down to a third of what it should, as thinner chips only rub. The low gear, put in by hand, only where that is not enough. over: how many times the power it takes even so
+    const ring = area || Math.PI * d * d / 4, full = clamp(mat.turn * d, 0.0008, 0.010), most = (r) => powerAt(spindle, r) * mat.power / ring, feedAt = (r) => clamp(Math.min(r * full, Math.max(most(r), r * full / 3)), 0.3, 60);
+    if (spindle.low && rpm > spindle.low && most(rpm) < rpm * full / 3) rpm = Math.floor(spindle.low / 10) * 10;
+    const feed = feedAt(rpm), over = feed / most(rpm);
+    return { rpm, feed, ...(over > 1.01 ? { over } : {}) };
   }
   const feed = use === 'threadmill' ? rpm * teeth * clamp(mat.tooth * d, 0.0004, 0.004)
     : rpm * clamp(mat.turn * d, 0.0008, 0.010) * (use === 'chamfer' ? 0.5 : 1);
@@ -341,7 +348,20 @@ export function planHoles(found, tools, opts) {
     const step = boreStep(t.diameter, d, deep, mat);
     return (Math.ceil((deep + GAP) / pitch) + 1) * round(rc) + (Math.ceil(2 * (rr - rc) / step) / 2) * round((rr + rc) / 2) + round(rr) + round(rf);
   };
-  const drillMinutes = (t, z) => 1.3 * (z + GAP + tip(t)) / speeds(mat, 'drill', t.diameter, t, limit, spindle).feed;          // (the way out for its chips, too)
+  const drilling = (t, z) => 1.3 * (z + GAP + tip(t)), ringOf = (t, p) => Math.PI * (t.diameter ** 2 - (p ? p.diameter : 0) ** 2) / 4;          // (the way out for its chips, too)
+  /** A wide drill in hard metal takes more than the spindle has: a thinner one goes first, and it cuts only the ring that is left. The one with which that is done soonest, null: it needs none, or there is none here */
+  const thinnerFirst = (t, z) => {
+    if (!speeds(mat, 'drill', t.diameter, t, limit, spindle).over) return null;
+    let best = null;
+    for (const p of byOrder(table.filter((q) => q.use === 'drill' && !insertOf(q) && q.diameter >= 0.3 * t.diameter && q.diameter <= 0.9 * t.diameter && goesDown(q, z + tip(q) + BREAK)))) {
+      const s = speeds(mat, 'drill', p.diameter, p, limit, spindle), after = speeds(mat, 'drill', t.diameter, t, limit, spindle, 0, ringOf(t, p));
+      if (s.over || after.over) continue;
+      const minutes = drilling(p, z) / s.feed + drilling(t, z) / after.feed + cost(p);
+      if (!best || minutes < best.minutes - 0.05) best = { p, minutes, area: ringOf(t, p) };
+    }
+    return best;
+  };
+  const drillMinutes = (t, z) => { const first = t.tool && thinnerFirst(t, z); return first ? first.minutes : drilling(t, z) / speeds(mat, 'drill', t.diameter, t, limit, spindle).feed; };
   // the same for the control's own cycle ((4) in part_post.js, dp_circle.ngc): layers of a quarter of its diameter, each from the middle outwards
   const cycleMinutes = (t, d, deep) => {
     const D = t.diameter, feed = speeds(mat, 'mill', D, t, limit, spindle).feed, rf = (d - D) / 2, rr = rf - 0.008, rounds = Math.max(1, Math.ceil(rr / (0.5 * D) - 1e-4));
@@ -819,6 +839,15 @@ export function planHoles(found, tools, opts) {
     // (through two walls one behind the other: one stroke)
     const same = c.at.find((p) => Math.hypot(p.x - j.at.x, p.y - j.at.y) < 1e-4);
     if (same) { same.from = Math.max(same.from, j.lt + GAP, j.l.top + GAP); same.z = Math.min(same.z, z); same.top = Math.max(same.top, j.lt); } else c.at.push({ ...j.at, from: Math.max(j.lt, j.l.top) + GAP, z, top: j.lt });
+  }
+  for (const c of [...cuts.values()]) if (c.kind === 'drill' && c.tool && c.key.startsWith('drill ') && c.at.length && !skipped(c.key)) {
+    const deep = Math.max(...c.at.map((p) => p.top - p.z)) - tip(c.tool), way = thinnerFirst(c.tool, deep);
+    if (way) {
+      const { p } = way, first = cut(pilotKey(p.diameter, c.d), () => ({ kind: 'drill', use: 'drill', title: `PILOT DRILL ${size(p.diameter)} FOR ${size(c.d)}`, d: p.diameter, tool: p, choices: [p] }));
+      for (const q of c.at) first.at.push({ ...q, z: q.z + tip(c.tool) - tip(p) });
+      if (!skipped(first.key)) c.area = way.area;
+    }
+    if (!c.area && speeds(mat, 'drill', c.tool.diameter, c.tool, limit, spindle).over) c.notes.add('takes more than the spindle has at this speed: drill it smaller first, or let an end mill make it');
   }
   // (an end mill can be picked for a drill's holes, and is looked at for them when all of the program is there)
   for (const c of cuts.values()) if (c.kind === 'drill' && c.tool && c.key.startsWith('drill ')) {

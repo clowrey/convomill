@@ -39,6 +39,8 @@ export function createCutButton(b, ctx) {
   addEventListener('blur', release);
   document.addEventListener('visibilitychange', release);
   return {
+    /** as if it was let go: what it is on goes off the screen */
+    release,
     /** show what the button does now */
     render() {
       const m = ctx.now();

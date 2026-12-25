@@ -131,7 +131,7 @@ def _own(v) -> dict | None:
         return None
     out = {k: v[k] for k in ("hour", "setup", "next", "percent", "change", "per", "pounds") if _number(v.get(k), 0, 1e9)}
     out["guess"] = v.get("guess") is True
-    out["sides"] = [{"minutes": s["minutes"], "changes": s["changes"], "many": s["many"], "plate": s.get("plate") is True, **{k: s[k] for k in ("turns", "jaws") if _whole(s.get(k), 1, 1000)}, **({"tools": s["tools"]} if _number(s.get("tools"), 0, 1e6) and s["tools"] else {})} for s in _list(v, "sides")[:20]
+    out["sides"] = [{"minutes": s["minutes"], "changes": s["changes"], "many": s["many"], "plate": s.get("plate") is True, **{k: s[k] for k in ("turns", "jaws", "stays") if _whole(s.get(k), 1, 1000)}, **({"tools": s["tools"]} if _number(s.get("tools"), 0, 1e6) and s["tools"] else {})} for s in _list(v, "sides")[:20]
                     if isinstance(s, dict) and _number(s.get("minutes"), 0, 1e6) and _number(s.get("changes"), 0, 1e6) and _whole(s.get("many"), 1, 100000)]
     return out if out["sides"] else None
 

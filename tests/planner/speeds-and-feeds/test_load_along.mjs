@@ -1,7 +1,7 @@
 // node --test tests/planner/speeds-and-feeds/test_load_along.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { packMoves, loadAlong, sumOf, pieceAt, classOf, AIR, EASY, WORKS, FULL, TOO_MUCH, UNKNOWN, NOT_KNOWN, NO_SIZE, OVER } from '../../../planner/speeds-and-feeds/load_along.js';
+import { packMoves, loadAlong, sumOf, pieceAt, classOf, AIR, EASY, WORKS, FULL, TOO_MUCH, UNKNOWN, NOT_KNOWN, NO_SIZE, SPEED, OVER } from '../../../planner/speeds-and-feeds/load_along.js';
 import { placesFor } from '../../../planner/background/load_away.js';
 import { speedsOf, MATERIALS, SHARES, SPINDLE } from '../../../planner/part_cam.js';
 
@@ -45,13 +45,25 @@ test('a round way: the pieces of a circle cut as a straight one does', async () 
   const c = [2, 1.5, 0.8], at = (a) => [2 + 0.8 * Math.cos(a), 1.5 + 0.8 * Math.sin(a)], r = await reckon(moves([[...at(0), 1], [...at(0), -0.25, 5], [...at(1.5), -0.25, slot, 1, c], [...at(3), -0.25, slot, 1, c]]));
   for (const i of [1, 2]) { assert.equal(r.of(i).length, 1); near(r.of(i)[0].load, 0.8, 0.06); }
 });
-test('a drill at its usual feed works in full metal, in its hole it is in the air; a tap is said to work, without sizes; a tool nobody knows is not known', async () => {
+test('a drill at its usual feed works in full metal, in its hole it is in the air; a tap is held against its speed, without sizes; a tool nobody knows is not known', async () => {
   const D = { tool: 2, diameter: 0.25, comment: '1/4 drill', profile: { shape: 'drill', tip_angle: 118 } }, T = { tool: 3, diameter: 0.25, comment: '1/4-20 tap', profile: { shape: 'flat' } }, d = speedsOf(MATERIALS.aluminum, 'drill', 0.25, D, 3750);
   const segs = moves([[1, 1, 1], [1, 1, 0.1, 0, 2], [1, 1, -0.6, d.feed, 2], [1, 1, 0.1, d.feed, 2], [1, 1, 0.1, 0, 3], [1, 1, -0.5, 20, 3], [1, 1, 0.1, 20, 3], [2, 1, -0.1, 10, 9]], 1, d.rpm);
   const r = await reckon(segs, { tools: [MILL, D, T] });
   assert.deepEqual(r.of(1).map((p) => p.is), [AIR, EASY, WORKS]); near(r.of(1).at(-1).load, 0.8, 0.05); assert.deepEqual(r.of(2).map((p) => p.is), [AIR]);
-  assert.equal(r.of(4).at(-1).is, WORKS); assert.equal(r.of(4).at(-1).wide, NO_SIZE);
+  assert.equal(r.of(4).at(-1).is, TOO_MUCH, 'a drill\'s speed is far too much for a tap'); assert.deepEqual([r.of(4).at(-1).wide, r.of(4).at(-1).deep], [NO_SIZE, SPEED]); assert.ok(r.of(5).every((p) => p.is === AIR), 'on its way out it cuts nothing');
   assert.equal(r.of(6)[0].load, NOT_KNOWN); assert.equal(r.of(6)[0].is, UNKNOWN); assert.deepEqual(r.unknown, [9]);
+});
+test('a tap, a thread mill and a T-slot cutter at their own speeds and feeds work like any other, and twice the feed is too much', async () => {
+  const at = (use, d, t) => speedsOf(MATERIALS.aluminum, use, d, t, 3750), hole = { tool: 2, diameter: 0.4, comment: '.4 end mill', profile: { shape: 'flat', flutes: 2 } }, c = [1, 1, 0.12];
+  const tap = { tool: 3, diameter: 0.5, comment: '1/2-13 tap', profile: { shape: 'flat' } }, tm = { tool: 4, diameter: 0.18, comment: 'single-point thread mill', profile: { shape: 'tslot', neck_dia: 0.12, head_height: 0.04, explicit: true, flutes: 3 } }, key = { tool: 5, diameter: 0.5, comment: '1/2 t-slot cutter', profile: { shape: 'tslot', neck_dia: 0.25, head_height: 0.125, explicit: true, flutes: 4 } };
+  const run = async (list, tool, rpm) => { const r = await reckon([...moves([[1, 1, 1], [1, 1, -0.6, 5]], 2), ...moves(list, tool, rpm)], { tools: [MILL, hole, tap, tm, key] }); return r.of(list.length - 1).reduce((a, b) => (b.load > a.load ? b : a)); };
+  const t = at('tap', 0.5, tap), one = await run([[1, 1, 1], [1, 1, 0.1, 0], [1, 1, -0.5, t.rpm / 13]], 3, t.rpm);
+  near(one.load, 0.8, 0.01); assert.deepEqual([one.is, one.wide, one.deep], [WORKS, NO_SIZE, SPEED]);
+  // round in the hole its edge goes further than its middle: the feed is given at the middle
+  const m = at('threadmill', 0.18, tm), way = (F) => run([[1.12, 1, 1], [1.12, 1, -0.3, 0], [0.88, 1, -0.3, F * 0.12 / 0.21, 4, c]], 4, m.rpm);
+  near((await way(m.feed)).load, 0.8, 0.02); assert.equal((await way(2 * m.feed)).is, TOO_MUCH); assert.equal((await way(m.feed)).deep, 0);
+  const u = at('undercut', 0.5, key), along = (F) => run([[-0.5, 2, 1], [-0.5, 2, -0.4, 0], [4.5, 2, -0.4, F]], 5, u.rpm);
+  near((await along(u.feed)).load, 0.8, 0.01); assert.equal((await along(0.2 * u.feed)).is, EASY);
 });
 test('without a block nothing is said of a cut', async () => {
   const segments = moves([[1, 1, 1], [1, 1, -0.2, 5]]), r = loadAlong({ moves: await packMoves(segments), places: await placesFor({ segments, workpiece: null }), tools: [MILL] });

@@ -58,15 +58,19 @@
 
   // One of the page's many files did not arrive: then none of its scripts run and it would stand empty for ever. It loads once more by itself (what did arrive is
   // in the browser's cache); after that it says so.
-  const AGAIN = 'page-again';
+  // (page: it has said so already, and that all comes back with the network. Then the line about Python is not said as well: on a phone they would lie one over the other)
+  const AGAIN = 'page-again', told = { page: false, box: null };
+  const alone = () => { told.page = true; if (told.box) { told.box.remove(); told.box = null; } };
   function halfThere() {
     if (navigator.onLine === false) {          // (loading it again now would take away what is there)
+      alone();
       const say = document.getElementById('msg');
       if (say) say.textContent = 'There is no network. The rest of the page comes when it is back';
       window.addEventListener('online', () => window.location.reload(), { once: true });
       return;
     }
     try { if (!sessionStorage.getItem(AGAIN)) { sessionStorage.setItem(AGAIN, '1'); window.location.reload(); return; } } catch { /* nothing is kept here: it could go on for ever */ }
+    alone();
     const m = document.getElementById('msg');
     if (m) m.textContent = 'Part of this page did not arrive. Please load it again';
   }
@@ -186,9 +190,8 @@
 
   // ---- the network went while Python was on its way. What is on the page stays there and can be looked at, turned and played; the rest goes on by itself
   const reached = () => realFetch('offline_worker.js', { cache: 'no-store' }).then((r) => r.ok, () => false);
-  let lost = null;
   function sayLost() {
-    lost = document.createElement('div');
+    const lost = told.box = document.createElement('div');
     lost.id = 'offline-lost';
     lost.setAttribute('role', 'status');
     lost.style.cssText = 'position:fixed;z-index:99999;right:12px;bottom:168px;box-sizing:border-box;width:min(440px,calc(100vw - 24px));padding:12px 14px;display:flex;gap:12px;align-items:center;' +
@@ -200,8 +203,8 @@
   function network() {
     note('no network');
     step('There is no network. It goes on by itself when it is back');
-    if (!overlay.isConnected && !lost && document.body) sayLost();
-    return new Promise((r) => { const on = () => { clearTimeout(t); window.removeEventListener('online', on); r(); }, t = setTimeout(on, 15000); window.addEventListener('online', on); if (lost) lost.querySelector('button').onclick = on; });
+    if (!overlay.isConnected && !told.box && !told.page && document.body) sayLost();
+    return new Promise((r) => { const on = () => { clearTimeout(t); window.removeEventListener('online', on); r(); }, t = setTimeout(on, 15000); window.addEventListener('online', on); if (told.box) told.box.querySelector('button').onclick = on; });
   }
 
   const watchdog = setInterval(() => {
@@ -243,7 +246,7 @@
         if (await reached()) { note('Python runs in the page'); host = await inPage(from); } else await network();
       }
     }
-    if (lost) lost.remove();
+    if (told.box) told.box.remove();
     booted = true;
     note('ready');
     overlay.remove();

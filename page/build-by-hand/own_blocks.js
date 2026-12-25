@@ -165,8 +165,23 @@ export function broughtBy(form, s) {
   delete s.tight;
   return out;
 }
-/** something else was said of it; was: as it was. Now they lie as far apart in their row as they are long there, if they did before (or it was one alone) */
-export const answeredOwn = (form, s, was) => (['n', 'way', 'angle'].some((q) => s[q] !== was[q]) && Number(s.n) > 1 && (!(Number(was.n) > 1) || s.gap === gapFor(form, was)) ? { gap: gapFor(form, s) } : {});
+/** how far apart, once something else was said of it: as far as they are long there, if they lay so before (or it was one alone) */
+const spacedNow = (form, s, was) => (['n', 'way', 'angle'].some((q) => s[q] !== was[q]) && Number(s.n) > 1 && (!(Number(was.n) > 1) || s.gap === gapFor(form, was)) ? { gap: gapFor(form, s) } : {});
+/** something else was said of it; was: as it was -> what changes with that: how far apart they lie, and, with more or fewer of them or in the other direction, where the first one is. The row stays round the
+ *  place where its middle was (that of the one there was), and is pushed as far as it takes for all of it to lie on the plate, where there is room for it */
+export function answeredOwn(form, s, was) {
+  const gap = spacedNow(form, s, was), now = { ...s, ...gap }, num = (o, key) => typed(o[key], form.units), P = s.n === was.n && s.way === was.way ? null : look({ ...form, on: sideOf(s), shapes: [] }).plate;
+  const long = (o) => (Number(o.n) > 1 ? (Number(o.n) - 1) * num(o, 'gap') : 0), [before, after] = [long(was), long(now)];
+  if (!P || num(s, 'x') === null || num(s, 'y') === null || !Number.isFinite(before) || !Number.isFinite(after) || (Number(now.n) > 1 && num(now, 'gap') === null)) return gap;
+  const [x0, y0, x1, y1] = roomOfBlock(s), put = spots({ at: [0, 0], a: num(s, 'angle') || 0, flip: s.flip === 'yes', k: perInch(form) / size1(s.units) }), corners = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => put(x, y));
+  const lies = (key, n, lo, hi) => {
+    const middle = num(s, key) + (was.way === key ? before / 2 : 0), over = now.way === key ? after : 0, least = lo - Math.min(...corners.map((q) => q[n])), most = hi - Math.max(...corners.map((q) => q[n])) - over, spare = most - least, edge = Math.min(0.1 * perInch(form), Math.max(0, spare) / 2);
+    const v = spare < 0 ? middle - over / 2 : Math.max(least + edge, Math.min(most - edge, middle - over / 2));
+    return Math.abs(v - num(s, key)) < 1e-6 ? s[key] : shown(v, form);
+  };
+  const at = { x: lies('x', 0, P.left, P.right), y: lies('y', 1, P.front, P.back) };
+  return { ...gap, ...at };
+}
 
 /** a plain shape of a block without its `turn`: the same said in other numbers. null: it can't be said */
 function upright(p) {

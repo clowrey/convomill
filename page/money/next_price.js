@@ -51,13 +51,13 @@ const pounds = ([v, unit]) => (unit === 'kg' ? v / POUND : v), perPound = ([v, u
 const shown = (pair, unit, heavy) => (!pair ? '' : pair[1] === unit ? String(pair[0]) : String(+(heavy ? (unit === 'kg' ? pair[0] * POUND : pair[0] / POUND) : (unit === 'kg' ? pair[0] / POUND : pair[0] * POUND)).toFixed(heavy ? 3 : 2)));
 
 const counted = new WeakMap();
-/** how often a tool is changed in one go, when the program is run again and again: the last tool is in the spindle at the next start. One tool: never */
+/** how often a tool goes in: {changes: in one go of the program, as the page says it everywhere (0 with one tool), stays: 1 when it ends with the tool it begins with: that one is in already when the next go begins} */
 export function changesIn(segments) {
-  if (!segments) return 0;
+  if (!segments) return { changes: 0 };
   if (counted.has(segments)) return counted.get(segments);
   const order = [];
   for (const s of segments) if (s.tool > 0 && s.tool !== order.at(-1)) order.push(s.tool);
-  const n = order.length < 2 ? 0 : order.length - (order[0] === order.at(-1) ? 1 : 0);
+  const n = order.length < 2 ? { changes: 0 } : { changes: order.length, ...(order[0] === order.at(-1) ? { stays: 1 } : {}) };
   counted.set(segments, n);
   return n;
 }
@@ -76,17 +76,17 @@ export function programsOf(family, loaded) {
   return [...(family.file ? [{ name: family.name, file: family.file, at: 0, many: family.many || 1, plate: !!family.plate, first: true }] : []), ...by.values()];
 }
 /**
- * price: {hour, setup, next, percent}; job: {many: wanted, change: minutes a tool change takes, sides: [{minutes, changes, many: in one go, plate, tools: money for the cutters of one go, turns, jaws: handlingOf()'s}], the first one first,
+ * price: {hour, setup, next, percent}; job: {many: wanted, change: minutes a tool change takes, sides: [{minutes, changes, stays: changesIn()'s, many: in one go, plate, tools: money for the cutters of one go, turns, jaws: handlingOf()'s}], the first one first,
  *  pounds: of a block or plate, 0: not known, per: price of a pound, null: nobody has said}
- * -> in cents {lines: [{what: setup|jaws|cutting|changes|turns|next|tools|material|percent|rounded, minutes, count, sum}], all, one, goes: [how often each side is clamped], weight: pounds in all}. One part costs a whole number of cents, so that
+ * -> in cents {lines: [{what: setup|jaws|cutting|changes|turns|next|tools|material|percent|rounded, minutes, count, sum, stays: tool changes less, as the first tool is in already}], all, one, goes: [how often each side is clamped], weight: pounds in all}. One part costs a whole number of cents, so that
  *    so many of them are what is said for all; the lines add up to that. A turn takes as long as clamping the next piece, soft jaws as long as a set-up, once for all of them
  */
 export function costOf(price, job) {
-  const cents = (minutes) => Math.round(minutes * (price.hour || 0) / 60 * 100), goes = job.sides.map((s) => Math.ceil(job.many / s.many)), sum = (f) => job.sides.reduce((n, s, i) => n + f(s, goes[i]), 0), jaws = sum((s) => s.jaws || 0), turns = sum((s, n) => (s.turns || 0) * n);
-  const time = { setup: (price.setup || 0) * job.sides.length, jaws: (price.setup || 0) * jaws, cutting: sum((s, n) => s.minutes * n), changes: sum((s, n) => s.changes * n) * job.change, turns: (price.next || 0) * turns, next: (price.next || 0) * sum((s, n) => n - 1) }, count = { setup: job.sides.length, jaws, cutting: 0, changes: sum((s, n) => s.changes * n), turns, next: sum((s, n) => n - 1) };
+  const cents = (minutes) => Math.round(minutes * (price.hour || 0) / 60 * 100), goes = job.sides.map((s) => Math.ceil(job.many / s.many)), sum = (f) => job.sides.reduce((n, s, i) => n + f(s, goes[i]), 0), jaws = sum((s) => s.jaws || 0), turns = sum((s, n) => (s.turns || 0) * n), stays = sum((s, n) => (s.stays || 0) * (n - 1)), changes = sum((s, n) => s.changes * n) - stays;
+  const time = { setup: (price.setup || 0) * job.sides.length, jaws: (price.setup || 0) * jaws, cutting: sum((s, n) => s.minutes * n), changes: changes * job.change, turns: (price.next || 0) * turns, next: (price.next || 0) * sum((s, n) => n - 1) }, count = { setup: job.sides.length, jaws, cutting: 0, changes, turns, next: sum((s, n) => n - 1) };
   // the metal of whole clampings: the ones that are over take a block as well
   const first = job.sides[0], weight = (first ? goes[0] * (first.plate ? 1 : first.many) : job.many) * (job.pounds || 0);
-  const lines = Object.keys(time).filter((k) => time[k] > 0).map((what) => ({ what, minutes: time[what], count: count[what], sum: cents(time[what]) }));
+  const lines = Object.keys(time).filter((k) => time[k] > 0).map((what) => ({ what, minutes: time[what], count: count[what], sum: cents(time[what]), ...(what === 'changes' && stays ? { stays } : {}) }));
   const cutters = Math.round(100 * sum((s, n) => (s.tools || 0) * n));
   if (cutters > 0) lines.push({ what: 'tools', minutes: 0, count: 0, sum: cutters });
   if (weight > 0 && job.per !== null) lines.push({ what: 'material', minutes: 0, count: 0, sum: Math.round(weight * job.per * 100) });
@@ -100,7 +100,7 @@ const often = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 /** what the lines of costOf() that take time are for, in words; many: how many parts they are for */
 export const timeWords = (many) => ({
   setup: (l) => `Setting up${l.count > 1 ? ` ${l.count} sides` : ''}, ${longTime(l.minutes)}`, jaws: (l) => `Making ${l.count > 1 ? `${l.count} pairs of ` : ''}soft jaws, ${longTime(l.minutes)}`, cutting: (l) => `Cutting, ${longTime(l.minutes)}`,
-  changes: (l) => `${often(l.count, 'tool change')}, ${longTime(l.minutes)}`, turns: (l) => `Turning ${many > 1 ? 'them' : 'it'} over ${often(l.count, 'time')}, ${longTime(l.minutes)}`, next: (l) => `Clamping ${l.count} more, ${longTime(l.minutes)}`,
+  changes: (l) => `${often(l.count, 'tool change')}, ${longTime(l.minutes)}${l.stays ? ': the first tool stays in from the part before' : ''}`, turns: (l) => `Turning ${many > 1 ? 'them' : 'it'} over ${often(l.count, 'time')}, ${longTime(l.minutes)}`, next: (l) => `Clamping ${l.count} more, ${longTime(l.minutes)}`,
 });
 /** for an offer: what it is, how many, what they cost. What the price is made of stays in the shop */
 export function offerText({ name, material, many, one, all, sign, without }) {
@@ -146,7 +146,7 @@ export function createPrice(box, ctx) {
     for (const q of want) {
       const got = await ctx.get(`/api/catalog/preview?name=${encodeURIComponent(q.file)}`).catch(() => null);
       const segs = got && got.ok && got.result ? got.result.segments : null;
-      by.set(q.file + q.at, segs && segs.length ? { minutes: timeline(segs, ctx.machine()).total, changes: changesIn(segs), ...handlingOf(got.whole), wp: got.workpiece || null, needs: needsOf(timeline(segs, ctx.machine()), segs) } : 'none');
+      by.set(q.file + q.at, segs && segs.length ? { minutes: timeline(segs, ctx.machine()).total, ...changesIn(segs), ...handlingOf(got.whole), wp: got.workpiece || null, needs: needsOf(timeline(segs, ctx.machine()), segs) } : 'none');
     }
     if (want.length && mine === no) draw();
   }
@@ -155,7 +155,7 @@ export function createPrice(box, ctx) {
     const list = programs(), sides = [], unread = [];
     let wait = false, wp = null;
     for (const q of list) {
-      const o = q.here ? { minutes: ctx.line().total, changes: changesIn(((ctx.program() || {}).result || {}).segments), ...handlingOf(ctx.whole && ctx.whole()), wp: ctx.block() } : others.by.get(q.file + q.at);
+      const o = q.here ? { minutes: ctx.line().total, ...changesIn(((ctx.program() || {}).result || {}).segments), ...handlingOf(ctx.whole && ctx.whole()), wp: ctx.block() } : others.by.get(q.file + q.at);
       if (!o || o === 'wait') { wait = true; continue; }
       if (o === 'none') { unread.push(q.name); continue; }
       if (!sides.length) wp = o.wp;
@@ -217,7 +217,7 @@ export function createPrice(box, ctx) {
   function forQuote() {
     const k = known(), n = numbers(k), p = ctx.program();
     return { name: partName(k.list), program: k.list[0].file || p.file || p.title, material: k.stuff.density || k.stuff.name !== 'material' ? k.stuff.name : '', many: n.many, sign: n.sign, without: !(n.pounds > 0) || n.per === null,
-      own: { hour: n.hour, setup: n.setup || 0, next: n.next || 0, percent: n.percent || 0, change: (ctx.machine() || {}).change ?? 2, per: n.per, pounds: n.pounds, guess: n.guess, sides: k.sides.map(({ minutes, changes, many, plate, turns, jaws, tools }) => ({ minutes, changes, many, plate: !!plate, ...(tools > 0 ? { tools } : {}), ...(turns ? { turns } : {}), ...(jaws ? { jaws } : {}) })) } };
+      own: { hour: n.hour, setup: n.setup || 0, next: n.next || 0, percent: n.percent || 0, change: (ctx.machine() || {}).change ?? 2, per: n.per, pounds: n.pounds, guess: n.guess, sides: k.sides.map(({ minutes, changes, stays, many, plate, turns, jaws, tools }) => ({ minutes, changes, many, plate: !!plate, ...(stays ? { stays } : {}), ...(tools > 0 ? { tools } : {}), ...(turns ? { turns } : {}), ...(jaws ? { jaws } : {}) })) } };
   }
   const heavy = (lb) => { const v = ctx.mm() ? lb * POUND : lb; return `${v < 1 ? +v.toPrecision(2) : +v.toFixed(v < 100 ? 1 : 0)} ${unit()}`; };
   /** the price and what it is made of; the fields stay as they are */

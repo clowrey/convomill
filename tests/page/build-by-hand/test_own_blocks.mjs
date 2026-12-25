@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { away, buildScript, copyShape, countFrom, drawn, inUnits, look, newForm, newShape, readScript, takenApart, typed, whole } from '../../../page/build-by-hand/build_design.js';
-import { STARTERS, cleanBlock, flatOf, freeName, isOwn, keepOf, nameFor, newOwn, partOfBlock, pictureOwn, roomOfBlock, rowOf, saysOfBlock } from '../../../page/build-by-hand/own_blocks.js';
+import { STARTERS, answeredOwn, cleanBlock, flatOf, freeName, isOwn, keepOf, nameFor, newOwn, partOfBlock, pictureOwn, roomOfBlock, rowOf, saysOfBlock } from '../../../page/build-by-hand/own_blocks.js';
 import { newMade } from '../../../page/build-by-hand/shapes.js';
 import * as data from '../../../page/build-by-hand/shapes_data.js';
 
@@ -95,6 +95,33 @@ test('its middle is the middle of what was picked; holes in the four corners are
   assert.equal(freeName('Mount', ['Mount', 'mount 2']), 'Mount 3');
 });
 
+test('a row stays round the place where the first one was put, and is pushed onto the plate where there is room for it', () => {
+  const block = cleanBlock({ name: 'Hole', units: 'inch', t: '0.5', shapes: [{ kind: 'hole', lay: 'one', x: '0', y: '0', type: 'drill', dia: '0.5', deep: 'through' }] });
+  for (const units of ['inch', 'mm']) for (const from of ['corner', 'middle']) for (const [px, py] of [[2, 1.5], [3.5, 1.5], [0.4, 2.7]]) {
+    const k = K[units], form = { ...newForm(units), from }, P = look({ ...form, shapes: [] }).plate, s = newOwn(form, rowOf(block), { mid: [P.left + px * k, P.front + py * k] }), say = (o) => { const was = { ...s }; Object.assign(s, o); Object.assign(s, answeredOwn(form, s, was)); };
+    const mid = () => ['x', 'y'].map((q) => Number(s[q]) + (s.way === q ? (Number(s.n) - 1) * Number(s.gap) / 2 : 0));
+    form.shapes = [s];
+    const first = mid();
+    say({ n: '3' });
+    assert.deepEqual(look(form).wrong, [], `${units} ${from} ${px}: three of them fit on it, and lie there`);
+    if (px === 2) mid().forEach((v, q) => assert.ok(Math.abs(v - first[q]) < 0.01 * k, 'round the one that was there'));
+    say({ way: 'y' });
+    assert.deepEqual(look(form).wrong, []);
+    say({ way: 'x', n: '5' });
+    assert.deepEqual(look(form).wrong, []);
+    if (px === 2) { say({ n: '1' }); mid().forEach((v, q) => assert.ok(Math.abs(v - first[q]) < 0.02 * k, 'and back')); }
+    // more than the plate has room for: it says so, as ever, and what somebody typed is left alone
+    say({ n: '9' });
+    assert.ok(look(form).wrong.length);
+    const typed = { x: s.x, y: s.y };
+    say({ angle: '15' });
+    assert.deepEqual({ x: s.x, y: s.y }, typed);
+  }
+  // a number that needs no change stays as it was typed; one that nobody can read is nobody's middle
+  const form = newForm('inch'), s = { ...newOwn(form, rowOf(block), { mid: [2, 1.5] }), y: '1 1/2' }, was = { ...s };
+  assert.equal(answeredOwn(form, { ...s, n: '2' }, was).y, '1 1/2');
+  assert.deepEqual(Object.keys(answeredOwn(form, { ...s, x: 'x', n: '2' }, { ...was, x: 'x' })), ['gap']);
+});
 test('a row of them, and what is wrong with one of its shapes is said at that shape', () => {
   const form = plateFor('inch', 12), [, pins] = STARTERS.map(cleanBlock), s = newOwn(form, rowOf(pins), { mid: [2, 2] });
   Object.assign(s, { n: '3', way: 'y' });

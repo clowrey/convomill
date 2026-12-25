@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { findHoles, holesOfSetup } from '../../planner/holes/part_holes.js';
-import { planHoles, edgeOf, powerAt, cleanSpindle, SPINDLE, toolUse, threadIn, shortest, materialOf, MATERIALS } from '../../planner/part_cam.js';
+import { planHoles, edgeOf, powerAt, cleanSpindle, SPINDLE, toolUse, threadIn, shortest, materialOf, speedsOf, MATERIALS } from '../../planner/part_cam.js';
 import { writeGcode, writeDp, consoleOnly } from '../../planner/part_post.js';
 import { planPart, cleanCam, stockFor, stockIn, writeProgram, programHtml } from '../../planner/part_program.js';
 import { parseToolCommentProfile } from '../../page/tools/tools.js';
@@ -975,6 +975,29 @@ test('the spindle: less power below the speed its motor is made for, all of it a
   assert.doesNotMatch(writeGcode(low, { ...info, spindle: SPINDLE }), /GEAR/);
 });
 
+test('a drill asks no more than the spindle has: less feed, the low gear, or a thinner drill first, and it says so where none of it is enough', () => {
+  const drill = (n, d) => tool(n, d, `[DRILL 118] ${d}`), takes = (d, s, m, area = Math.PI * d * d / 4) => s.feed * area / (powerAt(SPINDLE, s.rpm) * MATERIALS[m].power), of = (d, m, spindle, area) => speedsOf(MATERIALS[m], 'drill', d, { ...drill(1, d), use: 'drill' }, 3750, spindle, 0, area);
+  for (const m of ['aluminum', 'steel', 'stainless']) for (const d of [0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1]) {
+    const s = of(d, m), usual = s.rpm * Math.min(0.01, Math.max(0.0008, MATERIALS[m].turn * d));
+    assert.ok(s.feed <= usual + 1e-9 && s.feed >= Math.min(0.3, usual / 3), `${m} ${d}`);          // (never so thin that it only rubs)
+    assert.ok(s.over ? Math.abs(takes(d, s, m) - s.over) < 1e-6 : takes(d, s, m) <= 1.011, `${m} ${d}: ${takes(d, s, m)}`);
+    if (d <= 0.375) assert.ok(Math.abs(s.feed - usual) < 1e-9, 'a small one goes as ever');
+  }
+  assert.ok(of(1, 'steel').over > 1.5 && !of(1, 'steel', { hp: 5, full: 1500, low: 450 }).over);
+  assert.deepEqual([750, 420], [of(1, 'aluminum', { hp: 5, full: 3750, low: 420 }).rpm, of(0.625, 'steel', { hp: 2, full: 3750, low: 420 }).rpm], 'the gear is changed by hand: not to save some seconds');
+  // an inch in steel: a thinner one first, down to the same depth at its full width, and the wide one cuts the ring that is left
+  const holes = part().through(1, 1, 1).through(3, 1, 1), drills = [drill(21, 0.25), drill(22, 0.5), drill(23, 0.75), drill(24, 1)], cuts = (cam, tools) => plan(holes.res, cam, tools).cuts.filter((c) => c.kind === 'drill');
+  const [first, wide] = cuts({ material: 'steel' }, [tool(7, 0.5, '[CHAMFER 90] spot drill'), ...drills]);
+  assert.match(first.title, /^PILOT DRILL 0\.750 FOR 1\.000/);
+  assert.deepEqual([wide.title, first.at.length, wide.at.length], ['DRILL 1.000', 2, 2]);
+  const point = (d) => d / 2 / Math.tan(59 * Math.PI / 180);
+  assert.ok(Math.abs(first.at[0].z + point(0.75) - wide.at[0].z - point(1)) < 1e-6);
+  assert.ok(takes(1, wide, 'steel', Math.PI * (1 - 0.75 ** 2) / 4) <= 1.05 && takes(0.75, first, 'steel') <= 1.05);
+  assert.equal(cuts({ material: 'aluminum' }, drills).length, 1, 'in aluminum it goes in one');
+  const alone = cuts({ material: 'steel' }, [drill(24, 1)]);
+  assert.equal(alone.length, 1);
+  assert.ok(alone[0].notes.some((n) => /more than the spindle has/.test(n)), alone[0].notes.join());
+});
 test('a hole with a chamfer round its flat floor: the drill stops on the floor, as deep as that is', () => {
   const p = plan(part().wall(2, 2, 0.1285, -0.4, 0).cone(2, 2, 0.09, -0.45, 0.1285, -0.4).disc(2, 2, 0.09, -0.45).res), c = p.cuts.find((q) => q.kind === 'drill');
   assert.equal(c.tool.tool, 4);

@@ -158,6 +158,7 @@ from part_states import PartStates  # noqa: E402
 from own_blocks import OwnBlocks  # noqa: E402
 from papers import Papers  # noqa: E402
 from photos import FILE as PHOTOS, Photos  # noqa: E402
+import own_programs  # noqa: E402
 import program_list  # noqa: E402
 from small_pictures import FILE as SMALL, SmallPictures, mark_of as small_mark  # noqa: E402
 import phone_address  # noqa: E402
@@ -6277,6 +6278,9 @@ def main(argv: list[str] | None = None) -> int:
     if done is not None:
         return done
     backend = make_backend(demo=args.demo, ini_path=Path(args.ini) if args.ini else None)
+    ini_says = backend.program_dir
+    if (programs := own_programs.outside(ini_says, args.demo)) != ini_says:
+        backend._explicit_program_dir = programs
     if args.demo:
         demo_tbl = Path(os.environ.get("DP_WEB_DEMO_TOOLS") or settings.folder("web") / "demo-tool.tbl")
         if not demo_tbl.is_file() and backend.tool_table_path.is_file():

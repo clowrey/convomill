@@ -1,7 +1,8 @@
 // "Price" on the card (page/money/next_price.js): the numbers, what they are made of, and the box on a page made of nothing.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { guessOf, handlingOf, numberIn, money, roughOf, stuffOf, poundsOf, changesIn, programsOf, costOf, offerText, createPrice } from '../../../page/money/next_price.js';
+import { guessOf, handlingOf, numberIn, money, roughOf, stuffOf, poundsOf, changesIn, programsOf, costOf, offerText, timeWords, createPrice } from '../../../page/money/next_price.js';
+import { changeWords } from '../../../planner/speeds-and-feeds/machine_time.js';
 import { createPage } from '../../helpers/fake_page.mjs';
 
 const segs = (...tools) => tools.map((tool, i) => ({ type: 'feed', tool, line: i + 1, start: [0, 0, 0], end: [1, 0, 0] }));
@@ -37,9 +38,12 @@ test('what a block weighs', () => {
   assert.deepEqual(stuffOf('', ''), { key: 'material', name: 'material', density: 0 });
 });
 
-test('tool changes, with the last tool still in at the next start', () => {
-  assert.deepEqual([segs(), segs(1, 1), segs(1, 2, 2, 3), segs(1, 2, 1), segs(0, 4)].map(changesIn), [0, 0, 3, 2, 0]);
-  assert.equal(changesIn(undefined), 0);
+test('tool changes: the number that the page says beside the minutes, and one less from the second go on where the first tool is still in', () => {
+  assert.deepEqual([segs(), segs(1, 1), segs(1, 2, 2, 3), segs(1, 2, 1), segs(0, 4)].map(changesIn), [{ changes: 0 }, { changes: 0 }, { changes: 3 }, { changes: 3, stays: 1 }, { changes: 0 }]);
+  assert.deepEqual(changesIn(undefined), { changes: 0 });
+  for (const order of [[1, 2, 3, 1], [1, 2, 3], [4, 4, 5, 4, 6, 4]]) assert.match(changeWords(order, 2, String), new RegExp(`^, and ${changesIn(segs(...order)).changes} tool changes`));
+  const line = (many) => { const l = costOf({ hour: 60 }, { many, change: 2, sides: [{ minutes: 10, many: 1, ...changesIn(segs(1, 2, 3, 1)) }] }).lines.find((q) => q.what === 'changes'); return timeWords(many).changes(l); };
+  assert.deepEqual([line(1), line(10)], ['4 tool changes, 8 minutes', '31 tool changes, 62 minutes: the first tool stays in from the part before']);
 });
 
 test('one program for each side', () => {

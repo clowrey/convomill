@@ -1288,13 +1288,13 @@
     "z": -0.9178765208245578,
     "tool": 351,
     "rpm": 850,
-    "feed": 8.5,
+    "feed": 4.9,
     "skip": false,
     "must": false,
     "group": "drill",
     "plan": [
      850,
-     8.5
+     4.9
     ],
     "choices": [
      351,
@@ -2213,7 +2213,7 @@
       6.8,
       1.225
      ],
-     "minutes": 30.063575469720412,
+     "minutes": 30.15145722242149,
      "changes": 12,
      "tools": [
       214,
@@ -2324,7 +2324,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 41.1634030098054,
+     "minutes": 41.25128476250648,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -2334,7 +2334,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 30.063575469720412,
+     "minutes": 30.15145722242149,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2394,7 +2394,7 @@
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ]
  },
- "made_text": "23c2fe3dd230504e09b21d1a0119a7c8270b95432762337b072df48a96da72d8",
+ "made_text": "68faa8d7b70c3cb2796f2f15c1eb1bf7b20b851484208987b56668284a3b6cba",
  "title": "Gearbox cover: a bearing seat in the middle and one beside it, ribs between hub and rim, an O-ring groove, a bolt circle and two dowel holes",
  "example": true
 }

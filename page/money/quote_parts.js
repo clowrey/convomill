@@ -56,7 +56,7 @@ export function itemOf(got, previews, shop, { machine, real }) {
     const r = previews[i], segs = r && r.ok && r.result ? r.result.segments : null;
     if (!segs || !segs.length) { unread.push(q.name); return; }
     if (!wp) wp = r.workpiece || null;
-    sides.push({ minutes: real(timeline(segs, machine).total), changes: changesIn(segs), many: q.many || 1, plate: !!q.plate, ...handlingOf(r.whole) });
+    sides.push({ minutes: real(timeline(segs, machine).total), ...changesIn(segs), many: q.many || 1, plate: !!q.plate, ...handlingOf(r.whole) });
   });
   const words = (wp && wp.material) || got.material, stuff = stuffOf(words, ''), cost = (price.per || {})[stuff.key], guess = cost ? 0 : guessOf(words, '', price.sign), heavy = kept.weight;
   const per = cost ? (cost[1] === 'kg' ? cost[0] * POUND : cost[0]) : guess || null, pounds = (stuff.density ? heavyOf(wp, stuff.density) : 0) || (heavy ? (heavy[1] === 'kg' ? heavy[0] / POUND : heavy[0]) : 0) || heavyOf(wp, 0);

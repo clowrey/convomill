@@ -10,8 +10,9 @@ import { SHARES, speedsOf, powerAt, forced, cleanSpindle, toolUse, MATERIALS } f
 export const LIGHT = 0.25, LIMIT = 0.85, OVER = 1.36;
 export const AIR = 0, EASY = 1, WORKS = 2, FULL = 3, TOO_MUCH = 4, UNKNOWN = 5;
 export const classOf = (load) => (load < 0 ? UNKNOWN : load === 0 ? AIR : load < LIGHT ? EASY : load < LIMIT ? WORKS : load <= OVER ? FULL : TOO_MUCH);
-/** what stands in `load` where it is not known: a tool that is not in the table. Then `wide` of a move that cuts and can't be reckoned: a tap, a T-slot cutter */
-export const NOT_KNOWN = -1, NO_SIZE = -1;
+/** what stands in `load` where it is not known: a tool that is not in the table. Then `wide` of a move that cuts, but nobody knows how much: a tap, a thread mill, a T-slot cutter. Its load is
+ *  what its speed and feed say, and `deep` is SPEED where that is only its speed: a tap's */
+export const NOT_KNOWN = -1, NO_SIZE = -1, SPEED = 1;
 
 const RAPID = 0, FEED = 1, PROBE = 2, TAU = 2 * Math.PI, NOMINAL = 1 / 1.25;           // NOMINAL: a drill at its usual feed, as a slot at its own
 const COS = Math.cos(0.3649), SIN = Math.sin(0.3649), ASKEW = Math.abs(COS) + Math.abs(SIN);
@@ -174,6 +175,17 @@ export function loadAlong(o) {
     /** does metal stand beside it at this height: for a tap, a thread mill, a cutter under a ledge */
     const beside = (x, y, z, r) => { for (let a = 0; a < 8; a++) if (map.at(x + r * Math.cos(a * TAU / 8), y + r * Math.sin(a * TAU / 8)) > z + 1e-3) return true; return false; };
 
+    /** the circle that this move is a piece of, [x, y, radius], also where a way round comes as many short straight ones; null: it is straight */
+    const roundOf = (m1, i, from1, to1, arc) => {
+      const p1 = (k, e) => [m1.at[6 * k + 3 * e], m1.at[6 * k + 3 * e + 1]], [x0, y0] = p1(i, 0);
+      if (arc) { const [x, y] = [m1.mid[2 * i], m1.mid[2 * i + 1]]; return [x, y, Math.hypot(x0 - x, y0 - y)]; }
+      const with1 = i > from1 && m1.kind[i - 1] === FEED ? p1(i - 1, 0) : i + 1 < to1 && m1.kind[i + 1] === FEED ? p1(i + 1, 1) : null;
+      if (!with1) return null;
+      const [x1, y1] = p1(i, 1), [ax, ay, bx, by] = [x1 - x0, y1 - y0, with1[0] - x0, with1[1] - y0], det = 2 * (ax * by - ay * bx), A2 = ax * ax + ay * ay, B2 = bx * bx + by * by;
+      if (Math.abs(det) < 0.02 * Math.sqrt(A2 * B2) || !det) return null;
+      const u = (by * A2 - ay * B2) / det, v = (ax * B2 - bx * A2) / det;
+      return [x0 + u, y0 + v, Math.hypot(u, v)];
+    };
     const win = new Float64Array(4 * 512);          // what it took over the last bit of its way: volume, volume times height, way, over the ends of moves
     let [head, tail, sv, sh, ss] = [0, 0, 0, 0, 0], over = [], overLong = 0, sank = false, [hu, hv, hz] = [0, 0, 0];
     const empty = () => { head = tail = 0; sv = sh = ss = 0; };
@@ -192,13 +204,20 @@ export function loadAlong(o) {
       if (Math.min(Z0, Z1) >= top || long < 1e-9) { if (say) put(1, 0, 0, 0); if (Z1 >= top) pz = Infinity; if (long >= 1e-9) { empty(); settle(); } continue; }
       const steps = Math.max(1, Math.ceil(long / Math.max(0.06 * D, 0.7 * cell))), ds = long / steps, steep = dz < 0 && -dz > 0.6 * flat, odd = use === 'tap' || use === 'threadmill' || use === 'undercut' || use === 'dovetail';
       if (kind === RAPID || !say) { for (let s = 1; s <= steps; s++) { const f = s / steps; if (!odd) if (arc) take(cu + r * Math.cos(w0 + sweep * f), cv + r * Math.sin(w0 + sweep * f), Z0 + dz * f, false); else take(u0 + (u1 - u0) * f, v0 + (v1 - v0) * f, Z0 + dz * f, false); } if (say) put(1, 0, 0, 0); empty(); settle(); continue; }
-      const F = m.feed[i] || 0, rpm = m.rpm[i] || 1000, bite = F / (rpm * q.teeth), bin = Math.max(0.15 * D, 3 * cell), usual = usualOf(q, Math.max(0, top - Math.min(Z0, Z1))), power = powerAt(spindle, rpm) * mat.power;
+      const F = m.feed[i] || 0, rpm = m.rpm[i] || 1000, bite = F / (rpm * q.teeth), bin = Math.max(0.15 * D, 3 * cell), usual = usualOf(q, Math.max(0, top - Math.min(Z0, Z1))), power = powerAt(spindle, rpm) * mat.power, fast = rpm > 1.02 * usual.rpm ? rpm / usual.rpm : 0;          // (fast: turning slower than it could is no work)
       if (odd) {
-        // (what it takes is under the metal, or a thread: the map does not know. Only whether it is in there, and whether it goes faster than such a one should)
-        let was = null;
-        const chunks = Math.max(1, Math.min(40, Math.ceil(long / Math.max(0.25 * D, 4 * cell))));
-        for (let s = 1; s <= chunks; s++) { const f = (s - 0.5) / chunks, x = arc ? cx + (X0 - cx) * Math.cos(sweep * f) - (Y0 - cy) * Math.sin(sweep * f) : X0 + (X1 - X0) * f, y = arc ? cy + (X0 - cx) * Math.sin(sweep * f) + (Y0 - cy) * Math.cos(sweep * f) : Y0 + (Y1 - Y0) * f, l = beside(x, y, Z0 + dz * f, R * (use === 'tap' ? 1.12 : 1.02) + cell) ? (use === 'undercut' || use === 'dovetail' ? Math.max(0.3, NOMINAL * F / rpm / usual.turn) : 0.5) : 0; if (was !== null && l !== was) put((s - 1) / chunks, was, was ? NO_SIZE : 0, 0); was = l; }
-        put(1, was, was ? NO_SIZE : 0, 0);
+        // (what it takes is under the metal, or a thread: the map does not know. What can be reckoned: is it in there, and does it turn and go faster than such a one should. A tap's feed is its
+        // thread's, and it cuts nothing on its way out)
+        const chunks = Math.max(1, Math.min(40, Math.ceil(long / Math.max(0.25 * D, 4 * cell)))), out = use === 'tap' && dz > 0, wide1 = R * (use === 'tap' ? 1.12 : 1.02) + cell, cuts = Array.from({ length: chunks }, (_q, s) => {
+          const w = sweep * (s + 0.5) / chunks, f = (s + 0.5) / chunks, x = arc ? cx + (X0 - cx) * Math.cos(w) - (Y0 - cy) * Math.sin(w) : X0 + (X1 - X0) * f, y = arc ? cy + (X0 - cx) * Math.sin(w) + (Y0 - cy) * Math.cos(w) : Y0 + (Y1 - Y0) * f;
+          return !out && beside(x, y, Z0 + dz * f, wide1);
+        });
+        // (a thread mill's edge goes a longer way than its middle in a hole, and a shorter one round a post)
+        const c = use === 'threadmill' && cuts.some(Boolean) ? roundOf(m, i, from, to, arc) : null, allRound = (d) => { for (let a1 = 0; a1 < 8; a1++) if (!(map.at(c[0] + d * Math.cos(a1 * TAU / 8), c[1] + d * Math.sin(a1 * TAU / 8)) > Math.min(Z0, Z1) + 1e-3)) return false; return true; };
+        const edge = !c ? 1 : map.at(c[0], c[1]) > Math.min(Z0, Z1) + 1e-3 ? (c[2] > R && allRound(Math.max(0, 0.98 * (c[2] - R) - cell)) ? 1 - R / c[2] : 1) : allRound(c[2] + 1.02 * R + cell) ? 1 + R / c[2] : 1;
+        const works = use === 'tap' ? NOMINAL * rpm / usual.rpm : Math.max(1e-3, NOMINAL * Math.max(F * edge / rpm / usual.turn, fast)), tell = (f, on) => put(f, on ? works : 0, on ? NO_SIZE : 0, on && use === 'tap' ? SPEED : 0);
+        for (let s = 1; s < chunks; s++) if (cuts[s] !== cuts[s - 1]) tell(s / chunks, cuts[s - 1]);
+        tell(1, cuts[chunks - 1]);
         continue;
       }
       // (straight down is another kind of cut than along; and where it goes back the way it came, what it took there does not count here)
@@ -218,7 +237,7 @@ export function loadAlong(o) {
         let l = 0, sp = 0;
         if (Math.min(high, across) > 2e-4) {
           if (q.mills || use === 'face' || use === 'insert' || use === 'chamfer' || use === 'engrave' || use === 'round') l = steep ? NOMINAL * Math.min(1, A / (Math.PI * R * R)) * bite / (usual.tooth * SHARES.down) : A * bite / usual.stands;
-          else l = NOMINAL * Math.min(1, A / (Math.PI * R * R)) * Math.max(F / rpm / usual.turn, rpm / usual.rpm);
+          else l = NOMINAL * Math.min(1, A / (Math.PI * R * R)) * Math.max(F / rpm / usual.turn, fast);
           const turned = A * F / power;
           if (turned > l) { l = turned; sp = 1; }
           l = Math.max(l, 1e-3);

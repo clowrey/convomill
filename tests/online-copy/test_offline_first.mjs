@@ -222,6 +222,22 @@ test('the network goes while Python is on its way: the page stays, it is said, a
   await soon(20);
   assert.equal(el.isConnected, false);
 });
+test('a file of the page and Python are both on their way when the network goes: that is said once, whichever is missed first', async () => {
+  for (const pythonFirst of [true, false]) {
+    const p = open(), up = new Set();
+    await soon(); p.stands(); await soon();
+    p.g.document.createElement = () => { const e = { style: {}, button: {}, setAttribute() {}, remove() { up.delete(e); }, querySelector() { return this.button; } }; return e; };
+    p.g.document.body.appendChild = (e) => { up.add(e); };
+    p.g.net(false);
+    p.g.navigator.onLine = false;
+    const python = async () => { p.g.worker.onerror({ message: '' }); await soon(20); }, file = () => p.g.dispatchEvent(new Event('page-missing'));
+    if (pythonFirst) { await python(); assert.equal(up.size, 1); file(); } else { file(); await python(); }
+    assert.deepEqual([up.size, /^There is no network/.test(p.msg.textContent)], [0, true], `Python ${pythonFirst ? 'first' : 'after it'}`);
+    p.g.navigator.onLine = true;
+    p.g.dispatchEvent(new Event('online'));
+    assert.equal(p.said.filter((q) => q === 'reload').length, 1);
+  }
+});
 test('a file of the page does not arrive because the network is gone: what is there stays, and the page is loaded again when the network is back', async () => {
   const p = open();
   await soon();

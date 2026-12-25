@@ -1,6 +1,6 @@
 // next_load.js - "Cutter's load" under View: how hard the cutter works, in colours on its way in the 3D view, with a scale beside it that says what is under the pointer or a finger; the thin
 // band along the time line; and what the list of cuts says of each. Reckoned by planner/speeds-and-feeds/load_along.js beside the page (load_away.js), when the page has nothing else to do.
-import { AIR, EASY, WORKS, FULL, TOO_MUCH, UNKNOWN, NO_SIZE, classOf, sumOf, packMoves, pieceAt } from '../../planner/speeds-and-feeds/load_along.js';
+import { AIR, EASY, WORKS, FULL, TOO_MUCH, UNKNOWN, NO_SIZE, SPEED, classOf, sumOf, packMoves, pieceAt } from '../../planner/speeds-and-feeds/load_along.js';
 import { loadAway, placesFor } from '../../planner/background/load_away.js';
 import { LOAD_COLOURS, LOAD_WORDS } from '../../simulator/load_colours.js';
 import { segAtShare } from '../../planner/read-program/next_steps.js';
@@ -23,7 +23,7 @@ export function placeWords(seg, q, len, feed) {
   if (kind === UNKNOWN) return { kind, how: 'Not known: this tool is not in the tool table', cuts: F };
   if (kind === AIR) return { kind, how: 'In the air: it cuts nothing here', cuts: F };
   const what = q.spun ? 'the spindle should give' : 'it stands', much = kind === TOO_MUCH ? `Too much: ${q.load < 1.95 ? q.load.toFixed(1) : Math.round(q.load)} times what ${what}` : `${capital(LOAD_WORDS[kind])}: ${q.load > 0.97 ? 'all' : q.load < 0.01 ? 'under 1 %' : `${Math.round(100 * q.load)} %`} of what ${what}`;
-  if (q.wide === NO_SIZE) return { kind, how: kind === TOO_MUCH ? much : 'Working. How hard is not reckoned for such a tool', cuts: F };
+  if (q.wide === NO_SIZE) return { kind, how: `${much}, by its speed${q.deep === SPEED ? '' : ' and feed'}`, cuts: `How much metal it takes is not reckoned${F ? `, ${F}` : ''}` };
   return { kind, how: much, cuts: `${down ? `Straight down, ${len(q.wide)} wide` : `Cuts ${len(q.wide)} wide, ${len(q.deep)} deep`}${F ? `, ${F}` : ''}` };
 }
 /** the colour of each dot of a band: Uint8Array of kinds, 255: a turn. line: timeline(); show: showLine(); found: loadAlong()'s; rapid(i): is that move one */

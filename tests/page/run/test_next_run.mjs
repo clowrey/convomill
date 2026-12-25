@@ -146,6 +146,7 @@ test('the end: what comes next today, and a photo; nothing is begun from here', 
   assert.equal(p.go.hidden, true);
   await p.hold();
   assert.ok(!p.did.includes('start'), 'also by nobody who fires at it');
+  p.view.close();
   // it was given up, and it was a run in the air
   const q = view();
   q.view.open();
@@ -155,6 +156,7 @@ test('the end: what comes next today, and a photo; nothing is begun from here', 
   assert.equal(q.of('tell'), 'The run in the air is done. Now for real?');
   q.now({ program: { title: 'OTHER.ngc' } });
   assert.deepEqual([q.view.face, q.of('title')], ['idle', 'OTHER']);
+  q.view.close();
 });
 test('the simulation on the page: nothing moves, and it can be paused', opt, async () => {
   const p = view();
@@ -165,6 +167,29 @@ test('the simulation on the page: nothing moves, and it can be paused', opt, asy
   p.go.click();
   assert.equal(p.did.at(-1), 'pause');
   p.view.close();
+});
+test('Escape goes back to the whole page as its button does, and neither stops nor starts anything', opt, async () => {
+  const p = view({ location: { pathname: '/', hash: '', hostname: 'mill', origin: 'http://mill' } });
+  const esc = (more = {}) => document.body.fire('keydown', { key: 'Escape', repeat: false, ...more });
+  assert.equal(esc().stopped, false, 'where it is not open the key is everybody\'s');
+  p.view.open();
+  p.did.length = 0;
+  assert.equal(esc().stopped, true);
+  assert.deepEqual([p.view.on, p.box.hidden, p.did], [false, true, ['shut']], 'the machine cuts on');
+  // the address for a phone lies over it: that goes first
+  p.view.open();
+  p.press(/^On a phone$/);
+  await wait(10);
+  esc();
+  esc({ repeat: true });
+  assert.deepEqual([p.view.on, p.box.querySelector('.run-qr').hidden], [true, true]);
+  // held to go on, and left before it does
+  p.now({ cutting: false, s: { ...p.s, tool_change: true, tool_change_number: 2 }, main: { kind: 'hold', text: 'T2 is in: hold' } });
+  p.did.length = 0;
+  p.go.fire('pointerdown');
+  esc();
+  await wait(700);
+  assert.deepEqual([p.view.on, p.did], [false, ['shut']]);
 });
 test('it opens by itself on a small screen only, shuts where Get ready is needed, and stays at its own address', opt, () => {
   const big = view(), phone = view({ small: true });

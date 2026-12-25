@@ -30,9 +30,10 @@ bash run.sh                        # the same in a window of its own
 
 ## Where your work is
 
-Programs go into `examples/programs` in this folder, beside the examples. Copy yours to a safe place: `git clean` would delete them. One part with all that belongs to it
-can be saved as a file: **3 Program**, *All of it (.millpart)*. Tools, zeros and settings of the simulated machine are in `~/.local/share/convomill`, those of the demo in
-`~/.config/convomill-web`. Delete such a folder to begin again.
+Outside of this folder, so an update never touches it: programs, tools, zeros and settings of the simulated machine are in `~/.local/share/convomill`. The demo keeps its programs in
+`~/.local/share/convomill/demo/programs` and its settings in `~/.config/convomill-web`. The examples are copied there at the start; those in this folder are only read.
+Delete such a folder to begin again. With `CONVOMILL_DATA=/some/folder` in front of the command, all of that goes into the folder you name.
+One part with all that belongs to it can be saved as a file: **3 Program**, *All of it (.millpart)*.
 
 ## Tell it what is in your shop
 

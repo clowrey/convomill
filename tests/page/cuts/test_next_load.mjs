@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createPage } from '../../helpers/fake_page.mjs';
-import { AIR, EASY, WORKS, FULL, TOO_MUCH, UNKNOWN, NO_SIZE, NOT_KNOWN } from '../../../planner/speeds-and-feeds/load_along.js';
+import { AIR, EASY, WORKS, FULL, TOO_MUCH, UNKNOWN, NO_SIZE, NOT_KNOWN, SPEED } from '../../../planner/speeds-and-feeds/load_along.js';
 import { timeline } from '../../../planner/read-program/next_steps.js';
 import { showLine } from '../../../planner/read-program/whole_view.js';
 import { LOAD_COLOURS, LOAD_RGB, LOAD_WORDS } from '../../../simulator/load_colours.js';
@@ -24,7 +24,9 @@ test('a place on the way: how hard, how wide and deep, the feed', () => {
   assert.equal(placeWords(along, { load: 1.7, wide: 0.5, deep: 0.5, spun: 1 }, len, feed).how, 'Too much: 1.7 times what the spindle should give');
   assert.equal(placeWords(down, { load: 0.7, wide: 0.25, deep: 0.01 }, len, feed).cuts, 'Straight down, 0.25 in wide, 5 in/min');
   assert.equal(placeWords(along, { load: 0, wide: 0, deep: 0 }, len, feed).how, 'In the air: it cuts nothing here');
-  assert.match(placeWords(along, { load: 0.5, wide: NO_SIZE, deep: 0 }, len, feed).how, /not reckoned for such a tool/);
+  // a tap, a thread mill, a T-slot cutter: what can be reckoned, and that the rest is not
+  assert.deepEqual(placeWords(along, { load: 0.5, wide: NO_SIZE, deep: 0 }, len, feed), { kind: WORKS, how: 'Working: 50 % of what it stands, by its speed and feed', cuts: 'How much metal it takes is not reckoned, 12 in/min' });
+  assert.equal(placeWords(down, { load: 1.7, wide: NO_SIZE, deep: SPEED }, len, feed).how, 'Too much: 1.7 times what it stands, by its speed');
   assert.match(placeWords(along, { load: NOT_KNOWN, wide: 0, deep: 0 }, len, feed).how, /not in the tool table/);
 });
 test('every kind has a color and a word of its own', () => { assert.equal(new Set(Object.values(LOAD_COLOURS)).size, 6); assert.equal(new Set(Object.values(LOAD_WORDS)).size, 6); assert.equal(LOAD_RGB.length, 6); });

@@ -30,7 +30,7 @@ from lcnc_backend import make_backend  # noqa: E402
 DAY = "2026-12-23"
 PNG = "data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"x" * 40).decode()
 JPG = "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8\xff" + b"y" * 40).decode()
-OWN = {"hour": 91.75, "setup": 20, "next": 2, "percent": 17.5, "change": 2, "per": 4.5, "pounds": 0.59, "guess": False, "sides": [{"minutes": 10.123, "changes": 3, "many": 1, "plate": False, "turns": 2, "jaws": 1}]}
+OWN = {"hour": 91.75, "setup": 20, "next": 2, "percent": 17.5, "change": 2, "per": 4.5, "pounds": 0.59, "guess": False, "sides": [{"minutes": 10.123, "changes": 3, "many": 1, "plate": False, "turns": 2, "jaws": 1, "stays": 1}]}
 
 
 def part(name="BRACKET", *steps, **more) -> dict:

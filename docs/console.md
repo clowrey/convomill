@@ -1758,6 +1758,10 @@ Nothing before the colon: no source was found that says it for this material, an
 - **Drills** go 0.002 to 0.004 in a turn at 1/4 in and 0.004 to 0.007 at 1/2 in the sources: here 0.002-0.004 and 0.004-0.008, titanium, pre-hard and tool steel the least.
   **Reamers** turn half as fast as a drill of their size and go in twice as far a turn, as school shops teach it.
 - **Depth**: a full slot is cut 0.15 (titanium) to 0.3 of the diameter deep at a time in metal, 0.5 in acrylic and wood. Sources name half a diameter for hard wood and little for the rest.
+- **A drill's power** is reckoned as an end mill's: the cubic inches a minute that a horsepower takes off. That is rather too little than too much. *Machinery's Handbook* (31st edition, *Estimating Drilling
+  Thrust, Torque, and Power*, with its example of a 7/8 in drill in steel of 200 HB at 0.008 in a turn) comes to about 1.4 hp for a cubic inch a minute with a sharp drill, the table here to 0.8. So where the load
+  colors called a wide drill too much, they were right: its feed is held to the spindle's power now, down to a third of the usual one (thinner chips only rub), in the low gear where there is one. Where
+  that is not enough, as with 1 in in steel, a thinner drill goes first, and where there is none, the cut says so.
 - **The five that were there before** are inside or below these ranges and were not changed. Three lie at the upper end: brass and stainless count on a little more metal from a horsepower
   than most sources (only 65 % of the plate is counted on, which makes up for it), and high-speed steel drills in stainless turn 45 ft/min where 20 to 50 is said.
 - **Names**: a grade without a word about its hardness is taken for the harder one: "4140" is pre-hard here, "4140 annealed" is not. O1, D2, 4140 and bronze used to be cut as mild steel
@@ -1769,8 +1773,8 @@ Nothing before the colon: no source was found that says it for this material, an
 this part cost to make here: "$47.74 each, $477.40 for 10", with what that is made of below it. The page knows these by itself:
 
 - **the minutes to cut**, the ones on the card, corrected by what cuts really took here (see What was cut before);
-- **tool changes**: how often one go through the program changes the tool, at the time for a change on the Tools page. With several goes the last tool is
-  still in at the next start; a program with one tool has none;
+- **tool changes**: how often one go through the program changes the tool, the same number as beside its minutes, at the time for a change on the Tools page. A program that
+  ends with the tool it begins with needs one less from the second part on: that tool stays in, and the line says so. A program with one tool has none;
 - **every side that has a program**, with a setup each. A side that needs one and has none is named: it is not in the price;
 - **turning it over**: a program for the whole part has one set-up. Every holding after the first is a turn, which takes as long as clamping the next piece, for every piece ("Turning it over 1 time,
   2 minutes"). Soft jaws that are to be made count as a set-up of their own, once. A quote reckons the same (`handlingOf()`);
@@ -1940,7 +1944,7 @@ spindle with their overrides, a small live picture, and **Stop**. When it waits 
 with its button.
 
 - **Opening it.** On a small screen (under 760 px wide, or a phone on its side) it opens by itself when a run begins. Elsewhere: **Big view** in the menu, or the button of that name over the 3D view while something runs.
-  *Whole page* goes back; the 3D view moves along, it is the same one. It has an address of its own, `/run`: there it stays open and shows what runs, also when it was started elsewhere (`#run` in the online copy).
+  *Whole page* goes back, and so does the Escape key, which stops and starts nothing; the 3D view moves along, it is the same one. It has an address of its own, `/run`: there it stays open and shows what runs, also when it was started elsewhere (`#run` in the online copy).
 - **On a phone** in it shows that address, also as a QR code that the page draws itself (`page/run/qr.js`). A console that answers only on its own computer says so instead: a phone needs `DP_WEB_HOST`, and that needs a
   password (*The login*).
 - **What it says is what the page says.** The state comes from `condition()`, the button is the dock's (`mainNow()`: held to go on, a touch to stop), the times from the time line. Nothing can be begun here, only gone on with,
@@ -2215,7 +2219,8 @@ what the cutter stands, how wide and deep it cuts, the feed, the tool and the cu
 - `planner/speeds-and-feeds/load_along.js` goes through the finished moves in a map of heights, holding by holding, so it works for any program whose block and tools are known. The measure is that of
   `part_load.js`: 1 is as much as the planner lets a cutter take before it goes slower, a slot at its usual depth and feed is 0.8. Light ends at 0.25, *at its limit* begins at 0.85, and too much is over
   1.36, where `for-developers/check_load.mjs` calls a cut too heavy. The spindle's power counts in the same way: 1 is the 65 % of its plate that the planner counts on.
-- Drills are held against their usual feed a turn. Pointed cutters are held against what an end mill as wide would stand. Taps, thread mills, T-slot and dovetail cutters only count as working.
+- Drills are held against their usual feed a turn. Pointed cutters are held against what an end mill as wide would stand. Of taps, thread mills, T-slot and dovetail cutters nobody knows here how
+  much metal they take: a tap is held against the speed that it should have, the others against speed and feed, and the panel says that the rest is not reckoned.
 - An earlier holding's cuts are gone from the piece, also from below. What was cut from the side under metal that still stands is not known: there it says a little too much.
 - It is reckoned in a worker of its own (`planner/background/load_away.js`), begun when the program has been open for a moment, and kept in the browser (IndexedDB) under all that it was made from.
 - `for-developers/load_table.mjs` adds the minutes up for all examples, by kind of cut.
@@ -2349,6 +2354,7 @@ bolt circle, a pocket and a part number in two minutes. The big window is where 
 - **Grips** on the picked shape, and on the plate's right and upper edge. A shape that is not picked shows them faintly under the mouse and they can be taken at once; its sides can be taken all along, a round one at its whole rim. The grips of a shape under 40 pixels stand beside it, so that its middle always moves it. With a finger they are bigger, and only those of the picked shape are taken. While something is pulled, its size or its place stands beside the pointer, and its distances from the edges. A number in the picture is typed where it stands. Enter keeps a number, there and at the left, and gives the keys back to the picked shape; only the button makes the part.
 - **What can't be made** is red at the shape, with the words of the list. It may be let go there. A shape whose sizes do not go together (a corner bigger than the pocket) stays in the picture, dashed (`ghost` in `look()`).
 - **All six sides** (`page/build-by-hand/build_sides.js`): a row of six words says which side is worked on; a dot stands at those that have something. In 3D a press on a face takes its side, and a shape that is being put goes to the side under the pointer
+- **A row of one's own blocks** (*How many*; `answeredOwn()` in `own_blocks.js`) lies round the place where the first one was put, and is pushed as far as it takes to lie on the plate. Where the plate has no room for it, it stays round that place and is red.
 - **One's own building blocks on the sides** (`page/build-by-hand/own_blocks.js`): a block goes on the side that is looked at, as it is seen there. In a part that is much thicker there than the plate it was built in (over an inch, and the plate less than 0.9 of it) its through holes go as deep as that plate was thick (`deepAs()`), and a hole deeper than a thin plate goes through it. Marked shapes are always of one side; *Copy to* puts them on another one, in the same place, or in its middle when that is beside it (`copiedTo()`). Of a whole part that is kept, `shapes` has what is on its top and `edge` all that goes only with its plate: steps and slots at the edge, and what is on the other sides (`on`), which comes back as one block a side.
   (`toFace()`; `shapeSeen()` says which side a place of the part looks to, also a wall that was set back, when nothing is in its way). Each side is drawn as somebody sees it who looks at it: X to the right, Y up, from its own lower left corner or its middle, depths counted from it.
   What is on the other sides is seen faintly (`hidden` in `look()`), and things catch in line with it. The list is grouped by side, and *Side* moves a shape to another one. Undo goes to the side where something has changed. A shape keeps its side as `on`; for the top nothing is written, so
@@ -2512,6 +2518,9 @@ example (`examples/parts/NAME.py`) whose first lines are choices with a value th
 **The load of thin cutters.** `lightCut()` in `planner/pockets/part_adaptive.js` plans a cutter two diameters deep in steel with a side cut that comes to 2.3 times what a slot of the usual depth takes. `easeCuts()` holds that back afterwards, where the squares of its map are fine enough to see it; for slices 0.005 to 0.01 in wide they often
 were not. So a cutter under 0.2 in, or one 7 1/2 diameters deep, is planned within the limit from the start, and the map is finer for thin cutters (`mostLoad()`). From 1/4 in on, down to 4 1/2 diameters, the light, quick cuts stay as they were: held to the limit they would be half as wide, and slower than full layers. A 1/2 in cutter
 0.94 in deep and 0.06 in from the side comes to 1.5 times in `check_load.mjs`. That has squares of 0.004 in at the finest by itself, two or three for a thin cutter's slice, and then finds more than there is: look again with `CELL=0.002` or `0.0015` before believing it. None of the 22 gears is over the line of 1.7 then.
+*Tried and left:* a slice up to a half thicker, with the feed held back wherever the map finds more than the limit. Six of seven gears then took up to 15 % less and ten sprockets
+as long as before, but the gear with 64 teeth 16 DP went from 335 to 480 minutes, as the quicker corners led to another, thinner cutter for the last cut round the teeth; and the hardest moments went up from 1.54 to 1.66.
+Whoever takes it up again begins with how that last cutter is chosen.
 
 **Where the minutes go** (steel, as `check_load.mjs` counts them): nearly all to the cutter that goes to the bottom of the spaces. There it is about as wide as the space, so it is a slot, layer by layer, and what a cutter may take a minute falls with the third power of its width. What a thicker one can reach it does before.
 `lightRest()` takes the metal between teeth space by space, from the side where there is room, and only the very bottom in layers.

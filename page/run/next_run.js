@@ -208,11 +208,19 @@ export function createRun(box, ctx) {
     if (!on) return;
     on = false;
     phoneBox(false);
+    goes.release();                       // (a hold that has begun starts nothing any more)
     box.hidden = true;
     if (behind && behind.parentElement === home) behind.before(picture); else home.append(picture);
     ctx.opened(false);
     ctx.redraw();
   }
+  // Escape is "Whole page", or shuts the phone's address that lies over this. It goes no further: nothing under this view hears it, and nothing on the machine stops or starts
+  doc.addEventListener('keydown', (e) => {
+    if (!on || e.key !== 'Escape' || e.defaultPrevented) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.repeat) { if (phone) phoneBox(false); else close(); }
+  }, true);
   if (/^\/run$/.test(here.pathname) || here.hash === '#run') { pinned = true; open(); }
   return {
     open, close, render,
