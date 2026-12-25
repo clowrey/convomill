@@ -9,6 +9,8 @@
 # Like run-probe-check.sh it runs in process, shared-memory and /tmp namespaces of its own: another LinuxCNC on this computer
 # is not touched. AIR_CHECK_PORT: the service's port (default: a free one). AIR_CHECK_PY: another script in the place of the screen.
 # AIR_CHECK_QUICK: how many times as fast the mill is, for a long program (jaws_check.py; the program's own feeds are that script's matter).
+# AIR_CHECK_HASTE: how many times as fast LinuxCNC's own clock goes (quick_clock.c): feeds and accelerations stay those of the mill, in its own seconds.
+# AIR_CHECK_ACCEL: how fast the mill speeds up, inches a second each second. AIR_CHECK_HAL: another file in the place of the sampler's.
 set -uo pipefail
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
@@ -37,16 +39,21 @@ net x-pos => sampler.0.pin.0
 net y-pos => sampler.0.pin.1
 net z-pos => sampler.0.pin.2
 HAL
+if [[ -n ${AIR_CHECK_HAL:-} ]]; then cp "$AIR_CHECK_HAL" "$D/air-check.hal"; fi
 printf '#!/bin/sh\nexec python3 "%s" "$@"\n' "${AIR_CHECK_PY:-$HERE/air_check.py}" >"$T/display.sh"
 chmod +x "$T/display.sh"
-python3 -I - "$D/practice-machine.ini" "$T/display.sh" "$METRIC" "${AIR_CHECK_QUICK:-1}" <<'PY' || exit 2
+python3 -I - "$D/practice-machine.ini" "$T/display.sh" "$METRIC" "${AIR_CHECK_QUICK:-1}" "${AIR_CHECK_ACCEL:-0}" "${AIR_CHECK_HASTE:-1}" <<'PY' || exit 2
 import re, sys
-ini, display, metric, quick = sys.argv[1:]
+ini, display, metric, quick, accel, haste = sys.argv[1:]
 t = open(ini).read()
 t, n = re.subn(r"(?m)^DISPLAY = .*$", f"DISPLAY = {display}", t)
 t, m = re.subn(r"(?m)^HALFILE = LIB:axis_manualtoolchange\.hal$", "HALFILE = ../convomill-toolchange.hal\nHALFILE = air-check.hal", t)
 if (n, m) != (1, 1):
     sys.exit(f"practice-machine.ini is not as expected ({n}, {m})")
+if float(haste) > 1:        # (how long a command to the motion may take is counted by the quick clock, too: on a busy computer it would give up, and the run ends in the middle)
+    t = t.replace("COMM_TIMEOUT = 1.0", f"COMM_TIMEOUT = {float(haste) * 5}")
+if float(accel) > 0:
+    t = re.sub(r"(?m)^(MAX_(?:LINEAR_)?ACCELERATION) = .*$", lambda q: f"{q[1]} = {accel}", t)
 if metric == "1":       # the same machine, in millimetres
     t = t.replace("LINEAR_UNITS = inch", "LINEAR_UNITS = mm")
     t = re.sub(r"(?m)^((?:MIN|MAX)_LIMIT|MAX_(?:LINEAR_)?VELOCITY|MAX_(?:LINEAR_)?ACCELERATION|DEFAULT_LINEAR_VELOCITY|(?:MIN_)?FERROR) = ([-\d.]+)$", lambda q: f"{q[1]} = {float(q[2]) * 25.4:g}", t)
@@ -60,7 +67,12 @@ open(ini, "w").write(t)
 PY
 # (no login file, zeros, lengths or marks of this computer: all of them are looked for in this home folder)
 export AIR_CHECK_RESULT=$T/result AIR_CHECK_LOG=$T/service.txt AIR_CHECK_TESTS="$*" AIR_CHECK_METRIC=$METRIC AIR_CHECK_SEEDED=$SEEDED DP_WEB_LOGIN=$T/login.json
-timeout "${AIR_CHECK_TIME:-900}" env -u DISPLAY -u WAYLAND_DISPLAY bash "$REPO/linuxcnc/get-linuxcnc/lcnc-env.sh" env HOME="$T/home" linuxcnc -r "$D/practice-machine.ini" >"$T/log" 2>&1
+FASTER=()
+if [[ ${AIR_CHECK_HASTE:-1} != 1 ]]; then
+  cc -O2 -shared -fPIC -o "$T/quick_clock.so" "$HERE/quick_clock.c" -ldl || exit 2
+  FASTER=(QUICK_CLOCK="$AIR_CHECK_HASTE" LD_PRELOAD="$T/quick_clock.so")
+fi
+timeout "${AIR_CHECK_TIME:-900}" env -u DISPLAY -u WAYLAND_DISPLAY bash "$REPO/linuxcnc/get-linuxcnc/lcnc-env.sh" env HOME="$T/home" "${FASTER[@]}" linuxcnc -r "$D/practice-machine.ini" >"$T/log" 2>&1
 rc=$?
 grep -E '^  (ok|FAIL)|^    > |^air check' "$T/log"
 result=$(cat "$T/result" 2>/dev/null || echo "FAIL (no result)")

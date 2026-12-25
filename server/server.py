@@ -145,6 +145,7 @@ import tool_levels  # noqa: E402
 import tool_table_io  # noqa: E402
 from tool_profile import _finite_nonneg, parse_tool_profile, tool_use  # noqa: E402
 from air_run import AirRun  # noqa: E402
+from in_travel import outside  # noqa: E402
 import classic  # noqa: E402
 from alerts import Alerts, stops_of  # noqa: E402
 import connections  # noqa: E402
@@ -1402,9 +1403,12 @@ class WebConsole:
             upper = max(int(getattr(st, "raw_exec_line", 0) or st.exec_line or 0), self.backend.run_from)
             if info is None:
                 return upper
+            if st.tool_change and int(st.tool_change_number or 0) > 0:
+                stop = self._change_now(st, self._program_stops(info))
+                self._live.reached(info.get("segments") or [], stop["line"] if stop else 0, info.get("version"))
             return self._live.update(info.get("segments") or [], st.pos_work, upper,
                                      key=info.get("version"), moving=float(st.feed_rate or 0) > 0.01,
-                                     first_line=self.backend.run_from)
+                                     first_line=self.backend.run_from, at_line=int(getattr(st, "motion_line", 0) or 0))
         self._live.reset()
         return 0
 
@@ -5120,11 +5124,15 @@ class WebConsole:
         mine = [s for s in stops if s["tool"] == tool]
         return next((s for s in mine if s["line"] >= line), mine[-1] if mine else {"line": 0, "tool": tool, "h": tool, "wcs": 0, "why": "none"})
 
+    def _change_now(self, st: MachineState, stops: list[dict]) -> dict | None:
+        """The change of the program that the machine waits at: a tool can come in more than once."""
+        return next((s for s in stops if s["tool"] == int(st.tool_change_number or 0) and s["line"] >= self._live.behind(self.backend.run_from)), None)
+
     def _waiting_stop(self, st: MachineState, stops: list[dict]) -> int:
         """The line of the change the machine waits at, when its tool can be measured there; else 0."""
         if not st.tool_change or int(st.tool_change_number or 0) <= 0:
             return 0
-        s = next((s for s in stops if s["tool"] == int(st.tool_change_number) and s["line"] >= max(1, self._live.line)), None)
+        s = self._change_now(st, stops)
         return s["line"] if s and s["h"] and not s["why"] else 0
 
     def _lengths_state(self, st: MachineState, info: dict) -> dict:
@@ -5835,6 +5843,9 @@ class WebConsole:
                     first = None if in_sim else self.turns.before_start(st, want) or self.air.start(self.backend.poll(), want)        # in the air, or for real at the real heights
                     if first:
                         return first
+                    far = "" if in_sim or "air" in want else outside(self, self.backend.poll(), int(want.get("from") or 0))
+                    if far:
+                        return {"ok": False, "message": far}
                     self.backend.ask_tools = bool(want.get("tools")) and not in_sim
                     if want.get("from") and not in_sim:
                         info = self.backend.program_info()

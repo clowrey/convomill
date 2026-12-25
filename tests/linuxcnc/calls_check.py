@@ -61,7 +61,7 @@ CLAMPS = "(MSG, PUT CLAMPS AT THE SECOND PLACES AND TIGHTEN THEM)\n"
 PLATE = (HEAD + "T1 M6 G43 H1\nS2000 M3\nG0 X1 Y1\nG0 Z0.1\nG1 Z-0.1 F20\nG1 X1.6\nG0 Z0.1\nM5\nT5 M6 G43 H5\nS3000 M3\nG0 X2 Y1\nG1 Z-0.2 F20\nG1 X2.6\nG0 Z0.1\nM5\nG0 Z1\nM0\n"
          "S3000 M3\nG0 X2 Y1.5\nG1 Z-0.2 F20\nG1 X2.6\nG0 Z1\nM5\n" + CLAMPS + "M0\nS3000 M3\nG0 X2 Y2\nG1 Z-0.2 F20\nG1 X2.6\nG0 Z1\nM5\nM30\n")
 LONG = HEAD + "T1 M6 G43 H1\nS2000 M3\nG0 X0 Y0\nG0 Z0.1\nG1 Z-0.1 F20\nG1 X9\nG0 Z0.1\nM5\nT5 M6 G43 H5\nS3000 M3\nG1 X8 F20\nM30\n"          # half a minute, then another tool
-FAR = HEAD + "T1 M6 G43 H1\nS2000 M3\nG0 X1 Y1\nG0 Z0.1\nG1 Z-0.1 F20\nG1 X2\nG1 X99\nG0 Z0.1\nM30\n"                                         # past the end of the travel
+FAR = HEAD + "T1 M6 G43 H1\nS2000 M3\nG0 X1 Y1\nG0 Z0.1\nG1 Z-0.1 F20\nG1 X2\nG53 G1 X99\nG0 Z0.1\nM30\n"             # past the end of the travel, by a place on the machine: one in the program's coordinates is not started at all (in_travel.py)
 OPTIONAL = HEAD + "T1 M6 G43 H1\nS2000 M3\nG0 X1 Y1\nG1 Z-0.1 F20\nG1 X1.5\nM1\nG1 X2\nG1 Y1.5\nM30\n"
 
 

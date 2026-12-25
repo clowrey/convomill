@@ -261,7 +261,8 @@ class TestGcodePreview(unittest.TestCase):
         feed_segs = [s for s in segs if s.kind == "feed"]
         plunge_segs = [s for s in feed_segs if s.z1 < s.z0]
         retract_feeds = [s for s in feed_segs if s.z1 > s.z0]
-        self.assertEqual(len(plunge_segs), 13)
+        self.assertEqual(len({(round(s.x0, 4), round(s.y0, 4), s.line) for s in plunge_segs}), 13)
+        self.assertEqual(len(plunge_segs), 28)          # (some of them in pecks: held against LinuxCNC's own in test_page_minutes.py)
         self.assertEqual(len(retract_feeds), 4)
         for s in feed_segs:
             self.assertAlmostEqual(s.x0, s.x1, places=5)

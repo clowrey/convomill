@@ -169,8 +169,13 @@ export function segMinutes(s) {
   return len / (s.type !== 'rapid' && s.feed_ipm > 0 ? s.feed_ipm : RAPID_IPM);
 }
 
-/** a move as machine_time.js has it: an arc's points say how tight it is */
+/** a move as machine_time.js has it. A piece of an arc (arc: its centre and radius) goes along the arc, not along itself; without that an arc's points say how tight it is */
 function moveOf(s) {
+  if (s.arc) {
+    const [cx, cy, r] = s.arc, d = [0, 1, 2].map((a) => s.end[a] - s.start[a]), length = Math.hypot(...d), side = (s.start[0] - cx) * d[1] - (s.start[1] - cy) * d[0] < 0 ? -1 : 1, flat = Math.hypot(d[0], d[1]) / (length || 1), up = d[2] / (length || 1);
+    const way = (q) => [-side * (q[1] - cy) / r * flat, side * (q[0] - cx) / r * flat, up];
+    return { length, feed: s.type === 'rapid' ? 0 : s.feed_ipm > 0 ? s.feed_ipm : RAPID_IPM, radius: r, from: way(s.start), to: way(s.end) };
+  }
   const p = s.points && s.points.length > 1 ? s.points : [s.start, s.end], n = p.length;
   let length = 0;
   for (let i = 1; i < n; i += 1) length += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1], p[i][2] - p[i - 1][2]);

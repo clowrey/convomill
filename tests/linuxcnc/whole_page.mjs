@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import * as module from 'node:module';
 const [web] = process.argv.slice(2);
 const PART = JSON.stringify(JSON.parse(fs.readFileSync(`${web}/tests/test-data/parts/part_sides.json`, 'utf8')).under_and_front.part);
-const ENGINE = `export const DOWNLOAD_MB = 1; export const known = async () => false; export function createPartEngine() { return { loaded: true, warm() {}, stop() {}, async run(code) { const p = ${PART}; return { out: '', ...p, notes: p.notes || [], edges: p.edges || [], holding: p.holding || [], threads: p.threads || [], setups: [{ ...p.setups[0], name: 'top' }] }; } }; }`;
+const ENGINE = `export const DOWNLOAD_MB = 1; export const known = async () => false; export const mayStay = () => false; export function createPartEngine() { return { loaded: true, warm() {}, stop() {}, async run(code) { const p = ${PART}; return { out: '', ...p, notes: p.notes || [], edges: p.edges || [], holding: p.holding || [], threads: p.threads || [], setups: [{ ...p.setups[0], name: 'top' }] }; } }; }`;
 module.registerHooks({ resolve: (s, c, next) => (/part_engine\.js$/.test(s) ? { url: `data:text/javascript,${encodeURIComponent(ENGINE)}`, shortCircuit: true } : next(s, c)) });
 const { S, $, wait, until: untilIt, show, errors } = await import('./page_here.mjs');
 const until = (what, f) => untilIt(what, f, 25000).catch((e) => { throw new Error(`${e.message} | made ${$('made').textContent.slice(0, 500)} | doing ${$('doing').textContent.slice(0, 200)} | ${$('main').dataset.view} ${$('b-main').textContent} | asks ${!$('ask').hidden}`); });

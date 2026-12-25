@@ -72,6 +72,29 @@ _SETS = re.compile(r"#5[123]\d\d=|#<_ABS_")
 _WORKED_OUT = re.compile(r"(?<![A-Z#<_])G[\[#]")          # G[90 + 2]
 
 
+def marks_of(gcode: str) -> tuple[list[tuple], set[int]]:
+    """([(line, work offset, length offset)]: from this line on these are in force, {lines with a G53 move}). 0 and None: those in use before the program"""
+    marks, places = [(0, 0, None)], set()
+    wcs, h, pending = 0, None, 0
+    for i, b, _raw in _telling(gcode):
+        s = _SUB.match(b)
+        if s and s[2] == "CALL":
+            continue                                    # (its words are parameters)
+        t = _TOOL.search(b)
+        pending = int(t[1]) if t else pending
+        was = (wcs, h)
+        for q in _LENGTH.finditer(b):
+            n = re.search(r"H(\d+)", b)
+            h = 0 if q[1] == "49" else int(n[1]) if n else pending
+        for q in _WCS.finditer(b):
+            wcs = int(q[1]) - 3 + (int(q[2]) if q[2] else 0)
+        if (wcs, h) != was:
+            marks.append((i, wcs, h))
+        if _G53.search(b):
+            places.add(i)
+    return marks, places
+
+
 def survey(gcode: str, segs, line: int = 0) -> dict:
     """What a program does with heights, from this line on, in inches and in its own coordinates:
     why     why it can't be made higher as a whole; "": it can

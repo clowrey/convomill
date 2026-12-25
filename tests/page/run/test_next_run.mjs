@@ -246,3 +246,11 @@ test('what brings it onto the page', () => {
   assert.match(js, /createCutButton\(\$\('b-main'\), mainDoes\)[^]*button: mainDoes/, 'its button is the dock\'s');
   assert.match(js, /e\.target\.id === 'b-main' \|\| run\.on\) return;/, 'Space holds its button and plays nothing');
 });
+
+test('a run that LinuxCNC gave up in the middle is no finished part', opt, () => {
+  const line = { at: new Float64Array([0, 1, 2, 3]), total: 3 }, was = (idx, t) => ({ prog_version: 5, live_seg: { idx, t } }), s = { prog_version: 5, fault_count: 2 };
+  assert.equal(N.gaveUp(was(1, 0.5), s, 1, line), true);
+  assert.equal(N.gaveUp(was(1, 0.5), s, 2, line), false, 'nothing has come since it began');
+  assert.equal(N.gaveUp(was(2, 0.99), s, 1, line), false, 'it was at its end');
+  assert.equal(N.gaveUp({ prog_version: 5, live_seg: null }, s, 1, line), false);
+});

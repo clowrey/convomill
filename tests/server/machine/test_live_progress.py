@@ -43,6 +43,62 @@ class LiveProgressTests(unittest.TestCase):
             line = self.lp.update(segs, (1, i * .02, 1), 6, key=1)
         self.assertEqual(line, 6)
 
+    def test_many_tiny_moves_between_two_looks_are_caught_up_with(self):
+        # sixty steps round a tiny corner, then a long way: the next look finds the tool far along it, and at the end the turn
+        segs = [Seg(0, 0, 0, 1, 0, 0, "feed", 3)] + [Seg(1, i * 1e-4, 0, 1, (i + 1) * 1e-4, 0, "feed", 3) for i in range(60)] + [Seg(1, .006, 0, 1, 3, 0, "feed", 3), Seg(1, 3, 0, 1, 3, 1, "rapid", 4)]
+        self.lp.update(segs, (.95, 0, 0), 4, key=1)
+        for y in (.6, 1.2, 1.8, 2.4, 3):
+            self.lp.update(segs, (1, y, 0), 4, key=1)
+        self.lp.update(segs, (1, 3, 1), 9, key=1)
+        self.assertEqual(self.lp.update(segs, (1, 3, 1), 9, key=1, moving=False), 9)
+
+    def test_a_quick_way_to_the_start_with_looks_in_between(self):
+        # down from high above, past the first moves, seen at a few places of it only, and often twice at one of them: it is caught up with
+        segs = [Seg(0, 0, 0, 0, 0, 1, "rapid", 2), Seg(0, 0, 1, 0, -.55, 1, "rapid", 3), Seg(0, -.55, 1, 0, -.55, .1, "rapid", 5), Seg(0, -.55, .1, 0, -.55, -.5, "feed", 5), Seg(0, -.55, -.5, 2, -.55, -.5, "feed", 6)]
+        for p in ((-1, -1, 4.8), (-1, -1, 4.8), (0, -.55, 4.8), (0, -.55, 4.8), (0, -.55, 1.2), (0, -.55, 1.2), (0, -.55, .3), (0, -.55, .3), (0, -.55, -.2), (.5, -.55, -.5)):
+            line = self.lp.update(segs, p, 9, key=1)
+        self.assertEqual(line, 6)
+
+    def test_on_its_way_to_the_first_cut_it_crosses_later_moves(self):
+        segs = [Seg(0, 0, 0, 0, 0, 1, "rapid", 2), Seg(0, 0, 1, 2, 2, 1, "rapid", 3), Seg(2, 2, 1, 2, 2, -.1, "feed", 4), Seg(2, 2, -.1, -1, 2, -.1, "feed", 5), Seg(-1, 2, -.1, -1, 2, 1, "rapid", 6), Seg(-1, 2, 1, -1, -1, 1, "rapid", 7)]
+        for p in ((-3, 1.5, 1), (-1, 1.6, 1), (0, 1.8, 1), (2, 2, 1)):
+            self.assertLessEqual(self.lp.update(segs, p, 9, key=1), 4)
+        self.assertEqual(self.lp.update(segs, (1, 2, -.1), 9, key=1), 5)
+
+    def test_without_subroutines_linuxcncs_own_line_is_taken(self):
+        there_and_back = [Seg(0, 0, 0, 1, 0, 0, "feed", 3), Seg(1, 0, 0, 0, 0, 0, "feed", 4), Seg(0, 0, 0, 1, 0, 0, "feed", 5), Seg(1, 0, 0, 1, 0, 1, "rapid", 8)]
+        # (it still says the line of the run before when this one begins)
+        self.assertEqual(self.lp.update(there_and_back, (0, 0, 0), 9, key=1, at_line=8), 3)
+        self.assertEqual(self.lp.update(there_and_back, (.1, 0, 0), 9, key=1, at_line=3), 3)
+        self.assertEqual(self.lp.update(there_and_back, (.5, 0, 0), 9, key=1, at_line=5), 5)
+        self.assertEqual(self.lp.seg(), {"idx": 2, "t": .5})
+        # a line without a move of the page's (the other branch of an if)
+        self.assertEqual(self.lp.update(there_and_back, (.9, 0, 0), 9, key=1, at_line=6), 6)
+        self.assertEqual(self.lp.update(there_and_back, (1, 0, .5), 9, key=1, at_line=8), 8)
+        # it was thought to be further on than it is: LinuxCNC knows better
+        self.assertEqual(self.lp.update(there_and_back, (.6, 0, 0), 9, key=1, at_line=4), 4)
+        self.lp.update(there_and_back, (1, 0, 1), 9, key=1, at_line=8)
+        # it stands still behind the last of them: what LinuxCNC has read is where it waits
+        self.assertEqual(self.lp.update(there_and_back, (1, 0, 1), 9, key=1, at_line=0, moving=False), 9)
+
+    def test_when_it_waits_for_a_tool_all_before_that_is_done(self):
+        self.lp.update(self.segs, (3, 4, .5), 9, key=1)
+        self.lp.reached(self.segs, 11, 1)
+        self.assertEqual(self.lp.seg()["idx"], len(self.segs) - 1)
+        # high above, on its way to the hole, given up: the tool that was put in is the one that comes at line 11
+        self.assertGreaterEqual(self.lp.update(self.segs, (.5, .3, 5), 13, key=1), 11)
+        self.assertEqual(self.lp.behind(), 11)
+        self.lp.reached(self.segs, 9, 1)                    # (never back)
+        self.assertEqual(self.lp.seg()["idx"], len(self.segs) - 1)
+
+    def test_before_its_first_cut_a_run_stands_at_no_line(self):
+        # the first tool comes in before the first move (line 5): it is not the same tool's change much further on that is meant
+        self.lp.update(self.segs, (-1, -1, 5), 0, key=1, moving=False)
+        self.assertEqual((self.lp.behind(), self.lp.behind(first_line=8)), (0, 8))
+        self.lp.update(self.segs, (0, 0, .5), 9, key=1)
+        self.lp.update(self.segs, (0, 0, -.1), 9, key=1)
+        self.assertEqual(self.lp.behind(), 7)
+
     def test_the_rest_of_a_program_begins_at_its_line(self):
         self.lp.update(self.segs, (.5, .2, 1), 13, key=1, first_line=13)
         self.assertEqual(self.lp.seg()["idx"], len(self.segs) - 1)

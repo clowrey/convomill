@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import * as module from 'node:module';
 const [web] = process.argv.slice(2), { part, options } = JSON.parse(fs.readFileSync(`${web}/tests/test-data/parts/part_sides.json`, 'utf8')).crossing;
-const ENGINE = `export const DOWNLOAD_MB = 1; export const known = async () => false; export function createPartEngine() { return { loaded: true, warm() {}, stop() {}, async run() { const p = ${JSON.stringify(part)}; return { out: '', ...p, notes: p.notes || [], edges: p.edges || [], holding: p.holding || [], threads: p.threads || [], setups: [{ ...p.setups[0], name: 'top' }] }; } }; }`;
+const ENGINE = `export const DOWNLOAD_MB = 1; export const known = async () => false; export const mayStay = () => false; export function createPartEngine() { return { loaded: true, warm() {}, stop() {}, async run() { const p = ${JSON.stringify(part)}; return { out: '', ...p, notes: p.notes || [], edges: p.edges || [], holding: p.holding || [], threads: p.threads || [], setups: [{ ...p.setups[0], name: 'top' }] }; } }; }`;
 module.registerHooks({ resolve: (s, c, next) => (/part_engine\.js$/.test(s) ? { url: `data:text/javascript,${encodeURIComponent(ENGINE)}`, shortCircuit: true } : next(s, c)) });
 const { S, $, wait, until, show, errors, get, base } = await import('./page_here.mjs');
 Object.defineProperty(Object.getPrototypeOf(document.body), 'options', { get() { return this.querySelectorAll('option'); } });

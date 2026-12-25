@@ -119,6 +119,7 @@ import { checksOf, saysOf } from '../planner/part_says.js';
 import { createProgramList } from './library/program_list.js';
 import { createCutTools } from './cuts/cut_tools.js';
 import { createRun } from './run/next_run.js';
+import { gaveUp } from './run/run_now.js';
 import { createPhotos } from './get-ready/next_photos.js';
 
 const $ = (id) => document.getElementById(id);
@@ -3390,6 +3391,7 @@ Object.assign(ready, { seat: '', axes: '' });          // at a turn: that the pi
 let finished = false;      // the last cut ran to its end
 let cutting = false;
 let stopped = false;
+let faultsThen = 0;        // how many faults there had been when it began
 async function home() {
   const r = await cmd('home');
   if (r.need_confirm && await ask(r.message, r.yes || 'YES: SET ZERO HERE')) await cmd('home', { confirm: true });
@@ -4389,9 +4391,10 @@ function render(s) {
   const key = `${s.prog_version}:${s.table_version ?? s.tools_version}:${s.cad_version}`;          // (a tool put on the short list, or another price of a change, is no other program)
   state = s;
   alerts.onState(s, isLive(s));
-  if (was && isLive(s) && (!isLive(was) || (was.by_hand && was.air && was.air.up)) && !s.by_hand) { if (begun.on) begun.end(true); if (playing) play(false); cutting = true; stopped = false; run.begins(); showView('machine', true); return; }
+  if (was && isLive(s) && (!isLive(was) || (was.by_hand && was.air && was.air.up)) && !s.by_hand) { if (begun.on) begun.end(true); if (playing) play(false); cutting = true; stopped = false; faultsThen = was.fault_count; run.begins(); showView('machine', true); return; }
   if (s.paused || s.estop) stopped = true;
   else if (isCutting(s)) stopped = false;
+  if (cutting && !isLive(s) && gaveUp(was, s, faultsThen, stage.line)) stopped = true;
   if (cutting && air.over(was, s)) { cutting = false; if (view !== 'ready') { showView('ready', true); return; } }          // nothing was cut: all that was set stays set
   if (cutting && !isLive(s) && (changing || lengths(s).from)) { cutting = false; if (view !== 'ready') { showView('ready', true); return; } }      // ended to measure a tool
   if (cutting && !isLive(s)) { cutting = false; finished = !stopped; ready.stock = false; finder.forget(); if (finished) { newBlock(ready); renderCard(); if (!typing) { level = 'gcode'; if (lines === 'cuts') lines = 'sum'; } showView('make', true); return; } }          // (what the run was like stands in 3 Program)

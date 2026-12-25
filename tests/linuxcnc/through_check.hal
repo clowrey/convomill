@@ -1,0 +1,17 @@
+# what through_check.py reads: a line about every 5 ms, on a thread of its own, with the time the motion itself has counted (on a busy computer it falls behind the clock)
+loadrt threads name1=watch period1=5000000 fp1=1
+loadrt sampler depth=60000 cfg=ffffsfbbbf
+loadrt integ names=counted
+addf counted servo-thread
+setp counted.in 1
+addf sampler.0 watch
+net x-pos => sampler.0.pin.0
+net y-pos => sampler.0.pin.1
+net z-pos => sampler.0.pin.2
+net t-long motion.tooloffset.z => sampler.0.pin.3
+net at-line motion.program-line => sampler.0.pin.4
+net how-fast motion.current-vel => sampler.0.pin.5
+net runs halui.program.is-running => sampler.0.pin.6
+net dp-tool-change => sampler.0.pin.7
+net waits-hand halui.program.is-paused => sampler.0.pin.8
+net seconds counted.out => sampler.0.pin.9

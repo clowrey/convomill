@@ -385,6 +385,15 @@ def _arc_segments(
     return segs
 
 
+MOST_PECKS = 500
+
+
+def _pecks(args: list[float], cyc: int, u: float) -> dict:
+    """The peck of a dp_hole call for _emit_hole_plunge(); cyc: the place of its cycle among the arguments (feed, dwell, peck, clearance and chip break follow)"""
+    more = [*args[cyc + 3:cyc + 6], 0.0, 0.0, 0.0]
+    return {"peck": (more[0], more[1] or (0.02 if u < 2 else 0.5), more[2] != 0)}
+
+
 def _emit_hole_plunge(
     segs: list[Segment],
     x0: float,
@@ -397,8 +406,10 @@ def _emit_hole_plunge(
     r2: float,
     line: int,
     cyc: int = 1,
+    peck: tuple[float, float, bool] = (0.0, 0.0, False),
 ) -> tuple[float, float, float]:
-    """Emit rapid-approach + vertical plunge + rapid-retract matching linuxcnc/subroutines/dp_hole.ngc."""
+    """Emit rapid-approach + vertical plunge + rapid-retract matching linuxcnc/subroutines/dp_hole.ngc. peck, for cycle 3: (how deep each
+    one goes, how far above the last bottom it is quick again, True: it only breaks the chip and does not come up)."""
     z_end = max(r1, r2)
     z_move = z0
     if z_move < z_end - 1e-6:
@@ -410,7 +421,18 @@ def _emit_hole_plunge(
         return hx, hy, z_move
     if abs(r1 - z_move) > 1e-6:
         segs.append(_seg(hx, hy, z_move, hx, hy, r1, "rapid", line))
-    if abs(hz - r1) > 1e-6:
+    if cyc == 3 and peck[0] > 1e-6:
+        deep, clear, breaks = peck
+        at = r1
+        for i in range(1, min(MOST_PECKS, math.ceil((r1 - hz) / deep - 1e-4))):
+            bottom, back = r1 - i * deep, min(r1, r1 - i * deep + clear)
+            segs.append(_seg(hx, hy, at, hx, hy, bottom, "feed", line))
+            if not breaks:
+                segs.append(_seg(hx, hy, bottom, hx, hy, r1, "rapid", line))
+            segs.append(_seg(hx, hy, bottom if breaks else r1, hx, hy, back, "rapid", line))
+            at = back
+        segs.append(_seg(hx, hy, at, hx, hy, hz, "feed", line))
+    elif abs(hz - r1) > 1e-6:
         segs.append(_seg(hx, hy, r1, hx, hy, hz, "feed", line))
     if abs(z_end - hz) > 1e-6:
         if cyc == 5:
@@ -1313,24 +1335,26 @@ def _preview_ext_subroutine(
             segs.append(_seg(cx + r_core, cy, pz, cx + r_core, cy, r1, "rapid", line))
             pz = r1
         px, py = cx + r_core, cy
-        s_dir = -1.0 if cw else 1.0
+        down = len(segs)
         for it in range(1, nt + 1):
             zt = r1 - (r1 - z) * it / nt
-            z_start = pz
-            for m in range(1, 25):
-                a = s_dir * 2.0 * math.pi * m / 24.0
-                nx, ny = cx + r_core * math.cos(a), cy + r_core * math.sin(a)
-                nz = z_start + (zt - z_start) * m / 24.0
-                segs.append(_seg(px, py, pz, nx, ny, nz, "feed", line))
-                px, py, pz = nx, ny, nz
+            segs.extend(_arc_segments(px, py, pz, px, py, zt, -r_core, 0.0, 0.0, 17, cw, line))
+            pz = zt
+        if len(args) > 9 and args[9] > 0:
+            for s in segs[down:]:
+                s.finish_ipm = args[9]          # #<fp>: down the helix at its own feed
         px, py = _emit_full_circle(segs, px, py, cx, cy, r_core, pz, cw, line)
         if r_rgh > r_core + 5e-4:
             nr = max(1, math.ceil((r_rgh - r_core) / max(1e-4, 0.65 * eff_td) - 1e-4))
             for j in range(1, nr + 1):
                 rj = r_core + (r_rgh - r_core) * j / nr
                 px, py = _emit_full_circle(segs, px, py, cx, cy, rj, pz, cw, line)
+        last = len(segs)
         if fin > 1e-4:
             px, py = _emit_full_circle(segs, px, py, cx, cy, r_fin, pz, cw, line)
+        if len(args) > 10 and args[10] > 0:
+            for s in segs[last:]:
+                s.finish_ipm = args[10]         # #<ff>
         segs.append(_seg(px, py, pz, cx, cy, pz, "feed", line))
         segs.append(_seg(cx, cy, pz, cx, cy, top, "rapid", line))
         return segs, cx, cy, top
@@ -1345,7 +1369,6 @@ def _preview_ext_subroutine(
         th_h = 0.6134 * pitch
         nt = max(1, math.ceil((r1 - z) / max(1e-4, pitch) - 1e-4))
         rsafe = (mdia * 0.5 + tr + 0.1 * u) if mode == 1 else 0.0
-        s_dir = -1.0 if hand == 1 else 1.0
         cw_hand = bool(hand == 1)
         pz = z0
         if pz < top - 1e-6:
@@ -1372,13 +1395,8 @@ def _preview_ext_subroutine(
             px, py = cx + rc, cy
             for t in range(1, nt + 1):
                 zt = z + t * pitch
-                z_s = pz
-                for m in range(1, 25):
-                    a = s_dir * 2.0 * math.pi * m / 24.0
-                    nx, ny = cx + rc * math.cos(a), cy + rc * math.sin(a)
-                    nz = z_s + (zt - z_s) * m / 24.0
-                    segs.append(_seg(px, py, pz, nx, ny, nz, "feed", line))
-                    px, py, pz = nx, ny, nz
+                segs.extend(_arc_segments(px, py, pz, px, py, zt, -rc, 0.0, 0.0, 17, cw_hand, line))
+                pz = zt
             if mode == 0:
                 segs.extend(_arc_segments(px, py, pz, cx, cy, pz, -0.5 * rc, 0.0, 0.0, 17, cw_hand, line))
                 px, py = cx, cy
@@ -1465,7 +1483,7 @@ def _preview_ext_subroutine(
         for i in range(max(1, int(round(n)))):
             if i + 1 != int(round(skip)):
                 hx, hy = sx + i * dx * ux, sy + i * dx * uy
-                px, py, pz = _emit_hole_plunge(segs, px, py, pz, hx, hy, z, r1, r2, line, cyc=cyc)
+                px, py, pz = _emit_hole_plunge(segs, px, py, pz, hx, hy, z, r1, r2, line, cyc=cyc, **_pecks(args, 9, u))
         return segs, px, py, pz
 
     if name == "dp_hole_grid" and len(args) >= 11:
@@ -1480,7 +1498,7 @@ def _preview_ext_subroutine(
             for col in cols:
                 lx = col * dx
                 hx, hy = sx + lx * cr - ly * sr, sy + lx * sr + ly * cr
-                px, py, pz = _emit_hole_plunge(segs, px, py, pz, hx, hy, z, r1, r2, line, cyc=cyc)
+                px, py, pz = _emit_hole_plunge(segs, px, py, pz, hx, hy, z, r1, r2, line, cyc=cyc, **_pecks(args, 11, u))
         return segs, px, py, pz
 
     if name == "dp_chamfer" and len(args) >= 9:
@@ -1580,7 +1598,7 @@ def _preview_dp_subroutine(
         r1 = args[3] if len(args) > 3 else z0
         r2 = args[4] if len(args) > 4 else r1
         cyc = int(round(args[5])) if len(args) > 5 else 1
-        px, py, pz = _emit_hole_plunge(segs, x0, y0, z0, hx, hy, hz, r1, r2, line, cyc=cyc)
+        px, py, pz = _emit_hole_plunge(segs, x0, y0, z0, hx, hy, hz, r1, r2, line, cyc=cyc, **_pecks(args, 5, default_step / 0.20))
         return segs, px, py, pz
 
     if name in ("dp_frame", "dp_cavity_rect") and len(args) >= 6:
@@ -1943,7 +1961,7 @@ def _preview_dp_subroutine(
             ang = math.radians(a0 + idx * step_deg)
             hx = cx + rad * math.cos(ang)
             hy = cy + rad * math.sin(ang)
-            px, py, pz = _emit_hole_plunge(segs, px, py, pz, hx, hy, hz, r1, r2, line, cyc=cyc)
+            px, py, pz = _emit_hole_plunge(segs, px, py, pz, hx, hy, hz, r1, r2, line, cyc=cyc, **_pecks(args, 10, default_step / 0.20))
         return segs, px, py, pz
 
     if name in ("dp_cavity_hemi", "dp_cavity_toroid") and len(args) >= 5:
@@ -2177,6 +2195,7 @@ def parse_gcode_segments(
     active_cycle: int | None = None
     cyc_z = 0.0
     cyc_r = 0.1
+    cyc_q = 0.0
     retract_mode = 98
     cyc_init_z = 0.0
     in_sub_def = 0
@@ -2427,6 +2446,8 @@ def parse_gcode_segments(
             wmap = dict(words)
             if "R" in wmap:
                 cyc_r = (wmap["R"] * units_scale) if abs_mode else (z + wmap["R"] * units_scale)
+            if "Q" in wmap:
+                cyc_q = wmap["Q"] * units_scale
             if "Z" in wmap:
                 cyc_z = (wmap["Z"] * units_scale) if abs_mode else (cyc_r + wmap["Z"] * units_scale)
             l_cnt = max(0, int(round(wmap["L"]))) if "L" in wmap else 1
@@ -2438,9 +2459,9 @@ def parse_gcode_segments(
                     hx = (dx_h if "X" in wmap else x) if abs_mode else (x + dx_h)
                     hy = (dy_h if "Y" in wmap else y) if abs_mode else (y + dy_h)
                     c_segs: list[Segment] = []
-                    cyc_code = {84: 4, 85: 5, 89: 5}.get(active_cycle, 1)
+                    cyc_code = {73: 3, 83: 3, 84: 4, 85: 5, 89: 5}.get(active_cycle, 1)
                     nx_c, ny_c, nz_c = _emit_hole_plunge(
-                        c_segs, x, y, z, hx, hy, cyc_z, cyc_r, r2_eff, lno, cyc=cyc_code
+                        c_segs, x, y, z, hx, hy, cyc_z, cyc_r, r2_eff, lno, cyc=cyc_code, peck=(cyc_q, 0.01, active_cycle == 73)
                     )
                     segs.extend(_offset_segs(c_segs, ox + gx + lx, oy + gy + ly, oz + gz + lz))
                     x, y, z = nx_c, ny_c, nz_c

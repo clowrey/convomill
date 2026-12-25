@@ -17,6 +17,7 @@
 |---|---|
 | [live_progress.py](live_progress.py) | which line is being cut |
 | [air_run.py](air_run.py) | run it in the air first |
+| [in_travel.py](in_travel.py) | does all of a program lie within the machine's travel, before it starts |
 | [turned_zero.py](turned_zero.py) | the stops where the part is turned |
 | [run_log.py](run_log.py) | what was cut |
 | [alerts.py](alerts.py) | when it calls somebody |

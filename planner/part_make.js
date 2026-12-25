@@ -29,6 +29,7 @@ import { leftOfWhole, checked } from './sides/part_left.js';
 import { tightOf, toolsWanted, splitCuts } from './tight-sizes/part_tight.js';
 import { easeCuts } from './speeds-and-feeds/part_load.js';
 import { quickenCuts } from './speeds-and-feeds/part_quicken.js';
+import { slowInTime } from './speeds-and-feeds/slow_in_time.js';
 import { MATERIALS, forced } from './part_cam.js';
 
 /** a try with fewer tools that takes too much working out */
@@ -226,6 +227,7 @@ function makeOne(part, o, say) {
     // (and faster where there is nothing to cut, or next to nothing: part_quicken.js)
     if (o.steady !== true) quickenCuts(plan, { ...how, slices: o.steady !== 'slices' });
   }
+  slowInTime(plan, { accel: cam.machine.accel });
   const cuts = plan.cuts.filter((c) => !c.skip), many = (c) => (plan.copies && !c.once ? plan.copies.count : 1);
   // (all of it left out, as no tool here cuts any of it: that is said, with why. For another side of a part there is nothing then)
   const lost = o.piece ? [] : out.warnings.filter((w) => /^Not made: /.test(w)).map((w) => w.slice(10));

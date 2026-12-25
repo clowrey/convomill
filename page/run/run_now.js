@@ -2,6 +2,12 @@
 // what the page has already: the time line (timeline() in next_steps.js), the program's tool changes, and the places where it waits, which the service finds
 // for the calls too (stops_of() in alerts.py). No page here (node --test test_next_run.mjs). Times are minutes of cutting, as programmed, until pace makes them real.
 
+import { shareAtSeg } from '../../planner/read-program/next_steps.js';
+
+/** LinuxCNC gave the run up in the middle: a fault has come since it began (faults: how many there had been), and the last place it was seen at is well before the end. was, s: the state before and
+ *  this one, in which nothing runs any more. Such a run is no finished part */
+export const gaveUp = (was, s, faults, line) => !!was && s.fault_count > faults && !!was.live_seg && was.prog_version === s.prog_version && line.total * (1 - shareAtSeg(line, was.live_seg.idx, was.live_seg.t)) > 0.05;
+
 /** the first move at or after this line of the G-code */
 export function moveAtLine(segments, line) {
   let lo = 0, hi = segments.length;

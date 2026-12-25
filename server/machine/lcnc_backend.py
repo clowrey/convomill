@@ -148,6 +148,7 @@ class MachineState:
     servo_per_s: int = 1000
     program_units: str = "inch"
     raw_exec_line: int = 0
+    motion_line: int = 0            # the line of the move that runs, where LinuxCNC can only mean the program's own: it calls no subroutine
     probe_on: bool = False          # motion.probe-input
     g92_offset: tuple[float, float, float] = (0.0, 0.0, 0.0)        # a shift on top of every work offset (shift_z)
 
@@ -178,6 +179,12 @@ def _infer_initial_gcode_units(gcode: str) -> str | None:
     if not m:
         return None
     return "mm" if m.group(1) == "21" else "inch"
+
+
+def is_subroutine(path: str) -> bool:
+    """One of the files that conversational programs call (linuxcnc/subroutines), wherever this machine has them"""
+    name = os.path.basename(path or "")
+    return name.startswith("dp_") and (folders.SUBROUTINES / name).is_file()
 
 
 def resolve_main_exec_line(
@@ -1608,7 +1615,7 @@ class LinuxCNCBackend(BaseBackend):
                     ov_axes.append(f"{name}+")
 
             s_file = str(s.file or "")
-            raw_exec_line = int(s.current_line or s.motion_line or 0)
+            raw_exec_line, motion_line = int(s.current_line or s.motion_line or 0), int(s.motion_line or 0)
             call_level = int(getattr(s, "call_level", 0) or 0)
             servo_hz = int(round(1.0 / max(1e-6, float(s.cycle_time or 0.001))))
             if servo_hz > 2000:
@@ -1634,6 +1641,8 @@ class LinuxCNCBackend(BaseBackend):
             gcodes_t = tuple(int(g) for g in getattr(s, "gcodes", ()) if int(g) >= 0)
             prog_units_str = "mm" if s.program_units == 2 else "inch"
 
+        if call_level > 0 or is_subroutine(s_file):
+            s_file = self._last_opened_file         # (while a subroutine runs LinuxCNC can name its file: that is not the program)
         # Lock order: _lock -> _stat_lock -> _err_lock. Sync outside _stat_lock.
         s_mtime = -1
         if s_file:
@@ -1734,6 +1743,7 @@ class LinuxCNCBackend(BaseBackend):
             servo_per_s=servo_hz,
             program_units=prog_units_str,
             raw_exec_line=eff_raw_line,
+            motion_line=0 if self._ngc_sub_call_lines else motion_line,
             probe_on=bool(getattr(s, "probe_val", 0)),
             g92_offset=g92_off,
         )
@@ -1750,8 +1760,9 @@ class LinuxCNCBackend(BaseBackend):
         with self._lock:
             # our own translated program, opened only now (it was made with the machine off), or the rest of
             # it from a tool change on: nobody else's file
-            ours = [(self._ngc_path or "", self._gcode_text or ""), self._rest_file]
-            if any(own and os.path.realpath(p) == os.path.realpath(f) and txt.rstrip() == own.rstrip() for f, own in ours):
+            # (that rest is written anew for every tool that is measured, and may just now have been: whatever was read of it, it is ours)
+            is_, own = lambda f: bool(f) and os.path.realpath(p) == os.path.realpath(f), self._gcode_text or ""  # noqa: E731
+            if is_(self._rest_file[0]) or (own and is_(self._ngc_path) and txt.rstrip() == own.rstrip()):
                 self._last_opened_file, self._last_opened_mtime = path_str, mtime
                 self._pending_program_open = False
                 return True
@@ -1987,7 +1998,8 @@ class LinuxCNCBackend(BaseBackend):
             if rest and path:
                 path = str(self.work_dir / (Path(path).stem + ".rest"))      # not a program of its own: no .ngc
                 self._rest_file = (path, rest[1])
-                Path(path).write_text(rest[1], encoding="utf-8")
+                Path(path + ".new").write_text(rest[1], encoding="utf-8")
+                os.replace(path + ".new", path)         # (never half of it for whoever reads it now)
             if path and (rest or stat_file != path or self._pending_program_open):
                 if not self._call(self.cmd.program_open, path, wait=True, timeout=2.0):
                     return False
