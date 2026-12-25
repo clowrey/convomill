@@ -378,14 +378,14 @@
     "z": -1.0877689434461129,
     "tool": 339,
     "rpm": 490,
-    "feed": 3.7,
+    "feed": 1.7,
     "skip": false,
     "must": false,
     "group": "drill",
     "plain": true,
     "plan": [
      490,
-     3.7
+     1.7
     ],
     "choices": [
      339,
@@ -1384,7 +1384,7 @@
       5.2,
       1.22
      ],
-     "minutes": 29.401997704702506,
+     "minutes": 30.670837485659938,
      "changes": 6,
      "tools": [
       214,
@@ -1648,7 +1648,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 47.415722276841265,
+     "minutes": 48.6845620577987,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1669,7 +1669,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 29.401997704702506,
+     "minutes": 30.670837485659938,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1713,7 +1713,7 @@
    "2 in end mill, 4 flute, carbide, sim tool"
   ]
  },
- "made_text": "4cb03ee2ea629acb4a7f0f35892ef2c9d81073566de6cba196039cccfaf8b904",
+ "made_text": "7493b946fafdc1b1887aaf32fe0dc92bf515d5ed329f3e885acaacb8f646f91b",
  "title": "Pipe flange: ASME class 150 or EN PN16, slip-on or blind, from 1/2 to 4 in and DN 15 to DN 100, or your own bolt circle",
  "example": true
 }

@@ -269,18 +269,18 @@
     "kind": "bore",
     "n": 1,
     "z": -0.2755905511811024,
-    "tool": 151,
+    "tool": 10,
     "size": [
      0.86614
     ],
     "rpm": 3750,
-    "feed": 35.5,
+    "feed": 45,
     "skip": false,
     "must": false,
     "group": "bore",
     "plan": [
      3750,
-     35.5
+     45
     ],
     "choices": [
      1,
@@ -540,7 +540,7 @@
     "kind": "outline",
     "n": 1,
     "z": -0.7286614173228346,
-    "tool": 18,
+    "tool": 10,
     "rpm": 3750,
     "feed": 45,
     "skip": false,
@@ -627,12 +627,12 @@
     "notes": []
    },
    {
-    "key": "edge",
+    "key": "edge wide",
     "title": "FINISH THE OUTLINE 80.00 \u00d7 50.00",
     "kind": "edge",
     "n": 1,
     "z": -0.7286614173228346,
-    "tool": 18,
+    "tool": 10,
     "rpm": 3750,
     "feed": 45,
     "skip": false,
@@ -643,78 +643,16 @@
      45
     ],
     "choices": [
-     1,
-     2,
-     3,
-     4,
-     5,
-     6,
-     7,
-     8,
      9,
      10,
-     11,
-     12,
-     13,
-     14,
-     15,
-     16,
-     17,
      18,
-     19,
-     20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
-     110,
-     111,
-     112,
-     113,
-     114,
-     115,
-     116,
-     117,
-     118,
-     119,
-     120,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
-     143,
-     144,
-     145,
-     146,
-     147,
-     148,
-     149,
-     150,
-     151,
-     152,
-     153,
-     154,
-     155,
-     156,
-     157
+     153
     ],
     "options": [
-     18,
-     9,
+     10,
      153,
-     8,
-     152
+     9,
+     18
     ],
     "notes": []
    },
@@ -819,6 +757,13 @@
     "say": ""
    },
    {
+    "tool": 10,
+    "out": 0.7587,
+    "deep": 0.768,
+    "wall": 0.7287,
+    "say": ""
+   },
+   {
     "tool": 151,
     "out": 0.7687,
     "deep": 0.778,
@@ -847,13 +792,6 @@
     "say": ""
    },
    {
-    "tool": 18,
-    "out": 0.7587,
-    "deep": 0.768,
-    "wall": 0.7287,
-    "say": ""
-   },
-   {
     "tool": 244,
     "out": 0.3813,
     "deep": 0.3907,
@@ -879,6 +817,10 @@
    0.22835,
    "[DRILL 118] 5.8 mm drill, sim tool"
   ],
+  "10": [
+   0.6875,
+   "11/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini"
+  ],
   "151": [
    0.47244,
    "12 mm end mill, carbide, sim tool"
@@ -895,16 +837,12 @@
    0.23622,
    "M6x1 tap for a 5 mm hole, sim tool"
   ],
-  "18": [
-   0.6,
-   "0.6 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
-  ],
   "244": [
    0.375,
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ]
  },
- "made_text": "6f7d1073ca99be904b4df2b8f01a3942948ce22579fa30220e4db891d2fbcf64",
+ "made_text": "b19081698bdb09f945e2f606d8fde0c9292efa20201025fc41e1d09f1afbf6da",
  "title": "Bearing block for a 22 mm bearing: reamed for two dowels, four tapped holes, its number engraved, edges broken",
  "example": true
 }

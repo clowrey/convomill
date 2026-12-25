@@ -13,14 +13,14 @@
    3.4
   ],
   "z": [
-   -1.175,
-   0.05
+   -0.875,
+   0
   ]
  },
  "stock": {
   "x": 6.8,
   "y": 6.8,
-  "z": 1.225
+  "z": 0.875
  },
  "part_script": "# Gearbox cover: a bearing seat in the middle and one beside it, ribs between hub and rim, an O-ring groove, a bolt circle and two dowel holes.\nfrom math import cos, radians, sin\n\nfrom build123d import *\nfrom mill import *\n\nunits(\"inch\")\nTOP = (Align.CENTER, Align.CENTER, Align.MAX)\nUP = (Align.CENTER, Align.CENTER, Align.MIN)\n\n# Cover\nacross = 6.5            # Diameter\nthick = 0.875           # Thickness\nfloor = 0.25            # Floor under the pockets\n\n# Bearing in the middle\nbearing = 1.375         # Diameter\nbearing_deep = 0.4      # Depth\nshaft = 0.875           # Shaft hole, diameter\nseal = 1.25             # Shaft seal on the outside, diameter\n\n# Bearing beside it\nsecond = 0.875          # Diameter\ngears_apart = 1.5       # Shafts, apart\n\n# Ribs\nribs = 4                # How many, besides the one with the bearing\nrib = 0.25              # Thickness\n\n# Rim\nscrews = 8              # Screws, how many\ncircle = 5.875          # Bolt circle, diameter\nscrew = 0.266           # Screws, holes\n\nseal_deep, second_deep = 0.25, 0.3125               # how deep the seal and the second bearing sit\nring_wide, ring_deep = 0.1875, 0.105                # the groove, for an O-ring 1/8 thick\nn = int(screws)\nring = circle - screw - ring_wide - 0.25            # the groove's middle, inside the screws\nroom = ring / 2 - ring_wide / 2 - 0.125             # the pockets go this far out\nhub, boss = bearing / 2 + 0.25, second / 2 + 0.2\n\npart = Cylinder(across / 2, thick, align=TOP)\n\n# what stays between hub and rim: the ribs, and a wide one for the second bearing\nstays = Circle(hub) + Pos(across / 4, 0) * Rectangle(across / 2, 2 * boss)\nn_ribs = max(2, int(ribs))\nstays += [Rotation(0, 0, 70 + 220 * i / (n_ribs - 1)) * Pos(across / 4, 0) * Rectangle(across / 2, rib) for i in range(n_ribs)]\npockets = Circle(room) - stays\npockets = fillet(pockets.vertices(), 0.1563)\npart -= extrude(pockets, -(thick - floor))\n\n# inside: the bearings and the groove\npart -= Cylinder(bearing / 2, bearing_deep, align=TOP)\npart -= Pos(gears_apart, 0, 0) * Cylinder(second / 2, second_deep, align=TOP)\npart -= Cylinder((ring + ring_wide) / 2, ring_deep, align=TOP) - Cylinder((ring - ring_wide) / 2, ring_deep, align=TOP)\n\n# right through: the shaft, with its seal on the outside, and the screws\npart -= Cylinder(shaft / 2, thick, align=TOP)\npart -= Pos(0, 0, -thick) * Cylinder(seal / 2, seal_deep, align=UP)\npart -= PolarLocations(circle / 2, n) * Cylinder(screw / 2, thick, align=TOP)\n\n# two 1/4 dowels between screws, across from each other, put the cover in its place\nturn = 180 / n\npart -= reamed_hole(0.2505, at=[(circle / 2 * cos(radians(a)), circle / 2 * sin(radians(a))) for a in (turn, turn + 360 / n * (n // 2))])\n\nbreak_edges(0.015)\nsetup(\"top\", origin=\"center\")\n",
  "part_setup": "top",
@@ -36,110 +36,6 @@
  },
  "part_cuts": {
   "cuts": [
-   {
-    "key": "face",
-    "title": "FACE 6.800 \u00d7 6.800, 0.050 OFF",
-    "kind": "face",
-    "n": 1,
-    "z": 0,
-    "tool": 214,
-    "rpm": 1000,
-    "feed": 33,
-    "skip": false,
-    "must": false,
-    "group": "face",
-    "plan": [
-     1000,
-     33
-    ],
-    "choices": [
-     1,
-     2,
-     3,
-     4,
-     5,
-     6,
-     7,
-     8,
-     9,
-     10,
-     11,
-     12,
-     13,
-     14,
-     15,
-     16,
-     17,
-     18,
-     19,
-     20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
-     110,
-     111,
-     112,
-     113,
-     114,
-     115,
-     116,
-     117,
-     118,
-     119,
-     120,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
-     143,
-     144,
-     145,
-     146,
-     147,
-     148,
-     149,
-     150,
-     151,
-     152,
-     153,
-     154,
-     155,
-     156,
-     157,
-     211,
-     212,
-     213,
-     214,
-     215,
-     216,
-     217,
-     218,
-     219
-    ],
-    "options": [
-     214,
-     215,
-     213,
-     219,
-     218
-    ],
-    "notes": [
-     "the stock's top is at Z0.050 in this program: set Z by that"
-    ],
-    "holding": 1
-   },
    {
     "key": "pocket -0.5526 -1.5331 0.625",
     "title": "POCKET 2.388 \u00d7 1.665",
@@ -1359,7 +1255,7 @@
     "kind": "bore",
     "n": 1,
     "z": -0.4,
-    "tool": 12,
+    "tool": 10,
     "size": [
      1.375
     ],
@@ -1438,7 +1334,7 @@
      157
     ],
     "options": [
-     12
+     10
     ],
     "notes": [],
     "holding": 1
@@ -1449,7 +1345,7 @@
     "kind": "bore",
     "n": 1,
     "z": -0.3125,
-    "tool": 12,
+    "tool": 10,
     "size": [
      0.875
     ],
@@ -1522,15 +1418,9 @@
      156
     ],
     "options": [
-     151,
-     8,
-     116,
-     18,
-     152
+     10
     ],
-    "notes": [
-     "plunged: the end mill must cut to its centre"
-    ],
+    "notes": [],
     "holding": 1
    },
    {
@@ -1563,8 +1453,8 @@
     "title": "OUTLINE 6.500 \u00d7 6.500",
     "kind": "outline",
     "n": 1,
-    "z": -0.895,
-    "tool": 12,
+    "z": -0.72,
+    "tool": 10,
     "rpm": 3750,
     "feed": 56.5,
     "skip": false,
@@ -1649,17 +1539,18 @@
      6
     ],
     "notes": [
-     "light, quick cuts: 0.895 deep and 0.1625 from the side. Its edges must be that long"
+     "the bottom 0.155 stays, for the vise: cut it from the other side, in a second setup()",
+     "light, quick cuts: 0.720 deep and 0.1375 from the side. Its edges must be that long"
     ],
     "holding": 1
    },
    {
-    "key": "edge",
+    "key": "edge wide",
     "title": "FINISH THE OUTLINE 6.500 \u00d7 6.500",
     "kind": "edge",
     "n": 1,
-    "z": -0.895,
-    "tool": 12,
+    "z": -0.72,
+    "tool": 10,
     "rpm": 3750,
     "feed": 45,
     "skip": false,
@@ -1670,78 +1561,16 @@
      45
     ],
     "choices": [
-     1,
-     2,
-     3,
-     4,
-     5,
-     6,
-     7,
-     8,
      9,
      10,
-     11,
-     12,
-     13,
-     14,
-     15,
-     16,
-     17,
      18,
-     19,
-     20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
-     110,
-     111,
-     112,
-     113,
-     114,
-     115,
-     116,
-     117,
-     118,
-     119,
-     120,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
-     143,
-     144,
-     145,
-     146,
-     147,
-     148,
-     149,
-     150,
-     151,
-     152,
-     153,
-     154,
-     155,
-     156,
-     157
+     153
     ],
     "options": [
-     12,
-     19,
-     155,
-     156,
-     11
+     10,
+     153,
+     9,
+     18
     ],
     "notes": [],
     "holding": 1
@@ -1791,116 +1620,12 @@
     "holding": 1
    },
    {
-    "key": "-Z face",
-    "title": "FACE 6.800 \u00d7 6.800, 0.300 OFF",
-    "kind": "face",
-    "n": 1,
-    "z": 0,
-    "tool": 214,
-    "rpm": 1000,
-    "feed": 16.5,
-    "skip": false,
-    "must": false,
-    "group": "face",
-    "plan": [
-     1000,
-     16.5
-    ],
-    "choices": [
-     1,
-     2,
-     3,
-     4,
-     5,
-     6,
-     7,
-     8,
-     9,
-     10,
-     11,
-     12,
-     13,
-     14,
-     15,
-     16,
-     17,
-     18,
-     19,
-     20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
-     110,
-     111,
-     112,
-     113,
-     114,
-     115,
-     116,
-     117,
-     118,
-     119,
-     120,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
-     143,
-     144,
-     145,
-     146,
-     147,
-     148,
-     149,
-     150,
-     151,
-     152,
-     153,
-     154,
-     155,
-     156,
-     157,
-     211,
-     212,
-     213,
-     214,
-     215,
-     216,
-     217,
-     218,
-     219
-    ],
-    "options": [
-     214,
-     215,
-     213,
-     219,
-     218
-    ],
-    "notes": [
-     "the stock's top is at Z0.300 in this program: set Z by that"
-    ],
-    "holding": 2
-   },
-   {
     "key": "-Z bore 1.250",
     "title": "BORE 1.250",
     "kind": "bore",
     "n": 1,
     "z": -0.25,
-    "tool": 12,
+    "tool": 10,
     "size": [
      1.25
     ],
@@ -1979,7 +1704,193 @@
      157
     ],
     "options": [
-     12
+     10
+    ],
+    "notes": [],
+    "holding": 2
+   },
+   {
+    "key": "-Z outline",
+    "title": "OUTLINE 6.500 \u00d7 6.500",
+    "kind": "outline",
+    "n": 1,
+    "z": -0.1749999713897705,
+    "tool": 10,
+    "rpm": 3750,
+    "feed": 45,
+    "skip": false,
+    "must": false,
+    "group": "clear",
+    "plan": [
+     3750,
+     45
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     7,
+     151,
+     116,
+     152,
+     6
+    ],
+    "notes": [],
+    "holding": 2
+   },
+   {
+    "key": "-Z edge",
+    "title": "FINISH THE OUTLINE 6.500 \u00d7 6.500",
+    "kind": "edge",
+    "n": 1,
+    "z": -0.1749999713897705,
+    "tool": 10,
+    "rpm": 3750,
+    "feed": 45,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     3750,
+     45
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     7,
+     151,
+     116,
+     152,
+     6
     ],
     "notes": [],
     "holding": 2
@@ -1988,9 +1899,9 @@
     "key": "-Z broken",
     "title": "BREAK SHARP EDGES 0.015",
     "kind": "broken",
-    "n": 13,
-    "z": -0.325,
-    "tool": 244,
+    "n": 8,
+    "z": -0.0575,
+    "tool": 221,
     "rpm": 3750,
     "feed": 22.5,
     "skip": false,
@@ -2025,7 +1936,9 @@
      242,
      223
     ],
-    "notes": [],
+    "notes": [
+     "6.1 in of their length stays sharp: there is no room for this cutter"
+    ],
     "holding": 2
    }
   ],
@@ -2070,79 +1983,79 @@
   ],
   "tools": [
    {
-    "tool": 214,
-    "out": 0.33,
-    "deep": 0.3,
-    "wall": 0.3,
-    "say": ""
-   },
-   {
     "tool": 18,
     "out": 0.655,
-    "deep": 0.675,
+    "deep": 0.625,
     "wall": 0.625,
     "say": ""
    },
    {
     "tool": 2,
     "out": 0.135,
-    "deep": 0.155,
+    "deep": 0.105,
     "wall": 0.105,
     "say": ""
    },
    {
     "tool": 4,
     "out": 0.655,
-    "deep": 0.675,
+    "deep": 0.625,
     "wall": 0.625,
     "say": ""
    },
    {
     "tool": 22,
     "out": 0.23,
-    "deep": 0.25,
+    "deep": 0.2,
     "wall": 0,
     "say": ""
    },
    {
     "tool": 422,
     "out": 1.0665,
-    "deep": 1.0865,
+    "deep": 1.0365,
     "wall": 1.0365,
     "say": ""
    },
    {
     "tool": 25,
     "out": 1.0149,
-    "deep": 1.0349,
+    "deep": 0.9849,
     "wall": 0.9849,
     "say": ""
    },
    {
     "tool": 351,
     "out": 0.9479,
-    "deep": 0.9679,
+    "deep": 0.9179,
     "wall": 0.9179,
     "say": ""
    },
    {
-    "tool": 12,
-    "out": 0.925,
-    "deep": 0.945,
-    "wall": 0.895,
+    "tool": 10,
+    "out": 0.75,
+    "deep": 0.72,
+    "wall": 0.72,
     "say": ""
    },
    {
     "tool": 629,
     "out": 0.995,
-    "deep": 1.015,
+    "deep": 0.965,
     "wall": 0.965,
     "say": ""
    },
    {
     "tool": 244,
     "out": 0.505,
-    "deep": 0.525,
+    "deep": 0.475,
+    "wall": 0,
+    "say": ""
+   },
+   {
+    "tool": 221,
+    "out": 0.3375,
+    "deep": 0.0575,
     "wall": 0,
     "say": ""
    }
@@ -2169,20 +2082,20 @@
      "origin": "center",
      "words": "Top up",
      "stand": "",
-     "say": "Clamp it. No clamp on top: the cutters go all over it and round it. Clamp it at its sides, no higher than 0.25 in above its underside.",
+     "say": "Clamp it. No clamp on top: the cutters go all over it and round it. Clamp it at its sides, no higher than 0.12 in above its underside.",
      "how": {
       "kind": "loose",
       "big": true,
-      "guard": false,
+      "guard": true,
       "why": "it is 6.8 in wide and the vise opens 6",
       "lies": {
-       "z": -1.1749986938476562,
+       "z": -0.8749993347167969,
        "share": 1,
        "holds": true
       },
       "words": "Clamped on the table, or in a bigger vise: yours can't hold it, it is 6.8 in wide and the vise opens 6",
       "notes": [
-       "No clamp on top: the cutters go all over it and round it. Clamp it at its sides, no higher than 0.25 in above its underside"
+       "No clamp on top: the cutters go all over it and round it. Clamp it at its sides, no higher than 0.12 in above its underside"
       ]
      },
      "turn": null,
@@ -2200,23 +2113,22 @@
       "min": [
        -3.4,
        -3.4,
-       -1.175
+       -0.875
       ],
       "max": [
        3.4,
        3.4,
-       0.05
+       0
       ]
      },
      "size": [
       6.8,
       6.8,
-      1.225
+      0.875
      ],
-     "minutes": 30.15145722242149,
-     "changes": 12,
+     "minutes": 30.580705369755222,
+     "changes": 11,
      "tools": [
-      214,
       18,
       2,
       4,
@@ -2224,7 +2136,7 @@
       422,
       25,
       351,
-      12,
+      10,
       629,
       244
      ],
@@ -2240,17 +2152,183 @@
      "origin": "corner",
      "words": "Bottom up",
      "stand": "Turn the part over front to back, so that its left side stays on the left.",
-     "say": "Turn the part over front to back, so that its left side stays on the left. Lay it into its soft jaws and clamp it.",
+     "say": "Turn the part over front to back, so that its left side stays on the left. Clean the pad. Lay the part flat on it, the pins in their holes. Put the screws in and tighten.",
      "how": {
-      "kind": "soft",
-      "why": "there are no two flat sides across from each other",
+      "kind": "bolted",
+      "bolt": {
+       "bolts": [
+        {
+         "x": 1.1728738302645163,
+         "y": 5.327126169735483,
+         "hole": 0.266,
+         "screw": "1/4-20",
+         "d": 0.25,
+         "od": 0.375,
+         "t": 0,
+         "head": 0.375,
+         "high": 0.25,
+         "z": 0
+        },
+        {
+         "x": 5.327126169735484,
+         "y": 1.1728738302645167,
+         "hole": 0.266,
+         "screw": "1/4-20",
+         "d": 0.25,
+         "od": 0.375,
+         "t": 0,
+         "head": 0.375,
+         "high": 0.25,
+         "z": 0
+        },
+        {
+         "x": 5.327126169735482,
+         "y": 5.327126169735484,
+         "hole": 0.266,
+         "screw": "1/4-20",
+         "d": 0.25,
+         "od": 0.375,
+         "t": 0,
+         "head": 0.375,
+         "high": 0.25,
+         "z": 0
+        },
+        {
+         "x": 1.1728738302645167,
+         "y": 1.1728738302645163,
+         "hole": 0.266,
+         "screw": "1/4-20",
+         "d": 0.25,
+         "od": 0.375,
+         "t": 0,
+         "head": 0.375,
+         "high": 0.25,
+         "z": 0
+        }
+       ],
+       "finds": [
+        {
+         "x": 0.3125,
+         "y": 3.2499999999999996,
+         "d": 0.265,
+         "high": 0.3,
+         "by": "pin"
+        },
+        {
+         "x": 6.1875,
+         "y": 3.25,
+         "d": 0.265,
+         "high": 0.3,
+         "by": "pin"
+        }
+       ],
+       "edge": null,
+       "pad": {
+        "discs": [
+         {
+          "x": 3.250049869170963,
+          "y": 3.249999999999999,
+          "r": 3.1837002555024427
+         }
+        ],
+        "rect": null,
+        "z": -0.875,
+        "high": 0.1875
+       },
+       "relief": [],
+       "table": [
+        {
+         "x": -1.2999002616580744,
+         "y": 0.2499999999999991,
+         "d": 0.375,
+         "od": 0.813,
+         "high": 0.44
+        },
+        {
+         "x": -1.2999002616580744,
+         "y": 6.249999999999999,
+         "d": 0.375,
+         "od": 0.813,
+         "high": 0.44
+        },
+        {
+         "x": 7.800000000000001,
+         "y": 0.2499999999999991,
+         "d": 0.375,
+         "od": 0.813,
+         "high": 0.44
+        },
+        {
+         "x": 7.800000000000001,
+         "y": 6.249999999999999,
+         "d": 0.375,
+         "od": 0.813,
+         "high": 0.44
+        }
+       ],
+       "plate": {
+        "min": [
+         -1.999950130829037,
+         -0.5000000000000009,
+         -1.625
+        ],
+        "max": [
+         8.500049869170963,
+         6.999999999999999,
+         -1.0625
+        ]
+       },
+       "bore": null,
+       "thick": 0.875,
+       "metric": false
+      },
       "lies": {
-       "z": -0.8749989685058595,
-       "share": 0.3307291666666667,
+       "z": -0.875,
+       "share": 1,
        "holds": true
       },
-      "words": "In soft jaws with its own shape: an ordinary vise can't hold it, there are no two flat sides across from each other. They are not cut in this program: the bars with it take 7.375 in and the vise opens 6 in",
-      "no": "the bars with it take 7.375 in and the vise opens 6 in"
+      "words": "Bolted down on a plate of its own, through 4 of its holes. The screws stand 0.25 in above it: the cutters go round them",
+      "needs": "the plate with its pad, 2 pins 0.265 in wide, 4 1/4-20 screws 1.25 in long, no washer. The plate is wider than the vise opens: 4 bolts hold it on the table, at its left and right end",
+      "does": "Clean the pad. Lay the part flat on it, the pins in their holes. Put the screws in and tighten.",
+      "zero": "set by its plate: the pin is at X0.313 Y3.25, the other one at X6.188 Y3.25, and the top of the pad is Z-0.875",
+      "clamps": [
+       {
+        "x": 1.1728738302645163,
+        "y": 5.327126169735483,
+        "z": 0,
+        "w": 0.375,
+        "d": 0.375,
+        "h": 0.25,
+        "bolt": 0.375
+       },
+       {
+        "x": 5.327126169735484,
+        "y": 1.1728738302645167,
+        "z": 0,
+        "w": 0.375,
+        "d": 0.375,
+        "h": 0.25,
+        "bolt": 0.375
+       },
+       {
+        "x": 5.327126169735482,
+        "y": 5.327126169735484,
+        "z": 0,
+        "w": 0.375,
+        "d": 0.375,
+        "h": 0.25,
+        "bolt": 0.375
+       },
+       {
+        "x": 1.1728738302645167,
+        "y": 1.1728738302645163,
+        "z": 0,
+        "w": 0.375,
+        "d": 0.375,
+        "h": 0.25,
+        "bolt": 0.375
+       }
+      ]
      },
      "turn": {
       "rows": [
@@ -2285,7 +2363,7 @@
       "add": null,
       "sure": null,
       "from": null,
-      "where": "0.15 in to the right of its left side and 0.15 in behind its front, as it goes in"
+      "where": "set by its plate: the pin is at X0.313 Y3.25, the other one at X6.188 Y3.25, and the top of the pad is Z-0.875"
      },
      "times": 1,
      "box": {
@@ -2297,20 +2375,19 @@
       "max": [
        6.65,
        6.65,
-       0.30000000000000004
+       0
       ]
      },
      "size": [
       6.8,
       6.8,
-      1.175
+      0.875
      ],
-     "minutes": 11.09982754008499,
-     "changes": 3,
+     "minutes": 6.567684006329295,
+     "changes": 2,
      "tools": [
-      214,
-      12,
-      244
+      10,
+      221
      ],
      "ok": true,
      "errors": [],
@@ -2322,11 +2399,22 @@
      "id": "own",
      "holdings": 2,
      "done": true,
-     "taken": true,
+     "taken": false,
      "planned": true,
-     "minutes": 41.25128476250648,
+     "minutes": 41.62489283227512,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
+    },
+    {
+     "id": "bolted",
+     "holdings": 2,
+     "done": true,
+     "taken": true,
+     "planned": true,
+     "minutes": 37.148389376084516,
+     "why": "",
+     "words": "Its other side on a plate, bolted down, turned once, all of it made",
+     "may": true
     },
     {
      "id": "one",
@@ -2334,7 +2422,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 30.15145722242149,
+     "minutes": 30.580705369755222,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2342,17 +2430,13 @@
    "never": "",
    "check": {
     "done": true,
-    "cell": 0.026628347741400837,
+    "cell": 0.02380317417981891,
     "left": [],
     "words": "All of it is made"
    }
   }
  },
  "made_with": {
-  "214": [
-   3.0,
-   "3 in face mill, 6 inserts, sim tool"
-  ],
   "18": [
    0.6,
    "0.6 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
@@ -2381,9 +2465,9 @@
    0.875,
    "[DRILL 118] 7/8 drill, sim tool"
   ],
-  "12": [
-   0.8125,
-   "13/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini"
+  "10": [
+   0.6875,
+   "11/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini"
   ],
   "629": [
    0.2505,
@@ -2392,9 +2476,13 @@
   "244": [
    0.375,
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
+  ],
+  "221": [
+   0.125,
+   "[CHAMFER 90] 1/8 90-deg spot drill, sim tool"
   ]
  },
- "made_text": "68faa8d7b70c3cb2796f2f15c1eb1bf7b20b851484208987b56668284a3b6cba",
+ "made_text": "e9b9b1b8db29c1e71ca8c4680189b2d63603851c7e04fb81f3fb3c02e6fa249d",
  "title": "Gearbox cover: a bearing seat in the middle and one beside it, ribs between hub and rim, an O-ring groove, a bolt circle and two dowel holes",
  "example": true
 }

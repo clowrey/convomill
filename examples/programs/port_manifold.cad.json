@@ -991,18 +991,18 @@
     "kind": "bore",
     "n": 1,
     "z": -0.984251968503937,
-    "tool": 10,
+    "tool": 17,
     "size": [
      0.7188
     ],
     "rpm": 3750,
-    "feed": 45,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "bore",
     "plan": [
      3750,
-     45
+     30
     ],
     "choices": [
      1,
@@ -1058,15 +1058,9 @@
      154
     ],
     "options": [
-     17,
-     149,
-     6,
-     115,
-     150
+     17
     ],
-    "notes": [
-     "plunged: the end mill must cut to its centre"
-    ],
+    "notes": [],
     "holding": 4
    },
    {
@@ -1279,7 +1273,7 @@
     "say": ""
    },
    {
-    "tool": 10,
+    "tool": 17,
     "out": 1.0143,
     "deep": 0.9843,
     "wall": 0.9843,
@@ -1734,10 +1728,10 @@
       1.88976,
       5.62992
      ],
-     "minutes": 3.4558734214080644,
+     "minutes": 5.0733393939836215,
      "changes": 3,
      "tools": [
-      10,
+      17,
       607,
       221
      ],
@@ -1753,7 +1747,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 23.897154043443205,
+     "minutes": 25.51462001601876,
      "why": "",
      "words": "Begun from its top, turned 3 times, all of it made"
     },
@@ -1822,16 +1816,16 @@
    0.495,
    "[TSLOT H0.1 N0.34] 5/8 and up single-point thread mill, 3 flute, sim tool"
   ],
-  "10": [
-   0.6875,
-   "11/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini"
+  "17": [
+   0.4,
+   "0.4 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ],
   "221": [
    0.125,
    "[CHAMFER 90] 1/8 90-deg spot drill, sim tool"
   ]
  },
- "made_text": "4b50e67cc7cef91b0e20dd448e13f2d361aeaa411276ecf38a4d1f9a18a3772f",
+ "made_text": "e092376ec344ce4fcaccea58888167e532adea953f351246762eb08c74d92db0",
  "title": "Manifold block for air or oil: a bore through it, with ports for pipe fittings on top and in front",
  "example": true
 }

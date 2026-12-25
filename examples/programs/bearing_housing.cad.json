@@ -236,15 +236,15 @@
     "kind": "bore",
     "n": 1,
     "z": -0.6141732283464567,
-    "tool": 150,
+    "tool": 10,
     "rpm": 3750,
-    "feed": 32.5,
+    "feed": 45,
     "skip": false,
     "must": false,
     "group": "bore",
     "plan": [
      3750,
-     32.5
+     45
     ],
     "choices": [
      1,
@@ -312,7 +312,7 @@
      157
     ],
     "options": [
-     150
+     10
     ],
     "notes": [
      "0.127 mm stays for the last cut"
@@ -325,18 +325,18 @@
     "kind": "bore",
     "n": 1,
     "z": -0.7780314960629922,
-    "tool": 150,
+    "tool": 10,
     "size": [
      1.2126
     ],
     "rpm": 3750,
-    "feed": 32.5,
+    "feed": 45,
     "skip": false,
     "must": false,
     "group": "bore",
     "plan": [
      3750,
-     32.5
+     45
     ],
     "choices": [
      1,
@@ -403,7 +403,7 @@
      157
     ],
     "options": [
-     150
+     10
     ],
     "notes": [],
     "holding": 1
@@ -479,15 +479,15 @@
     "kind": "outline",
     "n": 1,
     "z": -0.7680314960629921,
-    "tool": 150,
+    "tool": 10,
     "rpm": 3750,
-    "feed": 40.5,
+    "feed": 56.5,
     "skip": false,
     "must": false,
     "group": "light",
     "plan": [
      3750,
-     40.5
+     56.5
     ],
     "choices": [
      1,
@@ -564,99 +564,35 @@
      6
     ],
     "notes": [
-     "light, quick cuts: 19.51 deep and 2.20 from the side. Its edges must be that long"
+     "light, quick cuts: 19.51 deep and 3.49 from the side. Its edges must be that long"
     ],
     "holding": 1
    },
    {
-    "key": "edge",
+    "key": "edge wide",
     "title": "FINISH THE OUTLINE 55.00 \u00d7 55.00",
     "kind": "edge",
     "n": 1,
     "z": -0.7680314960629921,
-    "tool": 150,
+    "tool": 10,
     "rpm": 3750,
-    "feed": 32.5,
+    "feed": 45,
     "skip": false,
     "must": false,
     "group": "finish",
     "plan": [
      3750,
-     32.5
+     45
     ],
     "choices": [
-     1,
-     2,
-     3,
-     4,
-     5,
-     6,
-     7,
-     8,
      9,
      10,
-     11,
-     12,
-     13,
-     14,
-     15,
-     16,
-     17,
-     18,
-     19,
-     20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
-     110,
-     111,
-     112,
-     113,
-     114,
-     115,
-     116,
-     117,
-     118,
-     119,
-     120,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
-     143,
-     144,
-     145,
-     146,
-     147,
-     148,
-     149,
-     150,
-     151,
-     152,
-     153,
-     154,
-     155,
-     156,
-     157
+     153
     ],
     "options": [
-     150,
-     6,
-     115,
-     17,
-     116
+     10,
+     153,
+     9
     ],
     "notes": [],
     "holding": 1
@@ -667,12 +603,12 @@
     "kind": "bore",
     "n": 1,
     "z": -0.6141732283464567,
-    "tool": 150,
+    "tool": 10,
     "size": [
      1.37844
     ],
     "rpm": 3750,
-    "feed": 32.5,
+    "feed": 45,
     "skip": false,
     "must": true,
     "group": "bore",
@@ -961,10 +897,17 @@
     "say": ""
    },
    {
-    "tool": 150,
+    "tool": 10,
     "out": 0.808,
     "deep": 0.8292,
     "wall": 0.768,
+    "say": ""
+   },
+   {
+    "tool": 150,
+    "out": 0.282,
+    "deep": 0.3031,
+    "wall": 0.252,
     "say": ""
    },
    {
@@ -988,7 +931,7 @@
      "what": "hole",
      "name": "Hole",
      "how": "finish",
-     "tool": 150,
+     "tool": 10,
      "n": 1,
      "at": [
       [
@@ -1106,12 +1049,13 @@
       2.40157,
       1.11417
      ],
-     "minutes": 8.444851027984264,
-     "changes": 6,
+     "minutes": 6.776252142444964,
+     "changes": 8,
      "tools": [
       214,
       22,
       482,
+      10,
       150,
       706
      ],
@@ -1247,7 +1191,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 11.223981602356163,
+     "minutes": 9.555382716816863,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1257,7 +1201,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 8.444851027984264,
+     "minutes": 6.776252142444964,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1284,6 +1228,10 @@
    0.25984,
    "[DRILL 118] 6.6 mm drill, sim tool"
   ],
+  "10": [
+   0.6875,
+   "11/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini"
+  ],
   "150": [
    0.43307,
    "11 mm end mill, carbide, sim tool"
@@ -1297,7 +1245,7 @@
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ]
  },
- "made_text": "c573150f140329cd57a16070a3060c8cac79d1054756fe0cbe96b45c9ecd4a03",
+ "made_text": "e5ec09a896192e4848c79d03b6829d3d6aca7ec6f40bd4c508c8d889f5975673",
  "title": "Housing for a ball bearing, 608 and 6000 to 6206: a square or round flange, or a pillow block, with its fit, holding ring and screws",
  "example": true
 }

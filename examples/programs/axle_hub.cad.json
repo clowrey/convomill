@@ -146,15 +146,15 @@
     "kind": "pocket",
     "n": 1,
     "z": -0.8750001,
-    "tool": 11,
-    "rpm": 3750,
-    "feed": 56.5,
+    "tool": 157,
+    "rpm": 3100,
+    "feed": 46.5,
     "skip": false,
     "must": false,
     "group": "light",
     "plan": [
-     3750,
-     56.5
+     3100,
+     46.5
     ],
     "choices": [
      1,
@@ -231,7 +231,7 @@
      15
     ],
     "notes": [
-     "light, quick cuts: 0.875 deep and 0.150 from the side. Its edges must be that long"
+     "light, quick cuts: 0.875 deep and 0.197 from the side. Its edges must be that long"
     ],
     "holding": 1
    },
@@ -241,15 +241,15 @@
     "kind": "walls",
     "n": 1,
     "z": -0.8750001,
-    "tool": 11,
-    "rpm": 3750,
-    "feed": 45,
+    "tool": 14,
+    "rpm": 3250,
+    "feed": 39,
     "skip": false,
     "must": false,
     "group": "finish",
     "plan": [
-     3750,
-     45
+     3250,
+     39
     ],
     "choices": [
      1,
@@ -322,8 +322,8 @@
      145,
      112,
      3,
-     11,
-     154
+     14,
+     13
     ],
     "notes": [
      "the ball end mill goes into its corners"
@@ -501,15 +501,15 @@
     "kind": "outline",
     "n": 1,
     "z": -1.2700001,
-    "tool": 11,
-    "rpm": 3750,
-    "feed": 56.5,
+    "tool": 14,
+    "rpm": 3250,
+    "feed": 47.5,
     "skip": false,
     "must": false,
     "group": "light",
     "plan": [
-     3750,
-     56.5
+     3250,
+     47.5
     ],
     "choices": [
      1,
@@ -586,7 +586,7 @@
      6
     ],
     "notes": [
-     "light, quick cuts: 1.270 deep and 0.150 from the side. Its edges must be that long"
+     "light, quick cuts: 1.270 deep and 0.1875 from the side. Its edges must be that long"
     ],
     "holding": 1
    },
@@ -596,15 +596,15 @@
     "kind": "trim",
     "n": 1,
     "z": -1.2700001,
-    "tool": 143,
+    "tool": 113,
     "rpm": 3750,
-    "feed": 12,
+    "feed": 21,
     "skip": false,
     "must": false,
     "group": "trim",
     "plan": [
      3750,
-     12
+     21
     ],
     "choices": [
      1,
@@ -616,9 +616,13 @@
      8,
      9,
      10,
+     11,
+     12,
+     13,
      16,
      17,
      18,
+     19,
      101,
      102,
      103,
@@ -654,14 +658,16 @@
      151,
      152,
      153,
-     154
+     154,
+     155,
+     156
     ],
     "options": [
-     143,
-     2,
-     142,
-     109,
-     141
+     113,
+     146,
+     111,
+     144,
+     110
     ],
     "notes": [
      "only where the bigger one can't get"
@@ -669,20 +675,86 @@
     "holding": 1
    },
    {
-    "key": "edge",
+    "key": "edge wide",
     "title": "FINISH THE OUTLINE 3.6875 \u00d7 3.6805",
     "kind": "edge",
     "n": 1,
     "z": -1.2700001,
-    "tool": 109,
+    "tool": 113,
     "rpm": 3750,
-    "feed": 15,
+    "feed": 21,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     3750,
+     21
+    ],
+    "choices": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     16,
+     17,
+     18,
+     19,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156
+    ],
+    "options": [
+     113,
+     146,
+     3,
+     145,
+     112
+    ],
+    "notes": [
+     "all but what is too narrow for it: T141 cuts that"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "edge",
+    "title": "FINISH THE OUTLINE 3.6875 \u00d7 3.6805, ONLY NARROW PLACES",
+    "kind": "edge",
+    "n": 1,
+    "z": -1.2700001,
+    "tool": 141,
+    "rpm": 3750,
+    "feed": 14.5,
     "skip": false,
     "must": false,
     "group": "light",
     "plan": [
      3750,
-     15
+     14.5
     ],
     "choices": [
      1,
@@ -759,8 +831,8 @@
      1
     ],
     "notes": [
-     "light, quick cuts: 0.3175 deep and 0.0243 from the side. Its edges must be that long",
-     "its inside corners of radius 0.082 need an end mill of 0.164 or less",
+     "only where the bigger one can't get",
+     "light, quick cuts: 0.3175 deep and 0.019 from the side. Its edges must be that long",
      "reaches 1.270 down, over 4 times the tool's diameter"
     ],
     "holding": 1
@@ -1556,8 +1628,15 @@
     "say": ""
    },
    {
-    "tool": 11,
-    "out": 1.3,
+    "tool": 157,
+    "out": 0.905,
+    "deep": 0.925,
+    "wall": 0.875,
+    "say": ""
+   },
+   {
+    "tool": 14,
+    "out": 0.905,
     "deep": 1.32,
     "wall": 1.27,
     "say": ""
@@ -1584,14 +1663,14 @@
     "say": ""
    },
    {
-    "tool": 143,
+    "tool": 113,
     "out": 1.3,
     "deep": 1.32,
     "wall": 1.27,
     "say": "it goes 1.27 in down beside a wall: its edges, or a neck no thicker than it, must be that long"
    },
    {
-    "tool": 109,
+    "tool": 141,
     "out": 1.3,
     "deep": 1.32,
     "wall": 1.27,
@@ -1824,16 +1903,17 @@
       3.88054,
       1.6
      ],
-     "minutes": 25.816601684995423,
-     "changes": 11,
+     "minutes": 19.99644550276763,
+     "changes": 12,
      "tools": [
       214,
-      11,
+      157,
+      14,
       22,
       426,
       12,
-      143,
-      109,
+      113,
+      141,
       534,
       244
      ],
@@ -1858,8 +1938,8 @@
        "share": 0.12586805555555555,
        "holds": true
       },
-      "words": "In soft jaws with its own shape: an ordinary vise can't hold it, there are no two flat sides across from each other. They are not cut in this program: they can't be cut here: POCKET 1.760 \u00d7 2.0366: 0.750 stays uncut at X1.660 Y0.732, 0.300 \u00d7 0.180 wide and at 1 more place",
-      "no": "they can't be cut here: POCKET 1.760 \u00d7 2.0366: 0.750 stays uncut at X1.660 Y0.732, 0.300 \u00d7 0.180 wide and at 1 more place"
+      "words": "In soft jaws with its own shape: an ordinary vise can't hold it, there are no two flat sides across from each other. They are not cut in this program: they can't be cut here: POCKET 1.7636 \u00d7 2.035: 0.750 stays uncut at X1.660 Y0.732, 0.300 \u00d7 0.180 wide and at 1 more place",
+      "no": "they can't be cut here: POCKET 1.7636 \u00d7 2.035: 0.750 stays uncut at X1.660 Y0.732, 0.300 \u00d7 0.180 wide and at 1 more place"
      },
      "turn": {
       "rows": [
@@ -2030,7 +2110,7 @@
       3.68054,
       3.6875
      ],
-     "minutes": 3.281039829651326,
+     "minutes": 2.017713279830727,
      "changes": 5,
      "tools": [
       115,
@@ -2051,7 +2131,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 33.31097961040611,
+     "minutes": 26.22749687835772,
      "why": "",
      "words": "Begun from its top, turned 2 times, all of it made"
     },
@@ -2061,7 +2141,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 25.816601684995423,
+     "minutes": 19.99644550276763,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2081,9 +2161,13 @@
    3.0,
    "3 in face mill, 6 inserts, sim tool"
   ],
-  "11": [
-   0.75,
-   "3/4 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  "157": [
+   0.98425,
+   "25 mm end mill, carbide, sim tool"
+  ],
+  "14": [
+   0.9375,
+   "15/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini"
   ],
   "22": [
    0.5,
@@ -2097,13 +2181,13 @@
    0.8125,
    "13/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini"
   ],
-  "143": [
-   0.19685,
-   "5 mm end mill, carbide, sim tool"
+  "113": [
+   0.28125,
+   "9/32 end mill, 2 flute, carbide, sim tool"
   ],
-  "109": [
-   0.17188,
-   "11/64 end mill, 2 flute, carbide, sim tool"
+  "141": [
+   0.15748,
+   "4 mm end mill, carbide, sim tool"
   ],
   "534": [
    0.3125,
@@ -2138,7 +2222,7 @@
    "[CHAMFER 90] 1/8 90-deg spot drill, sim tool"
   ]
  },
- "made_text": "d9c9bdd0d2dac4d2dc1e89680a887f00700bdc43064507a85a9d57b45da7ac30",
+ "made_text": "f34f1f39c51cfce7f44f7955fdebafd6740fdfc841c1d99eb2a6f8e04f3f5754",
  "title": "Hub for a kart or cart axle: holds a wheel, a sprocket or a brake disc, by a clamping slit or a key, for 3/4 to 2 in and 20 to 50 mm axles",
  "example": true
 }

@@ -259,15 +259,15 @@
     "kind": "outline",
     "n": 1,
     "z": -0.4887501999999999,
-    "tool": 152,
-    "rpm": 3050,
-    "feed": 31,
+    "tool": 11,
+    "rpm": 2250,
+    "feed": 27.5,
     "skip": false,
     "must": false,
     "group": "light",
     "plan": [
-     3050,
-     31
+     2250,
+     27.5
     ],
     "choices": [
      1,
@@ -344,13 +344,79 @@
      6
     ],
     "notes": [
-     "light, quick cuts: 0.489 deep and 0.066 from the side. Its edges must be that long"
+     "light, quick cuts: 0.489 deep and 0.090 from the side. Its edges must be that long"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "edge wide",
+    "title": "FINISH THE OUTLINE 1.500 \u00d7 1.497",
+    "kind": "edge",
+    "n": 1,
+    "z": -0.4887501999999999,
+    "tool": 11,
+    "rpm": 1800,
+    "feed": 14.5,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     1800,
+     14.5
+    ],
+    "choices": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     16,
+     17,
+     18,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154
+    ],
+    "options": [
+     11,
+     154,
+     10,
+     153,
+     9
+    ],
+    "notes": [
+     "all but what is too narrow for it: T1 cuts that"
     ],
     "holding": 1
    },
    {
     "key": "edge",
-    "title": "FINISH THE OUTLINE 1.500 \u00d7 1.497",
+    "title": "FINISH THE OUTLINE 1.500 \u00d7 1.497, ONLY NARROW PLACES",
     "kind": "edge",
     "n": 1,
     "z": -0.4887501999999999,
@@ -434,7 +500,9 @@
     "options": [
      1
     ],
-    "notes": [],
+    "notes": [
+     "only where the bigger one can't get"
+    ],
     "holding": 1
    },
    {
@@ -1115,7 +1183,7 @@
     "say": ""
    },
    {
-    "tool": 152,
+    "tool": 11,
     "out": 0.5188,
     "deep": 0.5388,
     "wall": 0.4888,
@@ -1316,13 +1384,13 @@
       1.69718,
       0.81875
      ],
-     "minutes": 33.72126577377704,
+     "minutes": 7.924618709883927,
      "changes": 7,
      "tools": [
       218,
       22,
       346,
-      152,
+      11,
       1,
       646,
       244
@@ -1342,8 +1410,8 @@
       "bottom": -2.2937501,
       "jaws": "Y",
       "at": [
-       -0.438927950284969,
-       1.936072049715031
+       -0.4389279960327307,
+       1.9360720039672694
       ],
       "along": [
        -0.749956745734365,
@@ -1360,17 +1428,17 @@
        [
         {
          "cx": 0.7500001,
-         "cy": -0.2678149,
-         "r": 0.27439,
-         "a0": 1.8088973,
-         "sw": -0.476202
+         "cy": -0.3693236,
+         "r": 0.3738,
+         "a0": 1.7450096,
+         "sw": -0.3484265
         },
         {
          "cx": 0.8150001,
          "cy": 1e-07,
          "r": 0.0012,
-         "a0": -1.8088973,
-         "sw": 0.3248765
+         "a0": -1.7450096,
+         "sw": 0.2609888
         },
         {
          "cx": 0.7500001,
@@ -1412,7 +1480,7 @@
          "cy": 1e-07,
          "r": 0.0012,
          "a0": -1.6575719,
-         "sw": 0.3248765
+         "sw": 0.2609888
         }
        ]
       ],
@@ -1432,8 +1500,8 @@
       "jaws": "Y",
       "grip": 1.75,
       "at": [
-       -0.438927950284969,
-       1.936072049715031
+       -0.4389279960327307,
+       1.9360720039672694
       ],
       "long": 3,
       "from": -0.749956745734365,
@@ -1448,7 +1516,7 @@
       "touch": {
        "at": [
         -0.749956745734365,
-        1.936072049715031,
+        1.9360720039672694,
         -2.2937501
        ],
        "flat": [
@@ -1495,7 +1563,7 @@
       ],
       "add": [
        -0.10004335426563493,
-       -1.0874829375639776,
+       -1.087482891816216,
        0.024999900000000075
       ],
       "sure": {
@@ -1509,12 +1577,12 @@
      "box": {
       "min": [
        -0.749956745734365,
-       -0.438927950284969,
+       -0.4389279960327307,
        -2.2937501
       ],
       "max": [
        2.250043254265635,
-       1.936072049715031,
+       1.9360720039672694,
        -0.2937501
       ]
      },
@@ -1585,7 +1653,7 @@
       ],
       "add": [
        -0.10004335426563493,
-       -1.0874829375639776,
+       -1.087482891816216,
        0.024999900000000075
       ],
       "sure": {
@@ -1748,7 +1816,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 38.599125751237516,
+     "minutes": 12.8024786873444,
      "why": "",
      "words": "Begun from its top, turned 2 times, all of it made"
     },
@@ -1758,7 +1826,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 33.72126577377704,
+     "minutes": 7.924618709883927,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1785,9 +1853,9 @@
    0.73438,
    "[DRILL 118] 47/64 drill, sim tool"
   ],
-  "152": [
-   0.55118,
-   "14 mm end mill, carbide, sim tool"
+  "11": [
+   0.75,
+   "3/4 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ],
   "1": [
    0.125,
@@ -1830,7 +1898,7 @@
    "[CHAMFER 90] 1/8 90-deg spot drill, sim tool"
   ]
  },
- "made_text": "96b772582c13a8496b27ce08adb5a27c74e000258b3569a3daa55ed9157c2fd5",
+ "made_text": "7495d8defe5386e272a3fa2fa6e9dd91549c50ed0ff614cea6257c4b73d1473f",
  "title": "Shaft collar for any shaft from 1/4 to 2 in or 6 to 50 mm: clamping in one piece, in two halves, or with a set screw",
  "example": true
 }

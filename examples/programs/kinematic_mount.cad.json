@@ -1825,6 +1825,17 @@
      "words": "Begun from its top, turned 2 times, all of it made"
     },
     {
+     "id": "bolted",
+     "holdings": 3,
+     "done": true,
+     "taken": false,
+     "planned": false,
+     "minutes": null,
+     "why": "",
+     "words": "Its other side on a plate, bolted down, turned 2 times",
+     "may": true
+    },
+    {
      "id": "one",
      "holdings": 1,
      "done": false,

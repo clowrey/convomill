@@ -146,19 +146,19 @@
     "kind": "pocket",
     "n": 1,
     "z": -1.2598425196850394,
-    "tool": 118,
+    "tool": 14,
     "size": [
      4.88189,
      4.09449
     ],
-    "rpm": 2450,
-    "feed": 27,
+    "rpm": 3250,
+    "feed": 39,
     "skip": false,
     "must": false,
     "group": "clear",
     "plan": [
-     2450,
-     27
+     3250,
+     39
     ],
     "choices": [
      1,
@@ -243,19 +243,19 @@
     "kind": "pocket",
     "n": 1,
     "z": -1.4960629921259843,
-    "tool": 118,
+    "tool": 14,
     "size": [
      4.88189,
      4.09449
     ],
-    "rpm": 2450,
-    "feed": 48,
+    "rpm": 3250,
+    "feed": 39,
     "skip": false,
     "must": false,
     "group": "clear",
     "plan": [
-     2450,
-     48
+     3250,
+     39
     ],
     "choices": [
      1,
@@ -340,19 +340,19 @@
     "kind": "walls",
     "n": 1,
     "z": -1.2598425196850394,
-    "tool": 118,
+    "tool": 14,
     "size": [
      4.88189,
      4.09449
     ],
-    "rpm": 2450,
-    "feed": 57,
+    "rpm": 3250,
+    "feed": 39,
     "skip": false,
     "must": false,
     "group": "finish",
     "plan": [
-     2450,
-     57
+     3250,
+     39
     ],
     "choices": [
      1,
@@ -620,8 +620,8 @@
     "key": "spot",
     "title": "SPOT",
     "kind": "spot",
-    "n": 4,
-    "z": -0.051968503937007866,
+    "n": 8,
+    "z": -1.2992125984251968,
     "tool": 22,
     "rpm": 900,
     "feed": 8.1,
@@ -784,15 +784,15 @@
     "kind": "outline",
     "n": 1,
     "z": -1.6735433070866141,
-    "tool": 118,
-    "rpm": 2450,
-    "feed": 40,
+    "tool": 14,
+    "rpm": 3250,
+    "feed": 36,
     "skip": false,
     "must": false,
     "group": "light",
     "plan": [
-     2450,
-     40
+     3250,
+     36
     ],
     "choices": [
      1,
@@ -869,7 +869,7 @@
      6
     ],
     "notes": [
-     "light, quick cuts: 42.51 deep and 3.23 from the side. Its edges must be that long"
+     "light, quick cuts: 42.51 deep and 4.76 from the side. Its edges must be that long"
     ],
     "holding": 1
    },
@@ -879,15 +879,15 @@
     "kind": "edge",
     "n": 1,
     "z": -1.6735433070866141,
-    "tool": 118,
-    "rpm": 2450,
-    "feed": 57,
+    "tool": 14,
+    "rpm": 3250,
+    "feed": 39,
     "skip": false,
     "must": false,
     "group": "finish",
     "plan": [
-     2450,
-     57
+     3250,
+     39
     ],
     "choices": [
      1,
@@ -957,11 +957,11 @@
      157
     ],
     "options": [
-     118,
-     117,
+     14,
+     157,
+     13,
      15,
-     119,
-     157
+     156
     ],
     "notes": [],
     "holding": 1
@@ -1657,7 +1657,7 @@
     "say": ""
    },
    {
-    "tool": 118,
+    "tool": 14,
     "out": 1.7035,
     "deep": 1.7247,
     "wall": 1.6735,
@@ -1679,8 +1679,8 @@
    },
    {
     "tool": 22,
-    "out": 0.082,
-    "deep": 0.1031,
+    "out": 1.3292,
+    "deep": 1.3504,
     "wall": 0,
     "say": ""
    },
@@ -1724,7 +1724,7 @@
     "tool": 553,
     "out": 1.6146,
     "deep": 1.6358,
-    "wall": 1.5846,
+    "wall": 0.3248,
     "say": ""
    },
    {
@@ -1860,11 +1860,11 @@
       4.80315,
       2.09843
      ],
-     "minutes": 33.38497076822397,
+     "minutes": 33.43669814425527,
      "changes": 11,
      "tools": [
       214,
-      118,
+      14,
       106,
       116,
       22,
@@ -2253,7 +2253,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 46.068608798211784,
+     "minutes": 46.12033617424308,
      "why": "",
      "words": "Begun from its top, turned 3 times, all of it made"
     },
@@ -2263,7 +2263,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 33.38497076822397,
+     "minutes": 33.43669814425527,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2282,9 +2282,9 @@
    3.0,
    "3 in face mill, 6 inserts, sim tool"
   ],
-  "118": [
-   1.25,
-   "1 1/4 end mill, 4 flute, carbide, sim tool"
+  "14": [
+   0.9375,
+   "15/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini"
   ],
   "106": [
    0.10938,
@@ -2339,7 +2339,7 @@
    "[TSLOT H0.1 N0.34] 5/8 and up single-point thread mill, 3 flute, sim tool"
   ]
  },
- "made_text": "acb41bbbcaa4a8905a424a86efbb7d3256173ed40a29ee6108c24c0fcb87961d",
+ "made_text": "3c52865dee62f3dc8acef21403da468ef24bb04ef7b8986c371bec5b34d4a9a3",
  "title": "Box with a lid for electronics: round a circuit board or inside sizes, with standoffs, a seal, and openings for plugs and glands",
  "example": true
 }

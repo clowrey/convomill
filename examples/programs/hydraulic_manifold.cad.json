@@ -220,18 +220,18 @@
     "kind": "bore",
     "n": 1,
     "z": -0.0625,
-    "tool": 18,
+    "tool": 7,
     "size": [
      1.25
     ],
     "rpm": 3750,
-    "feed": 34,
+    "feed": 28.5,
     "skip": false,
     "must": false,
     "group": "bore",
     "plan": [
      3750,
-     34
+     28.5
     ],
     "choices": [
      1,
@@ -314,18 +314,18 @@
     "kind": "bore",
     "n": 1,
     "z": -0.7125,
-    "tool": 18,
+    "tool": 7,
     "size": [
      0.6875
     ],
     "rpm": 3750,
-    "feed": 34,
+    "feed": 28.5,
     "skip": false,
     "must": false,
     "group": "bore",
     "plan": [
      3750,
-     34
+     28.5
     ],
     "choices": [
      1,
@@ -395,18 +395,18 @@
     "kind": "bore",
     "n": 1,
     "z": -1.75,
-    "tool": 18,
+    "tool": 7,
     "size": [
      0.625
     ],
     "rpm": 3750,
-    "feed": 34,
+    "feed": 28.5,
     "skip": false,
     "must": false,
     "group": "bore",
     "plan": [
      3750,
-     34
+     28.5
     ],
     "choices": [
      1,
@@ -462,12 +462,9 @@
      7,
      151,
      116,
-     6,
-     8
+     6
     ],
-    "notes": [
-     "plunged: the end mill must cut to its centre"
-    ],
+    "notes": [],
     "holding": 1
    },
    {
@@ -608,7 +605,7 @@
     "holding": 1
    },
    {
-    "key": "edge",
+    "key": "edge wide",
     "title": "FINISH THE OUTLINE 4.000 \u00d7 2.500",
     "kind": "edge",
     "n": 1,
@@ -624,78 +621,10 @@
      34
     ],
     "choices": [
-     1,
-     2,
-     3,
-     4,
-     5,
-     6,
-     7,
-     8,
-     9,
-     10,
-     11,
-     12,
-     13,
-     14,
-     15,
-     16,
-     17,
-     18,
-     19,
-     20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
-     110,
-     111,
-     112,
-     113,
-     114,
-     115,
-     116,
-     117,
-     118,
-     119,
-     120,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
-     143,
-     144,
-     145,
-     146,
-     147,
-     148,
-     149,
-     150,
-     151,
-     152,
-     153,
-     154,
-     155,
-     156,
-     157
+     11
     ],
     "options": [
-     11,
-     155,
-     154,
-     19,
-     10
+     11
     ],
     "notes": [],
     "holding": 1
@@ -2243,7 +2172,7 @@
     "say": ""
    },
    {
-    "tool": 18,
+    "tool": 7,
     "out": 1.78,
     "deep": 1.8,
     "wall": 1.0375,
@@ -2392,13 +2321,13 @@
       2.75,
       2.25
      ],
-     "minutes": 14.201653329274873,
+     "minutes": 16.678504098174756,
      "changes": 7,
      "tools": [
       214,
       22,
       321,
-      18,
+      7,
       607,
       11,
       244
@@ -3024,7 +2953,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 37.33409757932035,
+     "minutes": 39.810948348220236,
      "why": "",
      "words": "Begun from its top, turned 5 times, all of it made"
     },
@@ -3034,7 +2963,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 14.201653329274873,
+     "minutes": 16.678504098174756,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -3061,9 +2990,9 @@
    0.34375,
    "[DRILL 118] 11/32 drill, sim tool"
   ],
-  "18": [
-   0.6,
-   "0.6 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  "7": [
+   0.5,
+   "1/2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ],
   "607": [
    0.495,
@@ -3094,7 +3023,7 @@
    "[TSLOT H0.08 N0.25] 1/2 and up single-point thread mill, 3 flute, sim tool"
   ]
  },
- "made_text": "cdb6a297b1270e702ed67581e708f79ce5bb914aa2e284eb491d1aab5b23c0f8",
+ "made_text": "1fbdda8abc203d0e285e41001f4f3f507347298211e0ed4f9abbb57f72afe18c",
  "title": "Hydraulic manifold: a valve cavity on top, crossing bores, and a threaded port in each of its four sides",
  "example": true
 }

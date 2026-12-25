@@ -236,8 +236,58 @@
     "holding": 1
    },
    {
-    "key": "edge",
+    "key": "edge wide",
     "title": "FINISH THE OUTLINE 2.250 \u00d7 2.000",
+    "kind": "edge",
+    "n": 1,
+    "z": -1.27,
+    "tool": 9,
+    "rpm": 2150,
+    "feed": 16,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     2150,
+     16
+    ],
+    "choices": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     17,
+     18,
+     113,
+     114,
+     115,
+     116,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152
+    ],
+    "options": [
+     9,
+     18,
+     8,
+     152,
+     7
+    ],
+    "notes": [
+     "all but what is too narrow for it: T16 cuts that"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "edge",
+    "title": "FINISH THE OUTLINE 2.250 \u00d7 2.000, ONLY NARROW PLACES",
     "kind": "edge",
     "n": 1,
     "z": -1.27,
@@ -326,6 +376,7 @@
      109
     ],
     "notes": [
+     "only where the bigger one can't get",
      "light, quick cuts: 0.4233 deep and 0.012 from the side. Its edges must be that long",
      "reaches 1.270 down, over 4 times the tool's diameter"
     ],
@@ -645,7 +696,7 @@
       2.2,
       1.6
      ],
-     "minutes": 14.69649585956708,
+     "minutes": 13.391178168517625,
      "changes": 4,
      "tools": [
       214,
@@ -792,7 +843,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 17.666642150648585,
+     "minutes": 16.36132445959913,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -802,7 +853,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 14.69649585956708,
+     "minutes": 13.391178168517625,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -834,7 +885,7 @@
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ]
  },
- "made_text": "940afecab4a9486a08885268033273fb0d4a6dcfe688f9165e0c57328ff5fe61",
+ "made_text": "5e841955ae7048db0a05f3fc034d801f006400fe1aa958e56e5dc4fc6c897212",
  "title": "Step block for the mill's table, and the strap clamp whose heel stands on it: stairs that hold a clamp at any height",
  "example": true
 }
