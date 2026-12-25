@@ -24,7 +24,7 @@
 1. The page and one style sheet. It is painted then, still empty.
 2. [page/first_look.js](../page/first_look.js), which needs only the 3D view, and the answers that [first_answers.py](first_answers.py) made: the part is seen and can be turned.
 3. [page/page.js](../page/page.js) and all its modules. They were fetched meanwhile, behind the others.
-4. Python for the service, when the page stands. On a line that is paid for by the megabyte: at the first touch.
+4. Python for the service: when the page stands, on a quick line behind the exact picture (they hold each other up), and at the first touch on a line that is paid for by the megabyte. Whoever needs it earlier gets it at once.
 5. The 50 MB that build a part: when somebody makes or changes one, or by themselves on a quick line ([soon.js](../page/part-engine/soon.js)).
 
 [test_first_chain.py](../tests/online-copy/test_first_chain.py) fails when 1 to 3 grow.

@@ -10,7 +10,8 @@ export function startView(box) {
   viewer.setView('iso');
   return viewer;
 }
-export const startMetal = (viewer, hold = false) => createStockHd(viewer.gl, { ready: () => viewer.requestRedraw(), wait: 2500, hold });
+const built = () => { if (globalThis.window && window.dispatchEvent && globalThis.Event) window.dispatchEvent(new Event('exact-view')); };          // (the online copy's Python waits for that: offline.js)
+export const startMetal = (viewer, hold = false) => createStockHd(viewer.gl, { ready: () => { viewer.requestRedraw(); built(); }, wait: 2500, hold });
 /** another one, beside the picture: only for the heights of a cut */
 export const heightsOnly = (viewer) => createStockHd(viewer.gl, { heights: true });
 /** all of the cuts at once, the top up: what stock_hd.js is given. key: the program's; ended: endedIn() in holdings.js; mine: the moves of the first holding */

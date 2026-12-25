@@ -2658,7 +2658,8 @@ async function checkCut() {
     checking = true;
     renderCard();
     // (who comes to the online copy for the first time wants to turn the part and to see it cut: that comes first)
-    if (window.publicCopy && !checkedOnce) await breath.still(2500);
+    // (firstWork: on a quick line, when the exact picture and the service are there: offline.js)
+    if (window.publicCopy && !checkedOnce) { const work = window.firstWork; if (work) await work; await breath.still(work ? 500 : 2500); }
     checkedOnce = true;
     if (no === checkNo && !stage.busy && !aside) await stage.checkSoon(breath);
     if (no === checkNo && !stage.busy && !aside && wholeNow()) await wholeCheck.lookSoon(breath);

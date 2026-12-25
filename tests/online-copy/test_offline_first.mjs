@@ -17,10 +17,10 @@ const FILE = { mark: 'm1', seed: 1000, program: 'a.dp', state: STATE, answers: {
 
 /** offline.js in a page of its own. kept: what is in the browser's IndexedDB, told: in its localStorage, files: what the host has, mark: what the page names (null: a page that waits),
  * late: how many timers are over before the store answers, as on a phone that is busy (then all timers are over at once) */
-function open({ kept = {}, told = {}, session = {}, files = { 'f/a.dp.json': FILE }, mark = 'm1', late = 0, line = undefined } = {}) {
+function open({ kept = {}, told = {}, session = {}, files = { 'f/a.dp.json': FILE }, mark = 'm1', late = 0, line = undefined, quick = false } = {}) {
   const then = async (f) => { await null; for (let i = 0; i < late; i += 1) await new Promise((r) => { setTimeout(r); }); f(); };
   const heard = {}, said = [], added = [], g = {
-    performance, console: { log() {}, warn() {}, error() {} }, setTimeout: late ? (f, _ms, ...a) => setTimeout(f, 0, ...a) : setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {}, Response, Event, EventTarget, MessageEvent, atob, Uint8Array, JSON, navigator: { userAgent: 'x', connection: line }, localStorage: told, location: { reload: () => said.push('reload') }, sessionStorage: { getItem: (k) => session[k] ?? null, setItem: (k, v) => { session[k] = v; }, removeItem: (k) => { delete session[k]; } }, encodeURIComponent,
+    performance: { now: () => performance.now(), getEntriesByType: () => Array.from({ length: 200 }, (_v, i) => ({ transferSize: 6000, startTime: 50 + i / 10, responseEnd: quick ? 250 : 1100 })) }, console: { log() {}, warn() {}, error() {} }, setTimeout: late ? (f, _ms, ...a) => setTimeout(f, 0, ...a) : quick ? (f, ms, ...a) => setTimeout(f, ms / 20, ...a) : setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {}, Response, Event, EventTarget, MessageEvent, atob, Uint8Array, JSON, navigator: { userAgent: 'x', connection: line }, localStorage: told, location: { reload: () => said.push('reload') }, sessionStorage: { getItem: (k) => session[k] ?? null, setItem: (k, v) => { session[k] = v; }, removeItem: (k) => { delete session[k]; } }, encodeURIComponent,
     addEventListener: (n, f) => { (heard[n] ||= []).push(f); }, dispatchEvent: (e) => { said.push(e.type); for (const f of heard[e.type] || []) f(e); }, EventSource: class {},
     fetch: async (u) => (files[u] ? new Response(JSON.stringify(files[u])) : new Response('<!doctype html>', { status: 200 })),
     indexedDB: { open: () => { const r = {}; then(() => { r.result = { close() {}, transaction: () => { const tr = { objectStore: () => ({ getAllKeys: () => ({ result: Object.keys(kept) }), get: (k) => ({ result: kept[k] }) }) }; queueMicrotask(() => tr.oncomplete()); return tr; } }; r.onsuccess(); }); return r; } },
@@ -69,6 +69,22 @@ test('over a line that is paid for by the megabyte Python waits for the first to
   const p = open({ line: { type: 'cellular' } });
   p.g.fetch('/api/history?name=x'); await soon();
   assert.equal(p.g.worker.sent[0].dear, true);
+});
+
+test('on a quick line: the exact picture, then Python, and then the check of the cut', async () => {
+  const begin = async () => { const p = open({ quick: true }), tell = (n) => { for (const f of p.heard[n] || []) f({}); }; listen(p); await soon(); tell('part-seen'); p.stands(); await soon(20); assert.equal(p.g.worker, undefined, 'the long shader comes first'); return { p, tell }; };
+  const one = await begin(); let work = false; one.p.g.firstWork.then(() => { work = true; });
+  one.tell('exact-view'); await soon();
+  assert.equal(one.p.g.worker.sent.length, 1);
+  assert.equal(work, false);
+  await one.p.boots(STATE);
+  assert.equal(work, true);
+  const slow = await begin(); await soon(230);          // (4 s, twenty times as fast here)
+  assert.equal(slow.p.g.worker.sent.length, 1, 'a display that takes long over its shader is not waited for');
+  const asks = await begin(); asks.p.g.fetch('/api/history?name=x'); await soon();
+  assert.equal(asks.p.g.worker.sent.length, 1, 'nor by somebody who needs the service');
+  const far = open(); listen(far); await soon(); for (const f of far.heard['part-seen']) f({}); far.stands(); await soon();
+  assert.deepEqual([far.g.worker.sent.length, far.g.firstWork], [1, undefined], 'on a slow line it begins when the page stands');
 });
 
 test('what only the service can do waits for it, and is said when somebody asked for it', async () => {

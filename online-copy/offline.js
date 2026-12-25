@@ -185,15 +185,24 @@
     save();
   }, 5000);
 
-  // The page and its picture come before Python's 10 MB: it begins when the page stands (page.js: 'page-stands'), on a quick line when the part is seen, or as soon as something is asked for that only it can say. Over a line
+  // The page and its picture come before Python's 10 MB: it begins when the page stands (page.js: 'page-stands'), on a quick line when the exact picture is there, or as soon as something is asked for that only it can say. Over a line
   // that is paid for by the megabyte it waits for the first touch
   const line = navigator.connection, dear = !!line && (line.saveData || line.type === 'cellular');
   let begin = () => {};
   const wanted = new Promise((r) => { begin = r; });
-  // (a quick line has nothing else to do from the first picture on: what the page needs is here)
-  const quick = () => performance.getEntriesByType('resource').some((q) => made && q.name.includes(`/${made.first}`) && q.transferSize > 50000 && q.transferSize / (q.responseEnd - q.requestStart) > 2000);
-  if (!dear) window.addEventListener('part-seen', () => { if (quick()) begin(); }, { once: true });
-  for (const n of dear ? ['pointerdown', 'keydown'] : ['page-stands']) window.addEventListener(n, () => begin(), { once: true, capture: true });
+  // On a quick line the processor is what everybody waits for, and Python and the long shader of the exact picture hold each other up: so one comes after the other, and page.js begins
+  // its check of the cut behind both (window.firstWork). A display that takes long over its shader is not waited for. On a slow line the download is what takes long: there it begins at once
+  // (over all files together: they share the line, and one alone says nothing. 2000 bytes a millisecond, as soon.js has it)
+  const quick = () => { const all = performance.getEntriesByType('resource').filter((q) => q.transferSize > 0 && q.responseEnd > 0), sum = all.reduce((n, q) => n + q.transferSize, 0); return sum > 300000 && sum / (Math.max(...all.map((q) => q.responseEnd)) - Math.min(...all.map((q) => q.startTime))) > 2000; };
+  const EXACT_MS = 4000, WORK_MS = 9000, after = (ms) => new Promise((r) => { setTimeout(r, ms); }), heard = (n) => new Promise((r) => { window.addEventListener(n, r, { once: true }); });
+  let inOrder = false;
+  if (!dear) window.addEventListener('part-seen', () => {
+    if (!quick()) return;
+    inOrder = true;
+    const exact = Promise.race([heard('exact-view'), after(EXACT_MS)]).then(() => begin());
+    window.firstWork = Promise.race([Promise.all([exact, ready.catch(() => {})]), after(WORK_MS)]);
+  }, { once: true });
+  for (const n of dear ? ['pointerdown', 'keydown'] : ['page-stands']) window.addEventListener(n, () => { if (!inOrder) begin(); }, { once: true, capture: true });
   if (!dear) setTimeout(() => begin(), 12000);
   const ready = (async () => {
     const f = await first, from = f && { program: f.program, seed: f.seed };
