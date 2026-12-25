@@ -70,12 +70,9 @@ one = 1 / 25.4 if mm else 1
 said = lambda v: f"{v / one:.3g} mm" if mm else f"{v:.3f} in"          # noqa: E731
 D = bore * one
 # the usual keyway, and the set screws that go with it: up to this bore, width, depth in the hub, screw, how wide that is
-KEYS_INCH = [(0.4375, 0.09375, 0.046875, "#8-32", 0.164), (0.5625, 0.125, 0.0625, "#10-24", 0.19), (0.875, 0.1875, 0.09375, "1/4-20", 0.25), (1.25, 0.25, 0.125, "5/16-18", 0.3125), (1.375, 0.3125, 0.15625, "5/16-18", 0.3125),
-             (1.75, 0.375, 0.1875, "3/8-16", 0.375), (2.25, 0.5, 0.25, "1/2-13", 0.5), (2.75, 0.625, 0.3125, "5/8-11", 0.625), (3.25, 0.75, 0.375, "3/4-10", 0.75), (3.75, 0.875, 0.4375, "3/4-10", 0.75)]
-KEYS_MM = [(8, 2, 1, "M3", 0.118), (10, 3, 1.4, "M4", 0.157), (12, 4, 1.8, "M4", 0.157), (17, 5, 2.3, "M5", 0.197), (22, 6, 2.8, "M6", 0.236), (30, 8, 3.3, "M6", 0.236), (38, 10, 3.3, "M8", 0.315), (44, 12, 3.3, "M10", 0.394),
-           (50, 14, 3.8, "M10", 0.394), (58, 16, 4.3, "M12", 0.472), (65, 18, 4.4, "M12", 0.472), (75, 20, 4.9, "M12", 0.472), (85, 22, 5.4, "M12", 0.472), (95, 25, 5.4, "M16", 0.63)]
 need(bore > 0, "type how wide it is", "bore")
-row = next((r for r in (KEYS_MM if mm else KEYS_INCH) if bore <= r[0] + 1e-6), None)
+keys = KEYS_MM if mm else KEYS_INCH
+row = next((r for r in keys if bore <= r[0] + 1e-6), None)
 need(row or keyway == "own", f"there is no usual keyway for so wide a bore: up to {'95 mm' if mm else '3.75 in'}. Choose none or own", "bore")
 need(keyway != "usual" or bore >= (6 if mm else 0.3125), f"there is no usual keyway for so small a bore: from {'6 mm' if mm else '0.3125 in'}. Choose none or own", "bore")
 wide, deep = (0, 0) if keyway == "none" else (key_wide * one, key_deep * one) if keyway == "own" else (row[1] * one, row[2] * one)
@@ -86,7 +83,7 @@ inside = D + 2 * deep                               # the bore with its keyway
 widest = 2 * root if hub == "none" else most        # what it has to stay in
 # the biggest bore that has room, each with its usual keyway
 fits = lambda k: min(widest - 2 * k - 0.14, (widest - 2 * k) / 1.2)          # noqa: E731
-best = max([min(r[0] * one, fits(r[2] * one)) for r in (KEYS_MM if mm else KEYS_INCH)]) if keyway == "usual" else fits(deep)
+best = max([min(r[0] * one, fits(r[2] * one)) for r in keys]) if keyway == "usual" else fits(deep)
 need(inside + 2 * wall <= widest + 1e-6, f"too big for {n} teeth of this chain{' without a hub' if hub == 'none' else ''}: at most {said(floor(best / one * 100) / 100 * one)}{' with its keyway' if deep else ''}", "bore")
 
 step = 5 / 25.4 if mm else 0.125                    # hubs go up in these steps
@@ -134,7 +131,7 @@ else:
 if screws != "none":
     need(HD, "they need a hub", "screws")
     need(row, "there is no usual screw for so wide a bore", "screws")
-    screw, big = row[3:]
+    screw, big = row[3], row[4] * one
     need(high >= big + 0.1, f"the hub is too short for a {screw} screw: at least {said(thick + big + 0.1)} long", "screws")
     need((HD - inside) / 2 >= 0.6 * big, f"the hub's wall is too thin for a {screw} screw", "screws")
 

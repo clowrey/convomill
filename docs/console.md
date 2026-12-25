@@ -691,7 +691,7 @@ to be cut, from every side that is needed, and writes it as one program that sto
   chamfers, broken edges, down ramps, or where a feed was typed. A new feed is only written where it is at least a quarter more, and the program gets no more than 7 % longer by it.
   In conversational programs the control's own cycles for frames, circles and holes have one feed, and stay as they are.
   `for-developers/check_load.mjs STATIC FOLDER [NAME ...]` looks at the finished programs in its own way, from the text alone, over all holdings: too much metal at once, slots too deep, plunges, rapid moves through metal, drills fed too fast, taps and reamers without
-  a hole for them, cuts in the air and cuts made twice. `DP=1` with `linuxcnc/get-linuxcnc/lcnc-env.sh` does it for conversational programs, as LinuxCNC runs them. A plain hole far down beside a wall is drilled from the other side.
+  a hole for them, cuts in the air and cuts made twice. `DP=1` with `linuxcnc/get-linuxcnc/lcnc-env.sh` does it for conversational programs, as LinuxCNC runs them. A plain hole far down beside a wall is drilled from the other side. Holes in walls that stand across from each other are each made from outside, though the first side sees the far ones through its own; two of the same line are one stroke, up to twelve times as deep as they are wide.
 - *One text*, G-code and conversational: `(HOLDING 2 OF 3: BOTTOM UP)`, the tool up over this piece and the next one and at its back corner, spindle and coolant off, what to do in words, `M0`,
   then the holding's own offset (G54, G55, ...) and its first tool. A tool that stays in over a turn is said again and is no change.
 - *Zero after a turn, against the stop*: the piece always touches the vise's stop, its fixed jaw and the parallels, so each holding's zero is the first one's and a known difference (other parallels are counted in); it stands in the program,
@@ -1985,19 +1985,24 @@ the colour that says where the program comes from.
 
 ### The examples
 
-54 parts, each with its block, its program and sizes to change. `examples/parts/NAME.py` is the part, `examples/make_parts.py NAME` makes its program again (into `examples/programs`), `examples/example_pictures.py` its small picture.
+67 parts, each with its block, its program and sizes to change. `examples/parts/NAME.py` is the part, `examples/make_parts.py NAME` makes its program again (into `examples/programs`), `examples/example_pictures.py` its small picture.
 After a new one also `python3 program_list.py`; which come first in the list is `BEST` in `page/library/program_list.js`.
 
 | Example | What it is | Holdings | Program |
 | --- | --- | --- | --- |
 | `angle_gauge` | Angle gauge: a half disc with an engraved scale from 0 to 180 degrees and an arm's pivot, edges broken | 2 | conversational |
 | `angle_plate` | Angle plate with a web: two legs at a right angle, two slots for clamping bolts in each, a hole in the web to hang it by | 4 | G-code |
+| `axle_hub` | Hub for a kart or cart axle: holds a wheel, a sprocket or a brake disc, by a clamping slit or a key. See [below](#usual-parts-by-their-sizes) | 4 | G-code |
 | `bearing_block` | Bearing block for a 22 mm bearing: reamed for two dowels, four tapped holes, its number engraved, edges broken | 1 | conversational |
 | `bearing_housing` | Housing for a ball bearing, 608 and 6000 to 6206: a square or round flange, or a pillow block, with fit, holding ring and screws | 2 | G-code |
 | `bearing_seal_housing` | A housing for a 1-3/8 ball bearing, 5 x 4 x 3/4 aluminum, sealed by an O-ring under its cover | 2 | conversational |
 | `belt_pulley` | Toothed belt pulley: GT2, HTD, T5, T10, XL and L, any number of teeth, with screws for its flanges | 3 | G-code |
 | `bicycle_stem` | Bicycle stem, made lying on its side: a clamp with a split and two screws for the steerer tube, a half round seat for the handlebar, a window that saves weight | 5 | G-code |
+| `brake_disc` | Brake disc with holes or slots for cooling and marks that show the wear, or the carrier that joins it to its hub | 1 | G-code |
+| `bus_bar` | Bus bar or terminal bar in copper or aluminum: from the current or your own section, with holes for its bolts | 1 | G-code |
+| `cam` | Plate cam for a roller: lift, angles and curve, or a table | 4 | G-code |
 | `camera_plate` | Quick release plate for a camera: bevelled sides for the clamp, a slot for the camera's screw, two threads for stops, a recess for rubber | 2 | conversational |
+| `cell_holder` | Holder for round cells or tubes: 18650, 21700 and others in rows or like honeycomb, with slots for the links and holes for its posts | 2 | G-code |
 | `clock_wheel` | Clock wheel, or the pinion it drives, with cycloidal teeth of BS 978: any count, module and bore | 1 | G-code |
 | `collet_block` | Square collet block: a bore right through with a seat at its mouth, a set screw, and a number at each of its four sides | 3 | conversational |
 | `collet_rack` | Rack for ER collets or end mills: as many rows and columns of pockets as you like | 1 | conversational |
@@ -2005,19 +2010,24 @@ After a new one also `python3 program_list.py`; which come first in the list is 
 | `dished_tray` | Dished tray: a round hollow like the inside of a ball, a rounded rim, cut with a ball end mill | 3 | G-code |
 | `drawer_pull` | Drawer pull with a bowed grip: rounded along its edges, two M4 threads in its feet | 3 | G-code |
 | `drill_gauge` | Drill gauge: holes from 1/8 to 1/2 inch in steps of 1/16, each with its size engraved, edges broken | 2 | conversational |
+| `drive_plate` | Plate with a square, hexagon or spline hole, its corners cleared for a round cutter | 1 | G-code |
 | `drone_frame` | Drone frame from 3 mm plate: four arms with windows and motor mounts, held by tabs in a ring | 1 | G-code |
 | `electronics_box` | Small case for a circuit board: a deep pocket, four posts in its corners with threads for the lid | 2 | G-code |
 | `enclosure_lid` | Lid for the case electronics_box: a lip, sunk screws, openings for a plug and a cable | 2 | G-code |
+| `enclosure` | Box with a lid for electronics: round a circuit board or inside sizes, with standoffs, a seal, and openings for plugs and glands | 4 | G-code |
 | `flange_hub` | Round flange with a raised hub, a bore through it and a ring of screw holes | 3 | conversational |
+| `front_panel` | Front panel for instruments: 19 in rack or your own size, with openings for meters, buttons, plugs and fans, and engraved words | 1 | G-code |
 | `gear_rack` | Gear rack with holes to screw it on; its ends meet the next rack tooth for tooth | 2 | G-code |
 | `gearbox_cover` | Gearbox cover: a bearing seat in the middle and one beside it, ribs between hub and rim, an O-ring groove, a bolt circle and two dowel holes | 2 | G-code |
 | `gearmotor_bracket` | Bracket for a 37 mm gear motor, milled from a thick bar, with slots to tighten the belt | 3 | conversational |
 | `gripper_finger` | Finger for a robot's gripper: a V across its tip, two steps, a slot and two counterbored holes, a key slot underneath | 2 | conversational |
 | `heat_exchanger_plate` | Heat exchanger plate: a long channel winding to and fro, a groove for its seal, two threaded ports from below, screw holes round the edge | 2 | G-code |
-| `heat_sink` | Heat sink: straight fins with slots between them, and a screw hole at each end | 1 | G-code |
+| `heat_sink` | Heat sink: straight fins with slots between them, by its sizes or by the heat it has to carry off, with holes for usual parts | 1 | G-code |
+| `hinge` | Hinge from solid metal: two leaves that go into one another, for a pin of a usual size, with sunk screws | 3 | G-code |
 | `hydraulic_manifold` | Hydraulic manifold: a valve cavity on top, crossing bores, and a threaded port in each of its four sides | 6 | conversational |
 | `intake_flange` | Intake flange for two oval ports: rounded entries, raised gasket faces, M8 studs | 2 | G-code |
 | `kinematic_mount` | Mirror mount for a 1 in mirror: two fine threads to tilt it, a ball seat to turn on, two springs | 3 | conversational |
+| `lever` | Lever, arm or link: two or three bores at any distance and angle, the arms pocketed | 3 | G-code |
 | `motor_adapter` | Motor adapter, put together on the page with Build: change its numbers with Change the part | 1 | conversational |
 | `motor_bearing_plate` | Mounting plate for a NEMA 23 motor, put together with Ready-made: its ring and its screws, and a bearing for its shaft in the middle | 1 | conversational |
 | `motor_mount` | Mounting plate for a NEMA 17 motor: pilot bore, motor screws with sunk heads, four holes to bolt it down | 1 | G-code |
@@ -2025,12 +2035,14 @@ After a new one also `python3 program_list.py`; which come first in the list is 
 | `name_plate` | Name plate: two lines of letters with serifs, carved with a V tool, in a plate with round corners and two holes | 1 | G-code |
 | `pillow_block` | Pillow block, the lower half: a half bore, slots in its feet, a grease port that meets the bore | 3 | conversational |
 | `pipe_flange` | Pipe flange: ASME class 150 or EN PN16, slip-on or blind, 1/2 to 4 in, or a bolt circle of your own | 3 | G-code |
+| `port_manifold` | Manifold block for air or oil: a bore through it, with ports for pipe fittings on top and in front | 4 | G-code |
 | `pump_cover` | Pump cover: O-ring groove round a shallow chamber, and screw holes on a circle | 3 | G-code |
 | `ring_gear` | Ring gear with teeth inside, and holes to screw it down: any size, module or diametral pitch | 3 | G-code |
 | `sensor_mount` | Sensor mount, cut from four sides: a pocket on top, three M5 threads in the front, a cable slot in the right side, a seat below | 4 | conversational |
 | `shaft_collar` | Shaft collar, 1/4 to 2 in or 6 to 50 mm: clamping in one piece, in two halves, or with a set screw | 4 | G-code |
 | `shaft_coupling` | Rigid shaft coupling for two shafts, also of two sizes: clamping, or with set screws | 4 | G-code |
 | `soft_jaw` | Soft jaw for a 6 inch vise: two counterbored screw holes and a step that holds thin parts | 1 | conversational |
+| `spacer` | Spacer, washer, shim, bushing or standoff for any screw or shaft | 1 | G-code |
 | `spindle_plate` | Mounting plate for a router's spindle: a big bore, four long slots to move it up and down, pockets that save weight, a name | 2 | conversational |
 | `sprocket` | Sprocket for any usual roller chain, inch or metric: 9 to 60 teeth with bevelled sides, bore, keyway, hub, set screws, holes. See [below](#the-sprocket) | 3 | G-code |
 | `spur_gear` | Spur gear in any size: module or diametral pitch, hub, bore, keyway. Its mate, a sector or a pair too | 3 | G-code |
@@ -2044,6 +2056,7 @@ After a new one also `python3 program_list.py`; which come first in the list is 
 | `vise_jaw` | Soft jaw for a 4 or 6 in vise with its bolt holes: plain, with a step, or with a V | 2 | G-code |
 | `window_cover` | Round cover with a window, put together with Ready-made: an O-ring groove round the window, six sunk screws | 1 | conversational |
 | `work_stop` | Work stop for the mill table: a tongue for its slot, and a 1/2 rod at two heights | 4 | conversational |
+| `wrench` | Open-end wrench with a size at each end, its sizes engraved | 1 | G-code |
 
 ### The sprocket
 
@@ -2419,7 +2432,7 @@ The fields under a part's card are the plain numbers at the top of its Python (`
 and gets a program beside it.
 
 - *Choices*: a text whose comment says what there is, `chain = "40"  # Chain: 25 | 35 | 40`, is a list, and `bevel = True  # Sides bevelled` is yes or no. The comment line over a group of sizes is its title: `# More: clamps` is folded away, and
-  `# Own hub, for hub = own` (or `= own or bolted`) is there only with that choice.
+  `# Own hub, for hub = own` (or `= own or bolted`) is there only with that choice. A line `# typed_in is for: high, long` names the lengths that a choice of mm or inch (or bar or psi) is for: choosing the other one turns the numbers over, and the part stays as big as it was.
 - *What does not go together* the part's own Python says, before it builds anything: `need(bore < hub, "too big for this hub", "bore")` (`mill.py`). The page puts it at the field of that name (`saidOf()`).
 - *What can't be meant* is refused at its field before anything is built: less than nothing, 5.5 slots (`oddSizes()` in `page/part/size_sense.js`). What the kernel says of a part that can't be built is said in plain words, with the size that was
   typed (`whyNot()`), and a part that would fall into pieces is not planned (`piecesOf()`).
@@ -2466,12 +2479,39 @@ example (`examples/parts/NAME.py`) whose first lines are choices with a value th
 | `t_nut` | DIN 508, 8 to 22 mm: three makers' tables. 7/16, 9/16, 11/16 and 13/16 in: ASME B5.1, from one source, and within 0.05 in of what a maker sells. 5/8 in: two makers, that standard has no such slot |
 | `vise_jaw` | bolts 2-1/2 in apart (4 in vise, 3/8 in) and 3-7/8 in (6 in vise, 1/2 in): two makers. How far they are from the underside, 0.687 and 0.937 in, is from one: measure yours |
 | `step_block` | our own sizes, about as clamping sets have them |
+| `enclosure`, `front_panel` | Seal: the grooves of *Ready-made* (AS568, five tables; metric, three makers), closed by a flat lid. D-sub: CECC 75 301-802 out of a maker's catalog, its screws' distance in another maker's too. The 24 mm housing: one maker's drawing. Glands screw into the wall: M12, M16, M20, M25 x 1.5. Meters: DIN 43700. Rack: EIA-310. Raspberry Pi: its maker's drawings (for the Zero another table has 22 mm where we have 23). Arduino Uno: one source. Walls, standoffs and lid are our own rule |
+| `heat_sink` | By the heat: a table of volumes (500 to 800 cubic centimetres for a degree and a watt in still air, 150 to 250 at 1 m/s, 80 to 150 at 2.5 m/s), which two sources print. It is rough, and the part says so. Solid state relay, 47.6 mm: two makers. SOT-227, 30.2 mm: one source |
+| `bus_bar` | Inch bars in copper: the Copper Development Association's table, 30 °C over 40 °C air, 60 Hz. Metric bars: DIN 43671 for bare copper (two makers print it) and DIN 43670 for aluminum (one), 65 °C in 35 °C air. Aluminum in inches is reckoned: 0.78 of copper, as the two DIN tables have it. Bolts are our own rule |
+| `cell_holder` | cells as big as they get with their sleeve, from data sheets: 18.6, 21.3, 26.5, 32.7, 46.3 mm. They differ: measure yours |
+| `port_manifold` | NPT: the taps' own depth (ASME B1.20.1). G: ISO 228 for the thread, two tables; how deep is ours. SAE: the table of ISO 11926-1 with the O-ring's mouth. The wall for the pressure: from the bore and the pressure, with a quarter of what 6061-T6 stands |
+| `hinge` | our own rule: a wall round the pin of nearly half its thickness, the leaf three quarters of it |
+| `axle_hub` | Bolt circles (`BOLT_PATTERNS`): 2-7/8, 3.228, 5-1/4, 4, 2-13/16 (four screws) and 2-1/2 in (three, American kart wheels), 58, 67 and 114 mm from two sellers or makers each; 3 in from one. Some hubs for 114 mm discs are sold with 115 mm: measure. Keys: ANSI B17.1; metric kart axles from 30 mm on have 8 mm keys whatever their size (two makers), some have 6 mm. Length, flange and the hub's diameter are our own rule, from what the clamping screw's head needs |
+| `brake_disc` | Outside, thickness and screws are typed. The holes, the slots, the ring for the pads and the marks are our own rule |
+| `spacer` | Outside of the washers: ISO 7089 (two sources); inch, the narrow ones of ASME B18.22.1: #6, #8 and 3/4 from two, the others from one. Pressed in: p6 of ISO 286 |
+| `lever` | Walls, rim and web are our own rule |
+| `cam` | Cycloidal, harmonic and even speed by their formulas; the table's numbers by a closed smooth curve that never goes past them, so that the roller stands still where the lift stays the same. The cam is as small as it can be with the roller pushed no steeper than 30 degrees and the curve gentle enough for it |
+| `drive_plate` | Splines with straight sides: ISO 14, light and medium row, from its two editions |
+| `wrench` | Openings: ISO 691, class 1, the same in its editions of 1997 and 2005. Heads a little smaller than ISO 3318 allows |
 
 - **The slit of a collar or coupling** is as wide as a stout end mill needs, 0.1 to 0.27 in, where a maker's saw leaves 0.06: a cutter that thin would take hours in steel. A collar is cut from the top, a coupling's slit from both ends.
 - **One half of a collar** is its own other half, turned half round. Its bore is truly round only when the two are screwed together and finished.
-- **Not made**: V-belt pulleys. Their groove runs round the rim under its edge, and nothing that comes from above gets there; it is lathe work. A keyway in a coupling is not planned: narrow and that deep, it is broached.
-- **Proof**: `examples/makers.py [KIND ...] [--to FOLDER]` builds eight or nine sizes of each, measures them on the solid against what makers' lists say, and tries what has to be refused; `test_makers.py` does two of each and every choice. With `--to` it writes the jobs for `check_sides.mjs`, `check_load.mjs` and
+- **What several of them need** is in one place, `planner/python/machine_parts.py`: screws and the room for their heads, keyways, bolt circles, clamping screws, bores with a fit, seals, plugs and ports. `screw_room("1/4-20")`, `usual_key(25, "mm")`, `keyed_bore(D, long, "H7", wide, deep)`, `bolt_circle(3, 6, 0.27, 0.5)`, `screw("M4").hole`, `screw_hole("M4", 5, "flat", at=[...])`, `cord("2 mm").deep`, `opening("D-sub 9", at, "-Y", 5)`, `port("1/4 NPT").room`, `port_hole("SAE 6", at, "+Z")`. `mill.py` hands them on, so a script of one's own can have them.
+- **The box** has round corners inside, so wide that the lid's screws stand beside them, outside of the seal, and the cord nowhere bends sharply. A stout end mill clears it. Box and lid are two parts from the same sizes: *Make: box*, then *Make: lid*. Openings are made with the box on its side; over 80 mm (3.15 in) deep it is refused.
+- **G threads** are drilled only and tapped by hand: their flanks stand at 55 degrees, and the thread mills in the tool table cut 60. **The mouth of an SAE port**, where its O-ring lies, is not in the program: its wall stands at 12 or 15 degrees, and an end mill leaves metal there. The part says its sizes for a port tool.
+- **A hinge** is milled from solid metal: round its knuckles standing on end, the gaps between them lying down.
+- **Not made**: openings for snap-in plugs (they click into thin sheet), and V-belt pulleys. Their groove runs round the rim under its edge, and nothing that comes from above gets there; it is lathe work. A keyway in a coupling is not planned: narrow and that deep, it is broached.
+- **A hub's slit** goes right through hub and flange, as in the hubs of karts, opposite the key. It is as wide as an end mill needs that goes so deep, 0.13 to 0.5 in. Where the bolt circle lies over the axle (58 mm and a 50 mm axle) the axle stops at a floor, the slit ends there, and the threads go into the floor.
+  Long hubs get two clamping screws. Beside a flange that stands far out, as for 5-1/4 in, there is one: what cuts the seat of a lower one's head would run into the flange. The page still says when a tap or drill has to stick out far to pass the flange.
+- **A hub's wheel screws**: where the hub stands over their circle the threads come from the flat side and end in the flange, which gets thicker for that. Over it they would come out in the hub's side.
+  Between the axle and the seat of the clamping screw's head at least 0.09 in is left.
+- **A hub's keyway** goes deeper than the key by the cutter's radius: its round corners lie beyond the key, and nothing has to be filed. How long the bore may be follows from the end mill, eight times its diameter; what is longer is work for a broach, and it says so. The slots of a spline are made in the same way.
+- **The set screw over a key** is no wider than the key, so that its hole stays between the keyway's sides.
+- **A brake disc and a wrench** are cut from one side, out of plate that has their thickness, and cut free of a ring at the end. So their faces stay as the plate's.
+- **Also not made**: shims under 0.03 in (scissors or a punch), spacers longer than 2.5 times their width and standoffs threaded deeper than a tap goes (lathe), brake discs with a hollow in the middle, cams for a flat follower or with a groove, helical splines and those with an involute, box-end wrenches.
+- **Proof**: `examples/makers.py [KIND ...] [--to FOLDER]` builds eight to ten sizes of each, measures them on the solid against what makers' lists say, and tries what has to be refused; `test_makers.py` does two of each and every choice. With `--to` it writes the jobs for `check_sides.mjs`, `check_load.mjs` and
   `check_ribs.mjs`. Nothing of it was cut on a real mill.
+- **Proof of hubs, discs, spacers, levers, cams, drive plates and wrenches**: `examples/motion_parts.py [KIND ...] [--to FOLDER]` builds eight or nine sizes of each. A roller is laid on each cam at every fifth degree and has to stand as high as was asked for; a nut goes into each opening and does not turn in it; a bar or a splined shaft goes into each drive plate, and a bigger one does not.
+  It also tries what has to be refused. `test_motion_parts.py` does three of each. With `--to` it writes the jobs for `check_sides.mjs`, `check_load.mjs` and `check_ribs.mjs`. Nothing of it was cut on a real mill.
 
 ### Gears, racks and belt pulleys
 

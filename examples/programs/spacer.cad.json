@@ -1,0 +1,400 @@
+{
+ "schema_version": 1,
+ "name": "spacer",
+ "units": "inch",
+ "origin": "center",
+ "stock_bbox": {
+  "x": [
+   -1.6562,
+   1.6562
+  ],
+  "y": [
+   -1.6562,
+   1.6562
+  ],
+  "z": [
+   -0.5,
+   0.05
+  ]
+ },
+ "stock": {
+  "x": 3.3124,
+  "y": 3.3124,
+  "z": 0.55
+ },
+ "part_script": "# Spacer, washer, shim, bushing or standoff for any screw or shaft, inch or metric; several come out of one plate\nfrom math import ceil\n\nfrom build123d import *\nfrom mill import *\n\nunits(\"inch\")\n\n# What it is\nmake = \"round spacer or washer\"         # Make: round spacer or washer | square washer | bushing with a flange | hexagon standoff, threaded | hexagon spacer\ngoes_on = \"3/8\"         # For screw: #4 | #6 | #8 | #10 | 1/4 | 5/16 | 3/8 | 7/16 | 1/2 | 5/8 | 3/4 | M3 | M4 | M5 | M6 | M8 | M10 | M12 | M16 | M20 | own hole\ntyped_in = \"inch\"       # Lengths are typed in: inch | mm\nlong = 0.5              # Length, or how thick it is\n\n# Own hole, for goes_on = own hole\nhole_wide = 0.75        # Diameter\nhole_fit = \"H8\"         # Fit: as it comes | H7 | H8 | F7 | F8\n\n# Bushing, for make = bushing with a flange\nbody_fit = \"pressed in\" # Goes into its hole: pressed in | slides | as it comes\nflange_wide = 0         # Flange, diameter, 0 for the usual\nflange_thick = 0        # Flange, thickness, 0 for the usual\n\n# More: Own size\noutside = 0             # Outside diameter, or across the flats, 0 for the usual\n\n# Outside of a usual washer, and of a hexagon standoff across its flats; washers: ASME B18.22.1 (the narrow ones) and ISO 7089\nWASHER = {\"#4\": (0.3125, 0.25), \"#6\": (0.375, 0.25), \"#8\": (0.4375, 0.3125), \"#10\": (0.5, 0.375), \"1/4\": (0.625, 0.5), \"5/16\": (0.6875, 0.5), \"3/8\": (0.8125, 0.625), \"7/16\": (0.9219, 0.6875), \"1/2\": (1.0625, 0.75), \"5/8\": (1.3125, 1), \"3/4\": (1.4688, 1.125),\n          \"M3\": (7, 5.5), \"M4\": (9, 7), \"M5\": (10, 8), \"M6\": (12, 10), \"M8\": (16, 13), \"M10\": (20, 16), \"M12\": (24, 18), \"M16\": (30, 24), \"M20\": (37, 30)}\nTHREAD = {\"#4\": \"#4-40\", \"#6\": \"#6-32\", \"#8\": \"#8-32\", \"#10\": \"#10-32\", \"1/4\": \"1/4-20\", \"5/16\": \"5/16-18\", \"3/8\": \"3/8-16\", \"7/16\": \"7/16-14\", \"1/2\": \"1/2-13\", \"5/8\": \"5/8-11\", \"3/4\": \"3/4-10\"}\none, said, step = typed(typed_in)\nown, hexagon, threaded, bush = goes_on == \"own hole\", make.startswith(\"hexagon\"), \"threaded\" in make, \"bushing\" in make\nL = long * one\nif own:\n    need(not threaded, \"choose the screw that goes into it\", \"goes_on\")\n    H = hole_wide * one\n    need(0.09 <= H <= 6, f\"from {said(0.09)} to {said(6)}\", \"hole_wide\")\n    usual = ceil((1.45 * H + 0.1 if hexagon or bush else 1.6 * H + 0.1) / step - 1e-6) * step\nelse:\n    big, H = screw_room(goes_on)[:2]\n    usual = WASHER[goes_on][hexagon] * (1 / 25.4 if goes_on[0] == \"M\" else 1)\n    if bush:\n        usual = ceil((H + max(0.12, 0.3 * H)) / step - 1e-6) * step\nW = outside * one if outside else usual\nwall = max(0.03, 0.04 * H)\nneed(W >= H + 2 * wall, f\"no wall is left round the hole: at least {said(H + 2 * wall)}\", \"outside\")\nneed(W <= 8, f\"at most {said(8)}\", \"outside\")\nneed(L >= 0.03, f\"thinner than {said(0.03)} is cut with scissors or a punch, not with an end mill\", \"long\")\n# how high it can stand on what it is cut from without giving way, and how deep an end mill of a sensible thickness goes beside it\nmost = min(2.5 * W, 2)\nneed(L <= most, f\"at most {said(most)} for one so thin: a longer one is turned on a lathe, or sawn off a tube or bar\", \"long\")\nTOP = (Align.CENTER, Align.CENTER, Align.MAX)\nif \"square\" in make:\n    part = Box(W, W, L, align=TOP)\nelif hexagon:\n    part = extrude(RegularPolygon(W / 2, 6, major_radius=False), -L)\nelse:\n    part = Cylinder(W / 2, L, align=TOP)\nif bush:\n    FW = flange_wide * one if flange_wide else ceil((W + max(0.2, 0.35 * W)) / step - 1e-6) * step\n    FT = flange_thick * one if flange_thick else max(0.0625, ceil((W - H) / 2 / (step / 2) - 1e-6) * step / 2) if typed_in == \"inch\" else max(2 * one, ceil((W - H) / 2 / one - 1e-6) * one)\n    need(FW >= W + 0.08, f\"at least {said(W + 0.08)}\", \"flange_wide\")\n    need(0.04 <= FT <= L - 0.06, f\"from {said(0.04)} to {said(L - 0.06)}: the length is counted with it\", \"flange_thick\" if flange_thick else \"long\")\n    part += Pos(0, 0, -L + FT) * Cylinder(FW / 2, FT, align=TOP)\n    if body_fit == \"pressed in\":\n        # ISO 286, p6: up to so many mm, from and to how many thousandths of a millimetre it is bigger than its hole's size\n        lo, hi = next(((a, b) for d, a, b in [(3, 6, 12), (6, 12, 20), (10, 15, 24), (18, 18, 29), (30, 22, 35), (50, 26, 42), (80, 32, 51), (999, 37, 59)] if W * 25.4 <= d))\n        hold_size(\"boss\", W, tol(lo / 25400, hi / 25400))\n        say_note(f\"For a hole of {said(W)} with fit H7, to be pressed in. The bore gets a little narrower by that: ream it afterwards.\")\n    elif body_fit == \"slides\":\n        hold_size(\"boss\", W, \"g6\")\nif threaded:\n    name = THREAD.get(goes_on, goes_on)\n    need(L <= 3.5 * big, f\"a tap goes at most {said(3.5 * big)} deep here: a longer one is threaded from both ends, on a lathe\", \"long\")\n    part -= tapped_hole(name)\nelif own:\n    part -= keyed_bore(H, L, hole_fit)\nelse:\n    part -= Cylinder(H / 2, L, align=TOP)\npart = part.solids()[0]\nif L < 0.07:\n    say_note(f\"So thin a one is best cut from sheet that is {said(L)} thick: set the block to that, and nothing over it.\")\nbreak_edges(min(0.01, L / 8))\nsetup(\"top\", origin=\"center\")\n",
+ "part_setup": "top",
+ "part_cam": {
+  "out": "ngc",
+  "material": "aluminum",
+  "maxRpm": 3750,
+  "spot": true,
+  "coolant": true,
+  "tabs": true,
+  "name": "spacer",
+  "over": {}
+ },
+ "part_cuts": {
+  "cuts": [
+   {
+    "key": "face",
+    "title": "FACE 3.3125 \u00d7 3.3125, 0.050 OFF",
+    "kind": "face",
+    "n": 1,
+    "z": 0,
+    "tool": 214,
+    "rpm": 1000,
+    "feed": 33,
+    "skip": false,
+    "must": false,
+    "group": "face",
+    "plan": [
+     1000,
+     33
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157,
+     211,
+     212,
+     213,
+     214,
+     215,
+     216,
+     217,
+     218,
+     219
+    ],
+    "options": [
+     214,
+     215,
+     213,
+     219,
+     218
+    ],
+    "notes": [
+     "the stock's top is at Z0.050 in this program: set Z by that"
+    ]
+   },
+   {
+    "key": "drill 0.397",
+    "title": "BORE 0.397",
+    "kind": "bore",
+    "n": 1,
+    "z": -0.53,
+    "tool": 145,
+    "size": [
+     0.397
+    ],
+    "rpm": 3750,
+    "feed": 17.5,
+    "skip": false,
+    "must": false,
+    "group": "bore",
+    "plain": true,
+    "plan": [
+     3750,
+     17.5
+    ],
+    "choices": [
+     441,
+     1,
+     2,
+     3,
+     4,
+     5,
+     16,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149
+    ],
+    "options": [
+     145,
+     441
+    ],
+    "notes": []
+   },
+   {
+    "key": "broken",
+    "title": "BREAK SHARP EDGES 0.010",
+    "kind": "broken",
+    "n": 2,
+    "z": -0.03,
+    "tool": 244,
+    "rpm": 3750,
+    "feed": 22.5,
+    "skip": false,
+    "must": false,
+    "group": "broken",
+    "plan": [
+     3750,
+     22.5
+    ],
+    "choices": [
+     22,
+     221,
+     222,
+     223,
+     224,
+     241,
+     242,
+     243,
+     244,
+     245,
+     246,
+     247,
+     260,
+     261,
+     262,
+     263
+    ],
+    "options": [
+     244,
+     243,
+     245,
+     242,
+     223
+    ],
+    "notes": []
+   },
+   {
+    "key": "outline",
+    "title": "CUT IT FREE 0.8125 \u00d7 0.8125",
+    "kind": "outline",
+    "n": 1,
+    "z": -0.52,
+    "tool": 7,
+    "rpm": 3750,
+    "feed": 37.5,
+    "skip": false,
+    "must": false,
+    "group": "clear",
+    "plan": [
+     3750,
+     37.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     16,
+     17,
+     18,
+     19,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156
+    ],
+    "options": [
+     7,
+     151,
+     116,
+     152,
+     6
+    ],
+    "notes": [
+     "2 tabs 0.250 wide and 0.060 high hold it in the stock: saw them through and file them off",
+     "the last 0.080 goes at half the feed and down ramps, slower still beside the tabs and over them, as only 2 tabs hold the part then"
+    ]
+   }
+  ],
+  "holes": [
+   {
+    "d": 0.397,
+    "n": 1,
+    "thread": "",
+    "ream": false
+   }
+  ],
+  "tools": [
+   {
+    "tool": 214,
+    "out": 0.08,
+    "deep": 0.05,
+    "wall": 0.05,
+    "say": ""
+   },
+   {
+    "tool": 145,
+    "out": 0.56,
+    "deep": 0.58,
+    "wall": 0.53,
+    "say": ""
+   },
+   {
+    "tool": 244,
+    "out": 0.06,
+    "deep": 0.08,
+    "wall": 0,
+    "say": ""
+   },
+   {
+    "tool": 7,
+    "out": 0.55,
+    "deep": 0.57,
+    "wall": 0.52,
+    "say": ""
+   }
+  ]
+ },
+ "made_with": {
+  "214": [
+   3.0,
+   "3 in face mill, 6 inserts, sim tool"
+  ],
+  "145": [
+   0.23622,
+   "6 mm end mill, carbide, sim tool"
+  ],
+  "244": [
+   0.375,
+   "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
+  ],
+  "7": [
+   0.5,
+   "1/2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  ]
+ },
+ "made_text": "039bd1beb713ac619d7241790821072577370cb073c9a05c3fb10102d468935c",
+ "title": "Spacer, washer, shim, bushing or standoff for any screw or shaft, inch or metric; several come out of one plate",
+ "example": true
+}

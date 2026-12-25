@@ -170,7 +170,8 @@ def bundle_files() -> dict[str, str]:
             files[rel] = (REPO / rel).read_text(encoding="utf-8", errors="replace")
             side = REPO / re.sub(r"\.(dp|ngc)$", ".cad.json", rel, flags=re.I)      # a program's PART script
             if is_program and side.is_file() and '"part_script"' in side.read_text(encoding="utf-8"):
-                files[side.relative_to(REPO).as_posix()] = side.read_text(encoding="utf-8")
+                # (without the spaces that make it readable in the repository: a fourth of what the first visit waits for)
+                files[side.relative_to(REPO).as_posix()] = json.dumps(json.loads(side.read_text(encoding="utf-8")), ensure_ascii=False, separators=(",", ":"))
             args = REPO / re.sub(r"\.(dp|ngc)$", ".args", rel, flags=re.I)          # what it is read with, such as --units mm
             if is_program and args.is_file():
                 files[args.relative_to(REPO).as_posix()] = args.read_text(encoding="utf-8")

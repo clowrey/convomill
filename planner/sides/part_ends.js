@@ -6,7 +6,7 @@
 // lowest metal of its own nothing is left to do. Where that is well over the part's floor, the cut ends there.
 import { viewOf } from '../pockets/part_pockets.js';
 import { heightsAt } from '../holes/part_holes.js';
-import { blankSetup } from '../part_geom.js';
+import { blankSetup, otherFace } from '../part_geom.js';
 import { turnBetween, gridOf, mapOf, through, workFor } from './part_sides.js';
 
 const PAST = 0.02;                 // how far a cutter goes out of the wall, besides what the look at it is not exact to
@@ -59,6 +59,8 @@ export function endsOf(res, setup, before, after, ends = [], holes = [], not = '
   for (const f of later) {
     // (what the ones between can do as well is not its own)
     const s = blank(f), view = viewOf(res, s), z = claimOf(res, s, [...done, ...after.slice(0, after.indexOf(f)).filter((q) => q !== setup.face).map(blank)], ends);
+    // (what is seen through a hole in the wall across from it, on the far half of the part, is that side's, though this one gets to it with a long reach)
+    if (f === otherFace(setup.face) && !not && z.some((q) => q < Infinity)) { const mid = (view.topZ + view.bottom) / 2; for (let c = 0; c < z.length; c++) if (view.height[c] < mid && z[c] > mid) z[c] = mid; }
     if (z.some((q) => q < Infinity)) others.push({ view, turn: turnBetween(res, setup, s), map: { ...mapOf(view), z }, claim: z });
   }
   if (!others.length) return null;

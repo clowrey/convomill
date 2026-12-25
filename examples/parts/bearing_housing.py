@@ -35,10 +35,7 @@ b_under = 30            # Hole behind it, mm
 BALL = {"608": (8, 22, 7, 20, 23, 1.1, 1.5), "6000": (10, 26, 8, 24, 27.2, 1.3, 1.8), "6001": (12, 28, 8, 26, 29.4, 1.3, 2.1), "6002": (15, 32, 9, 30, 33.7, 1.3, 2.6), "6003": (17, 35, 10, 33, 37, 1.6, 3),
         "6004": (20, 42, 12, 38, 44.5, 1.85, 3.8), "6005": (25, 47, 12, 43, 49.5, 1.85, 3.8), "6006": (30, 55, 13, 50, 58, 2.15, 4.5), "6200": (10, 30, 9, 25.8, 31.4, 1.3, 2.1), "6201": (12, 32, 10, 27.8, 33.7, 1.3, 2.6),
         "6202": (15, 35, 11, 30.8, 37, 1.6, 3), "6203": (17, 40, 12, 35.8, 42.5, 1.85, 3.8), "6204": (20, 47, 14, 41.4, 49.5, 1.85, 3.8), "6205": (25, 52, 15, 46.4, 55, 2.15, 4.5), "6206": (30, 62, 16, 56, 65, 2.15, 4.5)}
-# up to this outside: the screw, the hole it goes through, its head's room across and deep
-SCREWS = [(28, "M5", 5.5, 10, 5.4), (42, "M6", 6.6, 11, 6.4), (999, "M8", 9, 15, 8.6)]
-own, one = bearing == "own", 25.4 if typed_in == "inch" else 1
-said = lambda v: f"{v / one:.4g} in" if one > 1 else f"{v:.4g} mm"          # noqa: E731
+own, (one, said, _) = bearing == "own", typed(typed_in)
 if own:
     need(10 <= b_out <= 120, "from 10 to 120 mm", "b_out")
     need(2 <= b_wide <= 40, "from 2 to 40 mm", "b_wide")
@@ -50,7 +47,8 @@ else:
     if ring != "no" and groove_wide < 1.58:
         say_note(f"The groove for this bearing's ring is only {groove_wide:g} mm wide: " + ("the usual thinnest key seat cutters (1/16 in) are too thick for it. Look whether you have one that goes in." if ring == "yes" else "too thin for the usual key seat cutters, so it is left out. Press or glue the bearing in, or choose yes if you have such a cutter."))
 ring = not own and (ring == "yes" or ring != "no" and groove_wide >= 1.58)
-screw, hole, head, sink = next(r[1:] for r in SCREWS if O <= r[0])
+screw = "M5" if O <= 28 else "M6" if O <= 42 else "M8"
+_, hole, head, sink = screw_room(screw)
 sunk, block = heads == "sunk", make == "pillow block"
 room = head / 2 + 2                                  # a screw's middle is no nearer to an edge
 wall = max(5, round(O / 8))                          # metal round the bearing, and behind it

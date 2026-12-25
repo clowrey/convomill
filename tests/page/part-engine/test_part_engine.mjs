@@ -33,7 +33,7 @@ test('all that the first part needs is asked for at once, and the rest is not', 
   const { boot } = g.worker.got[0];
   assert.deepEqual(Object.keys(boot.more).sort(), [...LATER].sort());
   assert.ok(boot.wheels.every((u) => /\.whl$/.test(u) && !isLater(u)) && !Object.keys(boot.compiled).length);
-  assert.deepEqual(boot.letters.map(([name]) => name).sort(), ['gear_teeth.py', 'sign_fonts.js', 'sign_text.py'], 'beside mill.py in the browser\'s Python, wherever they lie here');
+  assert.deepEqual(boot.letters.map(([name]) => name).sort(), ['gear_teeth.py', 'machine_parts.py', 'sign_fonts.js', 'sign_text.py'], 'beside mill.py in the browser\'s Python, wherever they lie here');
   assert.ok(said.some(([t, f]) => t === 'Fetching the part builder' && f < 1), 'how far it is');
   assert.equal(said.at(-1)[0], 'Starting the part builder');
   // each file once, also when the worker asks for it

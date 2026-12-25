@@ -32,8 +32,9 @@ import re
 import sign_text
 import stick_font
 from gear_teeth import belt_pulley, clock_wheel, gear_rack, ring_gear, spur_gear
+from machine_parts import KEYS_INCH, KEYS_MM, around, bolt_circle, bolt_pattern, clamp_for, cord, curve_face, key_reach, key_room, keyed_bore, opening, opening_room, port, port_hole, screw, screw_hole, screw_room, typed, usual_key
 
-__all__ = ["units", "need", "size_to_check", "say_note", "spur_gear", "ring_gear", "gear_rack", "clock_wheel", "belt_pulley", "show", "step", "tapped_hole", "reamed_hole", "circlip_groove", "thread_holes", "ream_holes", "break_edges", "tolerance", "hold_size", "fit", "tol", "engrave", "engrave_lines", "carve", "carve_text", "text_pocket", "own_font", "drawn_face", "look_at", "setup", "vise", "clamp", "soft_jaws", "plate"]
+__all__ = ["units", "need", "size_to_check", "say_note", "spur_gear", "ring_gear", "gear_rack", "clock_wheel", "belt_pulley", "typed", "screw_room", "usual_key", "key_reach", "key_room", "keyed_bore", "bolt_circle", "bolt_pattern", "around", "curve_face", "screw", "screw_hole", "clamp_for", "KEYS_INCH", "KEYS_MM", "cord", "opening", "opening_room", "port", "port_hole", "show", "step", "tapped_hole", "reamed_hole", "circlip_groove", "thread_holes", "ream_holes", "break_edges", "tolerance", "hold_size", "fit", "tol", "engrave", "engrave_lines", "carve", "carve_text", "text_pocket", "own_font", "drawn_face", "look_at", "setup", "vise", "clamp", "soft_jaws", "plate"]
 
 FACES = {"+X": (1, 0, 0), "-X": (-1, 0, 0), "+Y": (0, 1, 0), "-Y": (0, -1, 0), "+Z": (0, 0, 1), "-Z": (0, 0, -1)}
 METHODS = ("thread_mill", "machine_tap", "hand_tap")
@@ -61,6 +62,8 @@ DRILLS = {("#2", 56): 0.0700, ("#4", 40): 0.0890, ("#4", 48): 0.0935, ("#5", 40)
 # NPT: threads per inch, outside diameter of the pipe, tap drill (not reamed)
 NPT = {"1/16": (27, 0.3125, 0.2460), "1/8": (27, 0.405, 0.3390), "1/4": (18, 0.540, 0.4375), "3/8": (18, 0.675, 0.5781),
        "1/2": (14, 0.840, 0.7188), "3/4": (14, 1.050, 0.9219), "1": (11.5, 1.315, 1.1563)}
+# parallel pipe threads, ISO 228: threads per inch, outside diameter and tap drill in millimetres (two tables; they are up to 0.2 apart in the drill)
+BSP = {"1/8": (28, 9.728, 8.8), "1/4": (19, 13.157, 11.8), "3/8": (19, 16.662, 15.25), "1/2": (14, 20.955, 19), "3/4": (14, 26.441, 24.5), "1": (11, 33.249, 30.75)}
 METRIC_COARSE = {2: 0.4, 2.5: 0.45, 3: 0.5, 4: 0.7, 5: 0.8, 6: 1.0, 8: 1.25, 10: 1.5, 12: 1.75, 14: 2.0, 16: 2.0, 20: 2.5}
 
 
@@ -83,6 +86,12 @@ def thread_spec(text: str) -> dict:
         if m[2] and float(m[2]) != tpi:
             raise ValueError(f"{text}: {m[1]} NPT has {tpi:g} threads per inch")
         return {"name": f"{m[1]}-{tpi:g} NPT", "kind": "npt", "major": major, "pitch": 1 / tpi, "drill": drill}
+    m = re.fullmatch(r"G ?(\d+(?:/\d+)?)(?:-(\d+))?", s)
+    if m:
+        if m[1] not in BSP or m[2] and int(m[2]) != BSP[m[1]][0]:
+            raise ValueError(f"{text}: parallel pipe threads are G{', G'.join(BSP)}")
+        tpi, major, drill = BSP[m[1]]
+        return {"name": f"G{m[1]}-{tpi}", "kind": "bsp", "major": major / 25.4, "pitch": 1 / tpi, "drill": drill / 25.4}
     m = re.fullmatch(r"(#?)(\d+(?:/\d+)?|\d+ \d+/\d+|\d*\.\d+)(?:-(\d+))?(?: ?UN[CFR]?| ?UNEF)?", s)
     if m:
         size, tpi = m[2], int(m[3]) if m[3] else None
@@ -118,6 +127,7 @@ class _State:
         self.threads = []
         self.reams = []
         self.grooves = []          # round the wall of a bore: circlip_groove()
+        self.clear = set()         # diameters that are no tap drill's, though they may be as wide as one: what machine_parts.py makes for screws and shafts
         self.by_size = []          # (thread or None, size, method): of holes the part has already
         self.tight = []            # what sizes may be off: tolerance(), hold_size()
         self.drawn_tight = []      # diameters with a tolerance in a STEP file: (mm, lo, hi)
@@ -267,6 +277,8 @@ def tapped_hole(thread, at=(0, 0), depth=None, method=None, face="+Z", drill=Non
     spec = thread_spec(thread)
     if method is not None and method not in METHODS:
         raise ValueError(f"method is one of {', '.join(METHODS)}")
+    if spec["kind"] == "bsp" and method is None:
+        method = "hand_tap"          # (its flanks stand at 55 degrees: the thread mills here cut 60)
     f = _face(face)
     k = _inch()
     _s.used = True
@@ -468,7 +480,9 @@ def hold_size(what, size, within) -> None:
     if hi - lo < 2e-5 * k:
         raise ValueError("less than 0.00001 in is no tolerance")
     _s.used = True
-    _s.tight.append({"what": what, "size": size, "lo": lo, "hi": hi, "said": said})
+    one = {"what": what, "size": size, "lo": lo, "hi": hi, "said": said}
+    if one not in _s.tight:                             # (said again for the next hole of the same size)
+        _s.tight.append(one)
 
 
 def break_edges(size) -> None:
@@ -1461,6 +1475,8 @@ def collect(ns: dict) -> dict:
     notes = set(_s.notes)
     for r, p, d in holes:
         if any(abs(r - dia / 2) < near and _on_axis(at, p, d) < near for dia, at in [(t["drill"], t["at"]) for t in _s.threads] + [(t["dia"], t["at"]) for t in _s.reams]):
+            continue
+        if any(abs(2 * r - c) < near for c in _s.clear):
             continue
         names = [f"{s}-{n}" for (s, n), dia in DRILLS.items() if abs(dia * k - 2 * r) < 0.0004 * k]
         if names:

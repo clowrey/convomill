@@ -68,6 +68,19 @@ export function scriptSizes(script) {
   return groups;
 }
 
+/** the lengths that a choice of mm or inch is for, as a line of the script says: "# typed_in is for: high, long; measured is for: pressure" -> [ids] */
+export function sizesTypedIn(script, id) {
+  const m = String(script || '').match(new RegExp(`^#.*?\\b${id} is for: *([\\w ,]+)`, 'm'));
+  return m ? m[1].split(',').map((q) => q.trim()).filter(Boolean) : [];
+}
+const UNIT = { mm: [1, 2], inch: [25.4, 3], bar: [1, 2], psi: [0.0689476, 1] }, SAME = [['mm', 'inch'], ['bar', 'psi']];          // [so big, digits]
+/** a number in the other unit; null: these two are not units of the same thing. as: how the script has it in that unit, which it is again when it comes back */
+export function inOtherUnit(v, from, to, as) {
+  if (from === to || !SAME.some((q) => q.includes(from) && q.includes(to))) return null;
+  if (as !== undefined && inOtherUnit(as, to, from) === v) return as;
+  return +(v * UNIT[from][0] / UNIT[to][0]).toFixed(UNIT[to][1]);
+}
+
 /** the script with other numbers and texts in those lines; values: Map name -> number or text */
 export function resizeScript(script, values) {
   const done = new Set();

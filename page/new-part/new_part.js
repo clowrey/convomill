@@ -14,7 +14,7 @@ export const WAYS = [
   ['block', 'Just a block of metal', 'Build it from numbers: a plate or a round piece, with holes, pockets, slots, steps and text', draw('<path d="M5 20 28 9l23 11-23 11ZM5 20v9l23 11 23-11v-9M28 31v9"/><ellipse class="lit" cx="28" cy="20" rx="8" ry="4"/>')],
   ['plate', 'Several parts from one plate', 'Different parts side by side, cut with one program', draw('<rect x="5" y="6" width="46" height="32" rx="2"/><path class="lit" d="M11 12h14v9H11ZM11 27h20v6H11Z"/><circle class="lit" cx="40" cy="17" r="6"/><circle class="lit" cx="41" cy="31" r="3"/>')],
   ['like', 'Something like it', 'Take an example or one of your parts, and change it', draw('<path d="M5 15 17 9l12 6-12 6ZM5 15v10l12 6 12-6V15M17 21v10"/><path class="lit" d="M31 21 42 15l10 6-10 6ZM31 21v14l11 6 10-6V21M42 27v14"/>')],
-  ['kind', 'A usual part, by its sizes', 'Flange, gear, pulley, sprocket, shaft collar, coupling, bearing housing, motor plate, T-nut or vise jaw', draw('<path d="M25 6h6l1 5 5 2 4-3 4 4-3 4 2 5 5 1v6l-5 1-2 5 3 4-4 4-4-3-5 2-1 4h-6l-1-4-5-2-4 3-4-4 3-4-2-5-5-1v-6l5-1 2-5-3-4 4-4 4 3 5-2Z" transform="translate(4.500 1) scale(.84)"/><circle class="lit" cx="28" cy="23.500" r="6"/>')],
+  ['kind', 'A usual part, by its sizes', `Flange, hub, gear, sprocket, lever, box with a lid, heat sink, T-nut and more: ${KINDS.flatMap(([, list]) => list).length} kinds`, draw('<path d="M25 6h6l1 5 5 2 4-3 4 4-3 4 2 5 5 1v6l-5 1-2 5 3 4-4 4-4-3-5 2-1 4h-6l-1-4-5-2-4 3-4-4 3-4-2-5-5-1v-6l5-1 2-5-3-4 4-4 4 3 5-2Z" transform="translate(4.500 1) scale(.84)"/><circle class="lit" cx="28" cy="23.500" r="6"/>')],
   ['program', 'A program from somewhere', 'A G-code or conversational file', draw('<path d="M12 4h20l10 10v26H12Z"/><path d="M32 4v10h10"/><path class="lit" d="M19 20h16M19 26h11M19 32h14"/>')],
 ];
 const NAMES = { '': ['What it is', 'Block and how it is held', 'Make it'], plate: ['Which parts, how many', 'Plate and how it is held', 'Make it'], like: ['Which one', 'Its name', 'Change it'] };
@@ -147,7 +147,7 @@ export function createNewPart({ box, bar, foot, more, ...ctx }) {
   /** the parts whose sizes come out of tables, in groups; what is typed over them leaves those it is said of */
   function drawKinds(choose) {
     const find = el('input', 'find'), all = el('div', 'kinds'), of = new Map(files.map((f) => [stemOf(f).toLowerCase(), f]));
-    Object.assign(find, { value: look, placeholder: 'Find: flange, bearing, chain', autocomplete: 'off', spellcheck: false });
+    Object.assign(find, { value: look, placeholder: 'Find: flange, axle, box, chain', autocomplete: 'off', spellcheck: false });
     find.setAttribute('aria-label', 'Find a kind of part');
     const draw1 = () => {
       const why = notHereFor(look), got = kindsFor(look).map(([group, list]) => [group, list.filter(([id]) => of.has(id))]).filter(([, list]) => list.length);

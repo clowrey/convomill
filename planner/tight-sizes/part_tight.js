@@ -42,8 +42,10 @@ export const reamsFor = (fits, t, d) => (fits || []).some((q, _i, all) => Math.a
 /** round and square things that stand in a pocket: [{size, axis}] */
 function bossesOf(p) {
   const out = [], put = (size, axis) => { if (!out.some((q) => q.axis === axis && Math.abs(q.size - size) < 1e-4)) out.push({ what: 'boss', size, axis, side: 'out' }); };
-  const walls = p.walls.filter((w) => !w.clamp), arcs = walls.filter((w) => isArc(w) && p.blocked(w.cx, w.cy));
-  for (const a of arcs) if (arcs.filter((b) => Math.hypot(a.cx - b.cx, a.cy - b.cy) < 1e-4 && Math.abs(a.r - b.r) < 1e-4).reduce((n, b) => n + Math.abs(b.sw), 0) > 6.2) put(2 * a.r, '');
+  // (metal beside the wall on its inner side, not in the middle: there may be a bore, as in the ring that centers a disc)
+  const within = (w) => { const a = w.a0 + w.sw / 2, r = w.r - Math.min(0.005, w.r / 2); return p.blocked(w.cx + r * Math.cos(a), w.cy + r * Math.sin(a)); };
+  const walls = p.walls.filter((w) => !w.clamp), arcs = walls.filter((w) => isArc(w) && within(w));
+  for (const a of arcs) if (arcs.filter((b) => Math.hypot(a.cx - b.cx, a.cy - b.cy) < 1e-4 && Math.abs(a.r - b.r) < 1e-4).reduce((n, b) => n + Math.abs(b.sw), 0) > 4.7) put(2 * a.r, '');
   for (const [axis, u, v] of [['X', 'x', 'y'], ['Y', 'y', 'x']]) {
     const flat = walls.filter((w) => !isArc(w) && Math.abs(w[`${u}0`] - w[`${u}1`]) < 1e-5);
     for (const a of flat) for (const b of flat) {

@@ -18,6 +18,8 @@ from __future__ import annotations
 import math
 from math import acos, asin, atan2, cos, degrees, hypot, pi, radians, sin, sqrt, tan
 
+from machine_parts import KEYS_INCH, KEYS_MM
+
 FINE = 0.002              # mm: how far an arc may lie from the true curve
 IN = 25.4
 MILLS = [("1/2", 12.7), ("3/8", 9.525), ("1/4", 6.35), ("3/16", 4.7625), ("1/8", 3.175), ("7/64", 2.778125), ("3/32", 2.38125), ("5/64", 1.984375), ("1/16", 1.5875), ("3/64", 1.190625), ("1/32", 0.79375),
@@ -636,13 +638,6 @@ class Pulley:
         pieces[-2] = (a, *pieces[-2][1:])
         one = _flipped(pieces) + pieces
         return _joined([_turned(p, 2 * pi * i / z) for i in range(z) for p in one])
-
-
-# ------------------------------------------------------------------ keyways and set screws: up to this bore, width, depth in the hub, screw, how wide that is. ANSI B17.1 in inches, DIN 6885 in mm
-KEYS_INCH = [(0.4375, 0.09375, 0.046875, "#8-32", 0.164), (0.5625, 0.125, 0.0625, "#10-24", 0.19), (0.875, 0.1875, 0.09375, "1/4-20", 0.25), (1.25, 0.25, 0.125, "5/16-18", 0.3125), (1.375, 0.3125, 0.15625, "3/8-16", 0.375),
-             (1.75, 0.375, 0.1875, "3/8-16", 0.375), (2.25, 0.5, 0.25, "1/2-13", 0.5), (2.75, 0.625, 0.3125, "1/2-13", 0.5), (3.25, 0.75, 0.375, "5/8-11", 0.625)]
-KEYS_MM = [(8, 2, 1, "M3", 3), (10, 3, 1.4, "M4", 4), (12, 4, 1.8, "M4", 4), (17, 5, 2.3, "M5", 5), (22, 6, 2.8, "M6", 6), (30, 8, 3.3, "M6", 6), (38, 10, 3.3, "M8", 8), (44, 12, 3.3, "M10", 10), (50, 14, 3.8, "M10", 10),
-           (58, 16, 4.3, "M12", 12), (65, 18, 4.4, "M12", 12)]
 
 
 # ------------------------------------------------------------------ bodies: from here on in the script's unit, with build123d

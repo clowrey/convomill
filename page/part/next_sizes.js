@@ -4,7 +4,7 @@ import { heldAs } from '../../planner/sides/part_whole.js';
 import { guessAt, guessWords } from './gear_time.js';
 import { longTime } from '../../planner/read-program/next_steps.js';
 import { madeWith, madeList } from '../../planner/tools/tool_levels.js';
-import { scriptSizes, resizeScript, specSizes, resizeSpec, blockFor, withSetup, withJaws, pieceLeft } from './part_sizes.js';
+import { scriptSizes, resizeScript, sizesTypedIn, inOtherUnit, specSizes, resizeSpec, blockFor, withSetup, withJaws, pieceLeft } from './part_sizes.js';
 import { typedLength } from '../../planner/read-program/next_steps.js';
 import { inPlain } from '../plain_texts.js';
 import { oddSizes, whyNot, saidOf, piecesOf } from './size_sense.js';
@@ -77,7 +77,7 @@ export function createSizes(box, ctx) {
     const d = el('details', 'lie');
     d.open = ctx.keep.get('sizes', '1') === '1';
     d.ontoggle = () => ctx.keep.set('sizes', d.open ? '1' : '');
-    d.append(el('summary', '', !groups.length ? 'Material' : `Sizes, ${(of.spec ? of.spec.units === 'mm' : /^units\(["']mm["']\)/m.test(of.script)) ? 'mm' : 'in'}`));
+    d.append(el('summary', '', !groups.length ? 'Material' : /^typed_in\s*=/m.test(of.script || '') ? 'Sizes' : `Sizes, ${(of.spec ? of.spec.units === 'mm' : /^units\(["']mm["']\)/m.test(of.script)) ? 'mm' : 'in'}`));
     for (const g of groups) {
       // (a group that is folded away, or there only with a choice, has a box of its own)
       const box1 = g.fold ? el('details', 'more') : g.when ? el('div') : d, grid = el('div', 'grid');
@@ -94,7 +94,7 @@ export function createSizes(box, ctx) {
             q.append(...c.pick.map((v) => { const o = el('option', '', v); o.value = v; return o; }));
             q.value = c.text;
             q.setAttribute('aria-label', [g.title, r.label].filter(Boolean).join(', '));
-            q.oninput = q.onchange = () => { if (q.value === c.text) typed.delete(c.id); else typed.set(c.id, q.value); errors = []; q.classList.remove('bad'); render(); };
+            q.oninput = q.onchange = () => { turnUnits(c, q.value); if (q.value === c.text) typed.delete(c.id); else typed.set(c.id, q.value); errors = []; q.classList.remove('bad'); render(); };
             fields.append(q);
             cells.push({ ...c, label: r.label, title: g.title, input: q });
             continue;
@@ -150,6 +150,17 @@ export function createSizes(box, ctx) {
     said.hidden = !!busy || !(errors.length || out.childElementCount) || ctx.covered();
     said.replaceChildren(...(said.hidden ? [] : [...rows, out]));
     ctx.changed();
+  }
+  /** mm chosen in place of inch: the lengths that are typed in it stay as long as they are, and are typed anew */
+  function turnUnits(c, to) {
+    const was = typed.has(c.id) ? typed.get(c.id) : c.text;
+    if (was === to || of.spec) return;
+    for (const id of sizesTypedIn(of.script, c.id)) {
+      const q = cells.find((x) => x.id === id), v = q ? typedLength(q.input.value) : null, as = to === c.text && q ? typedLength(q.text) : undefined, n = v === null ? null : inOtherUnit(v, was, to, as);
+      if (n === null) continue;
+      q.input.value = n === as ? q.text : String(n);
+      q.input.oninput();
+    }
   }
   function drop() { for (const c of cells) { c.input.value = c.text; c.input.classList.remove('bad'); } typed.clear(); errors = []; render(); }
   /** about how long a gear takes at the sizes that are typed, in words; '': it is none, or a size is no number yet */

@@ -51,7 +51,8 @@ m.REFUSED = {}
 sys.exit(m.main(["--to", sys.argv[2]]))
 """
 # the choice that takes a row of the table, for each kind
-ROWS = {"pipe_flange": "size", "bearing_housing": "make", "motor_plate": "motor", "t_nut": "slot", "vise_jaw": "make", "step_block": "size", "shaft_collar": "make", "shaft_coupling": "make"}
+ROWS = {"pipe_flange": "size", "bearing_housing": "make", "motor_plate": "motor", "t_nut": "slot", "vise_jaw": "make", "step_block": "size", "shaft_collar": "make", "shaft_coupling": "make",
+        "enclosure": "inside", "heat_sink": "holds", "bus_bar": "make", "cell_holder": "cell", "port_manifold": "outlet", "front_panel": "size", "hinge": "pin"}
 
 
 def pick_of(kind: str, name: str) -> list[str]:

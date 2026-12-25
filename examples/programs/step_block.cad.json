@@ -645,7 +645,7 @@
       2.2,
       1.6
      ],
-     "minutes": 14.879231466200988,
+     "minutes": 14.69649585956708,
      "changes": 4,
      "tools": [
       214,
@@ -774,7 +774,7 @@
       2.2,
       1.55
      ],
-     "minutes": 3.1008803651555783,
+     "minutes": 2.970146291081505,
      "changes": 2,
      "tools": [
       214,
@@ -792,7 +792,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 17.980111831356567,
+     "minutes": 17.666642150648585,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -802,7 +802,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 14.879231466200988,
+     "minutes": 14.69649585956708,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -834,7 +834,7 @@
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ]
  },
- "made_text": "7a976c636f41b0b172b75d264f34ea18aea0b28aeead735b041f1db6acfe8aec",
+ "made_text": "940afecab4a9486a08885268033273fb0d4a6dcfe688f9165e0c57328ff5fe61",
  "title": "Step block for the mill's table, and the strap clamp whose heel stands on it: stairs that hold a clamp at any height",
  "example": true
 }

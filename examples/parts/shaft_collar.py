@@ -22,17 +22,13 @@ sizes = "usual"         # Its sizes: usual | own
 own_wide = 1.625        # Outside diameter
 own_long = 0.5          # Width
 
-# Up to this shaft: the screw, its thickness, the hole it goes through, its head's room across and deep (as Build has them), the slit (as wide as a stout cutter needs), set screw
-INCH = [(0.25, "#4-40", 0.112, 0.1285, 0.219, 0.122, 0.1, "#8-32", 0.164), (0.375, "#6-32", 0.138, 0.1495, 0.281, 0.148, 0.1, "#10-32", 0.19), (0.5, "#8-32", 0.164, 0.177, 0.3125, 0.174, 0.13, "1/4-20", 0.25),
-        (0.875, "#10-32", 0.19, 0.201, 0.375, 0.2, 0.13, "5/16-18", 0.3125), (1.5, "1/4-28", 0.25, 0.266, 0.4375, 0.26, 0.19, "3/8-16", 0.375), (2, "5/16-24", 0.3125, 0.332, 0.53125, 0.323, 0.19, "1/2-13", 0.5)]
-MM = [(6, "M3", 3, 3.4, 6.5, 3.4, 2.6, "M4", 4), (12, "M4", 4, 4.5, 8, 4.4, 3.3, "M6", 6), (22, "M5", 5, 5.5, 10, 5.4, 3.3, "M8", 8), (38, "M6", 6, 6.6, 11, 6.4, 4.8, "M10", 10), (50, "M8", 8, 9, 15, 8.6, 4.8, "M12", 12)]
 mm = typed_in == "mm"
-one = 1 / 25.4 if mm else 1
-said = lambda v: f"{v / one:.4g} mm" if mm else f"{v:.4g} in"          # noqa: E731
-row = next((r for r in (MM if mm else INCH) if shaft <= r[0] + 1e-6), None)
+one, said, _ = typed(typed_in)
+row = clamp_for(shaft, typed_in)          # (CLAMPS in machine_parts.py)
 need(row and shaft >= (5 if mm else 0.2), "from 5 to 50 mm" if mm else "from 0.2 to 2 in", "shaft")
 D = shaft * one
-screw, (big, hole, head, sink, slit), grub, grub_big = row[1], [v * one for v in row[2:7]], row[7], row[8] * one
+screw, slit, grub = row
+(big, hole, head, sink), grub_big = screw_room(screw), screw_room(grub)[0]
 set_screw, half = make.startswith("ring"), "half" in make
 
 # ---------------------------------------------------------------- how big: about as makers have them

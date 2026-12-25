@@ -29,7 +29,7 @@ from smaller import smaller  # noqa: E402
 
 STAYS = {"offline.js", "offline_host.js", "offline_worker.js"}         # asked for by the page itself, beside bundle.json
 MOVES = (".js", ".css", ".py", ".jpg")
-SOON = ("mill.py", "stick_font.py", "sign_text.py", "gear_teeth.py", "prebuilt.json")    # the page reads them one after the other before it asks for its first part, which is after its first picture (part_kept.js)
+SOON = ("mill.py", "stick_font.py", "sign_text.py", "gear_teeth.py", "machine_parts.py", "prebuilt.json")    # the page reads them one after the other before it asks for its first part, which is after its first picture (part_kept.js)
 LESS = ' fetchpriority="low"'
 HEADERS = "/v/*\n  Cache-Control: public, max-age=31536000, immutable\n"
 _FIRST = re.compile(r'\b(data-first|href)="first/')                      # (the answers made beforehand, first_answers.py)

@@ -28,11 +28,10 @@ m_apart = 47.14         # Its screws in a square, apart
 m_screw = 5             # Its screws, thickness
 m_face = 57             # Its face, side
 
-# mm: how far its screws are apart in a square, or their circle, the ring and how much bigger it may be, face, the screw that fits it, its hole, its head across, the ring's height
-MOTORS = {"NEMA 17": (31, 0, 22, 0.05, 42.3, "M3", 3.4, 6.5, 2.3), "NEMA 23": (47.142, 0, 38.1, 0.075, 57.15, "M5", 5.5, 10, 3.3), "NEMA 34": (69.596, 0, 73.025, 0.1, 86.1, "M5", 5.5, 10, 3.3),
-          "servo 40 mm": (0, 46, 30, 0.05, 40, "M4", 4.5, 8, 2.5), "servo 60 mm": (0, 70, 50, 0.05, 60, "M5", 5.5, 10, 3), "servo 80 mm": (0, 90, 70, 0.05, 80, "M6", 6.6, 11, 3)}
-one = 25.4 if typed_in == "inch" else 1
-said = lambda v: f"{v / one:.4g} in" if one > 1 else f"{v:.4g} mm"          # noqa: E731
+# mm: how far its screws are apart in a square, or their circle, the ring and how much bigger it may be, face, the screw that fits it, the ring's height
+MOTORS = {"NEMA 17": (31, 0, 22, 0.05, 42.3, "M3", 2.3), "NEMA 23": (47.142, 0, 38.1, 0.075, 57.15, "M5", 3.3), "NEMA 34": (69.596, 0, 73.025, 0.1, 86.1, "M5", 3.3),
+          "servo 40 mm": (0, 46, 30, 0.05, 40, "M4", 2.5), "servo 60 mm": (0, 70, 50, 0.05, 60, "M5", 3), "servo 80 mm": (0, 90, 70, 0.05, 80, "M6", 3)}
+one, said, _ = typed(typed_in)
 move = travel * one
 need(0 <= move <= 60, f"from 0 to {said(60)}", "travel")
 if motor == "own":
@@ -43,14 +42,15 @@ if motor == "own":
     need(pitch * sqrt(2) >= pilot + hole + 2, f"the screws run into the ring: at least {said((pilot + hole + 2) / sqrt(2))}", "m_apart")
     need(face >= pitch, "the motor's face is smaller than its screws", "m_face")
 else:
-    pitch, circle, pilot, over, face, screw, hole, head, tall = MOTORS[motor]
+    pitch, circle, pilot, over, face, screw, tall = MOTORS[motor]
+    _, hole, head, _ = screw_room(screw)
 pitch = pitch or circle / sqrt(2)                    # (four on a circle are a square, too)
 ring = pilot + over + 0.05                           # the ring goes in with a little play
 apart = (ring + hole) / 2 + 1.5                      # as far has a screw's slot to stay from the ring's
 free = pitch / 2 - sqrt(max(0, apart ** 2 - pitch ** 2 / 4)) if apart > pitch / 2 else 60
 need(move <= free, f"the slots of its screws would run into the ring's: at most {said(int(free * 10) / 10)} for this motor", "travel")
-bolt, bolt_head = ("M5", 10) if face < 50 else ("M6", 11) if face < 70 else ("M8", 15)          # to the machine
-bolt_hole = {"M5": 5.5, "M6": 6.6, "M8": 9}[bolt]
+bolt = "M5" if face < 50 else "M6" if face < 70 else "M8"          # to the machine
+_, bolt_hole, bolt_head, _ = screw_room(bolt)
 foot_kind = make != "flat plate"
 
 # ---------------------------------------------------------------- how big

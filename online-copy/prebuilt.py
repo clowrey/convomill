@@ -45,7 +45,7 @@ def key_for(lists: list[bytes]) -> str:
 
 def own_of(folder: Path) -> list[bytes]:
     """the page's own files that a part depends on"""
-    return [(folder / folders.address_of(n)).read_bytes() for n in ("mill.py", "stick_font.py", "sign_text.py", "sign_fonts.js", "gear_teeth.py")]
+    return [(folder / folders.address_of(n)).read_bytes() for n in ("mill.py", "stick_font.py", "sign_text.py", "sign_fonts.js", "gear_teeth.py", "machine_parts.py")]
 
 
 def built(folder: Path, scripts: dict[str, tuple[str, str]]) -> int:

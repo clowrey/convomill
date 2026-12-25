@@ -152,7 +152,7 @@ function planWay(part, way, o, say) {
   };
   /** the holding that cuts them, planned once it is known what comes after it; false: they can't be cut here, and why is in how.no */
   const cutJaws = (how, setup, piece, made, more) => {
-    const no = (why) => { delete how.shape; how.no = why; return false; };
+    const no = (why) => { delete how.shape; delete how.wish; how.no = why; return false; };
     let shape = how.shape, held, says, box, cut;
     // (corners that no cutter here gets into are drilled out wider)
     for (const relief of [1, 1.6]) {

@@ -130,6 +130,12 @@ test('the cuts of the jaws have names of their own, and somebody who has the jaw
   assert.equal(makeNeeded(FIVE, { tools: TOOLS, material: 'aluminum', few: false, block: around(FIVE) }).holdings.length, 3);
 });
 
+test('jaws that no cutter here can cut: it says so, and the plan still goes from the worker to the page', () => {
+  const w = five({ tools: TOOLS.filter((t) => ![1, 3].includes(t.tool)) });
+  assert.match(w.holdings[1].how.words, /They are not cut in this program: they can't be cut here/);
+  assert.doesNotThrow(() => structuredClone(w));
+});
+
 test('in the view: the bars are cut, the piece comes down into them, and what is looked at of the part is the part', () => {
   const w = five(), whole = JSON.parse(JSON.stringify(keptWhole(w).whole)), p = program(w), stations = stationsOf(p, whole), [top, jaws, last] = stations;
   assert.equal(stations.length, 3);

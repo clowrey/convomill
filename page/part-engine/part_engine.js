@@ -61,7 +61,7 @@ async function keepCompiled(name, what, body) {
   } catch { /* a browser that keeps nothing, or has no room */ }
 }
 
-const texts = new Map(), LETTERS = ['../../planner/python/sign_text.py', '../../planner/letters/sign_fonts.js', '../../planner/python/gear_teeth.py'];          // (what mill.py needs besides: carve_text(), spur_gear())
+const texts = new Map(), LETTERS = ['../../planner/python/sign_text.py', '../../planner/letters/sign_fonts.js', '../../planner/python/gear_teeth.py', '../../planner/python/machine_parts.py'];          // (what mill.py needs besides: carve_text(), spur_gear(), keyed_bore())
 /** one of this console's own files */
 function text1(u) {
   if (!texts.has(u)) {

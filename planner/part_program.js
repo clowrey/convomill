@@ -1,7 +1,7 @@
 // part_program.js - the PROGRAM section of the PART page: the part's holes and threads as a list of cuts
 // with their tools, speeds and feeds, and the button that writes the program. The plan is part_cam.js's,
 // the program part_post.js's; the service only stores and loads it.
-import { holesOfSetup } from './holes/part_holes.js';
+import { findHoles, holesOfSetup } from './holes/part_holes.js';
 import { findPockets } from './pockets/part_pockets.js';
 import { findOutline } from './outside/part_outline.js';
 import { chamfersOfSetup } from './edges/part_chamfer.js';
@@ -283,10 +283,17 @@ export function planPart(res, setup, bounds, tools, cam, workpiece, say = () => 
     const l = h.levels[0], over = bounds.max[2] - l.top, under = l.bottom - bounds.min[2];
     return over > under + 1 || (over > under + 0.25 && bounds.max[2] - l.bottom > 10 * l.r);
   };
-  const found = holesOfSetup(res, res.setups, setup, (s, h) => (missed(s, h) ? null : fromBack(s, h) ? (others.push(h), null) : realHole(viewOf(res, s), h)));
+  // so it is with the holes in a side wall, seen through one in the wall across from it: each is made from outside, when both sides have their turn. But two in line are one stroke, which keeps them in line, as far as a drill reaches
+  const main = mainSetups(res.setups), across = (s) => { const f = otherFace(s.face), n = res.setups.indexOf(s); return !main.includes(s) && (res.setups.some((q, i) => i > n && q.face === f) || (s === setup && (cam.after || []).includes(f))); };
+  const fromAcross = (s, h) => { if (h.levels[0].top > viewOf(res, s).topZ - 0.02 || !across(s)) return false; const v = viewOf(res, s), l = h.levels, low = l[l.length - 1]; return v.topZ - l[0].top > low.bottom - v.bottom + 0.25 && (v.topZ - low.bottom > 24 * low.r || !inLine(s, h)); };
+  const inLine = (s, h) => findHoles(res, s).holes.some((q) => q !== h && q.levels[0].top > h.levels[0].top + 0.02 && Math.hypot(q.x - h.x, q.y - h.y) < 0.002);
+  const found = holesOfSetup(res, res.setups, setup, (s, h) => (missed(s, h) ? null : fromBack(s, h) || fromAcross(s, h) ? (s === setup && others.push(h), null) : realHole(viewOf(res, s), h)));
   found.missing = found.missing.map((t) => ({ ...t, side: sideOf(res.setups[0], t.face).toLowerCase() }));
   const ends = endingsOf(res, setup, piece, cam.after || [], [...found.holes, ...found.elsewhere, ...others]);
   const pockets = pocketsOf(res, setup, guard, real, work, ends).filter((p) => !isHole(p, [...found.holes, ...found.elsewhere, ...others]) && !(work && work.ends && work.ends(p)));
+  // (nor is it one of this side's, when all of it is seen through a round hole of its own and lies behind the last metal that is this side's to cut: the wall across from it is made from outside)
+  const mine = !main.includes(setup) && owns.get(setup), behind = (p) => { let n = 0; for (let c = 0; c < p.cells.length; c++) if (p.cells[c]) { if (!(mine[c] > p.z + 0.04)) return false; n += 1; } return n > 0; };
+  if (mine) pockets.splice(0, pockets.length, ...pockets.filter((p) => !behind(p)));
   // the mouth of a T-slot has upright walls down to its floor, though the floor goes on under them: no ball is needed for its corners
   const mouths = undercutsOf(res, setup).filter((q) => q.side === 0);
   for (const p of pockets) p.mouth = p.corner === Infinity && mouths.some((q) => { const [x, y] = q.F.xy((q.from + q.to) / 2, (q.n0 + q.n1) / 2); return Math.abs(q.floor - p.z) < 0.003 && !!p.cells[p.cellAt(x, y)]; });

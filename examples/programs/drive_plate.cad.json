@@ -1,0 +1,375 @@
+{
+ "schema_version": 1,
+ "name": "drive_plate",
+ "units": "inch",
+ "origin": "center",
+ "stock_bbox": {
+  "x": [
+   -1.8438,
+   1.8438
+  ],
+  "y": [
+   -1.8438,
+   1.8438
+  ],
+  "z": [
+   -0.375,
+   0.0
+  ]
+ },
+ "stock": {
+  "x": 3.6876,
+  "y": 3.6876,
+  "z": 0.375
+ },
+ "part_script": "# Plate with a square, hexagon or spline hole for a drive, a shaft or a nut, its corners cleared for a round cutter; to weld or screw in, or as a loose insert\nfrom math import ceil, cos, pi, sin\n\nfrom build123d import *\nfrom mill import *\n\nunits(\"inch\")\n\n# The hole\nhole = \"square\"         # Hole: square | hexagon | spline\ntyped_in = \"inch\"       # Lengths are typed in: inch | mm\nacross = 0.5            # Square or hexagon, across the flats\nplay = 0.006            # So much wider than that, for it to go in\ncorners = \"cleared\"     # Corners: cleared | round, as the cutter leaves them\n\n# Spline, for hole = spline\nspline = \"6 x 26 x 32\"  # Straight sides, teeth x inside x outside, mm: 6 x 11 x 14 | 6 x 13 x 16 | 6 x 16 x 20 | 6 x 18 x 22 | 6 x 21 x 25 | 6 x 23 x 26 | 6 x 23 x 28 | 6 x 26 x 30 | 6 x 26 x 32 | 6 x 28 x 32 | 6 x 28 x 34 | 8 x 32 x 36 | own\n\n# Own spline, for spline = own\nspline_teeth = 6        # Teeth\nspline_in = 1.169       # Shaft between its teeth, diameter\nspline_out = 1.375      # Shaft over its teeth, diameter\nspline_wide = 0.34      # A tooth, how wide\n\n# The plate\nshape = \"round\"         # Outside: round | square | hexagon\noutside = 0             # Diameter, or across the flats, 0 for the usual\nthick = 0.375           # Thickness\nbolts = \"none\"          # Holes round it: none | 3 | 4 | 6\nbolt = \"1/4\"            # For screw: #8 | #10 | 1/4 | 5/16 | 3/8 | M4 | M5 | M6 | M8 | M10\n\n# How wide a tooth is, mm: ISO 14, the light and the medium row (from its two editions)\nTOOTH = {\"6 x 11 x 14\": 3, \"6 x 13 x 16\": 3.5, \"6 x 16 x 20\": 4, \"6 x 18 x 22\": 5, \"6 x 21 x 25\": 5, \"6 x 23 x 26\": 6, \"6 x 23 x 28\": 6, \"6 x 26 x 30\": 6, \"6 x 26 x 32\": 6, \"6 x 28 x 32\": 7, \"6 x 28 x 34\": 7, \"8 x 32 x 36\": 6}\none, said, step = typed(typed_in)\nT, P = thick * one, play * one\nneed(0.06 <= T <= 1.5, f\"from {said(0.06)} to {said(1.5)}\", \"thick\")\nneed(0 <= P <= 0.06, f\"from 0 to {said(0.06)}\", \"play\")\nclear = corners == \"cleared\"\nMILLS = [1 / 16, 3 / 32, 1 / 8, 3 / 16, 1 / 4, 5 / 16, 3 / 8]          # end mills; a stout one goes no deeper than four times its diameter\n\n\ndef cutter(most, field):\n    \"\"\"how round a corner gets: by a cutter no wider than most, with a little over so that it goes round and doesn't stand still in it\"\"\"\n    good = [d for d in MILLS if d <= most]\n    need(good and 6 * good[-1] >= T, f\"too thick for a corner so small: an end mill for it reaches {said(6 * good[-1] if good else 0)}\", field)\n    return next((d for d in good if 4 * d >= T), good[-1]) * 0.525\n\n\nif hole == \"spline\":\n    if spline == \"own\":\n        N, d, D, B = int(spline_teeth), spline_in * one, spline_out * one, spline_wide * one\n        need(N == spline_teeth and 3 <= N <= 16, \"a whole number from 3 to 16\", \"spline_teeth\")\n        need(0.3 <= D <= 6, f\"from {said(0.3)} to {said(6)}\", \"spline_out\")\n        need(0.6 * D <= d <= 0.97 * D, f\"from {said(0.6 * D)} to {said(0.97 * D)}\", \"spline_in\")\n        need(0 < B <= 0.75 * d * sin(pi / N), f\"the teeth would touch each other: at most {said(0.75 * d * sin(pi / N))}\", \"spline_wide\")\n    else:\n        N, d, D = (float(v) for v in spline.split(\" x \"))\n        N, d, D, B = int(N), d / 25.4, D / 25.4, TOOTH[spline] / 25.4\n    # the teeth's sides carry, so they have the play. A slot goes deeper than the tooth by the cutter's round, so that its corners are free\n    wide = B + P\n    r = cutter(0.9 * wide, \"thick\")\n    far = D / 2 + P / 2 + (r if clear else 0)\n    slot = Pos(far / 2, 0) * Rectangle(far, wide)\n    slot = fillet(slot.vertices().group_by(Axis.X)[-1], r)\n    cut = Circle(d / 2 + P / 2) + [Rot(0, 0, 360 * i / N) * slot for i in range(N)]\n    reach = far\n    say_note(f\"For a shaft {said(D)} over its teeth, {said(d)} between them, with {N} teeth {said(B)} wide.\" + (f\" The slots go {said(r)} deeper than the teeth, so that the cutter's round corners are free.\" if clear else \"\"))\nelse:\n    N = 4 if hole == \"square\" else 6\n    A = across * one\n    need(0.125 <= A <= 4, f\"from {said(0.125)} to {said(4)}\", \"across\")\n    w = A + P\n    tip = w / 2 / cos(pi / N)                           # from the middle to a corner\n    r = cutter(min(0.375, w * (0.3 if N == 4 else 0.2)), \"thick\")\n    lies = 45 if N == 4 else 0                          # its flats along X and Y\n    cut = Rot(0, 0, lies) * RegularPolygon(w / 2, N, major_radius=False)\n    if clear:\n        # a round pocket at every corner that just takes the corner in: the flats lose a little at their ends\n        cut += [Pos(v.X * (1 - r / tip), v.Y * (1 - r / tip)) * Circle(r) for v in cut.vertices()]\n    else:\n        cut = fillet(cut.vertices(), r)\n        say_note(f\"The corners stay {said(r)} round: what goes in needs its edges taken off by as much.\")\n    reach = tip\nsize_to_check(\"Across the flats\" if hole != \"spline\" else \"A slot, how wide\", w if hole != \"spline\" else wide, (0, 0.002))\n\nbig, through, head = screw_room(bolt)[:3]\nM = 0 if bolts == \"none\" else int(bolts)\nleast = 2 * reach + 0.2 + (2 * head + 0.25 if M else 0)\nW = outside * one if outside else ceil((2.4 * reach + 0.3 + (2 * head + 0.2 if M else 0)) / step - 1e-6) * step\nneed(W >= least - 1e-6, f\"no wall is left round the hole{' and the screws' if M else ''}: at least {said(least)}\", \"outside\")\nneed(W <= 12, f\"at most {said(12)}\", \"outside\")\nbody = Circle(W / 2) if shape == \"round\" else RectangleRounded(W, W, min(0.125, W / 10)) if shape == \"square\" else RegularPolygon(W / 2, 6, major_radius=False)\npart = extrude(body, -T) - extrude(cut, -T)\nif M:\n    C = W - head - 0.2\n    need(C - head >= 2 * reach + 0.08, f\"the screws run into the hole: at least {said(2 * reach + 2 * head + 0.3)}\", \"outside\" if outside else \"bolt\")\n    need(C * sin(pi / M) >= head + 0.04, \"the screws run into one another: fewer, or smaller\", \"bolts\")\n    part -= bolt_circle(C, M, through, T, 90 / M if shape == \"square\" and M == 4 else 0)\n    size_to_check(\"From one screw to the next, middle to middle\", C * sin(pi / M))\npart = part.solids()[0]\nbreak_edges(min(0.01, T / 8))\nsetup(\"top\", origin=\"center\")\n",
+ "part_setup": "top",
+ "part_cam": {
+  "out": "ngc",
+  "material": "steel",
+  "maxRpm": 3750,
+  "spot": true,
+  "coolant": true,
+  "tabs": true,
+  "name": "drive_plate",
+  "over": {}
+ },
+ "part_cuts": {
+  "cuts": [
+   {
+    "key": "pocket 0.000 0.000 0.375",
+    "title": "WINDOW 0.535 \u00d7 0.535",
+    "kind": "pocket",
+    "n": 1,
+    "z": -0.395,
+    "tool": 113,
+    "size": [
+     0.53483,
+     0.53483
+    ],
+    "rpm": 3750,
+    "feed": 19.5,
+    "skip": false,
+    "must": false,
+    "group": "light",
+    "plan": [
+     3750,
+     19.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     16,
+     17,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151
+    ],
+    "options": [
+     114,
+     147,
+     4,
+     113,
+     146
+    ],
+    "notes": [
+     "light, quick cuts: 0.395 deep and 0.034 from the side. Its edges must be that long"
+    ]
+   },
+   {
+    "key": "walls 0.000 0.000 0.375",
+    "title": "WALLS OF WINDOW 0.535 \u00d7 0.535",
+    "kind": "walls",
+    "n": 1,
+    "z": -0.395,
+    "tool": 138,
+    "size": [
+     0.53483,
+     0.53483
+    ],
+    "rpm": 3750,
+    "feed": 6.9,
+    "skip": false,
+    "must": false,
+    "group": "light",
+    "plan": [
+     3750,
+     6.9
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     16,
+     17,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151
+    ],
+    "options": [
+     138,
+     105
+    ],
+    "notes": [
+     "light, quick cuts: 0.1975 deep and 0.006 from the side. Its edges must be that long"
+    ]
+   },
+   {
+    "key": "broken",
+    "title": "BREAK SHARP EDGES 0.010",
+    "kind": "broken",
+    "n": 2,
+    "z": -0.03,
+    "tool": 244,
+    "rpm": 3750,
+    "feed": 15,
+    "skip": false,
+    "must": false,
+    "group": "broken",
+    "plan": [
+     3750,
+     15
+    ],
+    "choices": [
+     22,
+     221,
+     222,
+     223,
+     224,
+     241,
+     242,
+     243,
+     244,
+     245,
+     246,
+     247,
+     260,
+     261,
+     262,
+     263
+    ],
+    "options": [
+     244,
+     243,
+     245,
+     242,
+     223
+    ],
+    "notes": []
+   },
+   {
+    "key": "outline",
+    "title": "CUT IT FREE 1.1875 \u00d7 1.1875",
+    "kind": "outline",
+    "n": 1,
+    "z": -0.395,
+    "tool": 7,
+    "rpm": 2650,
+    "feed": 16,
+    "skip": false,
+    "must": false,
+    "group": "clear",
+    "plan": [
+     2650,
+     16
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     16,
+     17,
+     18,
+     19,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156
+    ],
+    "options": [
+     7,
+     151,
+     116,
+     152,
+     6
+    ],
+    "notes": [
+     "3 tabs 0.250 wide and 0.060 high hold it in the stock: saw them through and file them off",
+     "the last 0.080 goes at half the feed and down ramps, slower still beside the tabs and over them, as only 3 tabs hold the part then"
+    ]
+   }
+  ],
+  "holes": [],
+  "tools": [
+   {
+    "tool": 113,
+    "out": 0.425,
+    "deep": 0.395,
+    "wall": 0.395,
+    "say": ""
+   },
+   {
+    "tool": 138,
+    "out": 0.425,
+    "deep": 0.395,
+    "wall": 0.395,
+    "say": "it goes 0.4 in down beside a wall: its edges, or a neck no thicker than it, must be that long"
+   },
+   {
+    "tool": 244,
+    "out": 0.06,
+    "deep": 0.03,
+    "wall": 0,
+    "say": ""
+   },
+   {
+    "tool": 7,
+    "out": 0.425,
+    "deep": 0.395,
+    "wall": 0.395,
+    "say": ""
+   }
+  ]
+ },
+ "made_with": {
+  "113": [
+   0.28125,
+   "9/32 end mill, 2 flute, carbide, sim tool"
+  ],
+  "138": [
+   0.09843,
+   "2.5 mm end mill, carbide, sim tool"
+  ],
+  "244": [
+   0.375,
+   "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
+  ],
+  "7": [
+   0.5,
+   "1/2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  ]
+ },
+ "made_text": "fd7e7fac83b2ce65cc36a6da48400809a50992b2fa68628ba8736301653a7c92",
+ "title": "Plate with a square, hexagon or spline hole for a drive, a shaft or a nut, its corners cleared for a round cutter; to weld or screw in, or as a loose insert",
+ "example": true
+}

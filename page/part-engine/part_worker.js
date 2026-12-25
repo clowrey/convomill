@@ -118,7 +118,7 @@ def _begin(code):
     finally: _running[0] = False
     return None if _need else r
 def _real():
-    again = _later | {'build123d', 'ocpsvg', 'ocp_gordon', 'mill', 'sign_text', 'stick_font', 'gear_teeth'}
+    again = _later | {'build123d', 'ocpsvg', 'ocp_gordon', 'mill', 'sign_text', 'stick_font', 'gear_teeth', 'machine_parts'}
     for n in [n for n in sys.modules if n.partition('.')[0] in again]: del sys.modules[n]
     _later.clear()
     importlib.invalidate_caches()

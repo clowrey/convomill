@@ -34,10 +34,8 @@ bolt = "3/8-16"         # Bolts: 1/4-20 | 5/16-18 | 3/8-16 | 1/2-13 | M8 | M10 |
 
 # The common vises: width of the jaws, bolts apart and up from the underside, the bolt. (Apart and bolt from two makers and more, the height from one: look at yours)
 VISES = {"4 in": (4, 2.5, 0.687, "3/8-16"), "6 in": (6, 3.875, 0.937, "1/2-13")}
-# the hole a bolt goes through, its head's room across and deep
-BOLTS = {"1/4-20": (0.266, 0.4375, 0.26), "5/16-18": (0.332, 0.5313, 0.323), "3/8-16": (0.397, 0.625, 0.385), "1/2-13": (0.5313, 0.8125, 0.51), "M8": (0.3543, 0.5906, 0.3386), "M10": (0.4331, 0.7087, 0.4173), "M12": (0.5118, 0.7874, 0.4961)}
 W, A, up, screw = VISES[vise_size] if vise_size != "own" else (wide, apart, bolt_up, bolt)
-hole, head, sink = BOLTS[screw]
+_, hole, head, sink = screw_room(screw)
 sink += 0.03
 need(2 <= W <= 10, "from 2 to 10 in", "wide")
 need(1 <= length <= 2, "from 1 to 2", "length")

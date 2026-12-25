@@ -90,6 +90,87 @@ TABLE = {
         ("clamp_m12", {"make": "clamp", "size": "for M12 studs"}, {"box": (4.5, 0.625, 1.25)}),
         ("clamp_m16", {"make": "clamp", "size": "for M16 studs"}, {"box": (6, 0.75, 1.5)}),
     ],
+    # (in millimetres, as all from here on but heat_sink: the board and its room round it, walls of 6 for 2 mm cord; tap drills, and the openings of the plugs' makers)
+    "enclosure": [
+        ("own", {}, {"box": (136, 116, 42), "bores": {2.2606: 2, 2.5: 4, 3.3: 4, 14.5: 1}, "threads": 11}),
+        ("thin", {"high": 30, "front_count": 2}, {"box": (136, 116, 34), "bores": {2.2606: 2, 2.5: 4, 3.3: 4, 14.5: 2}, "threads": 12}),
+        ("twin", {"back": "M16 gland or M12 plug", "left": "push button 16 mm", "right": "push button 16 mm"}, {"box": (136, 116, 42), "bores": {2.5: 4, 3.3: 4, 14.5: 1, 16.25: 1}, "threads": 10}),
+        ("lid", {"make": "lid"}, {"box": (136, 116, 4), "bores": {4.5: 4}, "threads": 0}),
+        ("pi", {"inside": "Raspberry Pi 3 to 5", "front": "24 mm housing (USB-C, RJ45, XLR)", "front_count": 1, "high": 35, "right": "M12 gland"}, {"box": (121, 92, 39), "bores": {2.05: 4, 2.2606: 2, 2.5: 2, 3.3: 4, 10.5: 1, 24.1: 1}, "threads": 13}),
+        ("zero", {"inside": "Raspberry Pi Zero", "seal": "1.5 mm", "screws": "M3", "high": 20, "front": "M12 gland", "front_count": 1, "back": "none"}, {"box": (100, 65, 24), "bores": {2.05: 4, 2.5: 4, 10.5: 1}, "threads": 9}),
+        ("uno", {"inside": "Arduino Uno", "seal": "0.070 in", "screws": "#8-32", "heads": "socket", "typed_in": "inch", "high": 1.25, "front_count": 1}, {"box": (104.6, 89.4, 35.75), "bores": {2.2606: 2, 2.5: 4, 3.4544: 4, 14.5: 1}, "threads": 11}),
+        ("big", {"board_long": 233, "board_wide": 160, "holes_long": 223, "holes_wide": 150, "seal": "3 mm", "screws": "M5", "high": 60, "room": 20, "front": "M20 gland", "front_count": 4, "back": "D-sub 25", "back_count": 2}, {"box": (288, 215, 64), "bores": {2.2606: 4, 2.5: 4, 4.2: 4, 18.5: 4}, "threads": 16}),
+        ("plain", {"inside": "no board", "seal": "none", "heads": "on top", "high": 25, "in_long": 80, "in_wide": 60, "front": "own", "front_count": 1, "own_wide": 20, "own_high": 10, "back": "none"}, {"box": (90, 70, 29), "bores": {3.3: 4}, "threads": 4}),
+        ("deep", {"inside": "no board", "in_long": 150, "in_wide": 100, "high": 70, "seal": "0.103 in", "screws": "#10-24", "front": "push button 22 mm", "front_count": 2, "back": "1/2 NPT gland, with a nut", "back_count": 2}, {"box": (164, 114, 74), "bores": {3.7973: 4, 22.2: 2, 22.5: 2}, "threads": 4}),
+        ("lid_big", {"make": "lid", "board_long": 233, "board_wide": 160, "holes_long": 223, "holes_wide": 150, "seal": "3 mm", "screws": "M5", "high": 60, "room": 20, "front": "none", "back": "none"}, {"box": (288, 215, 6.4), "bores": {5.5: 4}, "threads": 0}),
+    ],
+    # (in inches)
+    "heat_sink": [
+        ("own", {}, {"box": (3, 2.5, 0.75), "bores": {0.201: 2}, "threads": 0}),
+        ("to220", {"holds": "TO-220", "how_many": 3, "slot_deep": 0.45}, {"box": (3, 2.5, 0.75), "bores": {0.0984: 3, 0.201: 2}, "threads": 3}),
+        ("heat15", {"by": "the heat", "screw": 0}, {"box": (3.5, 3.125, 1.188), "threads": 0}),
+        ("heat60", {"by": "the heat", "watts": 60, "screw": 0, "holds": "solid state relay"}, {"box": (7.5, 7.125, 1.375), "bores": {0.1299: 2}, "threads": 2}),
+        ("fan100", {"by": "the heat", "watts": 100, "air": "fan, 1 m/s", "screw": 0, "holds": "SOT-227", "how_many": 2}, {"box": (5.625, 5.35, 1.125), "bores": {0.1299: 4}, "threads": 4}),
+        ("mm", {"typed_in": "mm", "length": 100, "width": 60, "high": 25, "slots": 6, "slot": 6, "slot_deep": 18, "screw": 4.5, "screw_in": 6}, {"box": (3.937, 2.362, 0.984), "bores": {0.1772: 2}, "threads": 0}),
+        ("small", {"length": 1, "width": 1, "high": 0.4, "slots": 4, "slot": 0.125, "slot_deep": 0.3, "screw": 0}, {"box": (1, 1, 0.4), "threads": 0}),
+        ("fine", {"length": 4, "width": 3, "high": 0.8, "slots": 9, "slot": 0.1875, "slot_deep": 0.6, "screw": 0, "holds": "TO-247", "how_many": 4}, {"box": (4, 3, 0.8), "bores": {0.0984: 4}, "threads": 4}),
+    ],
+    # (the section is the smallest in the table that carries so much: 0.75 x 0.125 in for 200 A, 50 x 5 mm of aluminum for 400 A)
+    "bus_bar": [
+        ("own", {}, {"box": (150, 19.05, 3.175), "bores": {6.7564: 2}, "threads": 0}),
+        ("alu", {"metal": "aluminum", "amps": 400, "bars": "mm"}, {"box": (150, 50, 5), "bores": {13: 2}, "threads": 0}),
+        ("corner", {"make": "corner", "amps": 350, "bars": "mm"}, {"box": (150, 100, 3), "bores": {13: 2}, "threads": 0}),
+        ("term", {"make": "terminal bar", "amps": 250, "size_by": "current"}, {"box": (150, 19.05, 6.35), "bores": {5: 6, 6.7564: 2}, "threads": 6}),
+        ("big", {"amps": 1000, "at_end": 2, "long": 12, "typed_in": "inch"}, {"box": (304.8, 101.6, 4.762), "bores": {13.495: 4}, "threads": 0}),
+        ("small", {"amps": 100, "bars": "mm", "long": 80}, {"box": (80, 12, 2), "bores": {5.5: 2}, "threads": 0}),
+        ("ownsec", {"size_by": "own", "own_wide": 30, "own_thick": 8, "at_end": 2, "long": 200}, {"box": (200, 30, 8), "bores": {11: 4}, "threads": 0}),
+        ("corner_in", {"make": "corner", "metal": "aluminum", "typed_in": "inch", "long": 8, "long_too": 6, "amps": 500, "at_end": 2}, {"box": (203.2, 152.4, 3.175), "bores": {13.495: 4}, "threads": 0}),
+    ],
+    # (cells 18.6, 21.7, 26.5, 32.7 and 46.3 with their sleeves, and 0.4 of play)
+    "cell_holder": [
+        ("own", {}, {"box": (112, 71, 11), "bores": {4.5: 4, 19: 15}, "threads": 0}),
+        ("comb", {"lay": "honeycomb", "cell": "21700", "rows": 4, "columns": 5}, {"box": (139, 94, 11), "bores": {4.5: 4, 14: 20, 22.1: 20}, "threads": 0}),
+        ("mid", {"make": "plate in the middle", "links": "none"}, {"box": (112, 71, 8), "bores": {4.5: 4, 19: 15}, "threads": 0}),
+        ("c4680", {"cell": "4680", "rows": 2, "columns": 3, "link_wide": 15}, {"box": (150, 101, 11), "bores": {4.5: 4, 46.7: 6}, "threads": 0}),
+        ("tube", {"cell": "own", "own_across": 1, "own_in": "inch", "links": "none", "seat": 10, "between": 2.5, "post": "#8-32", "rows": 2, "columns": 4}, {"box": (121, 65, 13), "bores": {4.4958: 4}, "threads": 0}),
+        ("big", {"rows": 6, "columns": 10}, {"box": (215, 133, 11), "bores": {4.5: 4, 19: 60}, "threads": 0}),
+        ("one", {"rows": 1, "columns": 4, "cell": "26650", "post": "M3"}, {"box": (119, 33, 11), "bores": {3.4: 4, 26.9: 4}, "threads": 0}),
+        ("comb32", {"cell": "32700", "lay": "honeycomb", "rows": 3, "columns": 3, "post": "none"}, {"box": (126, 100, 11), "bores": {33.1: 9}, "threads": 0}),
+    ],
+    # (tap drills: 7/16, 37/64, 23/32 and 59/64 in for NPT, 11.8 and 19 mm for G)
+    "port_manifold": [
+        ("own", {}, {"box": (143, 48, 49), "bores": {6.6: 2, 9: 4, 11.1125: 4, 18.2575: 1}, "threads": 6}),
+        ("both", {"inlet": "3/8 NPT", "where": "top and front", "count": 3}, {"box": (109, 54, 48), "bores": {6.6: 2, 9: 6, 11.1125: 6, 14.6837: 1}, "threads": 8}),
+        ("front", {"where": "front", "outlet": "1/8 NPT", "inlet": "1/4 NPT", "count": 5}, {"box": (127, 42, 32), "bores": {6.6: 2, 8.6106: 5, 9: 1, 11.1125: 1}, "threads": 7}),
+        ("left", {"inlet": "3/8 NPT", "ends": "left end", "count": 3}, {"box": (90, 43, 45), "bores": {6.6: 2, 9: 3, 11.1125: 3, 14.6837: 1}, "threads": 4}),
+        ("g", {"outlet": "G 1/4", "inlet": "G 1/2", "count": 3}, {"box": (114, 48, 47), "bores": {6.6: 2, 9: 3, 11.8: 3, 19: 1}, "threads": 5}),
+        ("sae", {"outlet": "SAE 6", "inlet": "SAE 8", "pressure": 3000, "measured": "psi", "count": 2, "wall": 8}, {"box": (93, 46, 40), "bores": {6.6: 2, 10: 1, 12.9134: 2, 17.4625: 1}, "threads": 4}),
+        ("half", {"outlet": "1/2 NPT", "inlet": "3/4 NPT", "count": 3, "mount": "5/16-18", "typed_in": "inch", "wall": 0.25}, {"box": (151, 59, 63), "bores": {8.4328: 2, 18.2575: 3, 23.4163: 1}, "threads": 5}),
+        ("one", {"count": 1, "outlet": "3/8 NPT", "inlet": "3/8 NPT", "mount": "none"}, {"box": (67, 36, 45), "bores": {14.6837: 2}, "threads": 3}),
+    ],
+    # (EIA-310: 482.6 wide, 1.75 in for each U and 1/32 less)
+    "front_panel": [
+        ("own", {}, {"box": (482.6, 88.1, 3), "bores": {2.2606: 4, 2.5: 4, 16.25: 3, 24.1: 2}, "threads": 8}),
+        ("u2", {"size": "rack, 2 U", "first": "meter 92 x 45", "first_count": 1, "first_words": "PRESSURE", "second": "push button 22 mm", "second_count": 3, "second_words": "START, STOP, RESET", "letters": 4}, {"box": (482.6, 88.1, 3), "bores": {2.2606: 2, 2.5: 4, 3.2: 4, 22.5: 3, 24.1: 2}, "threads": 6}),
+        ("u1", {"size": "rack, 1 U", "first": "D-sub 9", "first_count": 4, "second": "24 mm housing (USB-C, RJ45, XLR)", "second_count": 4, "second_words": "IN 1-4", "third": "push button 16 mm", "third_count": 2, "third_words": "ON", "fourth": "none"}, {"box": (482.6, 43.65, 3), "bores": {2.2606: 8, 2.5: 8, 16.25: 2, 24.1: 4}, "threads": 16}),
+        ("u3", {"size": "rack, 3 U", "first": "meter 92 x 92", "first_count": 1, "first_words": "", "second": "fan 80 mm", "second_count": 2, "title": "CONTROL 7", "second_words": "", "third": "none", "fourth": "none"}, {"box": (482.6, 132.55, 3), "bores": {3.2: 4, 4.5: 8, 76.3: 2}, "threads": 0}),
+        ("u4", {"size": "rack, 4 U", "thick": 5, "fifth": "fan 40 mm", "fifth_words": "AIR", "fourth_count": 1}, {"box": (482.6, 177, 5), "bores": {2.2606: 4, 2.5: 2, 3.7: 4, 16.25: 3, 24.1: 1, 38.2: 1}, "threads": 6}),
+        ("small", {"size": "own", "own_long": 120, "own_tall": 80, "first": "push button 22 mm", "first_count": 1, "first_words": "ON", "second": "none", "third": "none", "fourth": "none"}, {"box": (120, 80, 3), "bores": {4.5: 4, 22.5: 1}, "threads": 0}),
+        ("inch", {"size": "own", "typed_in": "inch", "own_long": 10, "own_tall": 5, "corner_screw": "#10-24", "first": "meter 45 x 45", "first_count": 1, "first_words": "BAR", "second_count": 2, "second_words": "AUTO, MAN", "third": "own", "own_high": 0, "third_words": "PORT", "fourth": "none", "second": "push button 22 mm"}, {"box": (254, 127, 3), "bores": {3.2: 4, 5.1054: 4, 22.5: 2, 30: 1}, "threads": 0}),
+        ("glands", {"size": "own", "own_long": 180, "own_tall": 60, "thick": 6, "first": "M20 gland", "first_count": 2, "first_words": "", "second": "M16 gland or M12 plug", "second_count": 3, "second_words": "", "third": "none", "fourth": "none"}, {"box": (180, 60, 6), "bores": {4.5: 4, 14.5: 3, 18.5: 2}, "threads": 5}),
+        ("blank", {"size": "rack, 1 U", "first": "none", "second": "none", "third": "none", "fourth": "none", "title": "SPARE"}, {"box": (482.6, 43.65, 3), "threads": 0}),
+    ],
+    # (the pin's hole: in the outer knuckles as thick as the pin, in the inner ones 0.15 more)
+    "hinge": [
+        ("own", {}, {"box": (40, 46, 12), "bores": {4.5: 2, 6: 3}, "threads": 0}),
+        ("other", {"make": "leaf with the inner knuckles", "pin": "5 mm", "long": 60}, {"box": (60, 45, 10), "bores": {4.5: 2, 5.15: 1}, "threads": 0}),
+        ("five", {"knuckles": "5", "long": 70, "pin": "6 mm", "count": 3, "wide": 50}, {"box": (70, 56, 12), "bores": {4.5: 3, 6: 5}, "threads": 0}),
+        ("five_in", {"knuckles": "5", "long": 70, "pin": "6 mm", "count": 3, "wide": 50, "make": "leaf with the inner knuckles"}, {"box": (70, 56, 12), "bores": {4.5: 3, 6.15: 1}, "threads": 0}),
+        ("small", {"pin": "3 mm", "long": 30, "wide": 22, "screws": "M3"}, {"box": (30, 25.5, 7), "bores": {3: 1, 3.4: 2}, "threads": 0}),
+        ("inch", {"pin": "1/4 in", "typed_in": "inch", "long": 3, "wide": 2, "screws": "#10-24"}, {"box": (76.2, 56.8, 12), "bores": {5.1054: 2, 6.35: 1}, "threads": 0}),
+        ("big", {"pin": "10 mm", "long": 120, "wide": 70, "screws": "M6", "count": 3}, {"box": (120, 79.5, 19), "bores": {6.6: 3, 10: 1}, "threads": 0}),
+        ("ontop", {"long": 60, "heads": "on top", "pin": "3/16 in", "screws": "#8-32", "thick": 3, "make": "leaf with the inner knuckles"}, {"box": (60, 44.5, 9), "bores": {4.4958: 2}, "threads": 0}),
+    ],
 }
 
 # what is refused, at which size, and a word of what is said
@@ -105,4 +186,11 @@ REFUSED = {
     "t_nut": [({"thread": "5/8-11"}, "thread", "neck"), ({"slot": "own", "s_wide": 0.7}, "s_wide", "mouth"), ({"slot": "own", "s_deep": 0.42}, "s_deep", "deeper"), ({"long": 9}, "long", "6")],
     "vise_jaw": [({"high": 1.2}, "high", "top"), ({"thick": 0.6}, "thick", "too thin"), ({"ledge_down": 1}, "ledge_down", "heads"), ({"make": "V upright", "v_wide": 4}, "v_wide", "at most"), ({"vise_size": "own", "apart": 6}, "apart", "at most")],
     "step_block": [({"size": "own", "o_step": 0.05}, "o_step", "0.08"), ({"size": "own", "make": "clamp", "o_wide": 0.8}, "o_wide", "narrow"), ({"size": "own", "make": "clamp", "o_thick": 0.3}, "o_thick", "from")],
+    "enclosure": [({"high": 100}, "high", "bends"), ({"front": "24 mm housing (USB-C, RJ45, XLR)", "high": 30}, "high", "at least"), ({"front_count": 9}, "front_count", "fit"), ({"room": 120}, "room", "from"), ({"holes_long": 120}, "holes_long", "not on the board"), ({"stand": 2}, "stand", "from"), ({"inside": "no board", "in_wide": 30}, "in_wide", "at least"), ({"front": "own", "own_wide": 120, "own_high": 10}, "front", "no room"), ({"typed_in": "inch"}, "high", "from")],
+    "heat_sink": [({"slots": 12}, "slots", "too thin"), ({"slot_deep": 0.72}, "slot_deep", "thin"), ({"slot": 0.09, "slot_deep": 0.6}, "slot_deep", "no deeper"), ({"holds": "solid state relay", "width": 2}, "width", "narrow"), ({"holds": "TO-220", "how_many": 9}, "how_many", "fit"), ({"by": "the heat", "watts": 400}, "watts", "block"), ({"length": 0.9}, "length", "short"), ({"typed_in": "mm"}, "length", "from")],
+    "bus_bar": [({"amps": 4000}, "amps", "side by side"), ({"long": 30}, "long", "at least"), ({"bolt": "1/2-13", "amps": 100}, "bolt", "too thick"), ({"make": "corner", "long_too": 30}, "long_too", "corner"), ({"make": "terminal bar", "taps": 20}, "taps", "from 1"), ({"size_by": "own", "own_thick": 1}, "own_thick", "from"), ({"at_end": 2, "apart": 8}, "apart", "washers")],
+    "cell_holder": [({"between": 0.3}, "between", "bends"), ({"link_deep": 2.9}, "link_deep", "stand on"), ({"rows": 30}, "rows", "whole"), ({"columns": 20, "cell": "32700"}, "columns", "at most"), ({"rows": 11, "columns": 11}, "columns", "100"), ({"link_wide": 18}, "link_wide", "from"), ({"cell": "own", "own_across": 3}, "own_across", "from")],
+    "port_manifold": [({"pressure": 9000}, "pressure", "at most"), ({"pressure": 300, "wall": 3}, "wall", "for this pressure"), ({"count": 12, "ends": "left end"}, "count", "deep"), ({"apart": 10}, "apart", "too little metal"), ({"wall": 1}, "wall", "from"), ({"count": 2.5}, "count", "whole")],
+    "front_panel": [({"first": "push button 22 mm", "size": "rack, 1 U"}, "first", "height"), ({"first_count": 15}, "size", "too much"), ({"thick": 1}, "thick", "from"), ({"size": "own", "own_long": 100}, "own_long", "too much"), ({"title": "X", "size": "rack, 1 U"}, "title", "no room")],
+    "hinge": [({"long": 130}, "long", "at most"), ({"long": 15}, "long", "at least"), ({"wide": 15}, "wide", "behind"), ({"count": 7}, "count", "of length"), ({"thick": 9}, "thick", "close"), ({"screws": "1/4-20", "thick": 2.5}, "screws", "only")],
 }

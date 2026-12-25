@@ -254,6 +254,12 @@ part -= block(1.0, 1.25, 0.375, (1.0, 0, -0.375))
 part -= bore(0.332, (0.4, 0.625, 0), "+Z", 1.5)
 part -= bore(0.332, (2.6, 0.625, 0), "+Z", 1.5)
 """, None),
+    "across_walls": ("inch", """
+# a box with holes in opposite walls: one that is seen through a bigger one, two that half cover each other, and a window
+part = block(3, 2, 1.25) - block(2.5, 1.5, 1, at=(0.25, 0.25, 0))
+part -= bore(0.5, (0.7, 0, -0.5), "-Y", 0.3) + bore(0.201, (0.75, 2, -0.5), "+Y", 0.3)
+part -= bore(0.5, (1.5, 0, -0.5), "-Y", 0.3) + bore(0.5, (1.75, 2, -0.5), "+Y", 0.3)
+""", (0.1, 0.05, 0.25)),
     "under_and_front": ("inch", """
 part = block(3, 2, 1)
 part -= cut(RectangleRounded(2, 1.2, 0.25), (1.5, 1, -1), "-Z", 0.3)

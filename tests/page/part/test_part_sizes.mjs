@@ -1,6 +1,7 @@
 import test from 'node:test';
+import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import { scriptSizes, resizeScript, specSizes, resizeSpec, blockFor, withSetup, pieceLeft, withJaws } from '../../../page/part/part_sizes.js';
+import { scriptSizes, resizeScript, sizesTypedIn, inOtherUnit, specSizes, resizeSpec, blockFor, withSetup, pieceLeft, withJaws } from '../../../page/part/part_sizes.js';
 
 const PY = `from build123d import *
 units("inch")
@@ -161,4 +162,20 @@ test('choices and yes or no in the Python are fields with a list, and groups are
   assert.match(out, /^debug = False$/m);
   assert.deepEqual(scriptSizes(out).slice(0, 3).flatMap((q) => q.rows).map((r) => r.cells[0].text), ['08B', '20', 'no', 'own', '2']);
   assert.equal(resizeScript(PICKS, new Map()), PICKS);
+});
+
+test('mm chosen in place of inch: the lengths that are typed in it are the same ones, and come back as they were', () => {
+  const says = 'high = 38\n# typed_in is for: high, own_long; measured is for: pressure\n';
+  assert.deepEqual([sizesTypedIn(says, 'typed_in'), sizesTypedIn(says, 'measured'), sizesTypedIn(says, 'bars')], [['high', 'own_long'], ['pressure'], []]);
+  assert.deepEqual([inOtherUnit(38, 'mm', 'inch'), inOtherUnit(0.25, 'inch', 'mm'), inOtherUnit(10, 'bar', 'psi'), inOtherUnit(0, 'mm', 'inch')], [1.496, 6.35, 145, 0]);
+  for (const v of [0.201, 0.0625, 3, 0.75]) assert.equal(inOtherUnit(inOtherUnit(v, 'inch', 'mm'), 'mm', 'inch', v), v);
+  assert.deepEqual([inOtherUnit(5, 'box', 'lid'), inOtherUnit(5, 'mm', 'psi'), inOtherUnit(5, 'mm', 'mm')], [null, null, null]);
+  // in the examples that say so, every one of them is a size
+  const dir = new URL('../../../examples/parts/', import.meta.url);
+  let n = 0;
+  for (const f of fs.readdirSync(dir).filter((q) => q.endsWith('.py'))) {
+    const py = fs.readFileSync(new URL(f, dir), 'utf8'), ids = scriptSizes(py).flatMap((g) => g.rows.flatMap((r) => r.cells.map((c) => c.id)));
+    for (const by of ['typed_in', 'own_in', 'measured']) for (const id of sizesTypedIn(py, by)) { n += 1; assert.ok(ids.includes(id) && ids.includes(by), `${f}: ${id}`); }
+  }
+  assert.ok(n > 25);
 });

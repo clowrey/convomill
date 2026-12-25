@@ -251,3 +251,12 @@ test('in a program of several holdings only the first one says where the raw blo
     assert.equal((w.program.match(/THE RAW BLOCK'S TOP IS AT Z0\.05/g) || []).length, 1);
   }
 });
+test('holes in opposite walls are each made from their own side, also where one is seen through the other', () => {
+  const w = whole('across_walls'), sides = w.holdings.filter((h) => /Front|Back/.test(h.side));
+  assert.deepEqual([w.ok, w.check.done, sides.length], [true, true, 2]);
+  // (the box is 2 deep: neither side goes further than out of its own wall)
+  for (const h of sides) for (const c of w.cuts.filter((q) => q.holding === h.n)) assert.ok(c.z > -0.7, `${h.side}: ${c.title} goes to Z${c.z}`);
+  const lines = w.program.split('\n'), does = w.holdings.filter((h) => h.ok), { part } = PARTS.across_walls;
+  const r = cutAll(mods, { ...part, setups: does.map((h) => ({ name: h.setup, face: h.face, origin: h.origin })) }, { programs: does.map((h) => ({ ok: true, side: h.side, face: h.face, program: lines.slice(h.lines[0].stop, h.lines[0].to).join('\n') })), block: w.block }, TOOLS, { cell: 0.02 });
+  assert.deepEqual([r.gouge, r.left], [0, 0]);
+});

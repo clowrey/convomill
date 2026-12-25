@@ -26,8 +26,7 @@ INCH = {"7/16": (0.413, 0.672, 0.242, 0.375, 0.688, "5/16-18"), "9/16": (0.538, 
 MM = {"8": (7.6, 13, 6, 10, 13, "M6"), "10": (9.6, 15, 6, 12, 15, "M8"), "12": (11.6, 18, 7, 14, 18, "M10"), "14": (13.6, 22, 8, 16, 22, "M12"), "18": (17.6, 28, 10, 20, 28, "M16"), "22": (21.6, 35, 14, 28, 35, "M20")}
 name, _, unit = slot.partition(" ")
 if slot == "own":
-    one = 1 / 25.4 if typed_in == "mm" else 1
-    said = lambda v: f"{v / one:.4g} mm" if one < 1 else f"{v:.4g} in"          # noqa: E731
+    one, said, _ = typed(typed_in)
     mouth, under, high, deep = (v * one for v in (s_mouth, s_wide, s_high, s_deep))
     need(0.25 <= mouth <= 1.5, f"from {said(0.25)} to {said(1.5)}", "s_mouth")
     need(under >= mouth + 0.12, f"wider than its mouth: at least {said(mouth + 0.12)}", "s_wide")
@@ -46,7 +45,7 @@ else:
 need(1 <= long <= 6, "from 1 to 6", "long")
 L *= long
 screw = usual if thread == "usual" else thread
-major = float(screw[1:]) / 25.4 if screw[0] == "M" else sum(int(a) / int(b) for a, b in [screw.split("-")[0].split("/")])
+major = screw_room(screw)[0]
 need(major <= 0.93 * neck, f"too thick for this slot: its neck is only {neck:.3f} in ({neck * 25.4:.1f} mm) wide", "thread")
 
 part = Pos(0, 0, -all_high) * Box(L, foot, low, align=(Align.CENTER, Align.CENTER, Align.MIN))

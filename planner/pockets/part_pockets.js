@@ -697,6 +697,8 @@ function ringsAt(p, f, d) {
   for (const less of many ? [] : [1e-4, 1.8e-4]) if (broken) ({ loops, broken } = offsetLoops(f.walls, d - less, f.blocked));
   // an outline measured on the model's flat pieces may meet itself only nearly
   for (const near of many ? [] : [6e-5, 1.2e-4]) if (broken) ({ loops, broken } = offsetLoops(f.walls, d, f.blocked, near));
+  // where a hole comes out in a wall that wall's ends lie further apart than that: this closes the way, which stays as far from every wall as it should
+  for (const near of p.soft && !many ? [1e-3, 3e-3] : []) if (broken) ({ loops, broken } = offsetLoops(f.walls, d, f.blocked, near));
   // round a floor that runs up into a hollow the outline is no exact one, and a ball end mill cuts there after this
   for (const more of p.soft && !many ? [1e-3, 2.5e-3, 5e-3, 8e-3] : []) if (broken) ({ loops, broken } = offsetLoops(f.walls, d + more, f.blocked));
   // what is round all along its sides has no exact outline: the way along it is found place by place
