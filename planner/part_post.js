@@ -273,13 +273,13 @@ function gcodeOf(plan, info) {
 function heldWords({ held = [], second = null }, mm, wide) {
   if (!held.length) return [];
   if (second) return [...heldWords({ held }, mm, wide), ...heldWords({ held: second }, mm, wide).map((t, i) => (i ? t : `moved halfway: ${t}`))];
-  const out = [`${held.length} clamp${held.length > 1 ? 's' : ''} under ${say(Math.max(...held.map((c) => c.h)), mm)} ${mm ? 'mm' : 'in'} high at`];
+  const out = [`${held.length} ${held[0].bolt ? 'washer' : 'clamp'}${held.length > 1 ? 's' : ''}${held[0].bolt ? ` with ${held.length > 1 ? 'their screws' : 'its screw'}` : ''} under ${say(Math.max(...held.map((c) => c.h)), mm)} ${mm ? 'mm' : 'in'} high at`];
   held.forEach((c, i) => { const t = placeOf(c, mm) + (i < held.length - 1 ? ',' : ''), last = out.length - 1; if (out[last].length + t.length < wide) out[last] += ` ${t}`; else out.push(t); });
   return out;
 }
 /** Under a plate that clamps hold is the table: how far the tools go into what lies there, in words, or '' */
 export function boardUnder(plan, mm) {
-  const cuts = (plan.held || []).length && plan.stock ? plan.cuts.filter((c) => !c.skip) : [], low = cuts.reduce((n, c) => c.at.reduce((m, p) => Math.min(m, ...(p.path ? p.path.filter((q) => q.z !== undefined).map((q) => q.z) : [p.z ?? Infinity])), n), Infinity), deep = cuts.length ? plan.stock.min[2] - low : 0;
+  const cuts = (plan.held || []).length && !plan.held[0].bolt && plan.stock ? plan.cuts.filter((c) => !c.skip) : [], low = cuts.reduce((n, c) => c.at.reduce((m, p) => Math.min(m, ...(p.path ? p.path.filter((q) => q.z !== undefined).map((q) => q.z) : [p.z ?? Infinity])), n), Infinity), deep = cuts.length ? plan.stock.min[2] - low : 0;
   return deep > 0.002 && deep < 1e3 ? `Lay it on a board that may be cut into: the tools go ${mm ? `${(deep * 25.4).toFixed(2)} mm` : `${deep.toFixed(3)} in`} under it` : '';
 }
 /** The conversational program (.dp). Threads are milled with this console's extended cycles (X14, X19). */

@@ -25,6 +25,7 @@ import { linesOfCuts } from '../planner/read-program/part_cuts.js';
 import { cleanVise } from '../planner/holding/part_hold.js';
 import { holdingsIn, programAt, stationsOf } from '../planner/read-program/whole_view.js';
 import { jawsPart } from '../planner/holding/soft_jaws.js';
+import { plateScript } from '../planner/holding/bolted.js';
 import { createHolds, titleOf, toMake, viseForm, viseLine, viseWords, viseSteps, firstWords, countsOn, turnNow, turnSays, turnButton, turnSteps, renderTurn, pagesOf, linesByHolding } from './part/next_whole.js';
 import { placePart, setupBefore, otherFace, turnWords } from '../planner/part_geom.js';
 import { FALLBACK_RPM, turnBetween } from '../planner/part_program.js';
@@ -1324,13 +1325,19 @@ async function proposeHold(d) {
 /** what builds a part comes now. sure: it will be needed; else somebody has begun a new part, and may still choose something else: not over a slow or a counted line */
 function builderSoon(sure = false) { if (!(state && isLive(state))) part.warm(sure || goodLine() !== false); }
 /** Python for a new part: typed on its card, and seen in the view */
-function openPython() {
+function openPython(own = null) {
   if (!begun.is('python')) return;
   builderSoon(true);
-  const units = unitNow() === 'mm' ? 'mm' : 'inch';
-  drawing = { python: keep.get('new.python', '') || pythonFirst(units), file: 'Part', bytes: null, units, up: '+Z', turn: 0, by: '1', size: ['', '', ''], material: 'aluminum', name: '', own: true, busy: '', errors: [], asks: true };
+  const units = own ? own.units : unitNow() === 'mm' ? 'mm' : 'inch';
+  drawing = { python: own ? own.python : keep.get('new.python', '') || pythonFirst(units), file: own ? own.file : 'Part', ...(own ? { given: true, called: own.file } : {}), bytes: null, units, up: '+Z', turn: 0, by: '1', size: ['', '', ''], material: 'aluminum', name: '', own: true, busy: '', errors: [], asks: true };
   sayDrawing(drawing, '');
   showForm(drawing, 0);
+}
+/** the plate that a flat part is bolted down on, as a part of its own (bolted.js). given: nobody has typed it: what is kept of somebody's own Python stays */
+async function plateFor(h) {
+  if (!begun.on && !await leaveFirst()) return;
+  const vise = (tools.machine || {}).vise || {};
+  openPython({ ...plateScript(h.how.bolt, { name: nameless(program), slots: vise.slots || 0 }), file: `${nameless(program)}-plate`.toUpperCase().replace(/[^A-Z0-9_-]/g, '_') });
 }
 function pythonRows(d) {
   const t = el('textarea', 'py'), oops = el('p', 'verdict bad'), unit = el('p', 'dim', `Sizes are in ${d.units === 'mm' ? 'millimetres' : 'inches'}. The part is called "part", and its top looks up. This is build123d.`);
@@ -1338,7 +1345,7 @@ function pythonRows(d) {
   t.setAttribute('aria-label', 'The part in Python');
   oops.hidden = true;
   d.oops = (why) => { d.wrong = why; oops.textContent = why; oops.hidden = !why; };
-  t.oninput = () => { d.python = t.value; d.raw = null; d.wrong = ''; keep.set('new.python', t.value); showForm(d, 900); };
+  t.oninput = () => { d.python = t.value; d.raw = null; d.wrong = ''; if (!d.given) keep.set('new.python', t.value); showForm(d, 900); };
   t.onkeydown = (e) => { if (e.key === 'Tab') { e.preventDefault(); t.setRangeText('    ', t.selectionStart, t.selectionEnd, 'end'); t.oninput(); } };
   for (const q of [t, oops, unit]) q.classList.add('at-first');
   return [unit, t, oops];
@@ -1639,7 +1646,7 @@ async function cutDrawing(d, partial = false, tries = 0) {
   Object.assign(d, { notes, script, second: false, asks: false, job: undefined });
   jobTools.made();
   if (d.form) { if (!d.wasText) draft.drop(); if (d.savedAs) putKept(keptParts().filter((q) => q.name !== d.savedAs)); if (d.form.photo) sendAlong(d.form.photo, d.name, post).then(() => photos.render(), () => {}); }
-  if (d.python !== undefined) keep.set('new.python', '');
+  if (d.python !== undefined && !d.given) keep.set('new.python', '');
   begunLeft = begunLeft.filter((q) => q.d.file !== d.file);
   if (begun.on) d.open = false;
   begun.end();
@@ -2235,6 +2242,7 @@ const holdingTakes = (n) => { const { at, total } = stage.line, s = n && stage.s
 const holds = createHolds($('holds'), { el, doubted: () => !checking && !!verdict && verdict.ok === false, whole: () => (hasCuts() && !onCard() ? wholeCheck.as(wholeNow()) : null), hold: () => part.cam.hold || null, busy: () => !!sizes.busy || sizes.dirty || (!!state && isLive(state)), minutes: (m) => longTime(m), takes: (n) => holdingTakes(n),
   make: async (hold) => { if (await withoutIt()) sizes.held(hold); }, runs: () => login.may() === 'run', vise: () => (tools.machine || {}).vise || null, tellVise: () => { showView('shop'); $('tl-vise').open = true; $('tl-vise').scrollIntoView({ block: 'nearest' }); },
   jaws: (h) => besideIt({ jaws: h }),
+  plate: (h) => plateFor(h),
   go(k) { if (!(state && (isLive(state) || state.sim.on))) stage.scrubTo(stage.startOf(stage.stations.findIndex((s) => s.h.n === k + 1))); } });
 /** the vise of this shop, kept with its tools; '' or what is wrong with it */
 async function viseIs(vise) {

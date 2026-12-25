@@ -10,6 +10,8 @@ export function squareAlready(part, block) {
 }
 
 const PLATE = { mm: [2, 3, 4, 5, 6, 8, 10, 12, 15, 16, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100], inch: [0.125, 0.1875, 0.25, 0.3125, 0.375, 0.5, 0.625, 0.75, 0.875, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 3, 3.5, 4] };
+/** the thinnest plate that is sold and is no thinner than this, inches; 0: none is */
+export const plateFrom = (thick, mm) => { const k = mm ? 25.4 : 1; return (PLATE[mm ? 'mm' : 'inch'].find((v) => v / k > thick - 0.001) || 0) / k; };
 /** The next plate or bar one can buy where the block is as thick as none that is sold, or ''. Only its thinnest side counts: the others are sawn */
 export function plateSold(block, mm, len) {
   if (!block || block.estimated) return '';

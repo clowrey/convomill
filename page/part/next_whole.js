@@ -7,13 +7,13 @@ import { cleanVise, fitsBlock, TIPS } from '../../planner/holding/part_hold.js';
 const lower = (s) => String(s || '').charAt(0).toLowerCase() + String(s || '').slice(1);
 const many = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 /** where a piece is held, in a few words */
-export const HOLDS = { vise: 'In the vise', clamps: 'Clamped on the table', rim: 'Held at its rim', soft: 'In soft jaws', loose: 'Clamped or in soft jaws' };
+export const HOLDS = { vise: 'In the vise', clamps: 'Clamped on the table', rim: 'Held at its rim', soft: 'In soft jaws', bolted: 'Bolted on a plate', loose: 'Clamped or in soft jaws' };
 /** '2. In the vise, bottom up' */
 export const titleOf = (h) => (h.fixture ? `${h.n}. Soft jaws for ${lower(h.side)} up` : `${h.n}. ${h.how.big ? HOLDS.clamps : HOLDS[h.how.kind] || 'Held'}, ${lower(h.words)}`);
 /** The holdings that somebody has to make a holder for, which the program does not cut: '. Holding 2 needs soft jaws of its own shape, which this program does not cut: the bars with it take 7.375 in and the vise opens 6 in', or '' */
 export function toMake(whole) {
-  const own = whole.holdings.filter((h) => h.ok && !h.fixture && !h.how.cut && h.how.kind === 'soft'), why = own.length === 1 && own[0].how.no ? `: ${own[0].how.no}` : '';
-  return own.length ? `. Holding${own.length > 1 ? 's' : ''} ${own.map((h) => h.n).join(' and ')} need${own.length > 1 ? '' : 's'} soft jaws with the part's own shape, which this program does not cut${why}` : '';
+  const own = whole.holdings.filter((h) => h.ok && !h.fixture && !h.how.cut && h.how.kind === 'soft'), plate = whole.holdings.find((h) => h.ok && h.how.bolt), why = own.length === 1 && own[0].how.no ? `: ${own[0].how.no}` : '';
+  return own.length ? `. Holding${own.length > 1 ? 's' : ''} ${own.map((h) => h.n).join(' and ')} need${own.length > 1 ? '' : 's'} soft jaws with the part's own shape, which this program does not cut${why}` : plate ? `. Holding ${plate.n} needs a plate of its own, with a pad${plate.how.bolt.finds.some((f) => f.by === 'spigot') ? ', a spigot' : ''} and threads: Make this plate is under 2 Cuts` : '';
 }
 /** the zero of a holding in words: what sets it */
 export function zeroWords(h) {
@@ -36,7 +36,7 @@ export function createHolds(box, ctx) {
   const { el } = ctx, takes = (n) => (ctx.takes && ctx.takes(n)) || 0;
   const button = (cls, text, act, title = '') => { const b = el('button', cls, text); b.disabled = ctx.busy(); b.onclick = act; if (title) b.title = title; return b; };
   function render() {
-    const w = ctx.whole(), ways = w ? w.ways.filter((q) => q.taken || q.planned || q.id === 'one' || q.done) : [];
+    const w = ctx.whole(), ways = w ? w.ways.filter((q) => q.taken || q.planned || q.id === 'one' || q.done || q.may) : [];
     box.hidden = !w;
     if (!w) { box.replaceChildren(); return; }
     const d = el('div', 'holds');
@@ -68,10 +68,11 @@ export function createHolds(box, ctx) {
     head.append(el('b', '', titleOf(h)), el('span', 'time', h.ok ? `${clock(takes(h.n) || h.minutes)}${h.times > 1 ? ` × ${h.times}` : ''}` : ''));
     head.title = 'Shows the piece as it goes in for this';
     head.onclick = () => ctx.go(h.n - 1);
-    d.append(head, el('p', 'dim', [h.how.kind === 'vise' ? h.how.words.replace(/^In the vise, /, '').replace(/^./, (c) => c.toUpperCase()) : h.how.words, ...(h.how.notes || []), h.how.along || '', h.how.tips ? TIPS : '', h.needs ? `Get ready ${h.needs}` : '', zeroWords(h).replace(/\.$/, '')].filter(Boolean).join('. ') + '.'));
+    d.append(head, el('p', 'dim', [h.how.kind === 'vise' ? h.how.words.replace(/^In the vise, /, '').replace(/^./, (c) => c.toUpperCase()) : h.how.words, ...(h.how.notes || []), h.how.along || '', h.how.tips ? TIPS : '', h.needs || h.how.needs ? `Get ready ${h.needs || h.how.needs}` : '', zeroWords(h).replace(/\.$/, '')].filter(Boolean).join('. ') + '.'));
     if (!h.ok) d.append(el('p', 'verdict bad', `Not made: ${h.errors[0] || 'nothing here cuts it'}`));
     // (jaws with its own shape: that shape is there once the side below has been cut)
     if (h.ok && h.how.kind === 'soft' && !h.how.cut && ctx.jaws && ctx.runs() && w.holdings.slice(0, n - 1).some((q) => q.ok && q.face[1] === h.face[1])) d.append(button('quiet', 'Make the soft jaws', () => ctx.jaws(h), 'A program beside this one, for aluminum jaws with the part\'s own shape in them'));
+    if (h.ok && h.how.bolt && ctx.plate && ctx.runs()) d.append(button('quiet', 'Make this plate', () => ctx.plate(h), 'A part of its own: the plate with its pad, spigot and threads, to look at, change and cut. This program stays as it is'));
     const leave = (face) => { const now = ctx.hold() || {}; ctx.make({ ...now, without: [...new Set([...(now.without || []), face])] }); };
     if (h.fixture && ctx.runs()) d.append(button('quiet', 'I have these jaws already', () => leave(`J${h.face}`), 'The program is made without cutting them. Their zero has to be found then'));
     else if (n > 1 && ctx.runs()) d.append(button('quiet', 'Leave this holding out', () => leave(h.face), 'The rest is made without it, and the check says what stays'));
@@ -117,6 +118,7 @@ export function viseForm(ctx, done = () => {}) {
   type('Its jaws are wide', 'wide', saidLength(now.wide, mm));
   type('Their height over its bed', 'high', saidLength(now.high, mm));
   type('Your parallels, their heights', 'parallels', now.parallels.map((p) => saidLength(p, mm)).join(', '), mm ? '30, 35, 40' : '1 1/4, 1 1/2, 1 5/8');
+  type('T-slots of the table, one to the next', 'slots', now.slots ? saidLength(now.slots, mm) : '', 'not needed');
   form.fields = fields;            // (for the drawing over it: vise_picture.js)
   const oops = el('p', 'verdict bad'), b = el('button', 'solid', 'Keep it');
   oops.hidden = true;
@@ -124,7 +126,7 @@ export function viseForm(ctx, done = () => {}) {
   form.onsubmit = async (e) => {
     e.preventDefault();
     const inches = (key) => { const v = typedLength(fields[key].value); return v === null ? NaN : v / k; }, heights = lengthsIn(fields.parallels.value);
-    const wrong = !heights ? 'Your parallels: type their heights with commas between them, such as 1 1/4, 1 1/2' : await ctx.save({ ...(fields.kind.value ? { kind: fields.kind.value } : {}), stop: fields.stop.value, fixed: fields.fixed.value, open: inches('open'), wide: inches('wide'), high: inches('high'), parallels: heights.map((v) => v / k) });
+    const wrong = !heights ? 'Your parallels: type their heights with commas between them, such as 1 1/4, 1 1/2' : await ctx.save({ ...(fields.kind.value ? { kind: fields.kind.value } : {}), stop: fields.stop.value, fixed: fields.fixed.value, open: inches('open'), wide: inches('wide'), high: inches('high'), parallels: heights.map((v) => v / k), ...(fields.slots.value.trim() ? { slots: inches('slots') } : {}) });
     oops.hidden = !wrong;
     oops.textContent = wrong || '';
     if (!wrong) done();
@@ -208,7 +210,7 @@ export function pagesOf({ whole, stations, picture, photos = () => [], cuts, nam
   return whole.holdings.filter((h) => h.ok).map((h) => {
     const k = stations.findIndex((s) => s.h === h || s.h.n === h.n), mine = cuts.filter((c) => c.holding === h.n && !c.skip);
     return { title: titleOf(h), says: h.say || '', picture: k >= 0 ? picture(k) : '', photos: photos(h.n), cuts: mine.map((c) => `${c.n > 1 ? `${c.n} × ` : ''}${sentence(c.title)}${c.tool ? `, T${c.tool} ${name(c.tool)}` : ''}`),
-      facts: [['Held', h.how.words], h.fixture ? ['Get ready', h.needs] : ['Goes in', size(h.size ? { min: [0, 0, 0], max: h.size } : h.box)], ['Zero', h.n < 2 ? h.zero.wcs : zeroWords(h)], ['Tools', h.tools.map((t) => `T${t}`).join(', ')], ['Time', `${clock(takes(h.n) || h.minutes)}${h.times > 1 ? ` for each of ${h.times} parts` : ''}`]].filter(([, v]) => v) };
+      facts: [['Held', h.how.words], h.needs || h.how.needs ? ['Get ready', h.needs || h.how.needs] : null, h.fixture ? null : ['Goes in', size(h.size ? { min: [0, 0, 0], max: h.size } : h.box)], ['Zero', h.n < 2 ? h.zero.wcs : zeroWords(h)], ['Tools', h.tools.map((t) => `T${t}`).join(', ')], ['Time', `${clock(takes(h.n) || h.minutes)}${h.times > 1 ? ` for each of ${h.times} parts` : ''}`]].filter((q) => q && q[1]) };
   });
 }
 // ------------------------------------------------------------------ which lines of the program are which cut's

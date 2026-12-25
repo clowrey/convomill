@@ -20,13 +20,13 @@ import { stockIn } from '../part_program.js';
 import { viewOf, follow } from '../pockets/part_pockets.js';
 import { skinOf } from '../holes/part_holes.js';
 
-/** a vise when nobody has said anything about it: an ordinary 6 in one. parallels: the heights there are; none said: an ordinary set, every 1/8 in */
+/** a vise when nobody has said anything about it: an ordinary 6 in one. parallels: the heights there are; none said: an ordinary set, every 1/8 in. slots: how far the T-slots of its table are apart, only when somebody has said it */
 export const VISE = { open: 6, wide: 6, high: 1.75, stop: 'left', fixed: 'back', parallels: [] };
 const EIGHTHS = Array.from({ length: 160 }, (_q, i) => (i + 1) / 8);
 export function cleanVise(v) {
   const q = v && typeof v === 'object' ? v : {}, num = (x, d, lo, hi) => (Number(x) >= lo && Number(x) <= hi ? Number(x) : d);
   const high = num(q.high, VISE.high, 0.2, 20);
-  return { ...(kindOf(q.kind) ? { kind: q.kind } : {}), open: num(q.open, VISE.open, 0.5, 60), wide: num(q.wide, VISE.wide, 0.5, 60), high, stop: q.stop === 'right' ? 'right' : 'left', fixed: q.fixed === 'front' ? 'front' : 'back',
+  return { ...(kindOf(q.kind) ? { kind: q.kind } : {}), ...(num(q.slots, 0, 0.5, 20) ? { slots: Number(q.slots) } : {}), open: num(q.open, VISE.open, 0.5, 60), wide: num(q.wide, VISE.wide, 0.5, 60), high, stop: q.stop === 'right' ? 'right' : 'left', fixed: q.fixed === 'front' ? 'front' : 'back',
     parallels: [...new Set([].concat(q.parallels ?? []).map(Number))].filter((v) => v > 0 && v < high).sort((a, b) => a - b).slice(0, 24) };
 }
 /** how deep a piece can be in the jaws with the parallels there are, the best first: 1/4 in or a little less, and no deeper than `most`. (What none of them gives is still said: it takes one that high) */
@@ -168,16 +168,17 @@ function runsOut(v, piece, axis, face, sign, z) {
 /**
  * How a vise holds the piece for this setup: {jaws: 'X' | 'Y', grip, at: [lower, higher jaw's face], long, from, to, open, lies: liesOn()}, or {why: in words, lies, wide: it is wider than the vise opens} when it can't.
  * o: {vise: cleanVise()'s, slab: how much stands under the part, prefer: 'X' | 'Y': as the piece was held before, deep: no deeper than this, not: jaws that way are no good,
- *   tall: only as deep as a tall piece should sit, deeperOf(), and no deeper than this; past: past the block's rest under the part, too: the other side cuts there what this one can't}
+ *   tall: only as deep as a tall piece should sit, deeperOf(), and no deeper than this; past: past the block's rest under the part, too: the other side cuts there what this one can't,
+ *   share: of its height, no more of it in the jaws}
  */
-export function inVise(res, setup, piece, { vise, slab = 0, prefer = 'Y', deep = 1, not = '', tall = 0, past = false }) {
+export function inVise(res, setup, piece, { vise, slab = 0, prefer = 'Y', deep = 1, not = '', tall = 0, past = false, share = 0.4 }) {
   const lies = liesOn(piece), z = lies.z, high = piece.max[2] - z, v = viewOf(res, setup), ways = [], why = [], far = [];
   for (const [axis, jaws] of [[1, 'Y'], [0, 'X']]) {
     if (jaws === not) continue;
     let best = null, said = '', wide = false;
     // (all of it under the part, when there is enough: then nothing that is held is in the way of a cut)
     // (a tall one: what holds it at the usual depth holds it deeper too, as long as nothing stands out over that and its faces still touch the jaws up there)
-    const most = slab >= 0.15 ? slab - 0.05 : Math.min(0.4 * high, deep), depths = tall ? deeperOf(vise, high, Math.min(tall, slab >= 0.15 && !past ? most - 0.02 : deep < 1 ? deep : Infinity)) : depthsOf(vise, most).filter((d) => d <= deep + 1e-9 && d > 0.05), usual = tall && depths.length ? gripOn(piece, axis, z, 0.25) : null;
+    const most = slab >= 0.15 ? slab - 0.05 : Math.min(share * high, deep), depths = tall ? deeperOf(vise, high, Math.min(tall, slab >= 0.15 && !past ? most - 0.02 : deep < 1 ? deep : Infinity)) : depthsOf(vise, most).filter((d) => d <= deep + 1e-9 && d > 0.05), usual = tall && depths.length ? gripOn(piece, axis, z, 0.25) : null;
     for (const grip of depths) {
       const g = tall ? deeper(piece, axis, z, grip, usual) : gripOn(piece, axis, z, grip), need = Math.min(0.5, 0.35 * (piece.max[1 - axis] - piece.min[1 - axis]));
       if (!g || g.long < need) { said ||= 'there are no two flat sides across from each other'; continue; }

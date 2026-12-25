@@ -80,7 +80,7 @@ export function createWholeCheck(ctx) {
       if (!r) return verdict;
       const bad = [], asks = [], out = [];
       let unsure = false;
-      for (const q of r.vise) bad.push({ k: q.k, h: q.h, text: `a cutter goes ${ctx.len(q.deep)} into ${q.what === 'jaws' ? 'a jaw of its vise' : 'where its stop stands'}${q.n > 1 ? `, in vise ${q.n}` : ''}` });
+      for (const q of r.vise) bad.push({ k: q.k, h: q.h, text: `a cutter goes ${ctx.len(q.deep)} into ${{ jaws: 'a jaw of its vise', stop: 'where its stop stands', bolt: 'a bolt that holds its plate on the table' }[q.what] || `the ${q.what}${/^(washer|screw)$/.test(q.what) ? ' that holds it' : ' under it'}`}${q.n > 1 ? `, in vise ${q.n}` : ''}` });
       for (const q of r.unlike) bad.push({ k: q.k, h: q.h, text: `vise ${q.n} is cut otherwise than the first` });
       for (const { k, h, under } of r.rows) {
         if (!under) continue;

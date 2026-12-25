@@ -89,7 +89,6 @@ fits = lambda k: min(widest - 2 * k - 0.14, (widest - 2 * k) / 1.2)          # n
 best = max([min(r[0] * one, fits(r[2] * one)) for r in (KEYS_MM if mm else KEYS_INCH)]) if keyway == "usual" else fits(deep)
 need(inside + 2 * wall <= widest + 1e-6, f"too big for {n} teeth of this chain{' without a hub' if hub == 'none' else ''}: at most {said(floor(best / one * 100) / 100 * one)}{' with its keyway' if deep else ''}", "bore")
 
-need(hub != "none" or thick > 0.15, f"a plate for this chain is only {said(thick)} thick: turned over, nothing here holds it for its other side. Choose a hub", "hub")
 step = 5 / 25.4 if mm else 0.125                    # hubs go up in these steps
 if hub == "none":
     HD, HL = 0, thick

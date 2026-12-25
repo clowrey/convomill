@@ -267,7 +267,7 @@ export function planPart(res, setup, bounds, tools, cam, workpiece, say = () => 
   const { rows, zero } = setupFrame(setup, res.bounds);
   const up = (p) => (rows[2][0] * p[0] + rows[2][1] * p[1] + rows[2][2] * p[2] - zero[2]) * k;
   // (those of a plate stand on its rim, far from any part: part_copies.js)
-  const held = cam.plate ? [] : cam.held || clampsAt(res, setup), mmSaid = res.units === 'mm', guard = held.map((c) => ({ ...boxOf(c), name: `the clamp at ${placeOf(c, mmSaid)}` }));
+  const held = cam.plate ? [] : cam.held || clampsAt(res, setup), mmSaid = res.units === 'mm', guard = held.map((c) => ({ ...boxOf(c), name: `the ${c.bolt ? 'screw' : 'clamp'} at ${placeOf(c, mmSaid)}` }));
   const clamps = Math.max(-Infinity, cam.plate ? cam.tall ?? -Infinity : -Infinity, ...held.map((c) => c.z + c.h));
   const stock = stockFor(bounds, workpiece), late = [];
   const now = stockNow(res, setup, stock, bounds, late);
@@ -298,11 +298,11 @@ export function planPart(res, setup, bounds, tools, cam, workpiece, say = () => 
   say(0.16, 'Looking for its edges and its outline');
   const grip = (res.holding || []).filter((h) => h.kind === 'vise' && h.setup === setup.name);
   const jaws = grip.length ? { top: now.min[2] + Math.max(...grip.map((h) => h.grip)) * k, x: grip.some((h) => h.jaws === 'X'), y: grip.some((h) => h.jaws === 'Y') } : null;
-  const ground = { view: viewOf(res, setup), stock: now, jaws, guard: held.map((c) => ({ ...boxOf(c), top: c.z + c.h })), clamps, holders: cam.machine.holders };
+  const ground = { view: viewOf(res, setup), stock: now, jaws, guard: held.map((c) => ({ ...boxOf(c.bolt ? { ...c, w: c.bolt, d: c.bolt } : c), top: c.z + c.h })), clamps, holders: cam.machine.holders };
   const bars = barsOf(setup, JSON.stringify([now, jaws, ground.guard, clamps, res.broken, cam.out, cam.material, cam.machine, cam.spindle, cam.maxRpm, cam.spot, cam.fast, cam.finish, cam.tabs, cam.threads, cam.partial, ...(cam.fits ? [cam.fits] : []), ...(cam.cutFree === undefined ? [] : [cam.cutFree]), cam.half || 0, cam.plate ? cam.plate.cutter : 0, cam.over, wordsOf(table)]));
   const marks = engravedHere(res, setup) ? engravingsOf(res, setup, { zero }, k) : [];
   const opts = { ...cam, faced: !!(cam.half && cam.half.faced), ends, bars, say, quick: cam.out === 'ngc', stock: now, high: stock.max[2], later: setup !== res.setups[0], chamfers: chamfersOf(res, setup, !!real), curves: curvesOf(res, setup), bottom: bounds.min[2], top: bounds.max[2], clamps, pockets, jaws, mm: res.units === 'mm', broken: (res.broken || 0) * k, guard, undercuts: (o) => [...undercutCuts(res, setup, o), ...boreGrooveCuts(res, setup, o)], vees: (o) => veeCuts(res, setup, o),
-    ...outsideOf(res, setup, k, setup === res.setups[0] ? bounds.min[2] - stock.min[2] : stock.max[2] - bounds.max[2], real ? real.held : 0), stands: real && real.stands, below: real && real.below, gone: ends ? (x, y, z) => ends.under(x, y, z) || !!(work && work.gone(x, y, z)) : work && work.gone, metal: work && work.metal && ((x, y, r) => metalOver(work.v, work.metal, x, y, r)), empty: maps && maps.length ? emptyUnder(res, work.v, setup, maps) : null };
+    ...outsideOf(res, setup, k, setup === res.setups[0] ? bounds.min[2] - stock.min[2] : stock.max[2] - bounds.max[2], cam.round ? bounds.max[2] - bounds.min[2] : real ? real.held : 0), stands: real && real.stands, below: real && real.below, gone: ends ? (x, y, z) => ends.under(x, y, z) || !!(work && work.gone(x, y, z)) : work && work.gone, metal: work && work.metal && ((x, y, r) => metalOver(work.v, work.metal, x, y, r)), empty: maps && maps.length ? emptyUnder(res, work.v, setup, maps) : null };
   opts.across = [0, 1].map((a) => bounds.max[a] - bounds.min[a]);
   opts.free = cam.cutFree === undefined || cam.half || cam.plate ? null : freeFor(cam.cutFree, { outline: opts.outline, held, vise: grip.length > 0, one: !mainSetups(res.setups)[1] && setup === res.setups[0] && !piece, high: bounds.max[2] - bounds.min[2], open: (cam.vise || {}).open });
   const plan = roundClamps((q) => planHoles({ ...found, holes: q.holes }, table, { ...opts, marks: q.marks, over: q.over, lost: q.lost, blocked: q.blocked }), { holes: found.holes, marks, over: cam.over, guard, stock: now, box: opts.outline ? opts.outline.box : null, where: (h) => placeOf(h, mmSaid), half: cam.half || false });

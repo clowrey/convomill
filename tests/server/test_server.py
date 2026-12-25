@@ -2159,7 +2159,7 @@ class ToolsTests(unittest.TestCase):
             # the vise: all of it or nothing, and what is wrong in words
             vise = {"stop": "right", "fixed": "back", "open": 6, "wide": 6, "high": 1.75, "parallels": [1.5, 1.25, 1.5]}
             self.assertEqual(self.app.tools_action({"action": "vise", "vise": vise})["tools"]["machine"]["vise"], {**vise, "parallels": [1.25, 1.5]})
-            for wrong in ({"stop": "up"}, {"fixed": None}, {"open": "6"}, {"high": 0}, {"wide": True}, {"parallels": [2]}, {"parallels": ["a"]}, {"open": float("nan")}):
+            for wrong in ({"stop": "up"}, {"fixed": None}, {"open": "6"}, {"high": 0}, {"wide": True}, {"parallels": [2]}, {"parallels": ["a"]}, {"open": float("nan")}, {"slots": 99}, {"slots": None}):
                 got = self.app.tools_action({"action": "vise", "vise": {**vise, **wrong}})
                 self.assertFalse(got["ok"], wrong)
                 self.assertTrue(got["message"])

@@ -839,7 +839,7 @@ VISE_KINDS = ("six9",)                   # those of planner/holding/vise_body.js
 
 
 def clean_vise(v) -> dict | str:
-    """What somebody says of the shop's vise, in inches: {stop: left | right, fixed: back | front, open, wide, high, parallels: [heights]} (cleanVise() in planner/holding/part_hold.js); or what is wrong with it, in words."""
+    """What somebody says of the shop's vise, in inches: {stop: left | right, fixed: back | front, open, wide, high, parallels: [heights], slots?: how far the table's T-slots are apart} (cleanVise() in planner/holding/part_hold.js); or what is wrong with it, in words."""
     if not isinstance(v, dict) or v.get("stop") not in ("left", "right") or v.get("fixed") not in ("back", "front"):
         return "The vise: say on which side its stop is, and which jaw stands still"
     number = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)  # noqa: E731
@@ -849,7 +849,11 @@ def clean_vise(v) -> dict | str:
     heights = v.get("parallels") if isinstance(v.get("parallels"), list) else []
     if len(heights) > 24 or not all(number(p) and 0 < p < v["high"] for p in heights):
         return "The parallels: type their heights, lower than the jaws, such as 1 1/4, 1 1/2"
-    return {**({"kind": v["kind"]} if v.get("kind") in VISE_KINDS else {}), "stop": v["stop"], "fixed": v["fixed"], **{k: round(float(v[k]), 5) for k in ("open", "wide", "high")}, "parallels": sorted({round(float(p), 5) for p in heights})}
+    # (for a plate that is screwed down on the table: bolted.js)
+    slots = v.get("slots", 0)          # (what the page could not read comes as null: that is said)
+    if not number(slots) or (slots and not 0.5 <= slots <= 20):
+        return "The T-slots of the table: type how far they are apart from middle to middle, such as 3 or 4.33, or nothing"
+    return {**({"kind": v["kind"]} if v.get("kind") in VISE_KINDS else {}), **({"slots": round(float(slots), 5)} if slots else {}), "stop": v["stop"], "fixed": v["fixed"], **{k: round(float(v[k]), 5) for k in ("open", "wide", "high")}, "parallels": sorted({round(float(p), 5) for p in heights})}
 
 
 HOLDER_SHAPES = ("small", "large", "mill", "drill", "face")

@@ -10,6 +10,7 @@ import { headsOf, bent } from '../check/undercut_check.js';
 import { at as turned } from './whole_view.js';
 import { roundShape } from '../tools/tool_forms.js';
 import { barsBox, outlineBox } from '../holding/soft_jaws.js';
+import { intoBolts } from '../holding/bolted.js';
 
 /** The program's moves as the planner's cuts are: one for each tool that comes in, {kind, tool, at: [{path, start}]}. tools: [{tool, diameter, comment, profile}];
  *  box: only what comes near this place, {min, max} */
@@ -122,11 +123,12 @@ export function unlike(stations, segments) {
 }
 /** how far into where the stop stands, when that is lower than the plan has said */
 const stopIn = (cuts, how) => { const { deep, low } = intoStop(cuts, how); return low < (how.low ?? Infinity) - 0.045 ? deep : 0; };
-/** A cut that goes into the vise's jaws or its stop: [{k, h, n: which vise, deep, what: 'jaws' | 'stop'}], one of each for a station. (What the plan makes doesn't; what somebody types may) */
+/** A cut that goes into the vise's jaws or its stop: [{k, h, n: which vise, deep, what: 'jaws' | 'stop' | of a part that is bolted down 'washer' | 'screw' | 'spigot' | 'pin' | 'pad' | 'plate' | 'bolt'}], one of each for a station. (What the plan makes doesn't; what somebody types may) */
 export function intoVise(stations, segments, tools) {
   const out = [];
   for (const s of stations) {
     const { how } = s.h;
+    if (how && how.bolt && stations.findIndex((q) => q.h === s.h) === s.k) { const hit = intoBolts(cutsOfMoves(segments.slice(s.from, s.to), tools), how.bolt); if (hit.deep) out.push({ k: s.k, h: s.h, n: 1, deep: hit.deep, what: hit.what }); }
     if (!how || how.kind !== 'vise' || !how.at || stations.findIndex((q) => q.h === s.h) !== s.k) continue;
     for (const p of byPlace(s, segments)) {
       const there = { ...how, at: how.at.map((v) => v + p.place[how.jaws === 'Y' ? 1 : 0]), ...(how.touch ? { touch: { ...how.touch, at: how.touch.at.map((v, a) => v + (p.place[a] || 0)) } } : {}) }, cuts = cutsOfMoves(p.segments, tools);

@@ -30,7 +30,9 @@ TABLE = [("25", 9, 0.25, {"keyway": "none"}), ("25", 20, 0.375, {}), ("25", 60, 
          ("50", 13, 0.75, {}), ("50", 25, 1, {}), ("50", 40, 1.1875, {}), ("60", 11, 0.75, {}), ("60", 20, 1.25, {}), ("60", 35, 1.25, {"hub": "none", "holes": "bolt circle", "hole_count": 6, "hole_circle": 4, "hole_wide": 0.406}),
          ("80", 9, 1, {}), ("80", 17, 1.5, {}), ("100", 10, 1.25, {}), ("100", 25, 2, {}),
          ("04B", 12, 6, MM), ("04B", 30, 8, MM), ("05B", 15, 10, MM), ("06B", 10, 10, MM), ("06B", 23, 15, MM), ("06B", 57, 20, {**MM, "hub": "none"}), ("08B", 9, 12, MM), ("08B", 23, 20, MM), ("08B", 38, 25, MM),
-         ("10B", 14, 20, MM), ("10B", 23, 25, MM), ("12B", 11, 20, MM), ("12B", 23, 30, {**MM, "hub": "none"}), ("16B", 9, 25, MM), ("16B", 19, 40, MM), ("20B", 13, 40, MM), ("20B", 21, 50, MM)]
+         ("10B", 14, 20, MM), ("10B", 23, 25, MM), ("12B", 11, 20, MM), ("12B", 23, 30, {**MM, "hub": "none"}), ("16B", 9, 25, MM), ("16B", 19, 40, MM), ("20B", 13, 40, MM), ("20B", 21, 50, MM),
+         # plates without a hub, whose other side is cut bolted down on a plate of its own
+         ("25", 12, 0.375, {"hub": "none"}), ("25", 20, 0.375, {"hub": "none"}), ("25", 48, 0.5, {"hub": "none"}), ("40", 9, 0.5, {"hub": "none"}), ("80", 17, 1.5, {"hub": "none"}), ("04B", 12, 6, {**MM, "hub": "none"}), ("05B", 15, 10, {**MM, "hub": "none"}), ("20B", 21, 50, {**MM, "hub": "none"})]
 
 
 def sized(script: str, sizes: dict) -> str:
@@ -103,7 +105,7 @@ def checked(chain: str, teeth: int, bore: float, more: dict) -> dict:
     caliper = d * (1 if z % 2 == 0 else cos(pi / 2 / z)) - d1
     if m and (abs(m[0] - out) > (0.05 if ns["metric"] else 0.012) or abs(m[1] - d) > 0.002 or abs(m[2] - caliper) > 0.006):
         bad.append(f"the maker has {m}, this {out:.4f} {d:.4f} {caliper:.4f}")
-    return {"name": f"{chain}_{teeth}", "ns": ns, "part": part, "out": out, "pitch": d, "root": root, "caliper": caliper, "maker": m, "chain": q, "bad": bad}
+    return {"name": f"{chain}_{teeth}{'_plate' if more.get('hub') == 'none' else ''}", "ns": ns, "part": part, "out": out, "pitch": d, "root": root, "caliper": caliper, "maker": m, "chain": q, "bad": bad}
 
 
 def job(name: str, part: dict, tools: list) -> list:

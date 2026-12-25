@@ -59,7 +59,7 @@ Some parts need 16 MB more.
 
 - **It plans** facing, pockets, bores, drilling, reaming, threads, chamfers, rounded edges, curved faces, T-slots, dovetails, engraving, V-carving, and the way round the part.
 - **One program for all sides,** with a stop at each turn. It works out how the part sits in the vise. Where no vise can hold it, it cuts soft jaws to
-  the part's shape, or uses clamps and cuts the part free of a ring at the end.
+  the part's shape, or uses clamps and cuts the part free of a ring at the end. A thin sprocket, cover or washer is bolted down through its bore or its holes for its other side, on a plate that it draws for you.
 - **Speeds and feeds** follow the material, the tool and your spindle. It works out how much metal each cutter has to take, and slows down where that is too much.
 - **Other ways to make it** stand beside its own: a drill for each hole or one end mill for all, fewer tool changes, other ways to hold it. Each with its minutes.
 - **Every cut can be changed:** another tool, speed or feed, or the cut left out.
@@ -94,7 +94,7 @@ Some parts need 16 MB more.
 | reading a STEP, DXF or SVG file | [planner/read-files/](planner/read-files/) | `step_design.js`, `dxf.js` |
 | speeds and feeds | [planner/speeds-and-feeds/](planner/speeds-and-feeds/) | `part_materials.js` |
 | which tool is taken | [planner/tools/](planner/tools/) | `part_reach.js`; the choice itself is in `planner/part_cam.js` |
-| the vise, clamps, soft jaws | [planner/holding/](planner/holding/); drawn by [simulator/vise-and-clamps/](simulator/vise-and-clamps/) | `part_hold.js`; `vise_view.js` |
+| the vise, clamps, soft jaws, bolted down on a plate | [planner/holding/](planner/holding/); drawn by [simulator/vise-and-clamps/](simulator/vise-and-clamps/) | `part_hold.js`; `vise_view.js` |
 | the 3D view, and what happens when you press *Simulate* | [simulator/](simulator/) | `simulator/viewer.js`; the cutting in `simulator/metal/stock_hd.js`; the button in `page/page.js`, `play()` |
 | what is checked before you cut | [planner/check/](planner/check/), [simulator/compare/](simulator/compare/) | `part_check.js`, `part_view.js` |
 | zero, touch probe, tool lengths | [page/get-ready/](page/get-ready/); the moves in [server/measuring/](server/measuring/) | `next_probe.js`; `touch_probe.py` |

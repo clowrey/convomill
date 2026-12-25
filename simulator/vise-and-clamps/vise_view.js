@@ -1,7 +1,8 @@
 // vise_view.js - the vise as solid boxes for the 3D view (clamp_view.js draws them): the bed, both jaws, the parallels under the piece, the stop beside it and the spacer it asks for, for
 // one holding of a program (part_hold.js says how it is held). In that holding's own program, inches. No page and no GPU here (tested with node --test).
-// Soft jaws (soft_jaws.js) are no boxes: those have a `mesh` of their own.
+// Soft jaws (soft_jaws.js) are no boxes: those have a `mesh` of their own. So have the washers and screws of a part that is bolted down (bolted.js).
 import { barsBox, barsMesh } from '../../planner/holding/soft_jaws.js';
+import { boltBoxes } from '../../planner/holding/bolted.js';
 import { stopAt } from '../../planner/holding/part_hold.js';
 import { bodyOf } from '../../planner/holding/vise_body.js';
 
@@ -59,6 +60,7 @@ export function visesOf(stations, placesOf = () => [[0, 0]], kind = '') {
   return (k, open = 0) => {
     const s = stations[k], jaws = s && (s.h.fixture ? s : s.h.how.cut && stations[k - 1]);
     if (jaws && jaws.h.shape) return (s.h.copies && !s.h.copies.wcs ? placesOf(s.h.copies) : [[0, 0]]).flatMap((place, n) => [...viseBoxes(jaws.h, { place, middle: mids[k], open: 0.35 * open, kind }), ...barsShown(jaws.h, s.h.fixture, place, 0.35 * open, n), ...(n && !open && !s.h.fixture ? [piece(s, place)] : [])]);
+    if (s && s.h.how.bolt) return boltsShown(s.h.how.bolt, open);
     return s && mids[k] !== null ? (s.h.copies && !s.h.copies.wcs ? placesOf(s.h.copies) : [[0, 0]]).flatMap((place, n) => [...viseBoxes(s.h, { place, middle: mids[k], open: 0.35 * open, kind }), ...(n && !open ? [piece(s, place)] : [])]) : [];
   };
 }
@@ -71,4 +73,6 @@ function barsShown(h, cutting, place, open, n) {
   if (!kept || kept.key !== key) meshes.set(s, kept = { key, mesh: barsMesh(s, { open, fixed: h.how.fixed }) });
   return [{ lo: put(min), hi: put([max[0], max[1], s.top]), tone: 'bars', mesh: kept.mesh, by: [place[0], place[1], 0] }];
 }
+/** a plate with a part bolted down on it; open: washers and screws are off, as when the part comes and goes */
+const boltsShown = (shape, open) => boltBoxes(shape).filter((b) => !open || !b.off);
 const meshes = new WeakMap();

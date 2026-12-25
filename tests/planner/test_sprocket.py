@@ -33,11 +33,11 @@ for i, row in enumerate(json.load(sys.stdin)):
 json.dump(out, sys.stdout)
 """
 GOOD = [("40", 20, 0.625, {}), ("25", 60, 0.5, {}), ("60", 11, 0.75, {}), ("08B", 23, 20, {"bore_in": "mm"}), ("06B", 10, 10, {"bore_in": "mm"}), ("16B", 9, 25, {"bore_in": "mm"}),
-        ("50", 30, 1, {"screws": "over the key and at 90 degrees"}), ("own", 17, 0.5, {"own_pitch": 0.4, "own_roller": 0.25, "own_thick": 0.2}), ("35", 45, 0.75, {"hub": "none", "holes": "bolt circle", "hole_circle": 3, "hole_count": 4, "hole_wide": 0.25}), ("40", 15, 0.5, {"bevel": False})]
+        ("50", 30, 1, {"screws": "over the key and at 90 degrees"}), ("own", 17, 0.5, {"own_pitch": 0.4, "own_roller": 0.25, "own_thick": 0.2}), ("35", 45, 0.75, {"hub": "none", "holes": "bolt circle", "hole_circle": 3, "hole_count": 4, "hole_wide": 0.25}), ("40", 15, 0.5, {"bevel": False}), ("25", 60, 0.5, {"hub": "none"})]
 # what is refused, at which size, and a word of what is said
 WRONG = [(("40", 8, 0.5, {}), "teeth", "from 9 to 60"), (("40", 20, 2.5, {}), "bore", "at most"), (("35", 9, 0.625, {}), "bore", "with its keyway"), (("40", 20, 0.625, {"hub": "own", "hub_wide": 3}), "hub_wide", "plates"), (("40", 20, 1, {"hub": "own", "hub_wide": 1.1}), "hub_wide", "no wall"),
          (("40", 20, 0.625, {"holes": "own", "hole_circle": 3}), "hole_circle", "into the teeth"), (("40", 20, 0.625, {"holes": "own", "hole_circle": 1.2}), "hole_circle", "into the hub"), (("40", 20, 0.625, {"holes": "own", "hole_count": 20}), "hole_count", "one another"),
-         (("40", 20, 0.625, {"hub": "none", "screws": "over the key"}), "screws", "hub"), (("40", 20, 0.2, {}), "bore", "no usual keyway"), (("25", 60, 0.5, {"hub": "none"}), "hub", "Choose a hub"), (("35", 20, 0.375, {"hub": "own", "hub_wide": 0.875, "hub_long": 1.2}), "hub_long", "broached"), (("own", 20, 0.625, {"own_roller": 0.49}), "own_roller", "pitch")]
+         (("40", 20, 0.625, {"hub": "none", "screws": "over the key"}), "screws", "hub"), (("40", 20, 0.2, {}), "bore", "no usual keyway"), (("35", 20, 0.375, {"hub": "own", "hub_wide": 0.875, "hub_long": 1.2}), "hub_long", "broached"), (("own", 20, 0.625, {"own_roller": 0.49}), "own_roller", "pitch")]
 
 
 @unittest.skipUnless(build_python(), "needs a Python with build123d")

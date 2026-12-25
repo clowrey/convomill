@@ -20,7 +20,7 @@ const num = (v, d = 4) => String(+Number(v).toFixed(d));
 const camOf = (c, ...more) => { const job = cleanJob(c && c.job), hold = cleanHold(c && c.hold); return { ...cleanCam(c, ...more), ...cleanStop(c), ...(job ? { job } : {}), ...(hold ? { hold } : {}) }; };
 /** how somebody wants a whole part held (part_whole.js): {way, without: [faces]}, or null: as the planner thinks best */
 export function cleanHold(h) {
-  const way = h && /^(own|one|from [+-][XYZ])$/.test(h.way) ? h.way : '', without = [...new Set((h && Array.isArray(h.without) ? h.without : []).filter((f) => /^J?[+-][XYZ]$/.test(f)))];
+  const way = h && /^(own|one|bolted|from [+-][XYZ])$/.test(h.way) ? h.way : '', without = [...new Set((h && Array.isArray(h.without) ? h.without : []).filter((f) => /^J?[+-][XYZ]$/.test(f)))];
   return way || without.length ? { ...(way ? { way } : {}), ...(without.length ? { without } : {}) } : null;
 }
 

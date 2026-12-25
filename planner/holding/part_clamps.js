@@ -4,6 +4,7 @@
 // A clamp is a box that stands on the block's top: {x, y: its middle, z: what it stands on, w, d: its size in X and Y, h: its
 // height}, inches in the program's coordinates. In the part's Python it is a clamp() in the model's own coordinates. Next to the
 // block's edge it hangs out over it: what is beside the block there, down to the table, is taken as in the way too.
+// bolt: it is a screw's head with its washer, so wide (boltClamps() in bolted.js).
 import { setupFrame } from '../part_geom.js';
 import { outOf } from '../outside/part_outline.js';
 import { follow } from '../pockets/part_pockets.js';
@@ -194,7 +195,7 @@ export function holdBlock(asked, { bounds, stock, mm, plan, reach, room = null }
 }
 
 // ------------------------------------------------------------------ what can't be cut because of them
-const STANDS = /^(.*?)(the clamp at \S+ \S+) stands in the (?:cutter|tool)'s way/i, ROUND = new Set(['outline', 'trim', 'edge']);
+const STANDS = /^(.*?)(the (?:clamp|screw) at \S+ \S+) stands in the (?:cutter|tool)'s way/i, ROUND = new Set(['outline', 'trim', 'edge']);
 const AFTER = /still round it|still stands over it|beside it is not cut|over it is not cut|can't get to it/;            // what another cut that is left out brings with it
 const small = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 /** what a cut's error says when a clamp is in its way */

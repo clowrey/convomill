@@ -64,6 +64,8 @@ export const sizeOf = (c) => (c.comes ? (c.comes.length ? { size: c.comes } : {}
  *     leave: true: only the first of these; the answer has leaves: true where some stays,
  *     clock: true: the answer has clock: timesOf()'s {minutes: of all its cutting, changes, by, cuts} (part_try.js, tool_money.js),
  *     piece: for a second side whose first one leaves metal, the piece as it was cut (planPart), and cleanCam()'s spot, coolant, tabs, over,
+ *     bolts: the washers and heads of a part that is bolted down, as clamps (boltClamps() in bolted.js),
+ *     round: true: the second side goes all of the way round the part right through, not only as deep as the first one has left it,
  *     cutFree: how a part that no vise holds is cut free at the end: {hold: 'tabs' | 'skin' | 'through', count, high, thick} (part_free.js), none: tabs; false: as if a vise held it,
  *     clamps: {size: [across, long, high], at: [[x, y], ...], null: they are put where there is room} in inches: held with these, whatever its Python says,
  *       second: {at: the same, or null}: they are moved there halfway (part_moved.js); the answer has second: where they stand then,
@@ -114,6 +116,8 @@ function makeOne(part, o, say) {
   // (a part that no vise holds is cut free by a ring with tabs, unless something else is said: part_free.js)
   cam.cutFree ??= {};
   if (o.vise) cam.vise = o.vise;
+  if (o.bolts) cam.held = o.bolts;
+  if (o.round) cam.round = true;
   const tight = tightOf(part);
   if (tight) Object.assign(cam, { tight: true, fits: tight.fits });
   const out = { ok: false, program: '', kind: cam.out, setup: setup ? setup.name : o.setup, errors: [], warnings: [], tools: [], cuts: [] };
