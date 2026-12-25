@@ -491,3 +491,8 @@ test('two openings across from each other that are not alike go through one wall
   const clamp = notesOf(of('beside', 'split_clamp'));
   assert.ok(clamp.includes('⌀.266 THRU ONE WALL') && clamp.some((q) => /^⌀\.201 THRU ONE WALL \/ 1\/4-20 UNC/.test(q)), clamp.join(' | '));
 });
+test('four views in a row would take a bigger page: the one from behind goes under the last of the others then', () => {
+  const seen = (name) => { const d = draw(name), of = (v) => d.blocks.find((b) => b.name === v); return [d.page.name, of('back').at[1] < of('right').at[1] - 1, of('front').at[1] === of('right').at[1], lyingOver(d).length]; };
+  assert.deepEqual(seen('walls.pocket_and_bore'), ['A3', true, true, 0]);
+  assert.deepEqual(seen('sides.thread_far_side'), ['Letter', true, true, 0]);
+});

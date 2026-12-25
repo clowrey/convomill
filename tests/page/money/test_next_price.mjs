@@ -174,6 +174,7 @@ test('what is typed counts at once, and only what is a number', async () => {
     await q.type('many', bad);
     assert.deepEqual([q.field('many').classList.contains('bad'), q.s.asked.length], [true, 0], bad);
   }
+  assert.match(q.s.said.at(-1), /^How many are wanted: a whole number from 1 on/);
   await q.type('many', '');
   assert.match(q.out(), /^\$14\.00Cutting/);
   // Enter keeps it, once

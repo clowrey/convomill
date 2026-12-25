@@ -1042,7 +1042,7 @@ export function planHoles(found, tools, opts) {
     c.at.push({ ...at, from, z });
   }
   // (one that was found by its size, with others that can be made: those are)
-  for (const t of found.lost) if (!t.by_size) errors.push(`${t.name} at ${where(t)} is declared, but no open, round hole is there`); else warnings.push(`${t.name} at ${where(t)} is not made: its hole is not open and round from this side`);
+  for (const t of found.lost) if (!t.by_size) errors.push(`${t.name} at ${where(t)} can't be made: no open, round hole is there. It may run out of an edge or into another cut`); else warnings.push(`${t.name} at ${where(t)} is not made: its hole is not open and round from this side`);
   // those of the other sides: each side is a program of its own
   for (const side of new Set(found.missing.map((t) => t.side))) {
     const names = found.missing.filter((t) => t.side === side).map((t) => t.thread || t.name), each = [...new Set(names)].map((n) => { const k = names.filter((q) => q === n).length; return k > 1 ? `${k} \u00d7 ${n}` : n; });

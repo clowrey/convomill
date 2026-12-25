@@ -165,3 +165,9 @@ test('sizes that make the part too big for the machine are marked, with what it 
   assert.match(said.textContent, /^Teeth 60: with its block it is too big for this machine\. It is 40 .* reaches in X\. It has 30 × 16 × 20 in\./);
   assert.ok(field('Teeth').classList.contains('bad') && !field('Bore').classList.contains('bad'));
 });
+test('a hole that is beside the part with a new size: said by its place, without the words of the script', () => {
+  const said = whyNot('ValueError: The 0.2505 reamed hole at (2.7139, 1.12413, 0) is not in the part: subtract it (part -= reamed_hole(...)) and place it with at=, not by moving it', [{ label: 'Diameter', title: 'Cover, Diameter', now: '4.8' }]);
+  assert.match(said, /the 0\.2505 reamed hole at X 2\.714 Y 1\.124 would be beside the part/);
+  assert.doesNotMatch(said, /subtract|at=/);
+  assert.match(whyNot('ValueError: The 1/4-20 hole at (1, 2, 0) is not in the part: subtract it (part -= tapped_hole(...)) and place it with at=, not by moving it'), /the 1\/4-20 hole at X 1 Y 2 would/);
+});

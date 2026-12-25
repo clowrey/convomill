@@ -159,6 +159,12 @@ test('what can\u2019t be is said at once, at its field', () => {
   // three of them: press stands by itself, the other two are said
   two.shapes[1].fit = 'loose'; put(two, '608', { x: '50', y: '20', fit: 'press', seat: 'through' });
   assert.deepEqual(look(two).wrong.map((q) => q.i), [1]);
+  // the ring of a NEMA 17 motor and a 608 bearing are both 22: what the bearing may be is all allowed to the motor, so its limits stand for both, and nothing is said, whichever was first
+  for (const [a, b] of [['nema-17', '608'], ['608', 'nema-17']]) {
+    const both = formOf('mm', 150, 100, 12);
+    put(both, a, { x: '40' }); put(both, b, { x: '110' });
+    assert.deepEqual([look(both).wrong, buildScript(both).match(/hold_size\(.*/g)], [[], ['hold_size("hole", ' + (a === '608' ? 'bearing["outside"]' : 'motor["ring_hole"]') + ', "H7")']], `${a}, ${b}`);
+  }
   // two bodies that have no room beside each other, though their holes have
   const near2 = (a, b, x, more = {}) => { const f = formOf('mm', 300, 150, 5); put(f, a, { x: '80', y: '75' }); put(f, b, { x: String(x), y: '75', ...more }); return warns(f).join(); };
   assert.match(near2('button-22', 'button-22', 105), /too close to the push button 22 mm/);

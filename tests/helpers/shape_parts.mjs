@@ -19,6 +19,9 @@ const CASES = {
     // (AS568: -128 is 1.487 inside, -210 0.734, both with a tolerance; the grooves by a face seal chart)
     round: () => [...all('-128', [[1.5, 1.5]], [1.6755, 1.6935], 0.077, { inside: [1.6755 - 2 * 0.142, 1.6935 - 2 * 0.136] }), ...all('-210', [[4.5, 1.5]], [0.734 + 2 * 0.177, 0.7415 + 2 * 0.187], 0.104, { inside: [0.734, 0.7415] })] },
   pins: { units: 'mm', plate: { w: '80', h: '50', t: '16' }, shapes: [{ id: 'dowel-8mm', x: '15', y: '15' }, { id: 'dowel-8mm', x: '65', y: '35', goes: 'depth', depth: '12' }, { id: 'dowel-10mm', x: '40', y: '25', fit: 'slide' }], round: () => [...all('press', [[mm(15), mm(15)]], fit(8, -15, 0)), ...all('press, blind', [[mm(65), mm(35)]], fit(8, -15, 0), mm(12)), ...all('slip', [[mm(40), mm(25)]], fit(10, 13, 28))] },
+  // (two of one size, and all that the one may be is allowed to the other: both are cut to the closer one)
+  one_size: { both: true, units: 'mm', plate: { w: '110', h: '80', t: '12' }, shapes: [{ id: 'nema-17', x: '30', y: '40' }, { id: '608', x: '80', y: '40', fit: 'slide' }],
+    round: () => [...all('ring', [[mm(30), mm(40)]], fit(22, 0, 21)), ...all('608 slide', [[mm(80), mm(40)]], fit(22, 0, 21), mm(7)), ...all('under it', [[mm(80), mm(40)]], near(mm(20)))] },
   // (two of one size, each with a fit of its own: N7 beside H7, M7 beside F7)
   two_fits: { both: true, units: 'mm', plate: { w: '160', h: '100', t: '20' }, shapes: [{ id: '6203', x: '40', y: '50', fit: 'press' }, { id: '6203', x: '110', y: '50', fit: 'slide' }, { id: 'dowel-6mm', x: '12', y: '12' }, { id: 'dowel-6mm', x: '148', y: '12', fit: 'slide' }],
     round: () => [...all('press', [[mm(40), mm(50)]], fit(40, -33, -8), mm(12)), ...all('slide', [[mm(110), mm(50)]], fit(40, 0, 25), mm(12)), ...all('pin, press', [[mm(12), mm(12)]], fit(6, -12, 0)), ...all('pin, slip', [[mm(148), mm(12)]], fit(6, 10, 22))] },

@@ -175,7 +175,7 @@ export function createPrice(box, ctx) {
   }
   // the fields: how each is read, shown and kept. A number counts while it is typed, and is kept when the field is left
   const FIELDS = {
-    many: { label: 'How many are wanted', of: (k) => part(k.list).many || k.list[0].many || 1, keep: (v, k) => ({ parts: { [partName(k.list)]: { many: v } } }), right: (v) => v === null || (Number.isInteger(v) && v >= 1 && v <= 100000) },
+    many: { label: 'How many are wanted', of: (k) => part(k.list).many || k.list[0].many || 1, keep: (v, k) => ({ parts: { [partName(k.list)]: { many: v } } }), right: (v) => v === null || (Number.isInteger(v) && v >= 1 && v <= 100000), wrong: 'a whole number from 1 on' },
     weight: { label: (k) => `The ${k.list[0].plate ? 'plate' : 'block'} weighs, ${unit()}`, of: (k) => shown(part(k.list).weight, unit(), true), keep: (v, k) => ({ parts: { [partName(k.list)]: { weight: v ? [v, unit()] : null } } }) },
     hour: { label: 'An hour costs', of: () => price().hour ?? '', keep: (v) => ({ hour: v }) },
     per: { label: (k) => `${k.stuff.name.charAt(0).toUpperCase()}${k.stuff.name.slice(1)}, a ${unitWord()}`, of: (k) => shown((price().per || {})[k.stuff.key], unit(), false), keep: (v, k) => ({ per: { [k.stuff.key]: v === null ? null : [v, unit()] } }) },
@@ -195,7 +195,7 @@ export function createPrice(box, ctx) {
     q.oninput = () => { const v = read(); q.classList.toggle('bad', !right(v)); if (right(v)) typed[id] = v; draw(); };
     q.onchange = () => {
       const v = read();
-      if (!right(v)) return;
+      if (!right(v)) { ctx.say(`${label}: ${f.wrong || 'a number'}. What stands there is not counted`); return; }
       const now = known(), was = numberIn(f.of(now));
       delete typed[id];
       if (f.text ? (v || '$') !== f.of(now) : (id === 'many' ? v ?? (now.list[0].many || 1) : v) !== was) tell({ ...(KEYS.includes(id) && usual().assumed.length > 1 ? usualIn(price().sign) : {}), ...f.keep(v, now) }); else draw();          // (the first of the shop's own numbers: the usual ones beside it are its own from then on)

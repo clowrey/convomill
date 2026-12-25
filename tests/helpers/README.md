@@ -16,7 +16,7 @@
 |---|---|
 | [plate_check.mjs](plate_check.mjs) | a plate with several parts |
 | [draw_check.mjs](draw_check.mjs) | a drawing against its part |
-| [held_by_all.mjs](held_by_all.mjs)<br>[height_map.mjs](height_map.mjs)<br>[under_metal.mjs](under_metal.mjs) | the colors of *Compare*, without a page |
+| [held_by_all.mjs](held_by_all.mjs)<br>[height_map.mjs](height_map.mjs)<br>[under_metal.mjs](under_metal.mjs)<br>[round_slot.mjs](round_slot.mjs) | the colors of *Compare*, without a page |
 | [tip_walk.mjs](tip_walk.mjs) | does a probe hit anything on its way? |
 
 ## Making things to test with

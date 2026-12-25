@@ -167,6 +167,7 @@ function createBig(el, { host, view: view3d, viewer, fit: fit3d = () => {}, turn
     forth.disabled = !ctx || !ctx.past.canRedo;
     made.classList.toggle('on', tool === 'made');
     hint.classList.toggle('made', tool === 'made');          // (on a phone, too: the panel has just gone, and the plate says nothing)
+    hint.classList.toggle('do', !!tool);          // (what is to be done next is to be seen)
     hint.textContent = tool === 'made' ? `${toolOf(tool).words}: press where its middle is` : tool ? HINTS[tool] || 'Press where its middle is, or pull from corner to corner' : photo.hint;
     hint.hidden = !hint.textContent;
     for (const [b, on] of [[photo.main, photo.mode === 'set'], [photo.edge, photo.mode === 'edge']]) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }

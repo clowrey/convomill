@@ -442,7 +442,7 @@ test('a notch no cutter gets into is not taken for the radius a cutter leaves in
 });
 test('a tapped hole with a ledge inside is not drilled through it, and its thread is not forgotten', () => {
   const m = makeProgram(AWKWARD.tapped, { tools: [...MILLS, ...DRILLS], partial: true });
-  assert.match([...m.errors, ...m.warnings].join(), /3\/4-10 at .* is declared, but/);
+  assert.match([...m.errors, ...m.warnings].join(), /3\/4-10 at .* can't be made: no open, round hole/);
 });
 test('a hole partly under a lip is made from the other side', () => {
   const [top, bottom] = AWKWARD.lip.setups, tools = [...MILLS, ...DRILLS];

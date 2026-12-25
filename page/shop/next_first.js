@@ -193,7 +193,7 @@ export function createFirst(box, offer, ctx) {
     open(anew = true) { if (anew || !queue.length) { queue = []; at = isNew(ctx.tools(), ctx.shop()) ? 'begin' : 'end'; } draw(); },
     get isNew() { return isNew(ctx.tools(), ctx.shop()); },
     get at() { return at; },
-    /** a line in 1 Part, for a copy without a machine: there it does not open by itself */
+    /** under the tools in 2 Cuts, for a copy without a machine: there it does not open by itself. (Where a part is looked at nobody asks for it) */
     offer() {
       const on = !ctx.real() && ctx.may() && isNew(ctx.tools(), ctx.shop());
       if (offer.hidden !== on) return;
@@ -201,7 +201,7 @@ export function createFirst(box, offer, ctx) {
       if (!on) { offer.replaceChildren(); return; }
       const bar = el('div', 'extras');
       bar.append(button('Set up this shop', () => ctx.show()), button('Not now', () => { ctx.keep({ done: true }); offer.hidden = true; ctx.info('It is in the menu: Set up this shop'); }, 'quiet'));
-      offer.replaceChildren(p('Programs fit better when they know your machine, vise and tools: about two minutes.', ''), bar);
+      offer.replaceChildren(p('These tools are out of a usual list. Say which ones, which vise and which machine you have, and the cuts fit them.', ''), bar);
     },
   };
 }

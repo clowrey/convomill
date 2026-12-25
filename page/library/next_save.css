@@ -18,6 +18,7 @@
 
 /* the open part stays in the view while a new one is begun, quieter: it is not what is worked on now */
 #main.behind #view3d { opacity: .42; }
+#main:not([data-section="idea"]) #before, #main[data-begun] #before, #made:not([hidden]):has(button) ~ #before { display: none; }          /* (one way back at a time: that of the change that was just made comes first) */
 #before { flex: none; } #before button { min-height: 32px; padding: 0 4px; font-size: 14px; }
 #begin .back { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; min-height: 40px; padding: 0 12px 0 10px; } #begin .back span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #begin .back img { flex: none; height: 26px; }
 @media (max-width: 760px) { #main.by-hand[data-step="1"] #begin .three .now span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } #main.by-hand[data-step="1"] #begin .three .now { justify-content: center; } }

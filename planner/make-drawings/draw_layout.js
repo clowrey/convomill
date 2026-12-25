@@ -408,7 +408,10 @@ const deeper = (solid, face, at) => { const v = VIEWS[Object.keys(VIEWS).find((k
 /** all on one page at one scale, or null when it does not fit */
 function onPage(solid, sizes, o, page, scale) {
   const with2 = { scale, hidden: o.hidden, number: o.number }, once = (key, make) => { const k = `${key} ${scale}`; if (!o.kept.has(k)) o.kept.set(k, make()); return o.kept.get(k); }, blocks = new Map(sizes.views.map((v) => [v, once(v, () => blockOf(solid, sizes, v, with2))])), first = o.angle === 'first';
-  const cell = first ? { top: [1, 2], front: [1, 1], bottom: [1, 0], right: [0, 1], left: [2, 1], back: [3, 1] } : { top: [1, 0], front: [1, 1], bottom: [1, 2], right: [2, 1], left: [0, 1], back: [3, 1] }, use = [...blocks].map(([v, b]) => ({ v, b, col: cell[v][0], row: cell[v][1] }));
+  const cell = first ? { top: [1, 2], front: [1, 1], bottom: [1, 0], right: [0, 1], left: [2, 1], back: [3, 1] } : { top: [1, 0], front: [1, 1], bottom: [1, 2], right: [2, 1], left: [0, 1], back: [3, 1] };
+  // (four views in a row make a long strip with half a page empty under it: the one from behind may go under the last of the others)
+  if (o.low) cell.back = [2, 2];
+  const use = [...blocks].map(([v, b]) => ({ v, b, col: cell[v][0], row: cell[v][1] }));
   const cols = [...new Set(use.map((q) => q.col))].sort(), rows = [...new Set(use.map((q) => q.row))].sort(), inner = [page.w - 2 * EDGE - 6, page.h - 2 * EDGE - 6];
   // the views of a column share their left end, those of a row their lower one
   const wide = cols.map((c) => { const q = use.filter((x) => x.col === c); return { l: Math.max(...q.map((x) => -x.b.box[0])), r: Math.max(...q.map((x) => x.b.box[2])) }; }), high = rows.map((r) => { const q = use.filter((x) => x.row === r); return { d: Math.max(...q.map((x) => -x.b.box[1])), u: Math.max(...q.map((x) => x.b.box[3])) }; });
@@ -485,7 +488,7 @@ export function layDrawing(solid, o = {}) {
   for (const [i, page] of pages.entries()) {
     const list2 = o.scale > 0 ? [o.scale] : SCALES[kin].filter((s) => size * s < page.w && size * s > 8);
     for (const scale of list2) {
-      const got = onPage(solid, sizes, with2, page, scale) || onPage(solid, sizes, { ...with2, tight: true }, page, scale);
+      const got = [{}, { tight: true }, ...(sizes.views.includes('back') && sizes.views.some((v) => v === 'left' || v === 'right') ? [{ low: true }, { low: true, tight: true }] : [])].reduce((g, how) => g || onPage(solid, sizes, { ...with2, ...how }, page, scale), null);
       if (!got) continue;
       if (!best || scale > best.scale) { best = { ...got, page, scale }; used = page; }
       break;

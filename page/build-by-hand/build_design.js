@@ -423,11 +423,18 @@ function lookAt(form, on, others = []) {
     if (!it.ok) { it.ghost = m.ops.flatMap(figs).filter((f) => (f.d || f.hex || f.w) > 0); return; }
     it.items = m.ops.flatMap((op) => figs(op).map((fig) => ({ it, op, fig, depth: op.deep ? op.deep.v : Infinity, name: 'depth', ref: op.deep ? op.deep.t : '', wall: op.wall || op.d?.v || 0 })));
   }
+  // two that must be right, of one size, and what one may be is all allowed to the other as well (the ring of a NEMA 17 motor and a 608 bearing): the closer one is good for both
+  const closer = () => {
+    const all = shapes.filter((q) => q.ok && q.made).flatMap((q) => q.made.holds), slack = 1e-6 * k;
+    for (const p of all) for (const q of all) if (p !== q && p[0] === q[0] && Math.abs(p[1].v - q[1].v) < 1e-5 * k && q[3][0] >= p[3][0] - slack && q[3][1] <= p[3][1] + slack && q[3][1] - q[3][0] < p[3][1] - p[3][0] - slack) { p[2] = q[2]; p[3] = q[3]; }
+  };
+  closer();
   // two that must be right, of one size but not of one fit: each is drawn at the middle of its own limits, so that they are two sizes for the planner, which holds a size and not a place
   {
     const all = shapes.filter((q) => q.ok && q.made), at = ([, d, , [lo, hi]]) => d.v + (lo + hi) / 2, two = new Set();
     for (const a of all) for (const b of all) if (b.i > a.i) for (const p of a.made.holds) for (const q of b.made.holds) if (p[0] === q[0] && Math.abs(p[1].v - q[1].v) < 6e-4 * k && Math.abs(at(p) - at(q)) > 6.5e-4 * k) { two.add(a); two.add(b); }
     for (const it of two) madeHere(it, () => {}, () => {}, true);
+    if (two.size) closer();
   }
   const good = shapes.filter((q) => q.ok), pads = good.filter((q) => q.kind === 'pad'), holes = good.filter((q) => q.kind === 'hole');
   if (holes.reduce((n, q) => n + q.n, 0) > 600) { say(holes.at(-1).i, '', 'Those are too many holes: 600 at most'); return done(); }

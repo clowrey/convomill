@@ -92,10 +92,12 @@ export function createSheet(card, ctx) {
     last = src;
     const mine = now = { ...src, words: '', tries: now && now.key === src.key ? now.tries + 1 : 1 }, like = sheetLike(src.res);
     box.hidden = true;
-    if (!like) return;
+    // (flat and thicker than 1/4 in, or with holes that are sunk: nobody thinks of a laser there, and 3 Program has the button for it)
+    if (!like || (!like.bent && like.t > 0.26 * per(src))) return;
     ask(src).then(({ look }) => {
       if (now !== mine) return;
       // a plate with steps or pockets is a part for the mill, and nothing is said here. One with bends says why it can't be laid flat
+      if (look.t && !look.bends.length && (look.sunk || []).length) return;
       if (look.t) try { mine.words = sheetWords(look.t, layFlat(look, { units: src.units, material: 'steel' }).bends.length, src.units); } catch (e) { mine.words = 'Bent sheet part'; mine.no = e.message; } else if (look.no && like.bent) { mine.words = 'Bent sheet part'; mine.no = look.no; } else return;
       draw(mine);
     }).catch((e) => { mine.wrong = Date.now(); console.warn('sheet:', e.message); });          // (nothing is made while a program runs: later)

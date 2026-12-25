@@ -208,7 +208,7 @@ function condition(s) {
   if (s.paused) return ['Stopped', 'amber', 'Hold to continue, or reset to give up this run'];
   if (s.interp !== 'IDLE') return ['Cutting', 'ok', ''];
   if (!s.all_homed) return ['Not homed', 'amber', s.backend === 'linuxcnc' ? 'No travel limits yet: jog slowly to the marks, then home' : 'Home the machine to cut'];
-  if (playing) return ['Playing', '', 'Nothing moves on the machine'];
+  if (playing) return ['Playing', '', window.publicCopy ? '' : 'Nothing moves on the machine'];
   return ['Ready', 'ok', ''];
 }
 function renderStatus() {
@@ -336,7 +336,7 @@ $('b-machine').onclick = () => showView(view === 'machine' ? 'make' : 'machine')
 $('ready-back').onclick = () => showView('make');
 // the words over the view end where its buttons begin, however many of them are there
 if (window.ResizeObserver) new ResizeObserver(([q]) => $('stage').style.setProperty('--bar', `${Math.ceil(q.contentRect.width) + 26}px`)).observe($('viewbar').querySelector('.extras'));
-$('hide').onclick = () => side($('main').classList.contains('noside'));
+$('hide').onclick = () => { watched = false; side($('main').classList.contains('noside')); };
 {
   const width = (w) => { const v = Math.max(340, Math.min(innerWidth * 0.6, w)); document.documentElement.style.setProperty('--pw', v + 'px'); return v; };
   if (Number(keep.get('width', 0))) width(Number(keep.get('width', 0)));
@@ -398,7 +398,7 @@ function renderBands() {
 }
 /** back to the finished part, from anywhere on the time line */
 function doneButton() { $('b-done').hidden = !wayBack({ cuts: hasCuts(), playing, busy: stage.busy, preview, home: stage.home, showing: stage.showing }); }
-$('b-done').onclick = () => { if (playing) play(false); if (stage.showing !== 'stock') show('stock'); stage.goHome(); };
+$('b-done').onclick = () => { if (playing) play(false); if (stage.showing !== 'stock') show('stock'); mark(null, false); stage.goHome(); };          // (no cut stays marked: its way, and the vise, would stay with it)
 function seek(share) {
   asThen = null;
   if (stage.busy && !preview) return;                        // a run shows where the tool is
@@ -408,6 +408,7 @@ function seek(share) {
 }
 // ▶ shows the cut in 6 to 24 seconds, on this page only
 let playing = 0;
+let watched = false;          // the panel made way for the cut (watchIt)
 function play(on) {
   asThen = null;
   if (on) closeSheet();                          // the cut is to be seen
@@ -421,7 +422,7 @@ function play(on) {
       stage.scrubTo(share);
       const st = stepAtShare(share);
       if (st !== shown) mark(share >= 1 ? null : st, false);
-      if (share >= 1) { play(false); setTimeout(() => { if (!playing && stage.ended && !stage.busy) stage.goHome(); }, 1500); return; }          // (a look at the last cut, then the finished part)
+      if (share >= 1) { play(false); setTimeout(() => { if (!playing && stage.ended && !stage.busy) stage.goHome(); if (watched && !playing) { watched = false; side(true); } }, 1500); return; }          // (a look at the last cut, then the finished part)
       playing = requestAnimationFrame(frame);
     };
     if (stage.showing !== 'stock') show('stock');
@@ -485,7 +486,7 @@ function renderHud() {
   $('main').classList.toggle('behind', behindNew());
   if (firstOnly && drawing && drawing.busy && aside) t = 'The first holding. Its other sides follow';
   else if (preview) t = `Looking at ${preview.name}, not opened`;
-  else if (behindNew()) t = `${nameless(program)} is still open, as you left it`;
+  else if (behindNew()) t = `${nameless(program)} is still open`;
   else if (blank && aside) t = drawing && drawing.form && stopping(drawing) ? stopSaid(stopping(drawing)) : engineSays ? '' : unbuilt || 'Your part shows here in a moment';
   else if (aside && drawing && drawing.form && !drawing.raw && stage.previewing) t = stopping(drawing) ? stopSaid(stopping(drawing), true) : 'The part with your changes comes in a moment';
   else if (aside && drawing && drawing.raw && !stage.canCompare) t = `Its block. ${stage.linesWhy}`;
@@ -1108,7 +1109,7 @@ const part = createPart({
   // the first part of a day loads its Python, which can take a while on a busy computer
   onStatus(now) {
     engineSays = now ? `${now[0]}${now[1] < 1 ? `, ${Math.round(now[1] * 100)} %` : ''}` : '';
-    if (trying) renderCard(); else renderDoing();
+    if (trying || (checking && !sizes.busy)) renderCard(); else renderDoing();
     if (blank) renderHud();
   },
 });
@@ -1161,6 +1162,8 @@ const begun = createNewPart({
       waiting.hold();
       stoodLevel = level;
       stoodAs = null;
+      // (it was played, or stands somewhere in its program: the finished part stays behind, without the cutter and its holder. On the way back it is there as it was)
+      if (!preview && hasCuts() && !stage.busy && !stage.home) { stoodAs = where(); mark(null, false); stage.goHome(); }
       { const i = $('prog-from').querySelector('img'); stoodPic = i ? i.src : ''; }
       if (preview) aside = true;          // (another one is in the view)
       preview = null;
@@ -1188,7 +1191,7 @@ const begun = createNewPart({
     if (level === 'new') { level = 'idea'; if (view === 'make') showLevel('idea'); }
     if (!back) return;
     drawing = null;
-    if (aside || !hasCuts()) oldInView(); else showFrom();
+    if (aside || !hasCuts()) oldInView(); else { showFrom(); if (stoodAs) seeAgain(stoodAs); }
     renderCard(); cuts.render(); sizes.render(); underPlate();
     waiting.let();
     dropped = null;
@@ -1409,7 +1412,7 @@ let asThen = null, stoodAs = null, stoodLevel = '', stoodPic = '';
 const where = () => ({ of: program, at: stage.place, showing: stage.showing });
 const behindNew = () => begun.on && !aside && !preview && hasCuts();
 function newInView() {
-  if (begun.on && !aside && hasCuts()) { stoodAs = where(); if (checking) { checkNo += 1; checking = false; verdict = null; } }
+  if (begun.on && !aside && hasCuts()) { stoodAs ||= where(); if (checking) { checkNo += 1; checking = false; verdict = null; } }
   aside = true;
 }
 function seeAgain(was) {
@@ -2344,6 +2347,8 @@ function watchIt() {
   let sure = 0, tries = 0;
   const t = setInterval(() => { if (playing) sure += 1; else { sure = 0; play(true); } if (sure > 5 || (tries += 1) > 60) clearInterval(t); }, 500);
   addEventListener('pointerdown', () => clearInterval(t), { once: true, capture: true });
+  // (on a phone the view has the whole height for it, and what lies under it comes back when it is done)
+  if (innerWidth <= 760 && !$('main').classList.contains('noside')) { side(false); watched = true; }
   play(true);
 }
 const welcome = createWelcome($('welcome'), {
@@ -2556,7 +2561,12 @@ $('own-file').onclick = saveAsFile;
 const before1 = createBefore($('before'), { el, open: (name) => openProgram(name) });
 const browserBack = createWayBack({ win: window, on: () => begun.on && !begun.sent && !(drawing && drawing.busy), back: () => { if (view === 'make') begun.back(); else showView('make'); } });
 /** a new part, from wherever: asks first about the open one */
-async function newPart() { if ((state && (isLive(state) || state.sim.active)) || !notSaved().length) { begun.open(); return; } if (await leaveFirst()) begun.open(); }
+async function newPart() { if ((state && (isLive(state) || state.sim.active)) || sizes.busy || nest.working || !notSaved().length) { begun.open(); return; } if (await leaveFirst()) begun.open(); }
+// what is opened at the foot of a list opens out of sight, and it looks as if nothing had come of the press: the list goes up as far as it is needed
+document.addEventListener('click', (e) => {
+  const d = e.target.closest && e.target.closest('summary') && e.target.closest('details'), box = d && !d.open && d.closest('.scroll');
+  if (box) setTimeout(() => { if (d.open && d.isConnected) d.scrollIntoView({ block: d.offsetHeight > box.clientHeight ? 'start' : 'nearest', behavior: 'smooth' }); }, 120);
+});
 // "Leave it as it was", wherever it stands, takes away in one press what was typed or chosen: Undo brings it back
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('button');
@@ -2623,6 +2633,9 @@ async function correct() {
 }
 /** is the way round the part not cut free? Tabs that hold it are a few percent of its outline, with several out of one plate more */
 const notFree = (r) => { if ((ringNow() || {}).hold === 'skin') return false; if (nest.on) { const h = nest.holds((n) => (tools.tools.find((q) => q.tool === n) || {}).diameter); return r.outline > h.share || r.raw > h.long; } const more = (part.cam.copies || {}).way === 'plate' ? 2.6 : 1, held = 1.3 * tabsHold().share; return r.outline > Math.max(0.12 * more, held) || r.raw > Math.max(0.15 * more, held); };
+/** what builds the part could not be fetched. As soon as there is a network again the check is made */
+const noNet = () => navigator.onLine === false && !!part.error && !part.error.line;
+addEventListener('online', () => { if (hasCuts() && part.error && !part.error.line) checkCut(); });
 /** the tabs that this program leaves round the part: {n, share: of its outline, with the cutter's round ends beside each} */
 function tabsHold() {
   const c = part.title === (program || {}).title && ((part.cuts || {}).cuts || []).find((q) => q.kind === 'outline' && !q.skip), n = Number((/^(\d+) tabs /.exec(((c || {}).notes || []).find((x) => /^\d+ tabs /.test(x)) || '') || [])[1] || 0);
@@ -2710,6 +2723,7 @@ async function checkCut() {
     sides.load().catch(() => {});
     bodies.load().catch(() => {});
   } else verdict = clamps.judge({ ok: null, text: part.error ? `Not checked: the part's Python stopped${part.error.line ? ` at line ${part.error.line}` : ''}. ${String(part.error.text).split('\n').at(-1).slice(0, 160)}` : 'Not checked: this program has no finished part to compare with' });
+  if (part.error && noNet()) verdict = { ok: null, text: 'Not checked yet: that needs the network, and there is none' };
   renderCard();
   sizes.told();
   renderHud();
@@ -2899,7 +2913,14 @@ function renderFiles() {
   const bar = el('div', 'extras');
   const add = (text, title, act) => { const b = el('button', '', text); b.title = title; b.onclick = act; bar.append(b); };
   add('Setup sheet', 'One page with the block, zero, the tools and the cuts, to look at, print or save', setupSheet);
-  if (part.script && part.title === program.title && !(part.made && part.made.laid)) add('Drawing', 'The part with its sizes, for a customer to sign and an inspector to measure by: print it, or save it as PDF, SVG or DXF', async () => { closeSheet(); if (!part.made) info('The part is worked out first, then its drawing opens'); await part.ensure(); drawn.open(); });
+  if (part.script && part.title === program.title && !(part.made && part.made.laid)) add('Drawing', 'The part with its sizes, for a customer to sign and an inspector to measure by: print it, or save it as PDF, SVG or DXF', async () => {
+    closeSheet();
+    // (that may take a while the first time: it is said until the drawing is there)
+    const tell = () => { if (!part.made) info('The part is worked out first, then its drawing opens'); }, tid = setInterval(tell, 3000), of = program;
+    tell();
+    try { await part.ensure(); } finally { clearInterval(tid); }
+    if (program === of) drawn.open();
+  });
   if (DAY_LIST && login.may() === 'run') add('For today', 'Puts this program on the list of today\'s jobs', () => jobs.add(program.file || program.title));
   if (!fromOf(program.origin).includes('gcode')) add('All of it (.millpart)', 'The program with its part, its drawing and the programs of its other sides, to open on another computer or on the one at the mill', async () => {
     const r = await get(`/api/catalog/pack?name=${encodeURIComponent(program.file || program.title)}`);
@@ -2994,18 +3015,21 @@ function renderDoing() {
     }
     if (several && several.jobs.length > 1) job.more = `${several.jobs[several.at].called}, ${several.at + 1} of ${several.jobs.length}`;
   }
-  const plate = nest.working, again = sizes.working;
+  // (what builds the part may have to be fetched first: that is said here too, and beside the check of a part that is only looked at)
+  const plate = nest.working, w = sizes.working, again = w && !w.words && engineSays ? { ...w, words: engineSays, more: 'Only the first part takes this long' } : w;
   doing.show(job || (plate && again ? { ...plate, job: again.job, title: again.title } : plate || again));
 }
 function renderSaid() {
   if (!state) return;
   const d = drawing, card = !onCard() || begun.on ? '' : nest.open ? 'a plate with several parts' : d.name || (d.form ? 'the part that is built' : d.file) || 'a part';
   const q = view !== 'make' || begun.on ? null : lineFor({ level, finished, card, busy: !!sizes.working || !!nest.working || !!(d && d.busy), typed: card ? [] : typedHere(), wrong: hasCuts() ? cardWrong : [], verdict: hasCuts() && !checking ? verdict : null });
-  const none = !hasCuts() && !onCard(), bare = hasCuts() && !onCard() && $('cuts').hidden, key = JSON.stringify([level, q, none, bare]);
+  // (what just came of a change stands right over it, and may say the same)
+  const twice = !!q && !$('made').hidden && $('made').textContent.includes(q.text);
+  const none = !hasCuts() && !onCard(), bare = hasCuts() && !onCard() && $('cuts').hidden, key = JSON.stringify([level, q, twice, none, bare]);
   if (key === saidKey) return;
   saidKey = key;
   const b = $('said');
-  b.hidden = !q;
+  b.hidden = !q || twice;
   if (q) { b.className = q.tone; b.title = q.text; setText('said', q.text); }
   $('cuts-none').hidden = !none && !bare;
   setText('cuts-none', none ? NOTHING : 'There is no list for this one: only programs that are made from a part here have one. What it cuts is under Program.');
@@ -3089,7 +3113,7 @@ function drawCard() {
   const own = wp && part.title === program.title && part.own && !nest.on ? sizeText(part.own.bounds, mm()) : '';
   if (own) rows.push(el('p', 'dim', own === sizeText(wp) ? `The part is the same size. ${blockSays()[0] || ''}`.trim() : `The part: ${own}`));
   rows.push(sourceRow(program.origin || { from: ['gcode'] }));
-  const v = trying ? { text: trying + (engineSays ? `. ${engineSays}` : ''), wait: true } : checking ? { text: 'Checking the cut against the part', wait: true } : verdict;
+  const v = trying ? { text: trying + (engineSays ? `. ${engineSays}` : ''), wait: true } : checking ? { text: `Checking the cut against the part${engineSays ? `. ${engineSays}` : ''}`, wait: true } : verdict;
   const lies = loadedDrawing();
   if (v) {
     const p = el('p', 'verdict ' + (v.wait ? 'wait' : v.ok ? 'ok' : v.ok === null ? '' : 'bad'), v.text);
@@ -3706,7 +3730,7 @@ async function loadCatalog() {
   files = c.items.sort((a, b) => old(a) - old(b) || (old(a) && bare(a) - bare(b)) || b.mtime - a.mtime || a.name.localeCompare(b.name));
   chosen = '';
   renderCatalog();
-  $('cat-find').focus({ preventScroll: true });
+  if (innerWidth > 760) $('cat-find').focus({ preventScroll: true });          // (on a phone the keyboard would lie over the pictures)
 }
 let fromPick = '';         // one origin only, or '' for all
 const isOpen = (f) => !!program && f.name.toLowerCase() === String(program.title).toLowerCase();
@@ -3750,7 +3774,7 @@ function renderCatalog() {
   const plain = !!q || !!fromPick;
   $('cat-from').hidden = !plain && !programList.more;
   if (plain) $('cat-list').replaceChildren(...list.map(programRow)); else programList.draw($('cat-list'), list);
-  setText('cat-info', chosen || `${list.length} programs`);
+  setText('cat-info', chosen || `${list.length} program${list.length === 1 ? '' : 's'}`);
   $('cat-open').disabled = !chosen;
   if (DAY_LIST) $('cat-for-day').hidden = !chosen || login.may() !== 'run';
 }

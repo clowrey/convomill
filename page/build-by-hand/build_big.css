@@ -48,6 +48,7 @@
 .bd-side { display: block; width: 100%; min-height: 0; margin: 10px 0 0; padding: 2px 0; background: none; border: 0; text-align: left; font-size: 12px; font-weight: 600; color: var(--dim); }
 .bb-hint { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; pointer-events: none; font-size: 13px; color: var(--dim); }
  #big:not(.plan) .bb-hint { bottom: 34px; }
+.bb-hint.do { width: fit-content; max-width: calc(100% - 24px); margin: 0 auto; padding: 7px 14px; border-radius: 9px; background: #3d2f0a; color: var(--text); font-size: 15px; font-weight: 600; }
 
 /* the list at the left: a line for the plate and for each feature, the picked one open, its numbers in rows */
 .build .bd-rows { margin-top: 0; } #main[data-begun] #card:has(.build) > h2 { display: none; } #main[data-begun] .build { margin-top: 0; }

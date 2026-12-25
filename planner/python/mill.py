@@ -407,7 +407,8 @@ class _Within:
 
     def of(self, size, k):
         if not self.name:
-            return self.lo, self.hi, f"\u00b1{self.hi:g}" if self.lo == -self.hi else " ".join(f"{v:+g}" if v else "0" for v in (self.lo, self.hi))
+            lo, hi = (round(v, 4 if k > 1 else 5) or v for v in (self.lo, self.hi))      # (one that was worked out in the other unit has a long tail)
+            return self.lo, self.hi, f"\u00b1{hi:g}" if self.lo == -self.hi else " ".join(f"{v:+g}" if v else "0" for v in (lo, hi))
         m = re.fullmatch(r"(JS|js|[HGFhgf])(\d+)", self.name)
         n = next((i for i, v in enumerate(FIT_TO) if size / k * 25.4 <= v + 1e-6), None)
         if self.name in FIT_PRESS:

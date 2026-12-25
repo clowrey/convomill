@@ -122,6 +122,9 @@ class TightSizeTests(unittest.TestCase):
         t = mill._s.tight
         self.assertEqual([(q["what"], q["size"], q["said"]) for q in t], [("all", 0, "\u00b10.005"), ("hole", 0.5, "H7"), ("pocket", 2.0, "0 +0.001"), ("outside", 4.0, "\u00b10.002")])
         self.assertEqual((t[2]["lo"], t[2]["hi"]), (0, 0.001))
+        # one that was worked out in the other unit is said without its long tail, and counts as it is
+        self.assertEqual((mill.tol(0.025 / 25.4).of(1, 1.0)[2], mill.tol(0.0002).of(1, 1.0)[2], mill.tol(-0.001 * 25.4, 0).of(25, 25.4)[2], mill.tol(1e-6).of(1, 1.0)[2]), ("\u00b10.00098", "\u00b10.0002", "-0.0254 0", "\u00b11e-06"))
+        self.assertEqual(mill.tol(0.025 / 25.4).of(1, 1.0)[1], 0.025 / 25.4)
         for f in (lambda: mill.hold_size("thing", 1, 0.001), lambda: mill.hold_size("hole", 0, 0.001), lambda: mill.tolerance("H7"), lambda: mill.tol(0), lambda: mill.tol(0.001, 0.001), lambda: mill.hold_size("hole", 1, 1e-6)):
             with self.assertRaises(ValueError):
                 f()

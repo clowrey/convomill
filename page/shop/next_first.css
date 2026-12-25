@@ -1,7 +1,7 @@
 /* next_first.css - the first set-up (next_first.js), the drawing of the vise (vise_picture.js) and the shelf (next_shelf.js) */
 #first h3, #shelf-list h3 { margin: 14px 0 6px; font: 600 15px var(--sans); } #first p, #shelf-list p { margin: 8px 0; font-size: 14px; line-height: 1.4; } #first .first-at { margin: 0; font-size: 13px; }
 #first .two { grid-template-columns: 150px 1fr; margin: 8px 0; } #first input { width: 100%; min-width: 0; min-height: 44px; } #first .seg { flex-wrap: wrap; } #first .seg button { white-space: normal; } #first .extras { margin: 14px 0 4px; gap: 8px; }
-#first-offer { flex: none; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; } #first-offer p { margin: 0 0 6px; font-size: 14px; line-height: 1.4; }
+#first-offer { flex: none; padding: 0 0 10px; } #first-offer p { margin: 0 0 6px; font-size: 13px; line-height: 1.4; color: var(--dim); }
 .first-row { display: block; width: 100%; min-height: 52px; margin: 0; padding: 8px 4px; text-align: left; white-space: normal; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; } .first-row:hover { background: var(--raise); }
 .first-row b { display: block; font-size: 13px; font-weight: 600; } .first-row span { display: block; font-size: 14px; font-weight: 400; line-height: 1.35; }
 .vise-picture svg { display: block; width: 100%; max-width: 460px; height: auto; margin: 4px 0 8px; } .vise-picture text { font: 11px var(--sans); fill: var(--text); } .vise-picture rect { stroke: var(--line); stroke-width: 1; }

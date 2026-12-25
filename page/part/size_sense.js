@@ -35,6 +35,7 @@ const WHY = [
   [/At least \d+ elements|needs at least one place|division by zero/, 'there has to be at least one of each'],
   [/interpreted as an integer/, 'how many there are has to be a whole number'],
   [/(\w+) must be a positive number/, (_a, w) => `${{ dia: 'a diameter', depth: 'a depth', height: 'a height' }[w] || 'a size'} comes out as 0 or less`],
+  [/^The (.+?)(?: hole)? at \(([^)]*)\) is not in the part: subtract/, (_a, w, at) => `the ${w} hole at X ${at.split(/,\s*/).slice(0, 2).map((v) => +Number(v).toFixed(3)).join(' Y ')} would be beside the part, or where nothing is left of it. Another size has to change with it`],
   [/no solid in it/, 'nothing would be left of the part'],
   [/^$|Standard_|StdFail|BRep|gp_|planar|offset failed|index out of range|null height|domain error|must connect|two points or more|no closed shape/, 'its shapes do not go together any more. One of them is too big, too small or in another one'],
 ];

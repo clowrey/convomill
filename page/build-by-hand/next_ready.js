@@ -39,7 +39,7 @@ export async function createReady(el, store, own = null) {
   function parts(some) {
     const by = new Map();
     for (const r of some) { if (!by.has(r.f)) by.set(r.f, []); by.get(r.f).push(r); }
-    const mine = (r) => (r.u === ctx.units ? 0 : 1);
+    const mine = (r) => (r.u === ctx.units || r.f === 'nema' ? 0 : 1);          // (NEMA motors by their number, whichever unit their sheet is in)
     return [...by].flatMap(([f, all]) => [title(PARTS[f] || new Map(data.GROUPS).get(all[0].g), data.FROM[f]), cards(all.map((r, i) => [r, i]).sort((a, b) => mine(a[0]) - mine(b[0]) || a[1] - b[1]).map(([r]) => r))]);
   }
   /** what the group of one's own needs of this panel */

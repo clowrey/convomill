@@ -60,6 +60,12 @@
   // in the browser's cache); after that it says so.
   const AGAIN = 'page-again';
   function halfThere() {
+    if (navigator.onLine === false) {          // (loading it again now would take away what is there)
+      const say = document.getElementById('msg');
+      if (say) say.textContent = 'There is no network. The rest of the page comes when it is back';
+      window.addEventListener('online', () => window.location.reload(), { once: true });
+      return;
+    }
     try { if (!sessionStorage.getItem(AGAIN)) { sessionStorage.setItem(AGAIN, '1'); window.location.reload(); return; } } catch { /* nothing is kept here: it could go on for ever */ }
     const m = document.getElementById('msg');
     if (m) m.textContent = 'Part of this page did not arrive. Please load it again';
@@ -178,10 +184,30 @@
     return window.startOfflineHost({ pyodide: PYODIDE, begin: from, dear, load: loadScript, say: onText, onState });
   }
 
+  // ---- the network went while Python was on its way. What is on the page stays there and can be looked at, turned and played; the rest goes on by itself
+  const reached = () => realFetch('offline_worker.js', { cache: 'no-store' }).then((r) => r.ok, () => false);
+  let lost = null;
+  function sayLost() {
+    lost = document.createElement('div');
+    lost.id = 'offline-lost';
+    lost.setAttribute('role', 'status');
+    lost.style.cssText = 'position:fixed;z-index:99999;right:12px;bottom:168px;box-sizing:border-box;width:min(440px,calc(100vw - 24px));padding:12px 14px;display:flex;gap:12px;align-items:center;' +
+      'background:#2e2206;color:#ecebe6;border:1px solid #fbbf24;border-radius:12px;font:15px/1.4 system-ui,sans-serif';
+    lost.innerHTML = '<span style="flex:1">There is no network. What you see stays. Changing the part goes on when the network is back.</span><button type="button" style="flex:none">Try again</button>';
+    document.body.appendChild(lost);
+  }
+  /** until it may be there again: the browser says so, somebody presses the button, or a while has gone by */
+  function network() {
+    note('no network');
+    step('There is no network. It goes on by itself when it is back');
+    if (!overlay.isConnected && !lost && document.body) sayLost();
+    return new Promise((r) => { const on = () => { clearTimeout(t); window.removeEventListener('online', on); r(); }, t = setTimeout(on, 15000); window.addEventListener('online', on); if (lost) lost.querySelector('button').onclick = on; });
+  }
+
   const watchdog = setInterval(() => {
     if (booted) return clearInterval(watchdog);
     const waits = [...pending].map(([u, t]) => u.split('/').pop() + ' ' + Math.round((performance.now() - t) / 1000) + ' s');
-    step('Still starting after ' + Math.round(since() / 1000) + ' s' + (waits.length ? ': downloading ' + waits.join(', ') : ''));
+    if (navigator.onLine !== false) step('Still starting after ' + Math.round(since() / 1000) + ' s' + (waits.length ? ': downloading ' + waits.join(', ') : ''));
     save();
   }, 5000);
 
@@ -208,13 +234,16 @@
     const f = await first, from = f && { program: f.program, seed: f.seed };
     if (f) await wanted;
     note('start: ' + navigator.userAgent.replace(/^.*\) /, ''));
-    let host;
-    try {
-      host = await inWorker(from);
-    } catch (e) {
-      note('no worker (' + (e && e.message ? e.message : e) + '): Python runs in the page');
-      host = await inPage(from);
+    let host = null;
+    while (!host) {
+      try {
+        host = await inWorker(from);
+      } catch (e) {
+        note('no worker (' + (e && e.message ? e.message : e) + ')');
+        if (await reached()) { note('Python runs in the page'); host = await inPage(from); } else await network();
+      }
     }
+    if (lost) lost.remove();
     booted = true;
     note('ready');
     overlay.remove();

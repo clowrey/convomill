@@ -1352,7 +1352,9 @@ bool traceStock(vec3 eye, vec3 d, out vec3 color, out float depth) {
           if (length(delta) < 0.3) {
             float gain = resolved * (1.0+ampl*(1.0-smoothstep(0.005,0.04,length(delta))));
             n = normalize(n + gain*delta);
-          } else if (n.z < 0.9 || m.tool.x > 0.5) n = toothNormal;      // (no floor of a flat end is that steep: the tooth was not told right)
+          // (no floor of a flat end is that steep: the tooth was not told right. But over the floor, where the ray only came from one piece of the way into the next and stopped at a ridge between them,
+          // as in the round ends of a slot, there is a wall: lit as a floor it was a white fleck)
+          } else if (n.z < 0.9 || m.tool.x > 0.5 || p.z+b*d.z > min(m.a.z,m.b.z)+5e-4) n = toothNormal;
         }
         if (plane && p.z+b*d.z-m.a.z < 1e-7) n = vec3(0.0,0.0,1.0);
         travel = b;

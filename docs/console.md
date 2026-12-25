@@ -209,11 +209,11 @@ and has a card for each way:
 
 Then three steps stand over the panel: **1 What it is**, **2 Block and how it is held**, **3 Make it**; a press on one goes there. They are the same forms as before, not others: each line of a form has a class that says at which step it is seen (`what`, `held`, `last`), and
 `#main` has `data-begun` (the way) and `data-step`. At step 2 the page has filled in what it would do (clamps and a bigger block where no vise holds it: `proposed()` in `next_free.js`), so Next is enough, and the view shows the part in its block (`blockSaid()`), with the clamps, which can be dragged there. Step 3 says what will be made and asks for a name. The big button
-says **Make it** at every step, as soon as there is enough. What is wrong or missing leads to the step where it is put right (a plate: `lacks` of `next_nest.js`). Esc, Back and the browser's own Back go a step back (`page/next_back.js`), **Back to NAME**, over the steps all the while, to the part that was open.
+says **Make it** at every step, as soon as there is enough; at the third there is no other one beside it. What is wrong or missing leads to the step where it is put right (a plate: `lacks` of `next_nest.js`). Esc, Back and the browser's own Back go a step back (`page/next_back.js`), **Back to NAME**, over the steps all the while, to the part that was open.
 
-While a new part is begun the button at the top says *New part*, with the small picture of the part as soon as it is built; 2 Cuts and 3 Program are grey and say why; the welcome and the offers are away. The part that is open stays in the view, dimmed, with its name, until the new one has something of its own to show (`newInView()`, `oldInView()` in `page.js`); on the way back it is as it was, with its place on the time line and the section somebody was in. What is begun and left
+While a new part is begun the button at the top says *New part*, with the small picture of the part as soon as it is built; 2 Cuts and 3 Program are grey and say why; the welcome and the offers are away. The part that is open stays in the view, dimmed, with its name, until the new one has something of its own to show (`newInView()`, `oldInView()` in `page.js`); when it was being played, its finished part stands there, without the cutter; on the way back it is as it was, with its place on the time line and the section somebody was in. What is begun and left
 (another way, the way back, another program opened) is kept and offered at the top of the page as *Go on with ...*: a form of Build, Python and words in the browser, the last three drawings, a picture and a plate as long as the page is open. What was typed to change the open part is in its box again afterwards.
-Once the new part is made, or another program is opened, **Before: NAME** leads back to the one before in one press.
+Once the new part is made, or another program is opened, **Before: NAME** leads back to the one before in one press. It stands in 1 Part, and not while the line of the last change has a way back of its own.
 
 ### Saved or not
 
@@ -1329,6 +1329,8 @@ The last step, `online-copy/by_version.py OUT_DIR`, puts all scripts into a fold
 with the page, asks it what the page asks at its start (`QUESTIONS`) and writes the answers and the first state to `first/PROGRAM.json`. `offline.js` answers from the file of the program that was open last,
 the default one for somebody new. Python is loaded behind it, after the page's own files. It boots with the same program and the same `seed` for its versions, so nothing is loaded a second time when it takes over.
 
+**When the network goes meanwhile** (`network()` in `offline.js`) the page stays as it is and can be turned and played, a line says that there is no network, and Python is fetched again when the browser says that the network is back, when *Try again* is pressed, or after fifteen seconds. A part of the page that was not fetched yet says the same (`later.js`), and a check that could not be made is made then. When a file that the page itself needs was still coming, the first picture stays, the status line says it, and the page is loaded again once the network is back (`halfThere()`).
+
 - What only the service can do (opening another program, saving, a changed size) waits for it and is done then. If somebody pressed something, the page says "One moment, still loading".
 - With programs, jobs, earlier states, tools or prices of their own in the browser, somebody sees the loading screen and then theirs, as before.
 - The page names the mark of its bundle (`data-mark`); answers with another mark are not used. `current.html` and `classic.html` wait for the service as before.
@@ -1687,7 +1689,7 @@ The first time the page is opened on a machine and nobody has said anything of t
 - **Each can be skipped**, and says what programs count with then. What is known is not asked: travel, rapid speed and the top speed that LinuxCNC's INI gives are shown, not asked.
 - **At the end one page** has a line for each: what this shop has, or "Assumed: ...". A press on a line opens that setting. From the menu this page comes first.
 - **Not now** and Close leave everything as it is; after "Not now", or once the end was seen, it does not open by itself again.
-- In a copy without LinuxCNC it does not open by itself: 1 Part offers it in one line.
+- In a copy without LinuxCNC it does not open by itself: 2 Cuts offers it, under the tools and the ways to make the part. A part that is looked at, its program and its price have nothing of it over them.
 
 Every answer goes where This shop, Tools or the probe's own form keep it: there is no second list. `GET /api/tools` has `said`, the settings that somebody has said, so that the page can tell them from assumed ones. That somebody has been through it, and what could only be
 confirmed there (tools, unit, no probe), is `first` in `shop.json`. The unit of new parts is kept in the browser, as before.
@@ -2109,7 +2111,7 @@ the grid. SOLID HD uses the same renderer during playback and while paused.
   comes from the tool's words, `[TSLOT H0.234 N0.25]`, a dovetail cutter's angle from `60-deg dovetail`. Where nobody has said it, and of thread mills, only what the neck opens is shown.
   That is a shader of its own, built beside the page when the first program with such a cutter is opened, about a fifth to a half longer than the plain one; all other programs are
   drawn as before. Until it is there the view says `What is cut under the ledges is still being drawn: up to a minute the first time`. The height map (COMPARE, small pictures, SOLID HD before its shader is there) has one
-  height at each place and no ledges. `test_under_metal.py` draws slots and grooves with every kind of the page's shader that the page may take for them, in the first holding and after turns, without a page, and holds every ray against the cutter's formula.
+  height at each place and no ledges. `test_under_metal.py` draws slots and grooves with every kind of the page's shader that the page may take for them, in the first holding and after turns, without a page, and holds every ray against the cutter's formula. `test_round_slot.py` does the same for the marks of the teeth in the round ends of a slot, where a wall must not be lit as a floor.
 - Not yet: the rapid gouge count (a rapid that cuts still paints red).
 
 ## FINISH

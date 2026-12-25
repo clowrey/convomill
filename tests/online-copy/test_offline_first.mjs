@@ -19,15 +19,18 @@ const FILE = { mark: 'm1', seed: 1000, program: 'a.dp', state: STATE, answers: {
  * late: how many timers are over before the store answers, as on a phone that is busy (then all timers are over at once) */
 function open({ kept = {}, told = {}, session = {}, files = { 'f/a.dp.json': FILE }, mark = 'm1', late = 0, line = undefined, quick = false } = {}) {
   const then = async (f) => { await null; for (let i = 0; i < late; i += 1) await new Promise((r) => { setTimeout(r); }); f(); };
+  let online = true;
   const heard = {}, said = [], added = [], g = {
     performance: { now: () => performance.now(), getEntriesByType: () => Array.from({ length: 200 }, (_v, i) => ({ transferSize: 6000, startTime: 50 + i / 10, responseEnd: quick ? 250 : 1100 })) }, console: { log() {}, warn() {}, error() {} }, setTimeout: late ? (f, _ms, ...a) => setTimeout(f, 0, ...a) : quick ? (f, ms, ...a) => setTimeout(f, ms / 20, ...a) : setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {}, Response, Event, EventTarget, MessageEvent, atob, Uint8Array, JSON, navigator: { userAgent: 'x', connection: line }, localStorage: told, location: { reload: () => said.push('reload') }, sessionStorage: { getItem: (k) => session[k] ?? null, setItem: (k, v) => { session[k] = v; }, removeItem: (k) => { delete session[k]; } }, encodeURIComponent,
     addEventListener: (n, f) => { (heard[n] ||= []).push(f); }, dispatchEvent: (e) => { said.push(e.type); for (const f of heard[e.type] || []) f(e); }, EventSource: class {},
-    fetch: async (u) => (files[u] ? new Response(JSON.stringify(files[u])) : new Response('<!doctype html>', { status: 200 })),
+    removeEventListener: (n, f) => { heard[n] = (heard[n] || []).filter((q) => q !== f); },
+    fetch: async (u) => (!online ? Promise.reject(new TypeError('Failed to fetch')) : files[u] ? new Response(JSON.stringify(files[u])) : new Response('<!doctype html>', { status: 200 })),
     indexedDB: { open: () => { const r = {}; then(() => { r.result = { close() {}, transaction: () => { const tr = { objectStore: () => ({ getAllKeys: () => ({ result: Object.keys(kept) }), get: (k) => ({ result: kept[k] }) }) }; queueMicrotask(() => tr.oncomplete()); return tr; } }; r.onsuccess(); }); return r; } },
     Worker: class { constructor() { g.worker = this; this.sent = []; } postMessage(m) { this.sent.push(m); } terminate() {} },
   };
   const el = () => ({ style: {}, dataset: {}, isConnected: false, textContent: '', remove() { this.isConnected = false; } }), log = el(), msg = el();
   g.document = { readyState: 'complete', currentScript: { dataset: mark ? { first: 'f/', mark, program: 'a.dp' } : {} }, addEventListener() {}, createElement: el, getElementById: (id) => (id === 'msg' ? msg : added[0] && added[0].isConnected && id === 'offline-log' ? log : null), head: { appendChild: (s) => s.onerror && s.onerror() }, body: { appendChild: (e) => { e.isConnected = true; added.push(e); } } };
+  g.net = (on) => { online = on; };
   g.window = g;
   vm.createContext(g);
   vm.runInContext(code, g);
@@ -196,4 +199,37 @@ test('the page starts with these answers alone', async (t) => {
   dispatchEvent({ type: 'service-here' });
   assert.notEqual($('msg').textContent, 'One moment, still loading');
   assert.deepEqual(p.errors.map(String), []);
+});
+test('the network goes while Python is on its way: the page stays, it is said, and all goes on when the network is back', async () => {
+  const p = open(), got = listen(p), put = [], real = p.g.fetch;
+  await soon(); p.stands(); await soon();
+  // from now on nothing comes: what the worker is made of can't be fetched either
+  const el = { style: {}, id: '', button: { onclick: null }, isConnected: false, setAttribute() {}, remove() { this.isConnected = false; }, querySelector() { return this.button; } };
+  p.g.document.createElement = () => el;
+  p.g.document.body.appendChild = (e) => { e.isConnected = true; put.push(e.id); };
+  p.g.net(false);
+  const first = p.g.worker;
+  first.onerror({ message: '' });
+  await soon(20);
+  assert.deepEqual([put, el.isConnected, p.screen(), got.length], [['offline-lost'], true, false, 1]);
+  assert.match(el.innerHTML, /no network.*What you see stays/);
+  assert.equal((await real('/api/login')).status, 404, 'what is known is still answered');
+  p.g.net(true);
+  p.g.dispatchEvent(new Event('online'));
+  await soon(20);
+  assert.notEqual(p.g.worker, first, 'it is tried again');
+  p.g.worker.onmessage({ data: { ready: true } });
+  await soon(20);
+  assert.equal(el.isConnected, false);
+});
+test('a file of the page does not arrive because the network is gone: what is there stays, and the page is loaded again when the network is back', async () => {
+  const p = open();
+  await soon();
+  p.g.navigator.onLine = false;
+  p.g.dispatchEvent(new Event('page-missing'));
+  assert.equal(p.said.includes('reload'), false);
+  assert.match(p.msg.textContent, /^There is no network/);
+  p.g.navigator.onLine = true;
+  p.g.dispatchEvent(new Event('online'));
+  assert.equal(p.said.filter((q) => q === 'reload').length, 1);
 });

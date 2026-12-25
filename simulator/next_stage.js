@@ -605,14 +605,15 @@ export function createStage(box, { onShare = () => {}, onCompare = () => {}, onF
       const canvas = box.querySelector('canvas'), at = here;
       if (!canvas || !hd || !hd.key) return '';
       seated();
-      if (stations[k]) enter(k); else bared(isHome());
+      // (wherever the view is in the program: the finished part, not the holding that was looked at last)
+      if (stations[k]) enter(k); else { if (stations.length > 1) enter(0); bared(true); }
       if (hd.others) { drawn = null; if (stations[at]) enter(at); return ''; }
       const was = path, [wide, high] = [canvas.clientWidth, canvas.clientHeight], more = Math.min(4, least / (Math.min(wide, high) * (globalThis.devicePixelRatio || 1) || 1)), style = canvas.getAttribute('style');
       if (more > 1) Object.assign(canvas.style, { width: `${Math.round(wide * more)}px`, height: `${Math.round(high * more)}px`, maxWidth: 'none', maxHeight: 'none' });      // (the same view, only bigger, and back again before anybody sees it)
       path = false;
       viewer.setSolidPainter(solid);
       hd.setCompare(null);
-      viewer.setSolidOptions({ showPath: false, showHighlight: false });
+      viewer.setSolidOptions({ showPath: false, showHighlight: false, showTool: false });
       viewer.setTool(null);
       if (holder) holder.at(null);
       hd.target(stations[k] ? 0 : stations.length ? stations[here].to - stations[here].from : segs().length, 0);
