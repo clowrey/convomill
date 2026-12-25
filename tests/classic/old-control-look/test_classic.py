@@ -12,6 +12,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "server"))
@@ -176,6 +177,10 @@ class ClassicTests(unittest.TestCase):
 
 class ClaudeTests(unittest.TestCase):
     def setUp(self):
+        # (the programs that the assistant makes here are thrown away with it: in the folder of all tests the next ones would find a GUESS.dp)
+        own = tempfile.TemporaryDirectory()
+        self.addCleanup(own.cleanup)
+        self.enterContext(mock.patch.dict(os.environ, {"CONVOMILL_VOICE_CONFIG_DIR": own.name}))
         self.app = server.WebConsole(server.make_backend(demo=True))
         self.addCleanup(self.app.stop)
         self.svc = self.app._ensure_ai()

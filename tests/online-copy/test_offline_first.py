@@ -20,6 +20,11 @@ import build  # noqa: E402
 import by_version  # noqa: E402
 import first_answers  # noqa: E402
 
+def clean_env(home: str) -> dict[str, str]:
+    """as in a browser: a home of its own, and nothing that another test has said about folders (its programs would be in the list)"""
+    return {**{k: v for k, v in os.environ.items() if not k.startswith(("CONVOMILL_", "DP_"))}, "HOME": home}
+
+
 # the service of this folder, started as offline_host.js does it after the page has shown its first picture, and as it does it for a page that waits
 ASK = """
 import json, sys
@@ -62,7 +67,7 @@ class FirstAnswersTest(unittest.TestCase):
             for rel, body in self.files.items():
                 (repo / rel).parent.mkdir(parents=True, exist_ok=True)
                 (repo / rel).write_text(body, encoding="utf-8")
-            r = subprocess.run([sys.executable, "-c", ASK, str(self.out / "first" / f"{name}.json"), str(seed)], cwd=repo, env={**os.environ, "HOME": tmp}, capture_output=True, text=True, timeout=120)
+            r = subprocess.run([sys.executable, "-c", ASK, str(self.out / "first" / f"{name}.json"), str(seed)], cwd=repo, env=clean_env(tmp), capture_output=True, text=True, timeout=120)
             self.assertEqual(r.returncode, 0, r.stderr[-1500:])
             return json.loads(r.stdout.splitlines()[-1])
 

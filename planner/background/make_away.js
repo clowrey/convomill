@@ -11,6 +11,10 @@ import { cheapestOf } from '../other-ways/part_ways.js';
 const cheapest = (part, { cheap: { made, whole, money }, ...o }, say) => cheapestOf(part, o, made, whole ? HERE.makeNeeded : HERE.makeProgram, money, say);
 const HERE = { makeCheapest: cheapest, makeProgram: withLibrary(makeProgram), makeWhole: withLibrary(makeWhole), makeNeeded: withLibrary(makeNeeded), sideChoice: (res) => sideChoice(res), sidesNeeded: (res, done, o) => sidesNeeded(res, done, o), leftNow: (o) => leftNow(o) };
 export const REST_MS = 120000;      // so long without work, and the worker ends: it holds all of the planner, and the library
+export const LONG_MS = 3000;
+let long = null, slow = false;
+/** f() is called when a program is being planned for longer than that: whoever holds much memory gives it back then. A part with very many teeth needs it */
+export const whenLong = (f) => { long = f; };
 let worker = null, none = false, ids = 0, resting = 0, has = '';          // has: the library of tools that the worker has got
 const jobs = new Map();
 function end(error) {
@@ -38,12 +42,16 @@ function start() {
   worker.onerror = (e) => { if (![...jobs.values()].some((j) => j.heard)) none = true; end(none ? null : new Error((e && e.message) || 'The planning stopped')); };
   return worker;
 }
+/** The worker ends now, if it has nothing to do and its last job was a long one: what it kept of that is some hundred megabytes */
+export function restNow() { if (worker && !jobs.size && slow) end(); }
 /** what: one of HERE; say(share, words): how far it is; live(): false when nobody waits for it any more -> its answer, or null then */
 async function away(what, args, say = () => {}, live = () => true) {
   const w = start();
   if (w) {
     const id = (ids += 1);
     let watch = 0;
+    const tid = /^make/.test(what) ? (slow = false, setTimeout(() => { slow = true; if (long) long(); }, LONG_MS)) : 0;
+    if (tid.unref) tid.unref();
     try {
       return await new Promise((ok, no) => {
         jobs.set(id, { ok, no, say: (...a) => { if (live()) say(...a); }, heard: false });
@@ -55,8 +63,9 @@ async function away(what, args, say = () => {}, live = () => true) {
       });
     } catch (e) { if (e || !none) throw e || new Error('The planning stopped'); } finally {
       clearInterval(watch);
+      clearTimeout(tid);
       clearTimeout(resting);
-      resting = setTimeout(() => { if (!jobs.size) end(); }, REST_MS);
+      resting = setTimeout(() => { if (!jobs.size) end(); }, slow ? LONG_MS : REST_MS);          // (after a long one it holds some hundred megabytes, and the check of the cut comes next)
       if (resting.unref) resting.unref();            // (in node nothing waits for it)
     }
   }

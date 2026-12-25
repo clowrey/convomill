@@ -4,7 +4,7 @@
 // while Python starts; what hardly any part needs comes later (LATER). When to begin with it, before anybody asks for a part: soon.js.
 import { ROOT, FILES, isLater, packageOf } from './part_files.js';
 import { keyFor, keptPart, keepPart } from './part_kept.js';
-import { unasked } from './soon.js';
+import { unasked, isPhone } from './soon.js';
 
 const HERE = import.meta.url;
 const STORE = 'part-python-1';
@@ -86,8 +86,13 @@ export async function known() {
   if (!globalThis.caches) return null;
   try { const store = await caches.open(STORE); return (await Promise.all(NOW.map(([url]) => store.match(url)))).every(Boolean); } catch { return false; }
 }
-/** onStatus(text, fraction 0..1 or null) while it loads. */
-export function createPartEngine({ onStatus = () => {}, restMs = REST_MS } = {}) {
+/** May Python stay between two parts? It takes about a gigabyte with the code of its libraries, and gives nothing back but by ending. On a phone there is no room for that beside planning and drawing.
+ *  Elsewhere it stays, but for a long planning (rest(), called by page.js), after a part with very many faces (tris: triangles), and after one that made its own memory (heap, bytes) grow far. It starts again when a size is typed, or with the next part */
+export const mayStay = (heap, tris, { phone = isPhone(), memory = globalThis.navigator && navigator.deviceMemory } = {}) => !phone && !(memory <= 4) && !(heap > MOST_HEAP) && !(tris > MOST_TRIS);
+export const MOST_HEAP = 400e6, MOST_TRIS = 20000;
+const LEAVE_MS = 300;          // (a changed size makes the part twice, as it was and as it will be, one right after the other)
+/** onStatus(text, fraction 0..1 or null) while it loads. onStart(): Python begins, and will need its memory */
+export function createPartEngine({ onStatus = () => {}, restMs = REST_MS, stays = mayStay, leaveMs = LEAVE_MS, onStart = () => {} } = {}) {
   let live = null;       // {frame, port, ready, fail, run}
   let runs = 0;
 
@@ -95,6 +100,7 @@ export function createPartEngine({ onStatus = () => {}, restMs = REST_MS } = {})
     const l = live;
     live = null;
     if (!l) return;
+    clearTimeout(l.leaves);
     l.port.close();
     l.frame.remove();      // ends the worker, also one in an endless loop
     onStatus('', null);    // (nothing is on its way any more)
@@ -104,7 +110,8 @@ export function createPartEngine({ onStatus = () => {}, restMs = REST_MS } = {})
 
   let distrust = false;  // what was kept of an earlier start did not work
   function start() {
-    if (live) return live.ready;
+    if (live) { clearTimeout(live.leaves); return live.ready; }
+    onStart();
     const frame = document.createElement('iframe');
     frame.setAttribute('sandbox', 'allow-scripts');
     frame.hidden = true;
@@ -142,7 +149,7 @@ export function createPartEngine({ onStatus = () => {}, restMs = REST_MS } = {})
       else if (m.ready) { me.up = true; onStatus('', null); me.ok(); if (name && !compiled.library) setTimeout(() => { if (live === me && !me.ran) { me.asked = true; me.port.postMessage({ keep: true }); } }, 1500); }
       // (one comes before it is ready, the other when it was asked for before any script ran here: a script can't put another one in its place)
       else if (m.compiled) { const sure = m.compiled === 'library' ? me.asked : !me.up; me.asked = false; if (sure && name && m.body) keepCompiled(name, m.compiled === 'library' ? 'library' : 'mods', m.body); }
-      else if (m.result) { const r = me.run; me.run = null; onStatus('', null); if (r) r.ok(m.result); }
+      else if (m.result) { const r = me.run; me.run = null; onStatus('', null); if (!stays(m.heap || 0, ((m.result || {}).tris || []).length / 3)) me.leaves = setTimeout(() => { if (live === me && !me.run) stop(); }, leaveMs); if (r) r.ok(m.result); }
       else if (m.failed && !me.up && (compiled.mods || compiled.library)) {           // (that may be at fault: once more without it)
         distrust = true;
         caches.open(STORE).then((c) => Promise.all(['mods', 'library'].map((q) => c.delete(name + q)))).catch(() => {});
@@ -194,6 +201,8 @@ export function createPartEngine({ onStatus = () => {}, restMs = REST_MS } = {})
     start,
     warm,
     stop,
+    /** it gives its memory back, if it makes no part just now */
+    rest() { if (live && live.up && !live.run) { stop(); onStatus('', null); } },
     /** The part a script makes: mill.collect()'s data plus {verts, tris, edges, out, ms}, or {error, line, out}.
      *  step: the bytes of the STEP file that step() reads, if there is one. One that was built before comes at once, without Python. */
     async run(code, step = null) {

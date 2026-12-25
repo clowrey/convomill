@@ -1328,6 +1328,10 @@ about 5 to 7 s (`READY` in the worker), a RUN then well under a second for a sim
 When it begins (`soon.js`): at once with *+ New*, *Build*, Python, or a drawing over the page; else when nobody has touched the page for a second and the files are here already, or for five seconds and the line is known to be a good
 one that nobody pays for by the megabyte (the public copy goes by how fast its own files came). Never before the first picture, and never while a program runs. Meanwhile the steps are said with their seconds, in the view for a part that is built by hand (`#coming`), else in the panel (`#doing`).
 
+Python takes about a gigabyte once it has made a part: its libraries are 100 MB of code, which the browser keeps in its own form and works on. It gives none of that back but by ending. So it ends (`mayStay()`, `rest()`)
+a moment after each part on a phone and on a computer with 4 GB or less, elsewhere after a part with more than 20000 triangles, or when a program is being planned for longer than three seconds (`whenLong()` in `make_away.js`). It begins again when a size is typed (`typing`), or with the next part. The files of its libraries are emptied as soon as they are loaded (`SHED`). The other ways to make a part are not worked out while Python makes one, and
+a planner that has nothing to do after a long planning ends before the next one, or Python, begins. What the planner itself keeps for a part with very many teeth, holes or moves is held down by `test_memory.mjs`.
+
 While a program runs on the machine it is
 stopped and RUN is off. 3MF files, rendered materials and notebook output are left out of build123d.
 A part that was built before comes at once, without Python (`part_kept.js`): the browser keeps the last 80, by a key that says all they depend

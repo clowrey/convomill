@@ -201,10 +201,12 @@ export function lightWay(g, o) {
     return got1;
   };
   /** metal that there is no light way into: it stays (o.leave says where), and so no place of the cutter's middle that touches it is one to go to any more */
+  let seen1 = null;
   const giveUp = (x0, y0) => {
-    const list = [], span = [x0, x0, y0, y0], one = new Uint8Array(N);
+    const list = [], span = [x0, x0, y0, y0], one = (seen1 ||= new Uint8Array(N));
     each(x0, y0, R, (p, e) => { for (let c = p; c <= e; c++) if (metal[c] && !one[c]) { one[c] = 1; list.push(c); } });
     for (let n = 0; n < list.length; n++) for (const q of [list[n] - 1, list[n] + 1, list[n] - nx, list[n] + nx]) if (metal[q] && !one[q] && Math.hypot(X0 + (q % nx + 0.5) * h - x0, Y0 + (Math.floor(q / nx) + 0.5) * h - y0) < 2.5 * R) { one[q] = 1; list.push(q); }
+    for (const c of list) one[c] = 0;
     for (const c of list) {
       const x = X0 + (c % nx + 0.5) * h, y = Y0 + (Math.floor(c / nx) + 0.5) * h;
       metal[c] = 0; count(c, -1); still -= 1;

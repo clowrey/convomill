@@ -103,9 +103,10 @@ function loosePieces(p, far) {
 
 const DISC = [[0, 1], [0.35, 8], [0.7, 20], [1, 72]].flatMap(([r, n]) => Array.from({ length: n }, (_v, i) => [r * Math.cos(2 * Math.PI * i / n), r * Math.sin(2 * Math.PI * i / n)]));
 /** What a pen's cutter of radius R has cut so far, kept from here on. -> {gone(x, y, z): is all the metal under the cutter gone there, down to z?, lowest(x, y, z): the lowest height, no lower
- *  than z, down to which it is; null: not known to be}. A way that goes down counts only from where it is that low */
-function cutBy(go, R) {
-  const cuts = [], known = new Map(), levels = new Set();
+ *  than z, down to which it is; null: not known to be, held(): how many ways are kept}. A way that goes down counts only from where it is that low.
+ *  Each way is kept once. Down a ramp round many teeth each short piece ends at a height of its own: a list of ways for every height grew with the square of the teeth, to gigabytes, and ended the browser's page */
+export function cutBy(go, R) {
+  const cuts = [], levels = new Set(), far = 2 * R + 1e-3;
   let inside = false;
   for (const name of ['along', 'line']) {
     const was = go[name];
@@ -115,25 +116,29 @@ function cutBy(go, R) {
       inside = true;
       try { was(...a); } finally { inside = false; }
       const e = name === 'along' ? a[0] : { x0: from[0], y0: from[1], x1: go.pos[0], y1: go.pos[1] };
-      if (lengthOf(e) > 1e-9) { cuts.push({ e, z0, z1: go.z }); levels.add(go.z); }
+      if (lengthOf(e) > 1e-9) { cuts.push({ e: withBox(e), z0, z1: go.z }); levels.add(go.z); }
       return undefined;
     };
   }
-  /** the ways, or the parts of them, that were cut down to z */
-  const downTo = (z) => {
-    if (!known.has(z)) known.set(z, { n: 0, list: [] });
-    const k = known.get(z), low = z + 1e-6;
-    for (; k.n < cuts.length; k.n++) {
-      const { e, z0, z1 } = cuts[k.n], t = (low - z0) / (z1 - z0);
-      if (z0 <= low && z1 <= low) k.list.push(withBox({ ...e })); else if (z1 <= low && t < 1) k.list.push(withBox(part(e, t, 1))); else if (z0 <= low && t > 0) k.list.push(withBox(part(e, 0, t)));
-    }
-    return k.list;
+  /** the ways near a place, however deep they are */
+  const nearTo = (x, y) => cuts.filter(({ e }) => Math.max(e.box[0] - x, x - e.box[2], e.box[1] - y, y - e.box[3]) < far + 1e-9 && nearestOn(e, x, y).d < far + 1e-9);
+  /** a way, or the part of it, that was cut down to z; null: none of it */
+  const downTo = ({ e, z0, z1 }, z) => {
+    const low = z + 1e-6, t = (low - z0) / (z1 - z0);
+    return z0 <= low && z1 <= low ? e : z1 <= low && t < 1 ? part(e, t, 1) : z0 <= low && t > 0 ? part(e, 0, t) : null;
   };
-  const gone = (x, y, z) => {
-    const near = downTo(z).filter((e) => nearestOn(e, x, y).d < 2 * R + 1e-3);
+  const goneBy = (ways, x, y, z) => {
+    const near = ways.map((c) => downTo(c, z)).filter((e) => e && nearestOn(e, x, y).d < far);
     return near.length > 0 && DISC.every(([a, b]) => near.some((e) => nearestOn(e, x + a * R, y + b * R).d < R + 5e-4));
   };
-  return { gone, lowest: (x, y, z) => [...levels].filter((v) => v >= z - 1e-9).sort((a, b) => a - b).find((v) => gone(x, y, v)) ?? null };
+  const lowest = (x, y, z) => {
+    const ways = nearTo(x, y), all = [...levels].filter((v) => v >= z - 1e-9).sort((a, b) => a - b);
+    // (what is gone down to one height is gone down to any above it)
+    let [a, b] = [0, all.length];
+    while (a < b) { const m = (a + b) >> 1; if (goneBy(ways, x, y, all[m])) b = m; else a = m + 1; }
+    return all[a] ?? null;
+  };
+  return { gone: (x, y, z) => goneBy(nearTo(x, y), x, y, z), lowest, held: () => cuts.length };
 }
 
 /**

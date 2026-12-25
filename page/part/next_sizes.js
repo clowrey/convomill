@@ -94,7 +94,7 @@ export function createSizes(box, ctx) {
             q.append(...c.pick.map((v) => { const o = el('option', '', v); o.value = v; return o; }));
             q.value = c.text;
             q.setAttribute('aria-label', [g.title, r.label].filter(Boolean).join(', '));
-            q.oninput = q.onchange = () => { turnUnits(c, q.value); if (q.value === c.text) typed.delete(c.id); else typed.set(c.id, q.value); errors = []; q.classList.remove('bad'); render(); };
+            q.oninput = q.onchange = () => { turnUnits(c, q.value); if (q.value === c.text) typed.delete(c.id); else { typed.set(c.id, q.value); if (ctx.typing) ctx.typing(); } errors = []; q.classList.remove('bad'); render(); };
             fields.append(q);
             cells.push({ ...c, label: r.label, title: g.title, input: q });
             continue;
@@ -104,7 +104,7 @@ export function createSizes(box, ctx) {
           q.inputMode = c.words || c.text === 'through' ? 'text' : 'decimal';
           q.classList.toggle('words', !!c.words);
           q.setAttribute('aria-label', [g.title, r.label, c.name].filter(Boolean).join(', '));
-          q.oninput = () => { if (q.value.trim() === c.text) typed.delete(c.id); else typed.set(c.id, q.value); errors = []; q.classList.remove('bad'); render(); };
+          q.oninput = () => { if (q.value.trim() === c.text) typed.delete(c.id); else { typed.set(c.id, q.value); if (ctx.typing) ctx.typing(); } errors = []; q.classList.remove('bad'); render(); };
           q.onfocus = () => q.select();
           q.onkeydown = (e) => {
             if (e.key === 'Enter') { e.preventDefault(); make(); }

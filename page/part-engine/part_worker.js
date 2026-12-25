@@ -149,6 +149,14 @@ def _library():
     return out.getvalue()
 `;
 
+// A library that is loaded has its code twice: in the browser's own memory, and as the file that it came from. The file is not read again: emptied, that is some hundred megabytes less
+const SHED = `
+import os, sys
+for _m in list(sys.modules.values()):
+    _f = getattr(_m, '__file__', None)
+    if isinstance(_f, str) and _f.endswith('.so') and os.path.isfile(_f): os.truncate(_f, 0)
+`;
+
 const RUN = `
 import contextlib, io, json, sys, traceback
 import build123d, mill
@@ -200,6 +208,7 @@ async function boot({ root, wheels, more, mill, font, letters = [], compiled = {
   for (const name of Object.keys(more)) py.runPython(`_later.add('${name}')`);
   py.runPython(RUN);
   if (!kept.mods) keep('mods');
+  shed();
   kept = {};
   say({ ready: true });
 }
@@ -211,7 +220,17 @@ async function rest() {
   say({ status: 'Starting the part builder' });
   py.runPython('_real()');
   py.runPython(RUN);
+  shed();
 }
+function shed() {
+  try {
+    py.runPython(SHED);
+    // (and the libraries that those need themselves)
+    for (const name of Object.keys(py._module.LDSO.loadedLibsByName)) { const p = name.startsWith('/') ? name : `${SITE}/nanocct.libs/${name}`; if (name.endsWith('.so') && py.FS.analyzePath(p).exists) py.FS.truncate(p, 0); }
+  } catch (e) { say({ log: 'its libraries stay twice in memory: ' + e.message }); }
+}
+/** how much memory Python has taken by now: it never gives any back (0: this Pyodide does not say) */
+const heap = () => { try { return py._module.HEAP8.length; } catch { return 0; } };
 /** what Python compiled, for the next start: 'mods' or 'library'. Never after a script has run here: that could have changed it */
 function keep(what) {
   let body = null;
@@ -245,7 +264,7 @@ async function run({ code, id, step }) {
   }
   r.destroy();
   res.ms = Math.round(performance.now() - t0);
-  say({ result: res, id }, take);
+  say({ result: res, id, heap: heap() }, take);
 }
 async function onPort(e) {
   const m = e.data;

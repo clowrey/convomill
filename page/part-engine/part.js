@@ -121,7 +121,7 @@ export function createPart(ctx) {
   let small = '';               // the mark of its small picture (small_pictures.py)
   let left = false;             // it is the second side of a piece whose first one leaves metal on
 
-  const engine = createPartEngine({ onStatus: (t, f) => { status = t ? [t, f] : null; renderStatus(); if (ctx.onStatus) ctx.onStatus(status); } });
+  const engine = createPartEngine({ onStatus: (t, f) => { status = t ? [t, f] : null; renderStatus(); if (ctx.onStatus) ctx.onStatus(status); }, onStart: () => { if (ctx.onPython) ctx.onPython(); } });
   const text = () => ta.value;
   // the 3D view, and so ctx.stockBox and placed, are in inches whatever the program's units are
   const view = () => (units === 'mm' ? 25.4 : 1);
@@ -565,6 +565,9 @@ export function createPart(ctx) {
     load,
     run,
     warm: (sure) => engine.warm(sure),
+    rest: () => engine.rest(),
+    /** Python makes a part, or is on its way */
+    get building() { return working || engine.running; },
     onProgram,
     get placed() { return placed; },
     /** the STEP file kept with the program: {name, size}, or null */

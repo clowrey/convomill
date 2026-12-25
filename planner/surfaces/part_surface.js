@@ -761,6 +761,7 @@ function thicker(g, map, r) {
   spend(looks);
   return out;
 }
+let columns = new Int32Array(0);          // for distances(), used again and again: a part with many teeth asks a thousand times
 /** how far each cell is from the nearest marked one: exactly, as the squares of these are whole numbers. upTo: what is further may come out as Infinity */
 export function distances(mark, nx, ny, cell, upTo = Infinity) {
   const N = nx * ny, FAR = 1 << 29, out = new Float32Array(N);
@@ -781,7 +782,8 @@ export function distances(mark, nx, ny, cell, upTo = Infinity) {
   out.fill(Infinity);
   if (i1 < 0) { spend(N / 8); return out; }
   if (upTo < Infinity) { const r = Math.ceil(upTo / cell) + 1; i0 = Math.max(0, i0 - r); i1 = Math.min(nx - 1, i1 + r); j0 = Math.max(0, j0 - r); j1 = Math.min(ny - 1, j1 + r); } else { i0 = 0; i1 = nx - 1; j0 = 0; j1 = ny - 1; }
-  const w = i1 - i0 + 1, h = j1 - j0 + 1, M = w * h, up = new Int32Array(M);
+  const w = i1 - i0 + 1, h = j1 - j0 + 1, M = w * h, up = columns.length >= M ? columns : new Int32Array(M);
+  if (up !== columns && M <= 4e6) columns = up;
   spend(N / 8 + 2 * M);
   // up or down its own column first, row by row
   for (let i = 0, o = j0 * nx + i0; i < w; i++) up[i] = mark[o + i] ? 0 : FAR;

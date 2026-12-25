@@ -142,3 +142,31 @@ test('the change to Pyodide: only names that are new are looked up, and each get
   assert.equal(change('var GOT={};'), 'var GOT={};');
   assert.equal(logs.length, 1);
 });
+
+test('Python gives its memory back where there is no room for it beside the planning: not between two parts that follow each other, and never in the middle of one', async () => {
+  const { mayStay, MOST_HEAP, MOST_TRIS } = await import('../../../page/part-engine/part_engine.js');
+  assert.deepEqual([mayStay(2e8, 9, { phone: false, memory: 8 }), mayStay(2e8, 9, { phone: false, memory: undefined }), mayStay(2e8, 9, { phone: true, memory: 8 }), mayStay(2e8, 9, { phone: false, memory: 4 }), mayStay(MOST_HEAP + 1, 9, { phone: false, memory: 8 }), mayStay(2e8, MOST_TRIS + 1, { phone: false, memory: 8 })], [true, true, false, false, false, false]);
+  const g = browser(), heaps = [], e = createPartEngine({ restMs: 1, leaveMs: 60, stays: (h) => { heaps.push(h); return h < 100; } });
+  const part = async (heap, fresh) => {
+    if (fresh) g.worker = null;
+    const made = e.run(`part = ${Math.random()}`, null), n = fresh ? 0 : g.worker.got.filter((m) => m.run).length;
+    if (fresh) { await until(() => g.worker && g.worker.got.length, 'the start'); g.worker.say({ ready: true }); }
+    await until(() => g.worker.got.filter((m) => m.run).length > n, 'the script');
+    e.rest();
+    assert.ok(e.running, 'nothing ends it in the middle of a part');
+    g.worker.say({ result: { ms: 1, out: '', verts: new Float32Array(3), tris: new Uint32Array(3), edges: new Float32Array(3) }, heap });
+    return made;
+  };
+  await part(200, true);
+  await part(200, false);
+  assert.deepEqual([heaps, g.frames.length, e.loaded], [[200, 200], 1, true], 'the second one found it still there');
+  await until(() => !e.loaded, 'the end');
+  assert.ok(g.frames[0].gone);
+  g.port.close();
+  await part(50, true);
+  await soon(150);
+  assert.ok(e.loaded, 'a small one keeps it');
+  e.rest();
+  assert.ok(!e.loaded, 'a long planning asks for its memory');
+  g.port.close();
+});

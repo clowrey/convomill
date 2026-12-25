@@ -16,32 +16,68 @@ function gapAround(pts, x, y) {
   return gap * 180 / Math.PI;
 }
 
-const placed = new WeakMap();
-/** a big skin's triangles by where they are, so that not all are looked at for one place: at(x, y) -> their offsets, in order */
-function placesOf(tri) {
-  if (!placed.has(tri)) {
-    let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
-    for (let i = 0; i < tri.length; i += 3) { x0 = Math.min(x0, tri[i]); x1 = Math.max(x1, tri[i]); y0 = Math.min(y0, tri[i + 1]); y1 = Math.max(y1, tri[i + 1]); }
-    const B = Math.min(200, Math.ceil(Math.sqrt(tri.length / 40))), bins = Array.from({ length: B * B }, () => []), none = [], e = 1e-6;
-    const bin = (v, a, b) => Math.max(0, Math.min(B - 1, Math.floor((v - a) / (b - a || 1) * B)));
+const WALL = 1e-14;          // (twice the area that a triangle has from above)
+const placed = new WeakMap(), MOST_PLACED = 2e6;
+/** A big skin's triangles by where they are, so that not all are looked at for one place: {at(x, y): its square, or -1, first, list: the offsets of the triangles over square k are list[first[k]] to
+ *  list[first[k + 1] - 1], in order}. Each is only in the squares that it really covers, and a wall in none: long thin triangles between the holes of a plate, each in all squares of its
+ *  rectangle, took more than a gigabyte for a hundred holes. The squares are bigger where the list would be longer than `most` */
+export function placesOf(tri, most = MOST_PLACED) {
+  const e = 1e-6;
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < tri.length; i += 3) { x0 = Math.min(x0, tri[i]); x1 = Math.max(x1, tri[i]); y0 = Math.min(y0, tri[i + 1]); y1 = Math.max(y1, tri[i + 1]); }
+  let B = Math.min(200, Math.ceil(Math.sqrt(tri.length / 40)));
+  const bin = (v, a, b) => Math.max(0, Math.min(B - 1, Math.floor((v - a) / (b - a || 1) * B)));
+  /** put(square, triangle) for each */
+  const each = (put) => {
+    const high = (y1 - y0 || 1) / B;
     for (let i = 0; i < tri.length; i += 9) {
-      const [i0, i1] = [bin(Math.min(tri[i], tri[i + 3], tri[i + 6]) - e, x0, x1), bin(Math.max(tri[i], tri[i + 3], tri[i + 6]) + e, x0, x1)];
-      const [j0, j1] = [bin(Math.min(tri[i + 1], tri[i + 4], tri[i + 7]) - e, y0, y1), bin(Math.max(tri[i + 1], tri[i + 4], tri[i + 7]) + e, y0, y1)];
-      for (let j = j0; j <= j1; j++) for (let k = i0; k <= i1; k++) bins[j * B + k].push(i);
+      const ax = tri[i], ay = tri[i + 1], bx = tri[i + 3], by = tri[i + 4], cx = tri[i + 6], cy = tri[i + 7];
+      if (Math.abs((bx - ax) * (cy - ay) - (cx - ax) * (by - ay)) < WALL) continue;
+      const j0 = bin(Math.min(ay, by, cy) - e, y0, y1), j1 = bin(Math.max(ay, by, cy) + e, y0, y1);
+      for (let j = j0; j <= j1; j++) {
+        // what of it lies in this row, a hair more on every side
+        const lo = y0 + j * high - 2 * e, hi = y0 + (j + 1) * high + 2 * e;
+        let [from, to] = [Infinity, -Infinity];
+        for (let n = 0; n < 3; n++) {
+          const px = tri[i + 3 * n], py = tri[i + 3 * n + 1], m = (n + 1) % 3, qx = tri[i + 3 * m], qy = tri[i + 3 * m + 1];
+          if (py >= lo && py <= hi) { from = Math.min(from, px); to = Math.max(to, px); }
+          for (const y of [lo, hi]) if ((py < y) !== (qy < y)) { const x = px + (qx - px) * (y - py) / (qy - py); from = Math.min(from, x); to = Math.max(to, x); }
+        }
+        if (from > to) continue;
+        for (let k = bin(from - e, x0, x1), k1 = bin(to + e, x0, x1); k <= k1; k++) put(j * B + k, i);
+      }
     }
-    placed.set(tri, (x, y) => (x < x0 - e || x > x1 + e || y < y0 - e || y > y1 + e ? none : bins[bin(y, y0, y1) * B + bin(x, x0, x1)]));
+  };
+  let first = null;
+  for (;;) {
+    first = new Uint32Array(B * B + 1);
+    each((k) => { first[k + 1] += 1; });
+    let all = 0;
+    for (let k = 1; k <= B * B; k++) { all += first[k]; first[k] = all; }
+    if (all <= most || B < 2) break;
+    B = Math.ceil(B / 2);
   }
-  return placed.get(tri);
+  const list = new Uint32Array(first[B * B]), next = first.slice();
+  each((k, i) => { list[next[k]++] = i; });
+  return { at: (x, y) => (x < x0 - e || x > x1 + e || y < y0 - e || y > y1 + e ? -1 : bin(y, y0, y1) * B + bin(x, x0, x1)), first, list };
 }
 
 /** heights at which a vertical line at x, y passes through the part's skin */
 export function heightsAt(tri, x, y) {
-  const out = [], some = tri.length > 360 ? placesOf(tri)(x, y) : null;
-  for (let n = 0, N = some ? some.length : tri.length / 9; n < N; n++) {
-    const i = some ? some[n] : n * 9;
+  const out = [];
+  let some = null, n = 0, N = tri.length / 9;
+  if (tri.length > 360) {
+    some = placed.get(tri);
+    if (!some) placed.set(tri, some = placesOf(tri));
+    const k = some.at(x, y);
+    if (k < 0) return out;
+    n = some.first[k]; N = some.first[k + 1];
+  }
+  for (; n < N; n++) {
+    const i = some ? some.list[n] : n * 9;
     const ax = tri[i], ay = tri[i + 1], bx = tri[i + 3], by = tri[i + 4], cx = tri[i + 6], cy = tri[i + 7];
     const d = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
-    if (Math.abs(d) < 1e-14) continue;                     // a wall
+    if (Math.abs(d) < WALL) continue;                     // a wall
     const u = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / d;
     const v = ((bx - ax) * (y - ay) - (x - ax) * (by - ay)) / d;
     if (u >= -1e-9 && v >= -1e-9 && u + v <= 1 + 1e-9) { const az = tri[i + 2]; out.push(az + u * (tri[i + 5] - az) + v * (tri[i + 8] - az)); }

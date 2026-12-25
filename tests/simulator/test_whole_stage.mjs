@@ -148,6 +148,22 @@ test('the check looks at every holding from its own side', () => {
   assert.deepEqual([stage.stations, stage.at, log.hd.src.segments.length, stage.shown.to(0.3), log.boxes], [[], -1, segments.length, 0.3, []]);
 });
 
+test('a holding that could not be looked at is counted: nobody says then that all of it is made', () => {
+  const was = log.part.compare;
+  let n = 0;
+  log.part.compare = (...a) => ((n += 1) === 2 ? null : was(...a));
+  stage.setPart(placePart(part, part.setups[0], 'inch'), (h) => placePart(part, { name: h.setup, face: h.face, origin: h.origin }, 'inch'));
+  stage.setSource(program);
+  tick();
+  n = 0;
+  const some = stage.checkAll();
+  log.part.compare = was;
+  assert.deepEqual([some.length, some.missed], [2, 1]);
+  stage.setPart(placePart(part, part.setups[0], 'inch'), (h) => placePart(part, { name: h.setup, face: h.face, origin: h.origin }, 'inch'));
+  stage.setSource({ ...program });
+  tick();
+  assert.deepEqual([stage.checkAll().length, stage.checkAll().missed], [3, 0]);
+});
 test('at rest a program that was just loaded shows its first holding, all of it cut, the top up', () => {
   stage.setSource(program);
   stage.scrubTo(stage.rest(0));

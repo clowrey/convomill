@@ -24,22 +24,38 @@ const deg = (a) => a * 180 / Math.PI, tanOf = (a) => Math.tan(a * Math.PI / 180)
 
 // ------------------------------------------------------------------ finding them
 const way = (dx, dy) => `${Math.round(dx * 1e5)} ${Math.round(dy * 1e5)}`, known = (v, dx, dy) => v.alongs.has(way(dx, dy));
+const turned = [];          // the last few: a plate with a hundred round holes is looked at along seventy directions, and from every side
+export const TURNED = 4;
+/** the skin turned that way: {over: s, z, t of each corner, along: t, z, s} */
+export function turnedTo(v, dx, dy) {
+  const key = way(dx, dy), { tri } = v, k = turned.findIndex((p) => p.tri === tri && p.key === key);
+  let q = turned[k];
+  if (q) turned.splice(k, 1); else {
+    q = { tri, key, over: new Float64Array(tri.length), along: new Float64Array(tri.length) };
+    for (let i = 0; i < tri.length; i += 3) {
+      const s = tri[i] * dx + tri[i + 1] * dy, t = tri[i + 1] * dx - tri[i] * dy;
+      q.over[i] = s; q.over[i + 1] = tri[i + 2]; q.over[i + 2] = t;
+      q.along[i] = t; q.along[i + 1] = tri[i + 2]; q.along[i + 2] = s;
+    }
+  }
+  turned.push(q);
+  if (turned.length > TURNED) turned.shift();
+  return q;
+}
 /** the part's skin seen along a level direction: s runs along it, t across it to the left */
 function frameOf(v, dx, dy) {
   v.alongs ||= new Map();
   const key = way(dx, dy);
   if (!v.alongs.has(key)) {
-    const { tri } = v, over = new Float64Array(tri.length), along = new Float64Array(tri.length);
+    const { tri } = v;
     let [s0, s1] = [Infinity, -Infinity];
     for (let i = 0; i < tri.length; i += 3) {
-      const s = tri[i] * dx + tri[i + 1] * dy, t = tri[i + 1] * dx - tri[i] * dy;
-      over[i] = s; over[i + 1] = tri[i + 2]; over[i + 2] = t;
-      along[i] = t; along[i + 1] = tri[i + 2]; along[i + 2] = s;
+      const s = tri[i] * dx + tri[i + 1] * dy;
       if (s < s0) s0 = s;
       if (s > s1) s1 = s;
     }
-    const hits = (map) => (a, b) => heightsAt(map, a, b).sort((p, q) => p - q).filter((h, i, l) => !i || h - l[i - 1] > 1e-7);
-    v.alongs.set(key, { dx, dy, s0, s1, across: hits(over), length: hits(along), st: (x, y) => [x * dx + y * dy, y * dx - x * dy], xy: (s, t) => [s * dx - t * dy, s * dy + t * dx] });
+    const hits = (which) => (a, b) => heightsAt(turnedTo(v, dx, dy)[which], a, b).sort((p, q) => p - q).filter((h, i, l) => !i || h - l[i - 1] > 1e-7);
+    v.alongs.set(key, { dx, dy, s0, s1, across: hits('over'), length: hits('along'), st: (x, y) => [x * dx + y * dy, y * dx - x * dy], xy: (s, t) => [s * dx - t * dy, s * dy + t * dx] });
   }
   return v.alongs.get(key);
 }

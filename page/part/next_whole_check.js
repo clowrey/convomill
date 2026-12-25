@@ -96,6 +96,8 @@ export function createWholeCheck(ctx) {
         v = { ...v, ok: false, asked: false, show: true, text: v.ok === false ? `${v.text}. Besides, ${lower(said)}` : said, look: v.ok === false && v.look ? v.look : () => show(bad[0].k, bad[0].f || null) };
       }
       if (!bad.length && !out.length && !unsure && v.ok) v = { ...v, text: sayUnder(v.text, r.rows.map((q) => q.under)) };
+      // (a look that broke off has not found that all is made)
+      if (r.rows.some((q) => q.under && q.under.failed)) v = { ...v, text: v.text.replace(/^All of it is made/, 'By its plan all of it is made') };
       if (asks.length) v = { ...v, unsure, ok: unsure && v.ok ? null : v.ok, text: `${v.text.replace(/\.$/, '')}. ${[...new Set(asks)].join('. ')}` };
       // (what is looked at of several in vises is the first one)
       const many = (ctx.whole().holdings.find((h) => h.copies && h.copies.way === 'vises') || {}).copies;

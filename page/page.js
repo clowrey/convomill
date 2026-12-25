@@ -17,7 +17,7 @@ import { createJog } from './get-ready/jog.js';
 import { createPart } from './part-engine/part.js';
 import { createProg2 } from './program/prog2.js';
 import { createGcodeText } from './program/gcode_text.js';
-import { needAway, makeAway, neededAway, cheapestAway, sidesAway, leftAway } from '../planner/background/make_away.js';
+import { needAway, makeAway, neededAway, cheapestAway, sidesAway, leftAway, whenLong, restNow } from '../planner/background/make_away.js';
 import { createSides } from './part/next_sides.js';
 import { createBodies } from './new-part/next_bodies.js';
 import { sideSaid, mainSetups, sideOf } from '../planner/sides/part_sides.js';
@@ -85,7 +85,7 @@ import { readDxf, dxfBehind, scriptOf, saidOf, lacking, askRows, readRows, waitB
 import { bringAll } from './later.js';
 import { createBreath } from './breath.js';
 import { STILL, goodLine, unasked, whenStill } from './part-engine/soon.js';
-import { known as builderKnown } from './part-engine/part_engine.js';
+import { known as builderKnown, mayStay } from './part-engine/part_engine.js';
 import { programOf } from './program/moves.js';
 import { toolUse, sheetHtml, sticksOut, needsCycles, warningsOf } from './program/setup_sheet.js';
 import { squareAlready, worthSaying, plateSold, underBlock, boardWords, ofBoard } from '../planner/holding/block_words.js';
@@ -1092,6 +1092,7 @@ const seatBlock = () => { const b = block(), q = view === 'ready' ? turnNow(stat
 const sawn = () => (part.title === (program || {}).title && part.camKnown && part.cam.sawn) || null;
 const part = createPart({
   waits: () => gcodeWaits(),
+  onPython: () => restNow(),
   toast: say,
   info,
   canCompare: stage.canCompare,
@@ -1323,6 +1324,8 @@ async function proposeHold(d) {
     clamps.show();
   } catch { /* it is said when it is made */ }
 }
+// (a long planning needs the memory that Python holds)
+whenLong(() => part.rest());
 /** what builds a part comes now. sure: it will be needed; else somebody has begun a new part, and may still choose something else: not over a slow or a counted line */
 function builderSoon(sure = false) { if (!(state && isLive(state))) part.warm(sure || goodLine() !== false); }
 /** Python for a new part: typed on its card, and seen in the view */
@@ -1882,7 +1885,7 @@ const nest = createNest($('nest'), { el, keep, part, post, info, say, mm, block,
   mayReplace: (name) => ask(`${name} was changed by hand. Making it again loses those changes`, 'Replace it', 'Keep both'),
   made(r) { drawing = null; jobTools.made(); letGo(); begun.end(); show('stock'); info(r.message); } });
 // a part of sheet metal can go to a laser shop instead (next_sheet.js): the drawing on the card, else the loaded program's part
-const laser = createSheet($('card'), { el, part, keep, say, info, save: (...x) => saveFile(...x), source() {
+const laser = createSheet($('card'), { el, part, keep, say, info, asks: () => !sizes.busy && mayStay(0, part.made ? part.made.tris.length / 3 : 0), save: (...x) => saveFile(...x), source() {
   const d = onCard() ? drawing : null, script = d ? d.raw && (d.form || d.plate || d.python !== undefined ? d.rawBy : stepScript({ name: d.file, units: d.units, size: d.by, body: d.body || 1, origin: 'model' })) : part.script;
   if (nest.open || (begun.on && !d) || !script || (!d && (!program || part.title !== program.title || !part.made || part.made.laid || fromOf(program.origin).includes('gcode')))) return null;
   if (d) return { key: `${d.file} ${d.bytes ? d.bytes.byteLength : ''} ${script}`, name: d.name || nameFor(d.file, '', 'ngc'), from: d.file, script, bytes: async () => (d.form || d.plate ? null : d.bytes), res: d.raw, units: d.raw.units, material: d.material };
@@ -2141,6 +2144,7 @@ const sizes = createSizes($('sizes'), {
   el, keep, post, part, block: rawBlock, whole: () => wholeNow(), plan: planFor, info, notesOn, said: $('made'), far: () => renderDock(state),
   program: () => program,
   idle: () => !!state && !isLive(state),
+  typing: () => builderSoon(),
   covered: () => !hasCuts() || onCard(), takes: () => runs.real(stage.line.total),
   fits: (b) => tooBig(b.max.map((v, i) => v - b.min[i]), travel),
   open: (name) => openProgram(name),
@@ -2219,11 +2223,12 @@ const cuts = createCuts($('cuts'), {
   always: (q, words) => always(q, words),
   // what other tools would do to the job is worked out while somebody looks at the list, and never beside a program that runs
   tries: {
-    asked: async (changed, live) => { const got = await sizes.asked(changed, live), w = got && wholeNow(); return w ? { ...got, o: { ...got.o, whole: (w.ways.find((q) => q.taken) || { id: 'own' }).id } } : got; },
-    waits: () => (sizes.busy || document.hidden || view !== 'make' || (level !== 'cuts' && !here.on()) || preview || !state || gtext.unsaved() ? '' : isLive(state) ? 'What each would change is worked out when the program has ended'
+    // (a planner of its own begins: what the last one kept of a long planning goes first. And none beside Python: each of them can take some hundred megabytes)
+    asked: async (changed, live) => { restNow(); const got = await sizes.asked(changed, live), w = got && wholeNow(); return w ? { ...got, o: { ...got.o, whole: (w.ways.find((q) => q.taken) || { id: 'own' }).id } } : got; },
+    waits: () => (sizes.busy || part.building || document.hidden || view !== 'make' || (level !== 'cuts' && !here.on()) || preview || !state || gtext.unsaved() ? '' : isLive(state) ? 'What each would change is worked out when the program has ended'
       : sizes.typed ? 'What each would change is worked out when the new sizes are made' : part.cam.nest ? 'What each would change is not worked out for a plate with different parts' : null),
     // (whole ways to make it: also while another section is looked at, so that they are there when somebody comes to the list)
-    wholeWaits: () => (sizes.busy || document.hidden || preview || !state || gtext.unsaved() || isLive(state) || sizes.typed ? '' : null),
+    wholeWaits: () => (sizes.busy || part.building || document.hidden || preview || !state || gtext.unsaved() || isLive(state) || sizes.typed ? '' : null),
     gentle: () => !!state && state.backend === 'linuxcnc' && /^(localhost|127\.|\[?::1)/.test(location.hostname),
   },
   levels: () => (login.may() === 'run' ? tools.levels : undefined),
@@ -2747,6 +2752,7 @@ function wholeVerdict(all, { check, anew = false, stale = false }) {
   if (stale) return { ok: null, text: `${STALE}: make it again, or compare it` };
   if (anew && w.check.into && !seen) return { ok: false, text: `It cuts into the part${since}` };
   if (w.check.done && !seen) return { ok: null, text: `By its ${anew ? 'moves' : 'plan'} all of it is made${ok > 1 ? `, in ${ok} holdings` : ''}. This display can't look at the cut itself${since}` };
+  if (w.check.done && rows.missed) return { ok: null, text: `By its ${anew ? 'moves' : 'plan'} all of it is made, in ${ok} holdings. ${rows.missed} of them could not be looked at here${since}` };
   const jaws = toMake(w);
   if (w.check.done) {
     // (thinner than the grid of that check, and still metal: the look from above in every holding finds it, and COMPARE says the same)

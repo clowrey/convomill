@@ -22,6 +22,7 @@ ROOT = folders.REPO
 
 import build  # noqa: E402
 import first_answers  # noqa: E402
+from test_offline_first import clean_env  # noqa: E402
 import host  # noqa: E402
 
 
@@ -238,7 +239,7 @@ class OfflineBuildTest(unittest.TestCase):
             code = ("import sys, json; sys.modules['pwd'] = None; sys.path.insert(0, 'online-copy'); import host\nfrom pathlib import Path\nseen, was = [], Path.read_text\n"
                     "def read(p, *a, **k): seen.append(p.name); return was(p, *a, **k)\n"
                     "Path.read_text = read\nhost.know(sys.argv[1]); host.boot(); print(json.dumps([json.loads(host.request('GET', '/api/catalog'))[2], seen]))")
-            r = subprocess.run([sys.executable, "-c", code, json.dumps(bundle["later"])], cwd=repo, env={**os.environ, "HOME": tmp}, capture_output=True, text=True, timeout=120)
+            r = subprocess.run([sys.executable, "-c", code, json.dumps(bundle["later"])], cwd=repo, env=clean_env(tmp), capture_output=True, text=True, timeout=120)
             self.assertEqual(r.returncode, 0, r.stderr[-900:])
             listed, seen = json.loads(r.stdout.splitlines()[-1])
             self.assertEqual({Path(n).name for n in bundle["later"]} & set(seen), set())

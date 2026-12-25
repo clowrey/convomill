@@ -424,7 +424,8 @@ export function createStage(box, { onShare = () => {}, onCompare = () => {}, onF
   function judge() {
     if (judged && judged.of === src && judged.by === placed) return judged.rows;
     const at = here, out = [];
-    for (const [k, s] of stations.entries()) { if (s.h.fixture || out.some((q) => q.h === s.h)) continue; enter(k); const r = allCut() ? held(true) : null, cut = r && hd.heightField(1024); if (r) out.push({ k, h: s.h, ...r, cut, part: partView.field(cut.lo, cut.span) }); }
+    out.missed = 0;          // holdings that cut something and could not be looked at: then nobody says that all of it is made
+    for (const [k, s] of stations.entries()) { if (s.h.fixture || out.some((q) => q.h === s.h)) continue; enter(k); const r = allCut() ? held(true) : null, cut = r && hd.heightField(1024); if (r) out.push({ k, h: s.h, ...r, cut, part: partView.field(cut.lo, cut.span) }); else if (movesIn(k).length) out.missed += 1; }
     if (stations[at]) enter(at);
     if (viewer.away) return null;          // (taken away in the middle: what was read is no answer)
     return judgedOf(out);
@@ -464,7 +465,8 @@ export function createStage(box, { onShare = () => {}, onCompare = () => {}, onF
         const r = part && own.view.compare(cut, TOL), piece = r && !own.view.aside ? own.hd.piece : null;
         await breath();
         if (!on()) return;
-        if (r) out.push({ k, h: s.h, ...r, both: piece && own.view.both(cut, piece, TOL), cut, part });
+        if (!r) return;          // (then checkAll() looks, and says what it could not see)
+        out.push({ k, h: s.h, ...r, both: piece && own.view.both(cut, piece, TOL), cut, part });
       }
       await breath();
       if (on()) judgedOf(out);
