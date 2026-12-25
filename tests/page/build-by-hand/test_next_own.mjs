@@ -222,7 +222,7 @@ test('renamed, changed without a question, deleted with Undo, into a file and ba
   input.fire('keydown', { key: 'Enter' });
   await settle();
   assert.equal(c.names()[0], 'Dowel');
-  await more('Dowel', 'Save to a file');
+  await more('Dowel', 'Save to a file (.json)');
   const [name, text] = c.win.files[0];
   assert.equal(name, 'Dowel.blocks.json');
   for (const b of ['Dowel', 'Motor mount with its pocket']) {

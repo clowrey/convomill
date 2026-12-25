@@ -28,6 +28,8 @@ m_apart = 47.14         # Its screws in a square, apart
 m_screw = 5             # Its screws, thickness
 m_face = 57             # Its face, side
 
+# typed_in is for: travel, own_wide, own_long, own_thick, own_foot, m_ring, m_apart, m_screw, m_face
+
 # mm: how far its screws are apart in a square, or their circle, the ring and how much bigger it may be, face, the screw that fits it, the ring's height
 MOTORS = {"NEMA 17": (31, 0, 22, 0.05, 42.3, "M3", 2.3), "NEMA 23": (47.142, 0, 38.1, 0.075, 57.15, "M5", 3.3), "NEMA 34": (69.596, 0, 73.025, 0.1, 86.1, "M5", 3.3),
           "servo 40 mm": (0, 46, 30, 0.05, 40, "M4", 2.5), "servo 60 mm": (0, 70, 50, 0.05, 60, "M5", 3), "servo 80 mm": (0, 90, 70, 0.05, 80, "M6", 3)}

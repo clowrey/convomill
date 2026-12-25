@@ -2,19 +2,21 @@
 // The list at the left with its fields, going back, and what is kept in the browser. What is asked and what becomes of it: build_design.js. The big window, where the part is
 // seen and worked on by hand: next_build_big.js. How the card is shown and the part is made: page.js.
 import { heldIn, tightIn } from '../../planner/tight-sizes/tight_text.js';
+import { turnBeside } from '../part/both_units.js';
 import { asks, buildScript, copyShape, countFrom, freePlace, inUnits, isBuilt, layOut, look, newForm, newShape, perInch, readScript, screwSizes, shown, takenApart, textSizes, typed, whole } from './build_design.js';
 import { answered, isMade, newMade } from './shapes.js';
 import { answeredOwn, broughtBy, isOwn, partOfBlock } from './own_blocks.js';
 import { canKeep, mirrored, ownFields } from './next_own.js';
 import { askedOf, readOf } from '../photo/photo_notes.js';
-import { createPast, firstField, sizeWords, toolFor } from './build_hands.js';
+import { thickFollows } from '../photo/photo_shapes.js';
+import { createPast, firstField, linesIn, sizeWords, toolFor } from './build_hands.js';
 import { SIGNS } from './build_picture.js';
 import { flatSides, piecesLeft, sideName, sideOf } from './build_sides.js';
 import { bigOf } from './next_build_big.js';
 export { sendAlong } from '../photo/next_photo.js';
 import { OWN, keepUsed } from './build_text.js';
 import { openFont } from '../../planner/letters/sign_text.js';
-import { dressed, undressed } from '../../planner/read-files/step_design.js';
+import { dressed, roundIn, undressed } from '../../planner/read-files/step_design.js';
 
 const EDGES = { inch: '0.01', mm: '0.2' };         // sharp edges are broken from the start: nobody wants to cut a finger on a new part
 /** what page.js keeps of a part that is put together here, as of a drawing: {form, units, file: what it is called, asks: not made yet, ...} */
@@ -46,6 +48,8 @@ export function writtenAnew(script) {
 }
 /** the size of the plate [x, y, z]; null: it can't be told yet */
 export const plateSize = (d) => { const { plate } = look(d.form); return plate && [...plate.block]; };
+/** what is cut out of it, as lines in its block (linesIn()), for the view as long as the part itself is not built */
+export const linesInBlock = (d) => linesIn(look(d.form));
 /** the first thing that has to be put right before it can be made: {i: which shape, -1 the plate, key: which field, text}, or null */
 export function stopping(d) {
   const all = look(d.form), { wrong, plate } = all, first = wrong.filter((q) => !q.warn).sort((a, b) => a.i - b.i)[0];
@@ -69,7 +73,8 @@ const withName = (all, q) => (q.i < 0 ? q.text : `${all.shapes[q.i].title}: ${q.
 export const warnings = (d) => { const all = look(d.form); return all.wrong.filter((q) => q.warn).map((q) => withName(all, q)); };
 
 // ------------------------------------------------------------------ kept in the browser until it is made
-const KEPT = ['form', 'file', 'name', 'own', 'size', 'way', 'grip', 'material', 'broken', 'holes', 'text', 'script', 'picked', 'clamps', 'tight', 'asked'];
+const KEPT = ['form', 'file', 'name', 'own', 'size', 'way', 'grip', 'material', 'broken', 'holes', 'text', 'script', 'picked', 'clamps', 'tight', 'asked', 'round'];
+const isRound = (q) => !!q && ['corner', 'center'].includes(q.origin) && ['inch', 'mm'].includes(q.units) && ['', 'typed', 'free'].includes(q.plate) && !!q.block && [q.part, q.block.min, q.block.max].every((l) => Array.isArray(l) && l.length === 3 && l.every(Number.isFinite)) && Array.isArray(q.size) && q.size.length === 3 && q.size.every((v) => typeof v === 'string');
 /** the part that is not finished yet, in the browser's store: save(d, open: it is on the card), load() -> {d, open} or null, drop() */
 export function createDraft(keep) {
   return {
@@ -85,6 +90,7 @@ export function createDraft(keep) {
         if (Array.isArray(o.holes) && o.holes.every((q) => Array.isArray(q) && q.length === 2 && q.every((v) => typeof v === 'string'))) d.holes = o.holes;
         if (Array.isArray(o.tight)) d.tight = o.tight.filter((q) => typeof q === 'string' && /^(hold_size|tolerance)\([^\n]{1,120}\)$/.test(q)).slice(0, 60);
         if (o.clamps && Array.isArray(o.clamps.size) && o.clamps.size.length === 3 && o.clamps.size.every((v) => v > 0 && v < 1000)) d.clamps = { size: o.clamps.size, list: null, moved: false, units: form.units, ...(o.clamps.second ? { second: { list: null, moved: false } } : {}) };
+        if (isRound(o.round)) d.round = o.round;
         const asked = askedOf(o.asked);
         if (asked) d.asked = asked;
         return { d, open: !!o.open };
@@ -96,14 +102,19 @@ export function createDraft(keep) {
 function setUnits(d, units) {
   const was = d.units, k = units === 'mm' ? 25.4 : 1 / 25.4;
   if (units === was) return;
-  Object.assign(d.form, inUnits(d.form, units));
-  d.size = d.size.map((x) => { const v = typed(x, was); return v === null ? '' : String(+(v * k).toFixed(units === 'mm' ? 1 : 3)); });
-  Object.assign(d, { units, raw: null, grip: d.grip ? (units === 'mm' ? 6 : 0.25) : 0, broken: d.broken && (d.broken === EDGES[was] ? EDGES[units] : String(+(Number(d.broken) * k).toFixed(3))), holes: [], tight: (d.tight || []).map((q) => tightIn(q, k)) });
+  // (a new one, with nothing on it: the edges that are usual in that unit)
+  const fresh = !isBegun(d) && d.broken === EDGES[was];
+  Object.assign(d.form, inUnits(d.form, units, d.turned ||= new Map()));
+  // (a block that lies round the part is the same one in the other unit, so it still does)
+  const stays = d.round && String(d.size) === String(d.round.size), round = d.round && roundIn(d.round, units);
+  turnBeside(d, was, units);
+  if (stays) d.size = [...round.size];
+  Object.assign(d, { units, ...(round ? { round } : {}), raw: null, holes: [], tight: (d.tight || []).map((q) => tightIn(q, k)) }, fresh ? { broken: EDGES[units] } : {});
 }
 
 // ------------------------------------------------------------------ the card
 /** what of a part can be undone: its form and its name; and what goes along when its unit is another one */
-const stateOf = (d) => ({ form: plainOf(d.form), file: d.file, ...(d.tight && d.tight.length ? { tight: d.tight } : {}), unit: Object.fromEntries(['size', 'grip', 'broken', 'holes'].map((q) => [q, d[q]])) });
+const stateOf = (d) => ({ form: plainOf(d.form), file: d.file, ...(d.tight && d.tight.length ? { tight: d.tight } : {}), unit: Object.fromEntries(['size', 'grip', 'broken', 'holes', 'round'].map((q) => [q, d[q]])) });
 let lastPast = null;                       // the steps of the part that was here last: it may come back, as after Back
 /** The plate and the shapes as a list, the picked one open with its numbers: one element. win: the big window (bigOf() in next_build_big.js), where the part is seen
  *  and worked on. go(): Enter was pressed in its name; changed(what): something is another now, 'plate' when it is the plate's size or the unit, 'photo' when only the photo behind it. It has show(stop), which
@@ -121,6 +132,8 @@ export function buildBox(el, d, { go, changed, win }) {
   const button = (text, act, cls = '', title = '') => { const b = el('button', cls, text); b.type = 'button'; b.onclick = act; if (title) { b.title = title; b.setAttribute('aria-label', title); } return b; };
   /** two or three choices side by side */
   const seg = (list, now, act, label) => { const s = el('div', 'seg'); s.setAttribute('role', 'group'); s.setAttribute('aria-label', label); s.append(...list.map(([v, text]) => { const b = button(text, () => { if (v !== now) act(v); }, v === now ? 'on' : ''); b.setAttribute('aria-pressed', String(v === now)); return b; })); return s; };
+  /** (that somebody typed how thick the plate is, and not the photo: thickFollows()) */
+  const saidThick = (of, key, text) => { if (of === form.plate && key === 't') of.typed = text.trim(); };
   const targetOf = (i) => (i < 0 ? form.plate : form.shapes[i]);
 
   /** what is typed has changed: the faults, the titles and the picture follow, the fields stay as they are */
@@ -141,6 +154,7 @@ export function buildBox(el, d, { go, changed, win }) {
   /** something was done: it is kept, and can be undone. tag: as in note() of createPast() */
   function done(tag = '') {
     keepUsed(form);
+    thickFollows(form);
     d.raw = null;
     past.note(stateOf(d), tag);
     follow();
@@ -190,7 +204,7 @@ export function buildBox(el, d, { go, changed, win }) {
     } else {
       Object.assign(input, { value: of[q.key] ?? '', inputMode: q.kind === 'words' ? 'text' : 'decimal', autocomplete: 'off', spellcheck: false, placeholder: q.none === undefined ? '' : String(q.none) });
       if (q.kind === 'words') Object.assign(input, { maxLength: 200, rows: input.value.split('\n').length, title: 'Enter begins another line' });
-      input.oninput = () => { const was = of[q.key]; of[q.key] = input.value; if (!sub) spaced(i, of, { [q.key]: was }); if (q.kind === 'words') input.rows = input.value.split('\n').length; done(`type ${i}.${at}${q.key}`); };
+      input.oninput = () => { const was = of[q.key]; saidThick(of, q.key, input.value); of[q.key] = input.value; if (!sub) spaced(i, of, { [q.key]: was }); if (q.kind === 'words') input.rows = input.value.split('\n').length; done(`type ${i}.${at}${q.key}`); };
       input.onfocus = () => input.select();
       input.onblur = () => past.pause();
       // (a number and Enter, as at a control: it is kept. Only the button makes the part)
@@ -441,7 +455,7 @@ export function buildBox(el, d, { go, changed, win }) {
     turn,
     text: (key) => { const { k, of } = field(key); return String(of[k] ?? ''); },
     label: (key) => { const { k, i } = field(key); return (asks(form, i < 0 ? null : form.shapes[i]).find((q) => q.key === k) || { label: '' }).label; },
-    type(key, text) { const { k, of } = field(key), f = said.get(key); of[k] = text; if (f && f.input) f.input.value = text; done(`type ${key}`); },
+    type(key, text) { const { k, of } = field(key), f = said.get(key); saidThick(of, k, text); of[k] = text; if (f && f.input) f.input.value = text; done(`type ${key}`); },
     /** the picked one's numbers into sight: the list may be long */
     reveal() { const row = lines.get(d.picked); if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' }); },
     pause: () => past.pause(), undo: () => goTo(past.undo()), redo: () => goTo(past.redo()),

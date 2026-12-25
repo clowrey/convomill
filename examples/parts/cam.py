@@ -54,7 +54,9 @@ key_deep = 0.09375      # Depth in the bore's wall
 hub_wide = 0            # Diameter, 0 for the usual
 hub_long = 0            # Length, with the cam, 0 for the usual
 
-one, said, step = typed(typed_in)
+# typed_in is for: lift, at_0, at_30, at_60, at_90, at_120, at_150, at_180, at_210, at_240, at_270, at_300, at_330, roller, base, thick, bore, key_wide, key_deep, hub_wide, hub_long
+
+one, said, step = typed(typed_in, by=bore)
 F, T, D = roller * one / 2, thick * one, bore * one
 need(0.1 <= F <= 2, f"from {said(0.2)} to {said(4)}", "roller")
 need(0.12 <= T <= 2, f"from {said(0.12)} to {said(2)}", "thick")
@@ -172,7 +174,7 @@ part -= keyed_bore(D, HL, bore_fit, wide, deep)
 if "with a" in hub:
     part -= tapped_hole(screw, at=(HD / 2, 0, -(HL - T) / 2), face="+X", depth=HD / 2 - D / 4, drill_depth=HD / 2 - D / 4, tip=False)
 if mark:
-    hole = 0.125 if typed_in == "inch" else 3 / 25.4
+    hole = 0.125 if made_in(bore, typed_in) == "inch" else 3 / 25.4
     ring = max(HD / 2, D / 2 + deep)
     if R0 - ring >= 2.2 * hole:
         part -= Pos((R0 + ring) / 2, 0, -(HL - T)) * Cylinder(hole / 2, T, align=TOP)

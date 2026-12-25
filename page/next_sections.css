@@ -57,6 +57,8 @@
   #menu #top-views { display: grid; gap: 2px; }
   #doing { padding: 8px 10px; } #doing li.done { display: none; }
 }
+/* on a phone E-STOP is there when something moves, or could (run/stop_shown.js); otherwise the name has its room. It stands beside the name, so that nothing else in the bar moves when it comes */
+@media (max-width: 760px) { #logo { order: -3; } #top .prog-btn { order: -2; } #top #b-estop { order: -1; } #top #b-estop.away { display: none; } }
 /* on a phone the picture takes the place of the dot, the arrow and some of the space round them: the name keeps its room, and has two small lines in it (one showed three letters) */
 @media (max-width: 420px) { #top #prog-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; overflow-wrap: anywhere; text-align: left; font-size: 11px; line-height: 12px; letter-spacing: -.02em; }
   #top .prog-btn:has(> .pic:not([hidden])) { gap: 6px; padding: 0 6px 0 4px; } }

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { look, newForm, newShape } from '../../../page/build-by-hand/build_design.js';
-import { TOOLS, createPast, firstField, fromEdges, grab, grips, inView, move, putAt, rayIn, shapeAt, shapeFor, shapeSeen, sizeWords, sizesOn, stepAt, toolFor, toolOf } from '../../../page/build-by-hand/build_hands.js';
+import { TOOLS, createPast, firstField, fromEdges, grab, grips, inView, linesIn, move, putAt, rayIn, shapeAt, shapeFor, shapeSeen, sizeWords, sizesOn, stepAt, toolFor, toolOf } from '../../../page/build-by-hand/build_hands.js';
 import { KINDS, asks } from '../../../page/build-by-hand/build_design.js';
 
 const form = (shapes, more = {}) => { const f = { ...newForm('inch'), ...more }; f.plate = { ...newForm(f.units).plate, ...(more.plate || {}) }; f.shapes = shapes.map(([kind, o]) => ({ ...newShape(kind, { ...f, shapes: [] }), ...o })); return f; };
@@ -211,4 +211,21 @@ test('going back: each thing done is a step, a number that is typed is one', () 
   let steps = 0;
   while (long.undo()) steps += 1;
   assert.ok(steps <= 6 && steps >= 5);
+});
+
+test('what is cut out of a part, as lines in its block: seen before the part is built', () => {
+  const f = newForm('inch'), hole = { ...newShape('hole', f), lay: 'one', x: '1', y: '1', dia: '0.5' }, box = (l) => [0, 1, 2].map((a) => [Math.min(...l.map((q) => Math.min(q[a], q[a + 3]))), Math.max(...l.map((q) => Math.max(q[a], q[a + 3])))].map((v) => +v.toFixed(4)));
+  assert.deepEqual(linesIn(look(f)), []);
+  f.shapes = [hole];
+  assert.deepEqual([linesIn(look(f)).length, box(linesIn(look(f)))], [2 * 24 + 4, [[0.75, 1.25], [0.75, 1.25], [-0.5, 0]]], 'right through, with four lines down');
+  f.shapes = [{ ...newShape('pocket', f), form: 'rect', x: '2', y: '1.5', w: '1', h: '0.5', r: '', depth: '0.2' }];
+  const l = linesIn(look(f));
+  assert.deepEqual([box(l), l.filter((q) => q[0] === q[3] && q[1] === q[4]).length], [[[1.5, 2.5], [1.25, 1.75], [-0.2, 0]], 4]);
+  // on another side, and looked at from there: always from the same corner of the part
+  f.shapes = [{ ...newShape('hole', f), on: 'front', lay: 'one', x: '1', y: '0.25', dia: '0.2', deep: 'depth', depth: '0.5' }];
+  for (const on of ['top', 'front']) assert.deepEqual(box(linesIn(look({ ...f, on }))), [[0.9, 1.1], [0, 0.5], [-0.35, -0.15]]);
+  // a step reaches over the plate and is cut off there; a raised pad; a round plate
+  f.shapes = [{ ...newShape('step', f), where: 'left', w: '0.5', deep: 'depth', depth: '0.1' }]; assert.deepEqual(box(linesIn(look(f))), [[0, 0.5], [0, 3], [-0.1, 0]]);
+  f.shapes = [{ ...newShape('pad', f), form: 'round', dia: '1', x: '2', y: '1.5', up: '0.2' }]; assert.deepEqual(box(linesIn(look(f))), [[0, 4], [0, 3], [-0.2, 0]]);
+  f.shapes = []; f.plate = { ...f.plate, form: 'round', dia: '4' }; assert.deepEqual(box(linesIn(look(f))), [[0, 4], [0, 4], [-0.5, 0]]);
 });

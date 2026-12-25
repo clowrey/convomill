@@ -421,7 +421,7 @@ class PartHistory:
 
     # ------------------------------------------------------------------ what is set up and not made yet
     def wait_for(self, stem: str, some, save: bool = False) -> tuple[bool, str]:
-        """It is kept as it is typed, so nothing is lost with the page. "saved" is how it was when somebody pressed Save: what differs from that is not saved"""
+        """It is kept as it is typed, so nothing is lost with the page. "saved" is how it was when somebody pressed Save, "saved_at" since when: what differs from that is not saved"""
         if some is not None and (not isinstance(some, dict) or len(json.dumps(some)) > WAITS):
             return False, "That is too much to be kept until it is made"
         with self._held():
@@ -431,9 +431,24 @@ class PartHistory:
             if was.get("set") == (some or None) and was.get("saved") == kept:
                 return True, ""
             part["name"] = part["name"] or stem
-            part["waits"] = {"at": round(time.time(), 3), "set": some or None, **({"saved": kept} if kept else {})} if some or kept else None
+            at = round(time.time(), 3)
+            since = self._saved_at(was) if was.get("saved") == kept else at
+            part["waits"] = {"at": at, "set": some or None, **({"saved": kept, "saved_at": since} if kept else {})} if some or kept else None
             self._save(stem, part)
         return True, ""
+
+    @staticmethod
+    def _saved_at(waits: dict | None) -> float:
+        """0: nothing of it is saved, or nobody knows when: from before the day was written down, and typed on since"""
+        waits = waits or {}
+        if not waits.get("saved"):
+            return 0
+        at = waits.get("saved_at") or (waits.get("at") if waits.get("set") == waits["saved"] else 0)
+        return at if isinstance(at, (int, float)) else 0
+
+    def saved_at(self, stem: str) -> float:
+        """When Save was pressed for something that is set up and not made yet, and it was another thing than before: seconds since 1970, or 0"""
+        return self._saved_at(self.part(stem)["waits"])
 
     def made(self, stem: str, was: dict, now: dict) -> None:
         """The program was made: what waited is in it. Only another number of parts waits on, when it was something else that was made. was, now: the .cad.json"""

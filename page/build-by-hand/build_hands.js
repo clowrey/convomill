@@ -427,6 +427,32 @@ export const depthOf = (it) => { const z = it.items && it.items.length ? Math.mi
 /** the lines round a shape, each a list of places */
 export const rims = (it) => figuresOf(it).slice(0, 200).flatMap((f) => (f.in ? [{ at: f.at, d: f.d }, { at: f.at, d: f.in }] : [f])).map((f) => { const e = edgeOf(f); return [...e, e[0]]; });
 
+/** All that is cut out of a part, as lines in its block: [[x, y, z, x, y, z]], from the left front corner of its top, in the form's unit. r: look()'s. So the part is seen in the block before it is built */
+export function linesIn(r) {
+  const out = [], T = r.plate ? r.plate.T : 0, top = r.plateOf ? r.plateOf('top') : r.plate;
+  if (!top) return out;
+  const loops = (f) => (f.in ? [{ at: f.at, d: f.d }, { at: f.at, d: f.in }] : [f]).map((q) => edgeOf(q)), hold = (v, a, b) => Math.min(b, Math.max(a, v));
+  const add = (P, f, from, to) => {
+    const z = [from, Math.min(to, P.T)];
+    for (const loop of loops(f)) {
+      const pts = loop.map((p) => [hold(p[0], P.left, P.right), hold(p[1], P.front, P.back)]), n = pts.length, [up, low] = z.map((d) => pts.map((p) => onPart(P, p, d)));
+      // (its corners go down; a round one has four lines)
+      const turns = pts.map((p, i) => { const a = pts[(i + n - 1) % n], b = pts[(i + 1) % n], [u, v] = [Math.atan2(p[1] - a[1], p[0] - a[0]), Math.atan2(b[1] - p[1], b[0] - p[0])]; return Math.hypot(p[0] - a[0], p[1] - a[1]) > 1e-9 && Math.hypot(b[0] - p[0], b[1] - p[1]) > 1e-9 && Math.abs(Math.sin((v - u) / 2)) > 0.26; }), some = turns.some(Boolean);
+      for (let i = 0; i < n; i += 1) {
+        const k = (i + 1) % n;
+        out.push([...up[i], ...up[k]], [...low[i], ...low[k]]);
+        if (some ? turns[i] : i % Math.max(1, Math.round(n / 4)) === 0) out.push([...up[i], ...low[i]]);
+      }
+    }
+  };
+  if (T > 0 && top.fig && (top.fig.d || top.fig.free || top.r > 0)) add(top, top.fig, 0, top.T);
+  for (const c of r.cuts ? r.cuts().slice(0, 400) : []) if (c.fig) add(c.P, c.fig, c.from, c.to);
+  const pads = (r.all || r.shapes).filter((q) => q.ok && q.kind === 'pad'), high = Math.max(0, ...pads.map((q) => q.v.up));
+  if (pads.length) add(top, top.fig, high, high);
+  for (const q of pads) add(top, q.fig, high - q.v.up, high);
+  return out;
+}
+
 // ------------------------------------------------------------------ going back
 /** What was done, a step at a time. state: something that JSON can keep. note(state, tag): it is so now; the same tag right after itself is the same step (a number
  *  that is typed, a key that is held), until pause() */

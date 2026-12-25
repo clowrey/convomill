@@ -55,3 +55,15 @@ test('where they do not come back they are not written over', async () => {
   await page.page.request('POST', '/api/part', '{}');
   assert.equal(new TextDecoder().decode(shelf.get('state parts/box.json')), 'precious');
 });
+
+test('a program of one\'s own keeps the date it was changed; one that was kept without a date has none', async () => {
+  const file = (name, more) => ({ name, data: new TextEncoder().encode('N1'), ...more }), shelf = new Map([['own', [file('MINE.ngc', { mtime: 1766000000000 }), file('OLD.ngc')]]]), date = (v, n) => v.files.get(`${ROOT}/${n}.ngc`)[1];
+  const one = await visit(shelf, () => {});
+  assert.deepEqual([date(one, 'MINE'), date(one, 'OLD')], [1766000000000, 0]);
+  // (another one is saved: these two stay as they are, also the next time)
+  const two = await visit(shelf, (FS) => FS.writeFile(`${ROOT}/NEW.ngc`, 'N2'));
+  await two.page.request('POST', '/api/part', '{}');
+  assert.equal(JSON.stringify([...shelf.get('own')].filter((f) => f.name !== 'NEW.ngc').map((f) => [f.name, f.mtime])), '[["MINE.ngc",1766000000000],["OLD.ngc",0]]');
+  const three = await visit(shelf, () => {});
+  assert.deepEqual([date(three, 'MINE'), date(three, 'OLD')], [1766000000000, 0]);
+});

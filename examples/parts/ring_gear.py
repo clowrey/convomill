@@ -31,5 +31,7 @@ backlash = "usual"      # Play between the teeth: usual | none | own
 # Own play, for backlash = own
 own_backlash = 0.004    # Play between the teeth
 
+# typed_in is for: width, outside, hole_wide, hole_circle, own_backlash
+
 part = ring_gear(teeth, size, own_module, pressure, width, mate, outside, backlash, own_backlash, cutter, hole_count, hole_wide, hole_circle, typed_in)
 setup("top", origin="center")

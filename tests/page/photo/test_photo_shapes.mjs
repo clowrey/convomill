@@ -1,9 +1,9 @@
 // From what was found in a photo to shapes of Build (page/photo/photo_shapes.js, photo_notes.js): which size is meant, which holes belong together, the plate from its outline, what is said of it in the Python.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { alikeOf, likely, mapOf, offPlate, onPlate, patternOf, plateFrom, shapesOf, whatIs } from '../../../page/photo/photo_shapes.js';
+import { alikeOf, likely, mapOf, offPlate, onPlate, patternOf, plateFrom, plateThick, shapesOf, thickFollows, whatIs } from '../../../page/photo/photo_shapes.js';
 import { askedOf, noted, photoOf, readOf, remark } from '../../../page/photo/photo_notes.js';
-import { asks, buildScript, countFrom, inUnits, look, newForm, readScript, whole } from '../../../page/build-by-hand/build_design.js';
+import { asks, buildScript, countFrom, inUnits, look, newForm, newShape, readScript, shown, typed, whole } from '../../../page/build-by-hand/build_design.js';
 
 const IN = 25.4, PHOTO = { id: 'abcdef12', w: 2000, h: 1500, focal: 26, how: 'line', line: [[100, 100], [1100, 100]], mm: 200, at: [0, 0], turn: 0, fade: 0.8, scale: 1, locked: true };
 const form = (more = {}) => ({ ...newForm('inch'), photo: photoOf(PHOTO), ...more });
@@ -129,4 +129,36 @@ test('a photo whose size is still being asked, out of the browser\'s store: look
   for (const bad of [null, {}, { ...q, id: '../x' }, { ...q, draft: null }, { ...q, w: 'a' }]) assert.equal(askedOf(bad), null);
   const odd = askedOf({ ...q, how: 'x', draft: { quad: [[1, 2]], line: [[1, 'a'], [2, 3]], size: 4, sheet: '<b>', own: 3, thick: 5, bend: 9, scale: -1 } });
   assert.deepEqual([odd.how, odd.draft], ['sheet', { quad: null, line: null, size: null, sheet: '', own: ['', ''], mm: '', thick: '', far: '', bend: 0, scale: 1, said: false, found: false }]);
+});
+
+test('the photo counts the part as thick as somebody typed the plate, until a thickness is typed for the photo; what is typed stays', () => {
+  const sheet = { id: 'abcdef12', w: 2000, h: 1500, focal: 26, how: 'sheet', quad: [[300, 1200], [1700, 1200], [1700, 120], [300, 120]], size: [279.4, 215.9], sheet: 'letter' }, f = { ...newForm('inch'), photo: photoOf(sheet) }, thick = () => { thickFollows(f); return f.photo.thick; };
+  const plate = (t) => { f.plate.t = f.plate.typed = t; };
+  assert.deepEqual([thick(), plateThick(f), f.photo.own], [0, 0, false], 'the size that a new part begins with is nobody\'s word');
+  for (const [u, to] of [['inch', 'mm'], ['mm', 'inch']]) { const one = { ...newForm(u), photo: photoOf(sheet) }; one.plate.w = '7'; const other = inUnits(one, to); assert.deepEqual([other.plate.t, plateThick(other), plateThick(inUnits(other, u))], [u === 'mm' ? '0.4724' : '12.7', 0, 0], 'nor in the other unit'); }
+  // (nor what the plate has from the photo, however often the unit is changed since: 3/8 in is 9.52 or 9.53 mm)
+  for (const [u, sizes] of [['inch', ['1/16', '1/8', '3/16', '1/4', '5/16', '3/8', '7/16', '5/8', '3/4', '1.0625', '0.0335']], ['mm', ['1', '3', '3.175', '4.76', '9.525', '10.05', '15']]]) for (const t of sizes) {
+    const mm = typed(t, u) * (u === 'mm' ? 1 : 25.4); let one = { ...newForm(u), photo: photoOf({ ...sheet, thick: mm, own: true }) };
+    one.plate.t = shown(mm / (u === 'mm' ? 1 : 25.4), one);
+    for (let i = 0; i < 5; i += 1) { assert.equal(plateThick(one), 0, `${t} ${u}, after ${i} changes: ${one.plate.t}`); one = inUnits(one, one.units === 'mm' ? 'inch' : 'mm'); }
+    // typed is typed, and a hundredth of an inch beside it is another one
+    one.plate.typed = one.plate.t; assert.ok(plateThick(one) > 0); assert.ok(plateThick(inUnits(one, one.units === 'mm' ? 'inch' : 'mm')) > 0);
+    one.plate.typed = ''; one.plate.t = shown((mm + 0.03) / (one.units === 'mm' ? 1 : 25.4), one); assert.ok(plateThick(one) > 0);
+  }
+  plate('0.5'); assert.equal(thick(), 12.7, 'typed, though it is the same number');
+  plate('1/4'); assert.equal(thick(), 6.35);
+  plate('0.'); assert.equal(thick(), 0); plate('x'); f.photo.thick = 6.35; assert.equal(thick(), 6.35, 'a number that is half typed changes nothing');
+  plate('0.25'); thick();
+  const mm = inUnits(f, 'mm'); assert.equal(thickFollows(mm), false); assert.deepEqual([mm.plate.t, plateThick(mm), mm.photo.thick], ['6.35', 6.35, 6.35]);
+  plate('30'); assert.equal(thick(), 0, 'thicker than the phone was high');
+  // one of its own
+  plate('0.25'); Object.assign(f.photo, { thick: 3, own: true }); assert.equal(thickFollows(f), false); assert.deepEqual([f.photo.thick, f.plate.t], [3, '0.25']);
+  // the plate has it from the photo: that is no word of the plate's
+  f.plate.typed = ''; f.plate.t = '0.1181'; assert.equal(plateThick(f), 0);
+  f.plate.t = '0.3'; assert.ok(Math.abs(plateThick(f) - 7.62) < 1e-9, 'pulled in 3D');
+  // kept with the script, and one from before says by its number that somebody typed it
+  f.shapes.push(newShape('hole', f)); plate('0.5'); f.photo.own = false; thick();
+  const back = readScript(buildScript(f, look(f))); assert.deepEqual([back.plate.typed, back.photo.thick, back.photo.own], ['0.5', 12.7, false]);
+  assert.deepEqual([photoOf({ ...sheet, thick: 4 }).own, photoOf({ ...sheet, thick: 0 }).own, photoOf({ ...sheet, thick: 0, own: true }).own], [true, false, true]);
+  delete f.photo; assert.doesNotMatch(buildScript(f, look(f)), /typed/);
 });

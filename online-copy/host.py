@@ -32,6 +32,7 @@ import server  # noqa: E402
 _app = None
 _handler = None
 _seq = -1
+_fresh = True
 
 
 AI_OFF = "This offline copy has no AI assistant."
@@ -72,7 +73,7 @@ def boot(last: str = "", seed: int = 0) -> str:
     """last: the program that was open when the visitor left (opened()); without it, or when it is gone, the default one.
     seed: the page shows the answers made beforehand (first_answers.py) and goes on from them: its program versions begin with this number, and
     it is not ready to simulate but at rest, which is what the new page asks for as its first thing"""
-    global _app, _handler, _seq
+    global _app, _handler, _seq, _fresh
     server.PROGRAM_MOST = 5_000_000         # a browser's tab does not hold the longest ones, and would end without a word
     backend = server.make_backend(demo=True)
     if seed:
@@ -89,7 +90,7 @@ def boot(last: str = "", seed: int = 0) -> str:
         _app.command("simulate", True)                  # there is no machine here: open ready to simulate
     if opened().upper() not in names:                   # it no longer loads
         _app._load_catalog_file(_app._catalog_path(server.DEFAULT_PROGRAM))
-    _handler, _seq = server.make_handler(_app), -1
+    _handler, _seq, _fresh = server.make_handler(_app), -1, True
     return json.dumps({"backend": backend.poll().backend_name, "tick_s": server.TICK_S})
 
 
@@ -101,15 +102,16 @@ def opened() -> str:
 
 
 def tick() -> str:
-    global _seq
+    global _seq, _fresh
     try:
         _app.tick_once()
     except Exception as exc:  # same as the tick thread: keep going, report it
         print(f"[convomill-web] tick error: {exc}", file=sys.stderr)
-    if _app._state_seq == _seq:
+    fresh = _app.fresh()                    # (not while the tick fails: the page then can't be sure that nothing moves)
+    if (_app._state_seq, fresh) == (_seq, _fresh):
         return ""
-    _seq = _app._state_seq
-    return _app._state_json
+    _seq, _fresh = _app._state_seq, fresh
+    return _app._state_json if fresh else json.dumps({**json.loads(_app._state_json), "fresh": False}, separators=(",", ":"))
 
 
 def request(method: str, path: str, body: str = "") -> str:

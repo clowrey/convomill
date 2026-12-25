@@ -27,7 +27,10 @@ own_1 = 0.6             # Across the flats
 # Own size of the other end, for size_2 = own
 own_2 = 0.7             # Across the flats
 
-one, said, step = typed(typed_in)
+# typed_in is for: long, thick, handle, own_1, own_2
+
+metric = made_in(own_1, typed_in) == "mm" if size_1 == "own" else "mm" in size_1          # (what is usual goes up in millimetres or in sixteenths of an inch by the first nut, whichever unit the lengths are typed in)
+(one, said, _), step = typed(typed_in), typed("mm" if metric else "inch")[2]
 # how much wider an opening is than the nut, from and to, mm: ISO 691, class 1, for nuts from this size on. The inch rule (0.005 of the size and 0.001 in at least, and 0.004 in more) comes to nearly the same
 WIDER = [(2, 0.02, 0.08), (3, 0.02, 0.1), (4, 0.02, 0.12), (6, 0.03, 0.15), (10, 0.04, 0.19), (12, 0.04, 0.24), (14, 0.05, 0.27), (17, 0.05, 0.3), (19, 0.06, 0.36), (26, 0.08, 0.48), (33, 0.1, 0.6), (55, 0.12, 0.72)]
 
@@ -38,7 +41,7 @@ def end(name, own, field):
         return None
     if name == "own":
         need(0.2 <= own * one <= 2.2, f"from {said(0.2)} to {said(2.2)}", field)
-        return own * one, said(own * one).replace(" in", "")
+        return own * one, f"{own * one * 25.4:.4g}MM" if made_in(own, typed_in) == "mm" else f"{own * one:.4g}"
     if "mm" in name:
         return float(name.split()[0]) / 25.4, name.replace(" ", "").upper()
     whole, _, part_of = name.rpartition("-")

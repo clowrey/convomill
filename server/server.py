@@ -151,6 +151,7 @@ from alerts import Alerts, stops_of  # noqa: E402
 import connections  # noqa: E402
 import gcode_text  # noqa: E402
 import login  # noqa: E402
+from hardware import Hardware  # noqa: E402
 import page_files  # noqa: E402
 import long_work  # noqa: E402
 from long_work import many_objects  # noqa: E402
@@ -212,6 +213,8 @@ UNREF_NOTE = "NOT REFERENCED — no travel limits. Jog slowly to the reference m
 # clear of the part before X and Y travel. Both lines are queued as MDI; STOP JOG aborts them.
 GO_HOME_MDI = ("G53 G0 Z0", "G53 G0 X0 Y0")
 GO_HOME_GRACE_S = 0.5   # ticks before LinuxCNC reports the queued MDI as running
+OLD_S = 1.5                # no whole pass of the tick loop for so long (held up, or failing): the last state is no longer that of now
+STILL_S = 2.0              # an axis counts as moving this long after it did: between two steps of a jog, or two moves of homing
 
 
 # The 17 ConvoMill events for the editor: code, name, words (letter, description, default) and the
@@ -970,6 +973,8 @@ class WebConsole:
         self._jog_lock = threading.Lock()       # guards _jog_hold and _wd_notes (never held for long)
         self._wd_notes: list[str] = []          # jog-watchdog messages for the tick to log
         self._going_home: float | None = None   # monotonic start of a GO HOME move, None when none runs
+        self.hardware = Hardware(self.backend)  # whether something can really move
+        self._stood: tuple = ((), -math.inf)    # where the axes stood last, and since when: see _moving
         self._live = LiveProgress()             # where a LIVE run really is (live_progress.py)
         self.runs = RunLog(sim=True)            # what was cut; main() gives a LinuxCNC its file
         self.alerts = Alerts(self)              # calls the operator (alerts.py); main() gives it its files
@@ -1020,6 +1025,7 @@ class WebConsole:
         self._cond = threading.Condition()
         self._next_push = 0.0
         self._last_json = ""
+        self._passed = -math.inf                # when the state was last looked at to the end, changed or not (see fresh())
         self._faults: list[str] = []
         self._fault_total = 0                  # entries ever put in _faults (the page shows new ones)
         self._fault_log_path: Path | None = None
@@ -1198,6 +1204,7 @@ class WebConsole:
                         self._state_json, self._state_parts = _joined(parts), parts
                         self._state_seq += 1
                         self._cond.notify_all()
+                self._passed = t_sample         # (after it: whoever hears that the state is of now has got it)
 
     def _runs_tick(self, st: MachineState, now: float | None = None, wall: float | None = None) -> None:
         """Tell the run log (run_log.py) what the machine does. Moves typed in, jogging and SIMULATE are no runs."""
@@ -1370,18 +1377,35 @@ class WebConsole:
             return False
         return True
 
+    def _moving(self, st: MachineState, now: float | None = None) -> bool:
+        """Whether an axis moves, or did a moment ago: jogged, homed, by a command or by a program, from here or from anywhere else."""
+        now = time.monotonic() if now is None else now
+        at = tuple(float(v) for v in st.pos_mach)
+        if not self._stood[0]:
+            self._stood = (at, -math.inf)
+        elif not all(abs(a - b) < 1e-5 for a, b in zip(at, self._stood[0])):
+            self._stood = (at, now)
+        return bool(now - self._stood[1] < STILL_S or self._jog_hold or self._going_home is not None or getattr(self.backend, "probing", False)
+                    or abs(float(st.feed_rate or 0)) > 0.01)
+
     def wait_state(self, last_seq: int, timeout: float) -> tuple[int, str]:
         with self._cond:
             if self._state_seq == last_seq:
                 self._cond.wait(timeout)
             return self._state_seq, self._state_json
 
+    def fresh(self) -> bool:
+        """Whether the last state is that of now. It is not while the tick is held up (a long program is loaded) or fails: the machine may do anything meanwhile."""
+        return time.monotonic() - self._passed < OLD_S
+
     def wait_change(self, last_seq: int, timeout: float, had: dict[str, str]) -> tuple[int, str, dict[str, str]]:
-        """(number, what is another now than in had, as JSON, all of it): a machine that moves changes a tenth of its state, 30 times a second"""
+        """(number, what is another now than in had, as JSON, all of it): a machine that moves changes a tenth of its state, 30 times a second.
+        "fresh" is of this moment: a tick that is held up can't say so itself, and nobody wakes this up for it."""
+        end = time.monotonic() + timeout
         with self._cond:
-            if self._state_seq == last_seq:
-                self._cond.wait(timeout)
-            seq, parts = self._state_seq, self._state_parts
+            while (fresh := json.dumps(self.fresh())) == had.get("fresh", fresh) and self._state_seq == last_seq and (left := end - time.monotonic()) > 0:
+                self._cond.wait(min(left, 0.25))
+            seq, parts = self._state_seq, {**self._state_parts, "fresh": fresh}
         return seq, _joined({k: v for k, v in parts.items() if had.get(k) != v}), parts
 
     # ------------------------------------------------------------------ state
@@ -1450,6 +1474,11 @@ class WebConsole:
             "home_moves": bool(self.home_switches()),
             "interp": st.interp_state,
             "by_hand": st.task_mode == "MDI",       # a move typed in, no program
+            # for a page that has to know that nothing moves: a machine that is not known to be pretended is real
+            "real": self.hardware.there(),
+            "moving": self._moving(st),
+            "fresh": True,                          # (the stream says when it is not: wait_change())
+            "coolant": bool(st.coolant_flood or st.coolant_mist),
             "paused": st.paused,
             "tool_change": st.tool_change,
             "tool_change_number": st.tool_change_number,
@@ -3526,6 +3555,18 @@ class WebConsole:
             WebConsole._origin_cache[key] = design_origin(raw if isinstance(raw, dict) else {}, side)
         return WebConsole._origin_cache[key]
 
+    def _changed_at(self, p: Path, st: os.stat_result) -> dict:
+        """{"changed": seconds since 1970}: when somebody's own program, or the part and the block that are kept beside it, was written last, or sizes and the like were saved for it that are not made yet.
+        {} for what came with the page (an update writes it anew), and where nobody knows: the copy in the browser gives a file that it has no date for the year 1970"""
+        if program_list.mark(p.name) in self._came:
+            return {}
+        try:
+            at = max(st.st_mtime, p.with_name(f"{p.stem}.cad.json").stat().st_mtime)
+        except OSError:
+            at = st.st_mtime
+        at = max(at if st.st_mtime > 86400 * 365 else 0, self.states.kept.saved_at(p.stem))
+        return {"changed": int(at)} if at else {}
+
     def catalog_list(self) -> dict:
         items = []
         for p in self.backend.list_catalog():
@@ -3535,7 +3576,7 @@ class WebConsole:
                 continue
             items.append({
                 "name": p.name, "kind": "dp" if p.suffix.lower() == ".dp" else "ngc",
-                "size": st.st_size, "mtime": int(st.st_mtime), "folder": str(p.parent),
+                "size": st.st_size, "mtime": int(st.st_mtime), "folder": str(p.parent), **self._changed_at(p, st),
                 **self._file_summary(p), "origin": self._file_origin(p), "small": self.small.listed(p), **({"came": True} if program_list.mark(p.name) in self._came else {}), **({"history": self.states.listed(p.stem)} if self.states.on else {}),
             })
         info = self.backend.program_info()
@@ -6048,13 +6089,14 @@ def make_handler(app: WebConsole, who: login.Login | None = None):
                         prev_seq = seq
                         if had:
                             new_seq, js, had = app.wait_change(seq, 2.0, had)
-                            if new_seq != seq:
-                                seq = new_seq
+                            seq = new_seq
+                            if js != "{}":
                                 self.wfile.write(b"event: change\ndata: " + js.encode("utf-8") + b"\n\n")
                             else:
                                 self.wfile.write(b"event: ping\ndata: \n\n")
                             self.wfile.flush()
                             continue
+                        fresh = app.fresh()             # (before the state is taken: what is said to be of now has to be)
                         new_seq, js = app.wait_state(seq, 2.0)
                         if new_seq == seq:
                             self.wfile.write(b"event: ping\ndata: \n\n")         # so that a page can tell silence from quiet
@@ -6065,6 +6107,7 @@ def make_handler(app: WebConsole, who: login.Login | None = None):
                                 try:
                                     obj = json.loads(js)
                                     obj["t"] = round(time.monotonic(), 4)
+                                    obj["fresh"] = fresh
                                     out_js = json.dumps(obj, separators=(",", ":"))
                                     if changes:         # from here on only what is another than in this one
                                         had = {k: json.dumps(v, separators=(",", ":")) for k, v in obj.items()}

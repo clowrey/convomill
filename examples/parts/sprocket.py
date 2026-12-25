@@ -45,6 +45,8 @@ own_pitch = 0.5         # Pitch, inches
 own_roller = 0.312      # Rollers, diameter, inches
 own_thick = 0.284       # Teeth, thickness, inches
 
+# bore_in is for: bore, key_wide, key_deep, hub_wide, hub_long, hole_wide, hole_circle
+
 # Pitch, roller, thickness of the teeth for one strand, height of the chain's inner plates: as the standards and the makers' tables have them
 INCH = {"25": (0.25, 0.13, 0.11, 0.237), "35": (0.375, 0.2, 0.168, 0.356), "40": (0.5, 0.312, 0.284, 0.475), "41": (0.5, 0.306, 0.227, 0.383),
         "50": (0.625, 0.4, 0.343, 0.594), "60": (0.75, 0.469, 0.459, 0.712), "80": (1, 0.625, 0.575, 0.95), "100": (1.25, 0.75, 0.692, 1.187)}
@@ -66,16 +68,16 @@ most = 2 * (around * cos(pi / n)) - 1.04 * plate - 0.03          # the widest hu
 
 # ---------------------------------------------------------------- what is typed, in inches, and whether it goes together
 mm = bore_in == "mm"
-one = 1 / 25.4 if mm else 1
+one = typed(bore_in)[0]
 said = lambda v: f"{v / one:.3g} mm" if mm else f"{v:.3f} in"          # noqa: E731
 D = bore * one
 # the usual keyway, and the set screws that go with it: up to this bore, width, depth in the hub, screw, how wide that is
 need(bore > 0, "type how wide it is", "bore")
-keys = KEYS_MM if mm else KEYS_INCH
-row = next((r for r in keys if bore <= r[0] + 1e-6), None)
-need(row or keyway == "own", f"there is no usual keyway for so wide a bore: up to {'95 mm' if mm else '3.75 in'}. Choose none or own", "bore")
-need(keyway != "usual" or bore >= (6 if mm else 0.3125), f"there is no usual keyway for so small a bore: from {'6 mm' if mm else '0.3125 in'}. Choose none or own", "bore")
-wide, deep = (0, 0) if keyway == "none" else (key_wide * one, key_deep * one) if keyway == "own" else (row[1] * one, row[2] * one)
+keys, row, of = key_for(bore, bore_in)              # by the bore: 20 mm or 3/4 in, whichever unit it is typed in; of: one of that table in inches
+metric_bore, least = of < 1, 6 / 25.4 if of < 1 else 0.3125
+need(row or keyway == "own", f"there is no usual keyway for so wide a bore: up to {f'{keys[-1][0] * of / one:.4g} ' + ('mm' if mm else 'in')}. Choose none or own", "bore")
+need(keyway != "usual" or D >= least - 1e-6, f"there is no usual keyway for so small a bore: from {f'{least / one:.4g} ' + ('mm' if mm else 'in')}. Choose none or own", "bore")
+wide, deep = (0, 0) if keyway == "none" else (key_wide * one, key_deep * one) if keyway == "own" else (row[1] * of, row[2] * of)
 need(keyway != "own" or 0 < wide < 0.7 * D, "too wide for this bore", "key_wide")
 need(keyway != "own" or 0 < deep < 0.5 * D, "too deep for this bore", "key_deep")
 wall = max(0.07, D / 10)                            # what stays round the bore, at least: as in the makers' tables of the biggest bores
@@ -83,10 +85,10 @@ inside = D + 2 * deep                               # the bore with its keyway
 widest = 2 * root if hub == "none" else most        # what it has to stay in
 # the biggest bore that has room, each with its usual keyway
 fits = lambda k: min(widest - 2 * k - 0.14, (widest - 2 * k) / 1.2)          # noqa: E731
-best = max([min(r[0] * one, fits(r[2] * one)) for r in keys]) if keyway == "usual" else fits(deep)
+best = max([min(r[0] * of, fits(r[2] * of)) for r in keys]) if keyway == "usual" else fits(deep)
 need(inside + 2 * wall <= widest + 1e-6, f"too big for {n} teeth of this chain{' without a hub' if hub == 'none' else ''}: at most {said(floor(best / one * 100) / 100 * one)}{' with its keyway' if deep else ''}", "bore")
 
-step = 5 / 25.4 if mm else 0.125                    # hubs go up in these steps
+step = 5 / 25.4 if metric_bore else 0.125                    # hubs go up in these steps
 if hub == "none":
     HD, HL = 0, thick
 elif hub == "own":
@@ -131,7 +133,7 @@ else:
 if screws != "none":
     need(HD, "they need a hub", "screws")
     need(row, "there is no usual screw for so wide a bore", "screws")
-    screw, big = row[3], row[4] * one
+    screw, big = row[3], row[4] * of
     need(high >= big + 0.1, f"the hub is too short for a {screw} screw: at least {said(thick + big + 0.1)} long", "screws")
     need((HD - inside) / 2 >= 0.6 * big, f"the hub's wall is too thin for a {screw} screw", "screws")
 

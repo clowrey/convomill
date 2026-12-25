@@ -51,6 +51,15 @@ class MachineParts(unittest.TestCase):
         self.assertEqual(s.clamp_for(20, "mm")[0], "M5")
         self.assertEqual([s.clamp_for(50, "mm")[0], s.clamp_for(51, "mm"), s.clamp_for(2.01)], ["M8", None, None])
 
+    def test_a_part_that_was_kept_before_stays_what_it_was_in_the_other_unit(self):
+        self.assertEqual(s.as_made("inch", 0.75, "mm", 19.05, 4.7625, 0), ("inch", 0.75, 0.1875, 0))
+        self.assertEqual(s.as_made("mm", 6, "inch", 0.236220472, 0.039370079), ("mm", 6, 1))
+        self.assertEqual(s.as_made("mm", 6, "mm", 6, 1), ("mm", 6, 1))
+        # (it was typed so, and got what is usual in inches)
+        self.assertEqual(s.as_made("inch", 0.7874, "mm", 19.99996)[0], "inch")
+        # another bore now: that one says which it is
+        self.assertEqual([s.as_made("inch", 0.75, "mm", 20, 5), s.as_made("inch", 0.75, "mm", 25.4)], [("mm", 20, 5), ("inch", 1)])
+
     def test_cords_buttons_and_fans_are_those_of_the_page(self):
         for name, row in s.CORDS.items():
             if name.endswith(" in"):

@@ -228,6 +228,41 @@ export function blockAround(bounds, size, units, under = 0) {
   return { origin: [bounds.min[0] - over[0] / 2, bounds.min[1] - over[1] / 2, bounds.max[2] + Math.max(0, over[2] - under)], block: { min: [0, 0, -s[2] * k], max: [s[0] * k, s[1] * k, 0] } };
 }
 
+/** The block of a program that lies round its part, with the zero on the part itself (origin="corner" or "center"): {origin, units, part, size, block, plate}, where part is the part's size [x, y, z] in
+ *  its units, size the block's as it is typed, and block in inches in the program's coordinates. null: the block is as big as the part, or its own corner is the zero (blockAround()).
+ *  copies: how many it makes (part_copies.js). A plate for all of them is not the block round one part: it is worked out again (plate 'free', only as thick as it was), unless its size was typed ('typed') */
+export function blockRound(script, part, wp, units, copies = null) {
+  const at = /\nsetup\("top", origin="(corner|center)"\)/.exec(script);
+  if (!at || !wp || !part) return null;
+  const plate = !copies || copies.way !== 'plate' ? '' : copies.given ? 'typed' : 'free', own = boxAt(at[1], part, perIn(units)), block = plate === 'free' ? asWide(wp, own) : { min: [...wp.min], max: [...wp.max] };
+  const over = [0, 1, 2].flatMap((i) => (plate === 'typed' && i < 2 ? [wp.max[i] - wp.min[i] - own.max[i] + own.min[i]] : [own.min[i] - block.min[i], block.max[i] - own.max[i]]));
+  if (over.some((v) => !(v > -1e-3)) || over.every((v) => v < 1e-3)) return null;
+  return { origin: at[1], units, part: [...part], size: sizeSaid(block, units, plate), block, plate };
+}
+const perIn = (units) => (units === 'mm' ? 25.4 : 1);
+const boxAt = (origin, part, k) => { const [x, y, z] = part.map((v) => v / k); return origin === 'center' ? { min: [-x / 2, -y / 2, -z], max: [x / 2, y / 2, 0] } : { min: [0, 0, -z], max: [x, y, 0] }; };
+/** a block with its bottom and top, but only as wide as one part */
+const asWide = (block, own) => ({ min: [own.min[0], own.min[1], block.min[2]], max: [own.max[0], own.max[1], block.max[2]] });
+/** its size as it is typed; a plate that is worked out has no width yet */
+const sizeSaid = (block, units, plate) => [0, 1, 2].map((i) => (plate === 'free' && i < 2 ? '' : String(+((block.max[i] - block.min[i]) * perIn(units)).toFixed(4))));
+/** the same block, said in the other unit */
+export function roundIn(round, units) {
+  if (round.units === units) return round;
+  return { ...round, units, part: round.part.map((v) => v / perIn(round.units) * perIn(units)), size: sizeSaid(round.block, units, round.plate) };
+}
+/** the same round the part as it is now: as much more than the part on every side as before. A plate that was typed stays as wide as it is */
+export function roundAgain(round, part, units) {
+  const r = roundIn(round, units);
+  if (!part.every(Number.isFinite) || part.every((v, i) => Math.abs(v - r.part[i]) < 1e-6)) return r;
+  const k = perIn(units), was = boxAt(r.origin, r.part, k), now = boxAt(r.origin, part, k), side = (q) => now[q].map((v, i) => (r.plate === 'typed' && i < 2 ? r.block[q][i] : +(v + r.block[q][i] - was[q][i]).toFixed(6))), block = { min: side('min'), max: side('max') };
+  return { ...r, part: [...part], size: sizeSaid(block, units, r.plate), block };
+}
+/** what of it a program for so many is made with, {origin, block}: a plate's width is for a plate only, and the rim round one part for one part */
+export function roundFor(round, copies) {
+  const plate = !!copies && copies.way === 'plate';
+  return { origin: round.origin, block: plate === (round.plate === 'typed') ? round.block : asWide(round.block, boxAt(round.origin, round.part, perIn(round.units))) };
+}
+
 /** How a drawing can lie in the block of a program that is there already (inches): [{up, turn, origin, off}], the
  *  closest in size first and no more than `most`. off: how much the sizes differ, as a share of the block.
  *  The part's top may be the block's top, or lower: on the level the program faces (level), or where the part stands

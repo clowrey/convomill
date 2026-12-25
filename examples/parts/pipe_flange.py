@@ -34,6 +34,8 @@ own_hole = 0.625        # Bolt holes, diameter
 own_face = 2.875        # Raised face, diameter
 own_high = 0.0625       # Raised face, height
 
+# typed_in is for: own_wide, own_thick, own_bore, own_hub, own_long, own_circle, own_hole, own_face, own_high; bolts_in is for: hole_wide, hole_circle
+
 # Class 150, inches, ASME B16.5: outside, thickness and length through the hub without the raised face, hub, bore for the pipe, bolt circle, holes, their diameter, raised face
 INCH = {"1/2": (3.5, 0.38, 0.56, 1.19, 0.88, 2.38, 4, 0.625, 1.38), "3/4": (3.88, 0.44, 0.56, 1.5, 1.09, 2.75, 4, 0.625, 1.69), "1": (4.25, 0.5, 0.62, 1.94, 1.36, 3.12, 4, 0.625, 2),
         "1-1/4": (4.62, 0.56, 0.75, 2.31, 1.7, 3.5, 4, 0.625, 2.5), "1-1/2": (5, 0.62, 0.81, 2.56, 1.95, 3.88, 4, 0.625, 2.88), "2": (6, 0.69, 0.94, 3.06, 2.44, 4.75, 4, 0.75, 3.62),
@@ -44,8 +46,8 @@ MM = {"15": (95, 14, 16, 16, 22, 35, 22, 65, 4, 14, 45), "20": (105, 16, 18, 18,
       "40": (150, 18, 18, 18, 32, 70, 49.5, 110, 4, 18, 88), "50": (165, 20, 18, 18, 28, 84, 61.5, 125, 4, 18, 102), "65": (185, 20, 18, 18, 32, 104, 77.5, 145, 8, 18, 122), "80": (200, 20, 20, 20, 34, 118, 90.5, 160, 8, 18, 138),
       "100": (220, 22, 20, 20, 40, 140, 116, 180, 8, 18, 158)}
 own, metric = size == "own", size.startswith("DN")
-one = 1 / 25.4 if typed_in == "mm" else 1            # one of what is typed, in inches
-bolt_one = 1 / 25.4 if bolts_in == "mm" else 1
+one = typed(typed_in)[0]            # one of what is typed, in inches
+bolt_one = typed(bolts_in)[0]
 blind, plate = kind == "blind", "plate" in kind
 if own:
     names = {"D": "own_wide", "T": "own_thick", "L": "own_long", "H": "own_hub", "B": "own_bore", "C": "own_circle", "N": "own_holes", "W": "own_hole", "R": "own_face"}

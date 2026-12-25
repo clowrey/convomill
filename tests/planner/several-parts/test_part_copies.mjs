@@ -8,6 +8,7 @@ import { makeProgram } from '../../../planner/part_make.js';
 import { cleanCopies, placesOf, arrange, reachOf, moved, allOf, blockAgain, outOfPlate, ofFirst, askedCopies, ofMany, tooLong, planCopies } from '../../../planner/several-parts/part_copies.js';
 import { parseToolCommentProfile } from '../../../page/tools/tools.js';
 import { placePart } from '../../../planner/part_geom.js';
+import { blockRound, roundAgain, roundFor } from '../../../planner/read-files/step_design.js';
 import { programSteps, typedLength } from '../../../planner/read-program/next_steps.js';
 
 const FIXTURE = (n) => JSON.parse(fs.readFileSync(fileNamed(`${n}.json`), 'utf8'));
@@ -270,6 +271,19 @@ test('a block that is typed takes them from its left front corner on', () => {
   assert.ok(r.x0 === Infinity && x > 1.9 && x < 2.6 && y > 2.9 && y < 3.6 && made.copies.given);
   assert.match(made.warnings.join(), /They stay on the 0\.2 of it that is left under them/);
   assert.equal(cut(part, made, [made.block]).loose, 0);
+});
+
+test('changed in its form, a part out of a plate gets a plate that is worked out again, and the zero stays at its corner', () => {
+  const copies = { way: 'plate', nx: 1, ny: 2 }, slab = (deep) => prism([[0, 0], [2.5, 0], [2.5, deep], [0, deep]], 0.5), script = '\nsetup("top", origin="corner")';
+  for (const [z, kept] of [[[-0.5, 0], false], [[-0.6, 0.05], true]]) {
+    const first = makeProgram(slab(2), { tools: TABLE, partial: true, copies, block: { min: [0, 0, z[0]], max: [2.5, 2, z[1]] } }), round = blockRound(script, [2.5, 2, 0.5], first.block, 'inch', first.copies);
+    assert.deepEqual([first.ok, !!round], [true, kept], first.errors.join());
+    const { block = null } = round ? roundFor(roundAgain(round, [2.5, 3, 0.5], 'inch'), first.copies) : {}, made = makeProgram(slab(3), { tools: TABLE, partial: true, copies: { ...first.copies, given: true }, ...(block ? { block } : {}) });
+    assert.ok(made.ok, made.errors.join());
+    assert.equal(made.copies.given, false);
+    assert.deepEqual([made.block.min, made.block.max[2]], [[0, 0, z[0]], z[1]]);
+    assert.ok(made.block.max[1] > first.block.max[1] + 1.9, String(made.block.max));
+  }
 });
 
 test('a second side in vises is cut for the piece as it is, one after the other', () => {

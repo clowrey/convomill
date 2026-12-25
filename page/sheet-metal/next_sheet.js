@@ -147,7 +147,7 @@ export function createSheet(card, ctx) {
     at.setAttribute('id', 'laser');
     at.setAttribute('aria-label', 'Drawing for the laser');
     bar.append(el('h2', '', 'Drawing for the laser'), el('span', 'grow'));
-    p.files = [b('Save DXF', 'The flat part at true size, for the laser', () => saveDxf(p), 'solid'), b('Print', 'The page with the bends, to go with the DXF', () => { const w = p.frame.contentWindow; w.focus(); w.print(); }), b('Save page', 'The same page as a file, to send', () => ctx.save(`${p.name}_flat.html`, p.html, 'text/html')), b('STEP', 'The flat part as a STEP file', () => saveStep(p))];
+    p.files = [b('Save DXF', 'The flat part at true size, for the laser', () => saveDxf(p), 'solid'), b('Print', 'The page with the bends, to go with the DXF', () => { const w = p.frame.contentWindow; w.focus(); w.print(); }), b('Save as web page', 'The same page as one file (.html), to send', () => ctx.save(`${p.name}_flat.html`, p.html, 'text/html')), b('STEP', 'The flat part as a STEP file', () => saveStep(p))];
     b('Close', 'Back to the part', close, 'quiet');
     p.set = el('div', 'laser-set');
     p.frame = el('iframe');

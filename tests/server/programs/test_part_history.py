@@ -456,6 +456,45 @@ class SavedOrNot(Shop):
         self.assertTrue(do(None, save=True)["ok"])
         self.assertIsNone(now())
 
+    def test_what_is_saved_is_a_change_of_the_part_and_what_is_only_typed_is_none(self):
+        self.assertTrue(self.make("BOX")["ok"])
+        self.assertTrue(self.make("OTHER", file="other.step")["ok"])
+        long_ago = 1_760_000_000
+        for q in self.programs.glob("*.*"):
+            os.utime(q, (long_ago, long_ago))
+        do = lambda some, **more: self.svc.states.action({"action": "waiting", "name": "BOX.ngc", "set": some, **more})  # noqa: E731
+        said = lambda svc=self.svc: {f["name"]: f.get("changed") for f in svc.catalog_list()["items"] if f["name"] in ("BOX.ngc", "OTHER.ngc")}  # noqa: E731
+        self.assertEqual(said(), {"BOX.ngc": long_ago, "OTHER.ngc": long_ago})
+        self.assertTrue(do({"sizes": {"height": "1"}})["ok"])
+        self.assertEqual(said()["BOX.ngc"], long_ago)
+        now = [1_761_000_000.4]
+        clock = unittest.mock.Mock(wraps=part_history.time, time=lambda: now[0])
+        self.enterContext(unittest.mock.patch.object(part_history, "time", clock))
+        self.assertTrue(do({"sizes": {"height": "1"}}, save=True)["ok"])
+        self.assertEqual(said(), {"BOX.ngc": 1_761_000_000, "OTHER.ngc": long_ago})
+        # typed on, not saved; saved again without another word; "Don't save": the day of the last Save stays
+        now[0] = 1_762_000_000
+        self.assertTrue(do({"sizes": {"height": "2"}})["ok"])
+        self.assertTrue(do({"sizes": {"height": "1"}})["ok"])
+        self.assertTrue(do({"sizes": {"height": "1"}}, save=True)["ok"])
+        self.assertEqual(said()["BOX.ngc"], 1_761_000_000)
+        self.assertEqual(part_history.PartHistory(self.programs / ".history").saved_at("BOX"), 1_761_000_000.4)
+        # the part is as it was made again, and saved so: as old as its files
+        self.assertTrue(do(None, save=True)["ok"])
+        self.assertEqual(said()["BOX.ngc"], long_ago)
+
+    def test_what_was_saved_before_the_day_was_written_down_has_the_day_it_was_kept(self):
+        self.assertTrue(self.make("BOX")["ok"])
+        kept, part = self.svc.states.kept, self.svc.states.kept.part("BOX")
+        some = {"sizes": {"height": "1"}}
+        kept._save("BOX", {**part, "waits": {"at": 5000, "set": some, "saved": some}})
+        self.assertEqual(kept.saved_at("BOX"), 5000)
+        self.assertTrue(kept.wait_for("BOX", {"sizes": {"height": "2"}})[0])
+        self.assertEqual(kept.saved_at("BOX"), 5000)
+        # (typed on since, and nobody knows when it was saved)
+        kept._save("BOX", {**part, "waits": {"at": 5000, "set": None, "saved": some}})
+        self.assertEqual(kept.saved_at("BOX"), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

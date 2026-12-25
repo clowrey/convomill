@@ -11,6 +11,7 @@ The card of the open part, and all that can be changed there.
 | [next_sizes.js](next_sizes.js) | the fields. A new number makes part, program and check anew |
 | [part_sizes.js](part_sizes.js) | finds the sizes in the part's Python |
 | [gear_time.js](gear_time.js) | about how long a gear takes to cut, before it is built |
+| [both_units.js](both_units.js) | mm chosen in place of inch: every length that is typed stays as long as it is, and comes back as it was typed. For all forms that make a part |
 | [size_sense.js](size_sense.js) | do the typed sizes make sense, and what is said when no part comes of them |
 | [next_tight.js](next_tight.js) | sizes that must be right |
 | [next_measure.js](next_measure.js) | a size came out wrong: how big is the cutter really? |

@@ -2,13 +2,14 @@
 // from the phone's camera, and stays in this browser. First somebody says how big it is (the sheet's corners, or a line of a known length), which makes it a true plan; then edges and holes that are pressed
 // in it are found and offered as shapes. The reckoning: photo_flat.js (the plan), photo_edges.js (edges), photo_shapes.js (which shape, which size), beside the page in photo_worker.js.
 // The big window (next_build_big.js) asks it at each press and draws it; its line in the list at the left (`row`) has all that is set.
+import { turnField } from '../part/both_units.js';
 import { perInch, shown, typed, unitOf } from '../build-by-hand/build_design.js';
 import { SIGNS } from '../build-by-hand/build_picture.js';
 import { SHEETS, distanceSays, filmFocal, looksBigger, ordered, sameLook, toPlan, whichSheet } from './photo_flat.js';
 import { holds } from './photo_edges.js';
 import { smallOf } from '../get-ready/next_photos.js';
 import { keepPhoto, keptPhoto } from './photo_kept.js';
-import { lies, mapOf, onPlate, offPlate, plateFrom, shapesOf, whatIs } from './photo_shapes.js';
+import { lies, mapOf, onPlate, offPlate, plateFrom, plateThick, shapesOf, thickFollows, whatIs } from './photo_shapes.js';
 
 const MOST = 2600, BYTES = 80e6;           // pixels along the longer side: more says nothing more; and how big a file may be
 const NS = 'http://www.w3.org/2000/svg';
@@ -248,6 +249,13 @@ export function createPhoto(el, { host, win, say, redraw, bars, fit }) {
   if (set.addEventListener) set.addEventListener('wheel', (e) => { if (!pic || !view) return; e.preventDefault(); const o = room(); zoom([e.clientX - o.left, e.clientY - o.top], Math.exp(-(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY) * 0.0015)); drawSet(); }, { passive: false });
   function zoom([x, y], k) { const o = room(), least = 0.5 * Math.min(o.w / pic.w, o.h / pic.h), s = Math.max(least, Math.min(12, view.s * k)); view = { s, x: view.x + x / view.s - x / s, y: view.y + y / view.s - y / s }; }
 
+  /** how thick the part is: as typed here, or else as the plate is */
+  function thickSaid() {
+    if (draft.thick.trim()) return { thick: len(draft.thick), own: true };
+    const as = { ...form(), photo: { ...photo(), id: pic.id, w: pic.w, h: pic.h, focal: pic.focal, how: 'sheet', quad: ordered(draft.quad) || draft.quad, size: draft.size || [297, 210], bend: draft.bend, far: len(draft.far), thick: 0, own: false } };
+    thickFollows(as);
+    return { thick: as.photo.thick, own: false };
+  }
   /** what is said of its size as a photo of the form; null: something is missing yet */
   function asPhoto() {
     if (!pic || !draft) return null;
@@ -257,7 +265,7 @@ export function createPhoto(el, { host, win, say, redraw, bars, fit }) {
     if (!draft.quad || !draft.sheet) return null;
     let size = draft.size;
     if (draft.sheet === 'own') { const q = draft.own.map(len); if (!(q[0] && q[1])) return null; const long = (draft.size && draft.size[0] < draft.size[1]) !== (q[0] < q[1]); size = long ? [q[1], q[0]] : q; } else { const s = SHEETS.find(([id]) => id === draft.sheet); size = draft.size && draft.size[0] < draft.size[1] ? [s[3], s[2]] : [s[2], s[3]]; }
-    return { ...base, how: 'sheet', quad: ordered(draft.quad) || draft.quad, size, sheet: draft.sheet, bend: draft.bend, thick: len(draft.thick), far: len(draft.far) };
+    return { ...base, how: 'sheet', quad: ordered(draft.quad) || draft.quad, size, sheet: draft.sheet, bend: draft.bend, ...thickSaid(), far: len(draft.far) };
   }
   /** the second known size, as the plan has it now */
   function weigh() { const q = asPhoto(), map = q && mapOf(q); if (!proof) return; proof.is = map && proof.line ? (() => { const [a, b] = proof.line.map((p) => toPlan(map, p)); return Math.hypot(a[0] - b[0], a[1] - b[1]) * q.scale * per(); })() : 0; }
@@ -270,12 +278,15 @@ export function createPhoto(el, { host, win, say, redraw, bars, fit }) {
     const q = asPhoto(), map = q && mapOf(q);
     if (!map) { wrong = how === 'sheet' ? (draft.quad ? 'Say which sheet it is' : 'Pull the four corners onto those of the sheet') : 'Pull a line over something, and type how long that is'; render(); return; }
     if (map.high && q.thick > 0.5 * map.high) { wrong = 'The part can\'t be as thick as that: the phone was hardly further away'; render(); return; }
-    const P = ctx.r.plate, was = photo(), bigger = (o) => JSON.stringify([o.how, o.quad, o.size, o.line, o.mm, o.scale, o.thick, o.far]), traced = [form().plate, ...form().shapes].some((s) => s.read);
-    if (was && traced && bigger(was) !== bigger(q)) say('What was traced before keeps its old numbers. Take it anew where they matter');
+    const P = ctx.r.plate, was = photo(), bigger = (o) => JSON.stringify([o.how, o.quad, o.size, o.line, o.mm, o.scale, o.thick, o.far]), old = traced();
+    if (was && old && bigger(was) !== bigger(q)) say('What was traced before keeps its old numbers. Take it anew where they matter');
+    const plate1 = plateThick(form());
     if (!q.at) q.at = P ? P.mid.map((v) => v / per()) : [0, 0];
     form().photo = q;
+    if (laidAs(q) !== key) key = '';          // (said to the end: it is laid at once)
     askedNoMore();
-    if (q.thick) form().plate.t = shown(q.thick * per(), form());
+    // (a thickness that was typed for the plate stays, also where another one was typed here)
+    if (q.own && q.thick && !plate1) form().plate.t = shown(q.thick * per(), form()); else if (q.own && q.thick && Math.abs(plate1 - q.thick) > 0.05) say(`The plate stays ${shown(plate1 * per(), form())} ${unitOf(form())} thick, as you typed it`);
     taken = new Set();
     closeSet();
     ctx.all();
@@ -285,10 +296,18 @@ export function createPhoto(el, { host, win, say, redraw, bars, fit }) {
 
   // ------------------------------------------------------------------ behind the plan
   function out() { stop(); loading = ''; askedNoMore(); if (mode === 'set') closeSet(); pic = raster = found = draft = null; key = busy = wrong = ''; if (form().photo) { delete form().photo; ctx.all(); } render(); bars(); redraw(); }
+  let layTid = 0;
+  const traced = () => [form().plate, ...form().shapes].some((s) => s.read);
+  const laidAs = (q) => JSON.stringify([q.id, q.how, q.quad, q.size, q.line, q.mm, q.bend, q.far, `thick ${q.thick || 0}`]);
   /** its picture as seen from above, once for each way it is laid */
-  async function lay() {
-    const q = photo(), now = q ? JSON.stringify([q.id, q.how, q.quad, q.size, q.line, q.mm, q.bend, q.thick, q.far]) : '';
+  async function lay(anew = false) {
+    const q = photo(), now = q ? laidAs(q) : '', but = (k) => k.replace(/"thick [^"]*"\]$/, '');
     if (now === key) return;
+    // (only the plate is thicker or thinner now: once it is typed to the end, and no letter of it anew)
+    const thicker = !!raster && !!now && but(now) === but(key);
+    if (thicker && mode === 'set') return;          // (somebody is in the form for its size, which would go meanwhile: once that is shut)
+    if (thicker && !anew) { clearTimeout(layTid); layTid = setTimeout(() => lay(true), 600); return; }
+    if (thicker) { taken = new Set(); if (traced()) say('The photo is laid anew, for a part as thick as that. What was traced before keeps its old numbers. Take it anew where they matter'); }
     key = now;
     raster = found = null;
     chosen = null; over = -1;
@@ -325,7 +344,7 @@ export function createPhoto(el, { host, win, say, redraw, bars, fit }) {
     if (!pic) try { await again(q); } catch (e) { wrong = e.message; render(); return; }
     how = q.how || 'sheet';
     const say1 = (mm) => (mm ? shown(mm * per(), form()) : '');
-    draft = { quad: q.quad || null, size: q.size, sheet: q.sheet || '', said: true, own: q.size ? q.size.map(say1) : ['', ''], line: q.line || null, mm: say1(q.mm), thick: say1(q.thick), far: say1(q.far), bend: q.bend || 0, scale: q.scale };
+    draft = { quad: q.quad || null, size: q.size, sheet: q.sheet || '', said: true, own: q.size ? q.size.map(say1) : ['', ''], line: q.line || null, mm: say1(q.mm), thick: q.own ? say1(q.thick) || '0' : '', far: say1(q.far), bend: q.bend || 0, scale: q.scale };
     view = null; proof = null; wrong = '';
     openSet(); drawSet();
   }
@@ -401,8 +420,24 @@ export function createPhoto(el, { host, win, say, redraw, bars, fit }) {
   function setOpen(v) { open = v; render(); }
   let live = null;                         // the words that follow while something is typed or pulled
   const follow = () => { if (live) live(); };
+  /** what is typed about the photo stays as long as it is when the part's unit is another one now */
+  function sameLong() {
+    if (!draft || !ctx) return;
+    const { units } = form(), from = asIn.get(draft) || units;
+    asIn.set(draft, units);
+    if (from === units) return;
+    const was = typedIn.get(draft) || new Map(), turn = (name, text) => turnField(was, name, text || '', from, units, typed);
+    typedIn.set(draft, was);
+    Object.assign(draft, { own: draft.own.map((v, i) => turn(`own${i}`, v)), mm: turn('mm', draft.mm), thick: turn('thick', draft.thick), far: turn('far', draft.far) });
+    if (proof) { proof.was = turn('proof', proof.was); weigh(); }
+    noteAsked();
+  }
+  let inUnit = '';
+  const asIn = new WeakMap(), typedIn = new WeakMap();          // a draft -> the unit it is typed in, and what was typed before it was turned over
   function render(only = false) {
     if (only) { follow(); return; }
+    sameLong();
+    inUnit = ctx ? form().units : '';
     const q = photo(), there = !!q || mode === 'set' || !!busy;
     row.hidden = !there;
     host.classList.toggle('bp-there', !!q && !q.off);
@@ -441,8 +476,10 @@ export function createPhoto(el, { host, win, say, redraw, bars, fit }) {
         live = () => {
           fault.hidden = !wrong; fault.textContent = wrong;
           const o = asPhoto(), m = o && mapOf(o), far1 = m ? distanceSays(pic, draft.quad, o, (mm) => `${show(mm, form().units === 'mm' ? 0 : 1)} ${unit}`) : '', thick = o ? o.thick : 0, away = row.querySelector('[data-photo="far"]');
+          const own = row.querySelector('[data-photo="thick"]');
+          if (own) own.placeholder = o && !o.own && thick ? shown(thick * per(), form()) : '0';
           if (away && m) away.placeholder = `${show(m.high, form().units === 'mm' ? 0 : 1)}`;
-          told.textContent = !m ? '' : `The phone was ${show(m.high, form().units === 'mm' ? 0 : 1)} ${unit} away${m.lean > 1 ? `, ${m.lean.toFixed(0)}\u00b0 from straight above` : ', straight above'}${m.known ? '' : ' (going by an ordinary phone)'}. ${thick ? `Its face looks ${looksBigger(m.high, thick).toFixed(1)} percent bigger than it is: that is taken out.` : `Each ${form().units === 'mm' ? '5 mm' : '1/4 in'} of thickness makes it look ${looksBigger(m.high, form().units === 'mm' ? 5 : 6.35).toFixed(1)} percent bigger. Type how thick it is: nothing typed counts as flat as paper.`}${m.lean > 35 ? ' That is far from straight above: better take it anew.' : ''}${m && m.odd > 0.03 && !(far1 && o.far) ? ` ${draft.sheet === 'own' ? 'These corners do not look like a rectangle with those sides' : 'These corners do not look like that sheet'}: look at them, or choose another. As it is, sizes come out wrong.` : ''}`;
+          told.textContent = !m ? '' : `The phone was ${show(m.high, form().units === 'mm' ? 0 : 1)} ${unit} away${m.lean > 1 ? `, ${m.lean.toFixed(0)}\u00b0 from straight above` : ', straight above'}${m.known ? '' : ' (going by an ordinary phone)'}. ${thick ? `${o.own ? '' : `The part counts as ${shown(thick * per(), form())} ${unit} thick, as the plate is. `}Its face looks ${looksBigger(m.high, thick).toFixed(1)} percent bigger than it is: that is taken out.` : `Each ${form().units === 'mm' ? '5 mm' : '1/4 in'} of thickness makes it look ${looksBigger(m.high, form().units === 'mm' ? 5 : 6.35).toFixed(1)} percent bigger. Type how thick it is: nothing typed counts as flat as paper.`}${m.lean > 35 ? ' That is far from straight above: better take it anew.' : ''}${m && m.odd > 0.03 && !(far1 && o.far) ? ` ${draft.sheet === 'own' ? 'These corners do not look like a rectangle with those sides' : 'These corners do not look like that sheet'}: look at them, or choose another. As it is, sizes come out wrong.` : ''}`;
           told.classList.toggle('warn', !!m && (m.odd > 0.03 || m.lean > 35 || !thick));
           // (A5, A4 and A3 look the same in a photo, only the phone was nearer or further away)
           const like = m && draft.quad && !draft.said ? sameLook(draft.sheet) : [];
@@ -481,6 +518,8 @@ export function createPhoto(el, { host, win, say, redraw, bars, fit }) {
   const lineOf = (f, at) => `M${f.pts.map((p) => at(onPlate(photo(), form(), p)).map((v) => v.toFixed(1)).join(' ')).join('L')}Z`;
   const gripAt = () => { const q = photo(), r = raster ? 0.42 * raster.h / raster.s : 100; return onPlate(q, form(), [0, r]); };
   function draw(v, plan) {
+    if (ctx && inUnit !== form().units) render();          // (its sizes are asked in the part's unit)
+    if (mode === 'set') follow();           // (the plate may be another one now)
     lay();                                  // (first: laid anew, there is nothing to be drawn for a while)
     const q = photo(), on = !!q && !q.off && plan && !!raster && !!v;
     flat.style.display = on ? '' : 'none';

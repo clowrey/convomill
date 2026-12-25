@@ -22,10 +22,14 @@ sizes = "usual"         # Its sizes: usual | own
 own_wide = 1.625        # Outside diameter
 own_long = 0.5          # Width
 
-mm = typed_in == "mm"
+# typed_in is for: shaft, own_wide, own_long
+
+mm, metric = typed_in == "mm", made_in(shaft, typed_in) == "mm"          # (what is usual goes by the shaft: 20 mm or 3/4 in, whichever unit it is typed in)
 one, said, _ = typed(typed_in)
+MM = typed("mm")[0]
+length = lambda v: f"{ceil(v / MM - 1e-6)} mm" if metric else f"{ceil(v / 0.125 - 1e-6) * 0.125:g} in"          # a screw's, as it is sold          # noqa: E731
 row = clamp_for(shaft, typed_in)          # (CLAMPS in machine_parts.py)
-need(row and shaft >= (5 if mm else 0.2), "from 5 to 50 mm" if mm else "from 0.2 to 2 in", "shaft")
+need(row and shaft * one >= 5 * MM - 1e-6, "from 5 to 50 mm" if mm else "from 0.2 to 2 in", "shaft")
 D = shaft * one
 screw, slit, grub = row
 (big, hole, head, sink), grub_big = screw_room(screw), screw_room(grub)[0]
@@ -34,7 +38,7 @@ set_screw, half = make.startswith("ring"), "half" in make
 # ---------------------------------------------------------------- how big: about as makers have them
 at = 0 if set_screw else D / 2 + hole / 2 + max(0.03, 0.02 + 0.015 * D)           # how far the clamping screw is from the shaft's middle
 least = D + 2 * max(0.08, 0.6 * grub_big) if set_screw else 2 * (at + head / 2) - 0.05          # the head may stand out of the round a little
-step, thin = (2 * one, one) if mm else (0.0625, 0.03125)          # diameters and widths go up in these steps
+step, thin = (2 * MM, MM) if metric else (0.0625, 0.03125)          # diameters and widths go up in these steps
 if sizes == "own":
     R, long = own_wide * one / 2, own_long * one
 else:
@@ -72,7 +76,7 @@ if not half:
 if not set_screw:
     # the socket head: as wide as its room less the play, as high as it is thick
     turns = 2 * max(R, hypot(seat + big, at + 0.75 * big))
-    say_note(f"Screw: {screw}, about {said(ceil((seat + sqrt(max(0.01, R * R - at * at)) * 0.9 - big) / (one if mm else 0.125)) * (one if mm else 0.125))} long under its head. The collar turns in a circle of {said(turns)}.")
+    say_note(f"Screw: {screw}, about {length(seat + sqrt(max(0.01, R * R - at * at)) * 0.9 - big)} long under its head. The collar turns in a circle of {said(turns)}.")
 if half:
     say_note("Make two of it: turned half round, the same piece is the other half. For a bore that is really round, screw the two together with a shim as thick as the gap and finish the bore then.")
 break_edges(min(0.01, 0.02 * long))

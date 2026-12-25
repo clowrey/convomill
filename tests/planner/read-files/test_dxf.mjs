@@ -283,14 +283,22 @@ test('what was asked is found again in the script, also after its numbers were c
   assert.equal(readAgain(parseDxf(bytes), s).plate.groups.length, d.plate.groups.length);
 });
 
-test('read in another unit, or turned: what was typed stays where it still fits', () => {
+test('read in another unit, or turned: what was typed stays as long as it was, where it still fits', () => {
   const d = readDxf(new TextEncoder().encode(file(box(0, 0, 20, 30) + circle(5, 5, 2) + box(8, 8, 5, 5), { units: null })));
   Object.assign(d.asked, { thickness: '6' });
   d.asked.ways.pocket = { way: 'depth', depth: '2' };
   readAs(d, { turn: 0 });
   assert.deepEqual([d.plate.size, d.asked.thickness, d.asked.ways.pocket.depth], [[20, 30], '6', '2']);
   readAs(d, { unit: d.units === 'mm' ? 'inch' : 'mm', turn: null, outline: null });
-  assert.deepEqual([d.plate.turn, d.asked.thickness, d.asked.ways.pocket.way], [90, '1/4', 'through']);
+  // (what was typed is as deep as it was; a thickness that nobody typed is the usual one of that unit)
+  assert.deepEqual([d.units, d.plate.turn, d.asked.thickness, d.asked.ways.pocket], ['inch', 90, '1/4', { way: 'depth', depth: '0.0787' }]);
+  Object.assign(d, { size: ['', '31 1/2', ''], broken: '0.01' });
+  d.asked.thickness = '1/2';
+  delete d.asked.taken;
+  readAs(d, { unit: 'mm', turn: null, outline: null });
+  assert.deepEqual([d.asked.thickness, d.asked.ways.pocket.depth, d.size, d.broken], ['12.7', '2', ['', '800.1', ''], '0.254']);
+  readAs(d, { unit: 'inch', turn: null, outline: null });
+  assert.deepEqual([d.asked.thickness, d.size[1], d.broken], ['1/2', '31 1/2', '0.01']);
 });
 
 test('the fields on the card', () => {

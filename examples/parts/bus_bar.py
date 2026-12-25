@@ -64,7 +64,7 @@ else:
 
 # ---------------------------------------------------------------- the bolts: as thick as goes well with the width
 if bolt == "usual":
-    steps = [(14, "M5"), (19, "M6"), (24, "M8"), (35, "M10"), (999, "M12")] if bars == "mm" or size_by == "own" and one == 1 else [(14, "#10-32"), (22, "1/4-20"), (30, "3/8-16"), (999, "1/2-13")]
+    steps = [(14, "M5"), (19, "M6"), (24, "M8"), (35, "M10"), (999, "M12")] if bars == "mm" or size_by == "own" and made_in(own_wide, typed_in) == "mm" else [(14, "#10-32"), (22, "1/4-20"), (30, "3/8-16"), (999, "1/2-13")]
     bolt = next(b for w, b in steps if wide < w)
 q = screw(bolt)
 need(wide >= q.hole + 5, f"too thick for a bar {said(wide)} wide", "bolt")

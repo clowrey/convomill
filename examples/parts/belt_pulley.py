@@ -39,6 +39,8 @@ hole_circle = 30        # Circle, diameter
 # More: How the grooves are made
 cutter = "the biggest that fits"          # End mill for the grooves: the biggest that fits | 6 mm | 5 mm | 4 mm | 3 mm | 2.5 mm | 2 mm | 1.5 mm | 1 mm | 1/4 | 3/16 | 1/8 | 7/64 | 3/32 | 5/64 | 1/16
 
+# typed_in is for: bore, hub_wide, hub_long, hole_wide, hole_circle
+
 part = belt_pulley(teeth, belt, belt_wide, cutter, flanges, typed_in, make=make,
                    bore=bore, bore_fit=bore_fit, keyway=keyway, screws=screws, hub=hub, hub_wide=hub_wide, hub_long=hub_long, holes=holes, hole_count=hole_count, hole_wide=hole_wide, hole_circle=hole_circle)
 setup("top", origin="center")

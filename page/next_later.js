@@ -21,6 +21,7 @@ export const newBuild = (units) => build.now.newBuild(units);
 export const isBegun = (d) => build.now.isBegun(d);
 export const pythonOf = (...a) => build.now.pythonOf(...a);
 export const plateSize = (d) => build.now.plateSize(d);
+export const linesInBlock = (d) => build.now.linesInBlock(d);
 export const stopping = (d) => build.now.stopping(d);
 export const warnings = (d) => build.now.warnings(d);
 export const buildBox = (...a) => build.now.buildBox(...a);

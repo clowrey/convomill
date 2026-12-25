@@ -153,6 +153,11 @@ test('the page is loaded anew while the size is asked: the photo and all that wa
     const store = new Map(), draft = createDraft({ get: (k, v) => store.get(k) ?? v, set: (k, v) => store.set(k, v) }), a = begin();
     await a.photo.take(a.file);
     a.field('thick').type('1/4');
+    // the part in mm meanwhile: what is typed of the photo is as long as it was, and comes back as it was typed
+    a.press(a.box, 'mm');
+    assert.deepEqual([a.d.units, a.field('thick').value], ['mm', '6.35']);
+    a.press(a.box, 'in');
+    assert.deepEqual([a.d.units, a.field('thick').value], ['inch', '1/4']);
     a.row().querySelector('[data-sheet="legal"]').fire('click');
     assert.equal(isBegun(a.d), true, 'a photo alone is worth keeping');
     assert.match(stopping(a.d).text, /^Say how big the photo is first/, 'Make it does not make the plate that was there before');
@@ -202,4 +207,67 @@ test('a corner that slipped a little goes back to the sheet; the same one moved 
   near(end()[0], was[0], 0.6); near(end()[1], was[1], 0.6);
   await slip(-5);
   near(end()[0], was[0] - 5, 0.6);
+});
+
+test('as thick as the plate: said where it is asked, laid anew when the plate is typed, and neither number takes the place of the other', async () => {
+  const c = begin(), form = c.d.form, plate = () => c.box.querySelector('[data-key="-1.t"]');
+  plate().type('1/4');
+  await c.photo.take(c.file);
+  assert.deepEqual([c.field('thick').value, c.field('thick').placeholder], ['', '0.25']);
+  assert.match(c.row().textContent, /The part counts as 0\.25 in thick, as the plate is\. Its face looks 1\.\d percent bigger/);
+  c.press(c.row(), 'Use it');
+  await until('the edges', () => c.photo.found && !c.photo.busy);
+  assert.deepEqual([form.plate.t, form.photo.thick, form.photo.own], ['1/4', 6.35, false]);
+  // another plate: the photo goes along, a moment after the last letter, and that is said when something was traced
+  const wide = () => { const xs = c.photo.found.find((q) => q.inside < 0).pts.map((p) => p[0]); return Math.max(...xs) - Math.min(...xs); }, was = wide(), list = c.photo.found;
+  form.plate.read = 'w=6:6.01';
+  plate().type('1'); plate().type('1.0');
+  await until('laid anew', () => c.photo.found && c.photo.found !== list && !c.photo.busy);
+  assert.equal(form.photo.thick, 25.4);
+  assert.ok(wide() < 0.97 * was, `${wide()} is not smaller than ${was}`);
+  assert.match(c.win.said.at(-1), /laid anew, for a part as thick as that\. What was traced before keeps its old numbers/);
+  // one of the photo's own: the plate keeps what was typed for it, and that is said; from then on each has its own
+  c.press(c.row(), 'Its size'); await later();
+  assert.equal(c.field('thick').value, '');
+  c.field('thick').type('0.5');
+  c.press(c.row(), 'Use it'); await later();
+  assert.deepEqual([form.plate.t, form.photo.thick, form.photo.own], ['1.0', 12.7, true]);
+  assert.match(c.win.said.at(-1), /The plate stays 1 in thick, as you typed it/);
+  await until('the edges once more', () => c.photo.found && !c.photo.busy);
+  plate().type('0.75'); await later(20);
+  assert.deepEqual([form.plate.t, form.photo.thick], ['0.75', 12.7]);
+  // emptied, it is as the plate is again
+  c.press(c.row(), 'Its size'); await later();
+  assert.equal(c.field('thick').value, '0.5');
+  c.field('thick').type(''); c.press(c.row(), 'Use it'); await later();
+  assert.deepEqual([form.photo.own, +form.photo.thick.toFixed(2)], [false, 19.05]);
+});
+
+test('the size form stays under the hand: another thickness is laid once it is shut, and what was said with Use it is laid at once', async () => {
+  const c = begin(), form = c.d.form, plate = () => c.box.querySelector('[data-key="-1.t"]'), settled = async () => until('the edges', () => c.photo.found && !c.photo.busy);
+  await c.photo.take(c.file);
+  c.press(c.row(), 'Use it');
+  await settled();
+  // "Its size" right after a letter in the plate's field, and typed in for longer than the photo waits
+  let list = c.photo.found;
+  plate().type('1/4'); await later(20);
+  c.press(c.row(), 'Its size'); await later();
+  const field = c.field('thick');
+  for (const text of ['0', '0.', '0.1', '0.12']) { field.type(text); await later(250); assert.ok(c.field('thick') === field, `gone at ${text}: ${c.row().textContent.slice(0, 60)}`); }
+  assert.ok(c.photo.found === list, 'nothing is laid behind the form');
+  // the plate typed while the form is open: neither
+  plate().type('3/8'); await later(800);
+  assert.ok(c.field('thick') === field, 'gone with the plate');
+  // used: at once, and there is no form to press before that is done
+  c.press(c.row(), 'Use it'); await later(20);
+  assert.ok(c.photo.busy || c.photo.found !== list, 'laid at once');
+  await settled();
+  assert.deepEqual([+form.photo.thick.toFixed(3), form.photo.own, form.plate.t], [3.048, true, '3/8']);
+  // shut without a word: what the plate says is laid then
+  c.press(c.row(), 'Its size'); await later(); c.field('thick').type(''); c.press(c.row(), 'Use it'); await later(20); await settled();
+  list = c.photo.found;
+  plate().type('1/2'); await later(20); c.press(c.row(), 'Its size'); await later(800);
+  assert.ok(c.photo.found === list);
+  c.photo.escape(); await until('laid anew', () => c.photo.found && c.photo.found !== list && !c.photo.busy);
+  assert.equal(form.photo.thick, 12.7);
 });

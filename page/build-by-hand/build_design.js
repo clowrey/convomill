@@ -10,6 +10,7 @@ import { halves, pointsOf, pointAt } from '../../planner/read-files/dxf.js';
 import { isDrill, pictureOf } from '../../planner/read-files/dxf_design.js';
 import { awayFree, facePoints, freeFigure, innerOf, loopOfFree, nodesOf, pathOver, pathTimes } from './build_free.js';
 import { typedLength } from '../../planner/read-program/next_steps.js';
+import { turnField, turnedText } from '../part/both_units.js';
 import { photoOf, readIn, remark } from '../photo/photo_notes.js';
 import { OWN, WAYS, fontLines, fontList, fontsIn, fontsOf, isSign, pictureOfText, roomOf, saysOfText, sizesFor, wrongWith } from './build_text.js';
 import { SCREWS, THREADS } from '../../planner/holes/screw_sizes.js';
@@ -741,16 +742,17 @@ export function copyShape(form, i) {
   return there.find((q) => isClear(form, q)) || there[0];
 }
 export const LENGTHS = new Set(['w', 'h', 'r', 'dia', 't', 'x', 'y', 'gap', 'gx', 'gy', 'circle', 'ix', 'iy', 'fit', 'hole', 'head', 'sink', 'flat', 'depth', 'up', 'height', 'shaft', 'under', 'open', 'inner', 'long']);
-/** the same part with its numbers in the other unit, as good as they can be written */
-export function inUnits(form, units) {
+/** The same part with its numbers in the other unit. was: what was typed in its fields before, a Map that is kept from one time to the next (turnField() in both_units.js): so it comes back as it was typed */
+export function inUnits(form, units, was = new Map()) {
   if (units === form.units) return form;
   const out = structuredClone(form), k = units === 'mm' ? 25.4 : 1 / 25.4;
-  const say = (v) => String(+(v * k).toFixed(units === 'mm' ? 2 : 4));
-  const turn = (from, to) => { if (from.path) to.path = pathTimes(from.path, k); if (from.read) to.read = readIn(from, (q) => (q === '1' ? q : say(Number(q)))); for (const [key, text] of Object.entries(from)) if (LENGTHS.has(key) && !(isMade(from) && /[a-z]\s*$/i.test(text))) { const v = typed(text, form.units); if (v !== null) to[key] = say(v); } };
+  const say = (v) => turnedText(v, form.units, units);
+  const turn = (from, to, i) => { if (from.path) to.path = turnField(was, `${i}.path`, from.path, form.units, units, (t) => t, (t) => pathTimes(t, k)); if (from.read) to.read = readIn(from, (q) => (q === '1' ? q : say(Number(q)))); for (const [key, text] of Object.entries(from)) if (LENGTHS.has(key) && !(isMade(from) && /[a-z]\s*$/i.test(text))) to[key] = turnField(was, `${i}.${key}`, text, form.units, units, typed); };
   out.units = units;
-  // (nothing typed yet: the other unit's own round numbers)
-  if (JSON.stringify(form.plate) === JSON.stringify(newForm(form.units).plate)) out.plate = newForm(units).plate; else turn(form.plate, out.plate);
-  form.shapes.forEach((s, i) => turn(s, out.shapes[i]));
+  // (nothing typed and nothing on it yet: the other unit's own round numbers. Else the part stays the one it is)
+  if (!form.shapes.length && JSON.stringify(form.plate) === JSON.stringify(newForm(form.units).plate)) out.plate = newForm(units).plate; else turn(form.plate, out.plate, -1);
+  if (form.plate.typed && form.plate.typed === String(form.plate.t).trim()) out.plate.typed = out.plate.t;
+  form.shapes.forEach((s, i) => turn(s, out.shapes[i], i));
   return out;
 }
 /** places counted from the left front corner ('corner') or from the 'middle': the part stays as it is, its numbers change */
@@ -950,7 +952,7 @@ const bySide = (all) => SIX.flatMap(([on]) => all.filter((q) => q.on === on));
 function slim(form) {
   const of = (s, from) => Object.fromEntries(asks(form, s).filter((q) => String(from[q.key] ?? '').trim()).map((q) => [q.key, String(from[q.key]).trim()]));
   const all = (s, from) => ({ ...of(s, from), ...(from.read ? { read: from.read } : {}) });
-  return { units: form.units, from: form.from, plate: all(null, form.plate), shapes: form.shapes.map((s) => (isOwn(s) ? slimOwn(form, s) : { kind: s.kind, ...(sideOf(s) === 'top' ? {} : { on: s.on }), ...(isMade(s) ? { row: s.row } : {}), ...all(s, s) })), ...(form.photo ? { photo: form.photo } : {}) };
+  return { units: form.units, from: form.from, plate: { ...all(null, form.plate), ...(form.photo && form.plate.typed ? { typed: form.plate.typed } : {}) }, shapes: form.shapes.map((s) => (isOwn(s) ? slimOwn(form, s) : { kind: s.kind, ...(sideOf(s) === 'top' ? {} : { on: s.on }), ...(isMade(s) ? { row: s.row } : {}), ...all(s, s) })), ...(form.photo ? { photo: form.photo } : {}) };
 }
 /** A mark of a script without its numbers and engraved texts, its form and where the block's zero is: as long as it is the same, nobody
  *  has changed the Python in other ways than the fields on the page do */
@@ -966,8 +968,13 @@ export const isBuilt = (script) => String(script).startsWith(HEAD);
 export function readScript(script) {
   const s = String(script), m = isBuilt(s) && s.match(/^# form (\w+): (\{.*\})$/m);
   if (!m || markOf(s) !== m[1]) return null;
-  let form = null;
-  try { form = whole({ ...JSON.parse(m[2]), fonts: fontsIn(s) }); } catch { /* no form */ }
+  let raw = null, form = null;
+  try { raw = JSON.parse(m[2]); form = readForm(raw, s); } catch { /* no form */ }
+  return form && olderForm(form, raw, s, m[1]);
+}
+/** its form with the numbers and texts as they stand in the script */
+function readForm(raw, s) {
+  const form = whole({ ...raw, fonts: fontsIn(s) });
   if (!form) return null;
   const { all } = look(form), texts = [...s.matchAll(/^(?:engrave|carve_text|part -= text_pocket)\("((?:[^"\\\n]|\\.)*)"/gm)].map((q) => q[1].replace(/\\(.)/g, (_all, c) => (c === 'n' ? '\n' : c)));
   const read = (name) => { const q = s.match(new RegExp(`^${name}[ \\t]*=[ \\t]*([-+]?(?:\\d+\\.?\\d*|\\.\\d+))[ \\t]*#`, 'm')); return q ? Number(q[1]) : null; };
@@ -978,6 +985,14 @@ export function readScript(script) {
     take(q, q, `${base}_`);
     if (q.kind === 'text' && texts.length) q.text = texts.shift();
   }
+  return form;
+}
+/** A form of an older page may not say a choice that is asked now: that is the one with which the same script comes out again, where there is one */
+function olderForm(form, raw, s, mark) {
+  const same = (f) => { try { return markOf(buildScript(f)) === mark; } catch { return false; } };
+  const open = form.shapes.flatMap((q, i) => (isOwn(q) ? [] : asks(form, q).filter((o) => o.kind === 'pick' && !(o.key in raw.shapes[i])).map((o) => ({ i, key: o.key, list: o.list }))));
+  if (!open.length || same(form)) return form;
+  for (const { i, key, list } of open) for (const [v] of list) { const f = readForm({ ...raw, shapes: raw.shapes.map((q, n) => (n === i ? { ...q, [key]: v } : q)) }, s); if (f && same(f)) return f; }
   return form;
 }
 /** A form from somewhere else (a script, the browser's store) with all it needs; null: it is none */
@@ -992,10 +1007,12 @@ export function whole(raw) {
     if (isOwn(o)) { const own = wholeOwn(o, texts); if (!own) return null; form.shapes.push(own); continue; }
     const row = o && o.kind === 'made' ? cleanRow(o.row) : null;
     if (!o || !(row || Object.hasOwn(KINDS, o.kind))) return null;
-    const first = row ? newMade(form, row, { T: 1, mid: [0, 0] }) : newShape(o.kind, seenAs({ ...form, shapes: [] }, o)), s = { ...first, ...Object.fromEntries(['r', 'angle', 'first'].filter((q) => q in first).map((q) => [q, ''])), ...texts(o) };
+    const first = row ? newMade(form, row, { T: 1, mid: [0, 0] }) : newShape(o.kind, seenAs({ ...form, shapes: [] }, o)), said = texts(o), s = { ...first, ...said };
     // a choice there is no more: the first one there is
     for (const [key, list] of [['lay', ['one', 'row', 'grid', 'circle', 'corners']], ['type', ['drill', 'thread', 'ream', 'cbore', 'csink']], ['where', SIDES.map(([w]) => w)]]) if (key in first && !list.includes(s[key])) s[key] = list[0];
     for (const q of asks(form, s)) if (q.kind === 'pick' && !q.list.some(([v]) => v === s[q.key])) s[q.key] = q.list[0][0];
+    // slim() leaves out what is empty: a field that may be empty and is not said was empty. What a new shape has there would be a hole or a corner that the part has not
+    for (const q of asks(form, s)) if (q.none !== undefined && !(q.key in said)) s[q.key] = '';
     if (s.font === OWN) s.font = 'Sans';
     if (sideOf(s) === 'top') delete s.on;
     form.shapes.push(s);

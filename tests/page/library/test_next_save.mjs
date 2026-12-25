@@ -87,10 +87,13 @@ test('on the whole page', async (t) => {
     assert.deepEqual([main.dataset.begun, field().value], [undefined, '2.345']);
     $('b-lib').click(); await soon(50);
     assert.equal(sheet.hidden, true, 'a look into the library asks nothing');
+    // (from the last section: the one that is opened begins with the part all the same)
+    document.querySelector('[data-level="gcode"]').click();
     await open(other);
     assert.equal(sheet.hidden, false);
     sheet.querySelector('form').onsubmit({ preventDefault() {} });
     await until(() => name() !== was);
+    assert.deepEqual([main.dataset.view, main.dataset.section, localStorage.getItem('next.section')], ['make', 'idea', 'idea']);
     assert.deepEqual((await waits(file)).set, (await waits(file)).saved);
     // and back: one press, with what was typed, and it counts as saved
     assert.equal($('before').textContent, `Before: ${was}`);

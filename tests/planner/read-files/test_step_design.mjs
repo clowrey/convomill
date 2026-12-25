@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { onlySpecks, thinLeft, openLeft, turnedPart, sideFacing, SIDES, fitsBetter, onlyCorners, cornerRadius, workElsewhere, workLeft, tooBig, blockAround, blockSize, underPart, nameFor, sideChoice, stepScript, stepUnits, turnedBounds, waysToLie } from '../../../planner/read-files/step_design.js';
+import { onlySpecks, thinLeft, openLeft, turnedPart, sideFacing, SIDES, fitsBetter, onlyCorners, cornerRadius, workElsewhere, workLeft, tooBig, blockAround, blockRound, roundAgain, roundFor, roundIn, blockSize, underPart, nameFor, sideChoice, stepScript, stepUnits, turnedBounds, waysToLie } from '../../../planner/read-files/step_design.js';
 
 // a part as mill.py's collect() gives it, from boxes of triangles: [x0 y0 z0 x1 y1 z1, inside out?, sides left out]
 function shape(boxes) {
@@ -80,6 +80,56 @@ test('the block round the part', () => {
   const r = blockAround(b, [25.4, 12, 5], 'mm');
   assert.deepEqual(r.origin.map((v) => +v.toFixed(6)), [-12.7, -6, 5]);
   assert.deepEqual(r.block.max.map((v) => +v.toFixed(6)), [1, +(12 / 25.4).toFixed(6), 0]);
+});
+
+test('the block a program was made in stays round the part when it is made again', () => {
+  const at = (origin) => `units("inch")\n\nsetup("top", origin=${origin})\n`, wp = { min: [-0.25, -0.25, -0.8], max: [4.75, 4.75, 0.06] }, near = (a, b) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 1e-5, `${a} ${b}`));
+  const r = blockRound(at('"corner"'), [4.5, 4.5, 0.75], wp, 'inch');
+  assert.deepEqual(r, { origin: 'corner', units: 'inch', part: [4.5, 4.5, 0.75], size: ['5', '5', '0.86'], block: wp, plate: '' });
+  assert.equal(roundAgain(r, [4.5, 4.5, 0.75], 'inch'), r);
+  const more = roundAgain(r, [6, 4.5, 1], 'inch');          // as much more than the part as before
+  assert.deepEqual([more.size, more.part], [['6.5', '5', '1.11'], [6, 4.5, 1]]);
+  near(more.block.min, [-0.25, -0.25, -1.05]);
+  near(more.block.max, [6.25, 4.75, 0.06]);
+  const mm = blockRound(at('"center"'), [60, 40, 20], { min: [-31 / 25.4, -21 / 25.4, -21 / 25.4], max: [31 / 25.4, 21 / 25.4, 1 / 25.4] }, 'mm');
+  assert.deepEqual([mm.size, mm.origin], [['62', '42', '22'], 'center']);
+  near(roundAgain(mm, [80, 40, 20], 'mm').block.max, [41 / 25.4, 21 / 25.4, 1 / 25.4]);
+  // as big as the part, its own corner is the zero, smaller than the part, or none
+  assert.equal(blockRound(at('"corner"'), [5, 4, 1], { min: [0, 0, -1], max: [5, 4, 0] }, 'inch'), null);
+  assert.equal(blockRound(at('(-0.25, -0.25, 0.06)'), [4.5, 4.5, 0.75], wp, 'inch'), null);
+  assert.equal(blockRound(at('"corner"'), [5, 4.5, 0.75], wp, 'inch'), null);
+  assert.equal(blockRound(at('"corner"'), [4.5, 4.5, 0.75], null, 'inch'), null);
+});
+
+test('the block round the part is the same metal in the other unit, and back again', () => {
+  const wp = { min: [-0.25, -0.25, -0.8], max: [4.75, 4.75, 0.06] }, r = blockRound('\nsetup("top", origin="corner")', [4.5, 4.5, 0.75], wp, 'inch'), mm = roundIn(r, 'mm');
+  assert.deepEqual([mm.size, mm.block, mm.units], [['127', '127', '21.844'], wp, 'mm']);
+  assert.equal(roundAgain(mm, [114.3, 114.3, 19.05], 'mm'), mm);
+  assert.deepEqual(roundIn(mm, 'inch').size, r.size);
+  // the part's own sizes are rounded in the other unit: the rim stays
+  assert.deepEqual(roundAgain(mm, [114, 114.3, 19], 'mm').size, ['126.7', '127', '21.794']);
+  // a drawing that is read in the other unit, and whose thickness is still to be typed
+  assert.equal(roundAgain(r, [4.5, 4.5, NaN], 'inch'), r);
+  assert.deepEqual(roundAgain(r, [114.3, 114.3, NaN], 'mm').size, mm.size);
+});
+
+test('several out of one plate: the plate is not the block round one part', () => {
+  const at = '\nsetup("top", origin="corner")', part = [2.5, 2, 0.5], plate = { min: [0, 0, -0.5], max: [4.5, 6.75, 0] }, thick = { min: [0, 0, -0.8], max: [4.5, 6.75, 0.06] }, two = { way: 'plate', nx: 1, ny: 2, count: 2, given: false };
+  // worked out: it is worked out again
+  assert.equal(blockRound(at, part, plate, 'inch', two), null);
+  // the same, of thicker metal: that is kept, and nothing is said of its width
+  const r = blockRound(at, part, thick, 'inch', two), more = roundAgain(r, [2.5, 3, 0.5], 'inch');
+  assert.deepEqual([r.plate, r.size, more.size], ['free', ['', '', '0.86'], ['', '', '0.86']]);
+  assert.deepEqual(roundFor(more, two), { origin: 'corner', block: { min: [0, 0, -0.8], max: [2.5, 3, 0.06] } });
+  // typed: it stays as wide as it is, and the zero at its corner
+  const typed = blockRound(at, part, plate, 'inch', { ...two, given: true }), wider = roundAgain(typed, [2.5, 3, 0.75], 'inch');
+  assert.deepEqual([typed.plate, typed.size, wider.size], ['typed', ['4.5', '6.75', '0.5'], ['4.5', '6.75', '0.75']]);
+  assert.deepEqual(roundFor(wider, two), { origin: 'corner', block: { min: [0, 0, -0.75], max: [4.5, 6.75, 0] } });
+  assert.deepEqual(roundFor(wider, null).block, { min: [0, 0, -0.75], max: [2.5, 3, 0] });
+  // in vises there is a block round each of them; and the rim of one is no plate for two
+  const rim = { min: [-0.25, -0.25, -0.55], max: [2.75, 2.25, 0.06] }, one = blockRound(at, part, rim, 'inch'), vises = blockRound(at, part, rim, 'inch', { way: 'vises', nx: 2, ny: 1, count: 2 });
+  assert.deepEqual(vises, one);
+  assert.deepEqual([roundFor(one, null).block, roundFor(one, { way: 'vises' }).block, roundFor(one, two).block], [rim, rim, { min: [0, 0, -0.55], max: [2.5, 2, 0.06] }]);
 });
 
 test('how a drawing lies under a program that is there', () => {

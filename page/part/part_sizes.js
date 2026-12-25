@@ -9,6 +9,7 @@
 // what somebody typed is a Map id -> text.
 
 import { heldRound } from '../../planner/sides/part_piece.js';
+import { UNIT, createTurning, shownIn } from './both_units.js';
 
 const short = (v) => String(+Number(v).toFixed(4));
 const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -42,7 +43,14 @@ const quoted = (s) => `"${String(s).replace(/\\(?!n)|"/g, '\\$&').replace(/[\r\n
 /** the engravings with a text of their own in a line of code: visit(the text as it is written) -> what to write instead */
 const eachMark = (line, visit) => (/^\s*#/.test(line) ? line : line.replace(MARK, (_all, before, call, text) => before + call + visit(text)));
 
+/** the groups of a script's sizes. A number with more places than somebody types (one that was turned over from the other unit) is shown shorter: then `exact` is all of it */
 export function scriptSizes(script) {
+  const groups = rowsOf(script), cells = groups.flatMap((g) => g.rows.flatMap((r) => r.cells)), long = cells.filter((c) => !c.words && /\.\d{7,}$/.test(c.text));
+  if (long.length) for (const u of cells.filter((c) => c.pick && UNIT[c.text])) for (const id of sizesTypedIn(script, u.id)) { const c = long.find((q) => q.id === id); if (c) Object.assign(c, { exact: Number(c.text), text: shownIn(Number(c.text), u.text) }); }
+  for (const c of long) if (c.exact === undefined) Object.assign(c, { exact: Number(c.text), text: String(+Number(c.text).toFixed(5)) });
+  return groups;
+}
+function rowsOf(script) {
   const groups = [];
   if (/^def build_part\(/m.test(String(script || ''))) return groups;       // written from a list of features: its numbers stand in the lines
   const seen = new Set();
@@ -68,30 +76,58 @@ export function scriptSizes(script) {
   return groups;
 }
 
-/** the lengths that a choice of mm or inch is for, as a line of the script says: "# typed_in is for: high, long; measured is for: pressure" -> [ids] */
+/** The lengths that a choice of mm or inch is for, as a line of the script says: "# typed_in is for: high, long; measured is for: pressure" -> [ids]. Every maker in examples/parts says it so, once.
+ *  A part that was kept before they did: all its numbers but those whose words say that they are something else (LIKE) */
 export function sizesTypedIn(script, id) {
-  const m = String(script || '').match(new RegExp(`^#.*?\\b${id} is for: *([\\w ,]+)`, 'm'));
-  return m ? m[1].split(',').map((q) => q.trim()).filter(Boolean) : [];
+  const s = String(script || ''), m = s.match(new RegExp(`^#.*?\\b${id} is for: *([\\w ,]+)`, 'm'));
+  if (m) return m[1].split(',').map((q) => q.trim()).filter(Boolean);
+  return /^#.*?\b\w+ is for: /m.test(s) ? [] : olderLengths(s, id);
 }
-const UNIT = { mm: [1, 2], inch: [25.4, 3], bar: [1, 2], psi: [0.0689476, 1] }, SAME = [['mm', 'inch'], ['bar', 'psi']];          // [so big, digits]
-/** a number in the other unit; null: these two are not units of the same thing. as: how the script has it in that unit, which it is again when it comes back */
-export function inOtherUnit(v, from, to, as) {
-  if (from === to || !SAME.some((q) => q.includes(from) && q.includes(to))) return null;
-  if (as !== undefined && inOtherUnit(as, to, from) === v) return as;
-  return +(v * UNIT[from][0] / UNIT[to][0]).toFixed(UNIT[to][1]);
+const LIKE = /how many|so many|^teeth$|^(?:teeth|leaves) of|slots between|degrees|\bangle\b|\bfor$|\bfor,|module|, mm\b|inches|in a (?:leaf|row)|watts|pressure|^rows?$|^amperes/i;
+function olderLengths(script, id) {
+  const groups = rowsOf(script), all = groups.flatMap((g) => g.rows.map((r) => ({ ...r, title: g.title, c: r.cells[0], g }))), units = all.filter((r) => r.c.pick && r.c.pick.length === 2 && ['mm', 'inch'].every((u) => r.c.pick.includes(u)) && /typed in$/i.test(r.label)), mine = units.find((r) => r.c.id === id);
+  if (!mine) return [];
+  // (a group with a choice of its own is for that one)
+  return all.filter((r) => !r.c.words && (!LIKE.test(r.label) || /^at 0 degrees$/i.test(r.label)) && !/, mm\b|inches|degrees/i.test(r.title) && (units.find((u) => u.g === r.g) || units[0]) === mine).map((r) => r.c.id);
+}
+/** the script with that choice turned to the other unit, and with it the numbers that are typed in it: the same part */
+export function turnScript(script, id, to) {
+  const cells = scriptSizes(script).flatMap((g) => g.rows.flatMap((r) => r.cells)), unit = cells.find((c) => c.id === id), t = createTurning(), values = new Map([[id, to]]);
+  if (!unit || !unit.pick || !unit.pick.includes(to) || unit.text === to) return script;
+  for (const q of sizesTypedIn(script, id)) { const c = cells.find((x) => x.id === q), text = c && t.turn(c, c.text, unit.text, to); if (text) values.set(q, t.value(c, text)); }
+  return resizeScript(script, values);
 }
 
+/** five places, but all of a number that was turned over from the other unit (inOtherUnit()) */
+const written = (v) => String(v === +v.toFixed(9) ? v : +v.toFixed(5));
+/** how a maker's Python looked while it still took what is usual by the unit: the steps of its sizes, the key, the screws */
+const BY_UNIT = (id) => new RegExp(`\\bstep = typed\\(${id}\\)|^mm = ${id} == "mm"|\\bone == 1\\b`, 'm');
+/** A part that was kept with such Python, whose unit is changed: it is still the same part, since its lengths go on into the rest of its Python in the unit it was made in (as_made() in machine_parts.py) */
+function keptAsMade(script, values) {
+  if (![...values.values()].some((v) => v === 'mm' || v === 'inch')) return script;
+  const cells = rowsOf(script).flatMap((g) => g.rows.flatMap((r) => r.cells)), at = (id) => cells.find((c) => c.id === id), lines = script.split('\n');
+  for (const unit of cells.filter((c) => c.pick && values.has(c.id) && values.get(c.id) !== c.text && ['mm', 'inch'].every((u) => c.pick.includes(u)))) {
+    if (!BY_UNIT(unit.id).test(script) || /\b(?:made_in|key_for|as_made)\(/.test(script)) continue;
+    const all = sizesTypedIn(script, unit.id).filter(at), by = all.find((id) => /^(bore|shaft|axle)/.test(id)) || all[0], names = [unit.id, by, ...all.filter((id) => id !== by)].join(', ');
+    if (!by) continue;
+    let i = Math.max(...[unit.id, ...all].map((id) => lines.findIndex((l) => new RegExp(`^${id}[ \\t]*=`).test(l)))) + 1;
+    // (after all the sizes that stand there: they stay one group)
+    while (i < lines.length && (choiceIn(lines[i]) || LINE.test(lines[i]) || TEXT.test(lines[i]))) i += 1;
+    lines.splice(i, 0, `${names} = as_made("${unit.text}", ${at(by).text}, ${names})          # what is usual stays as it was made`);
+  }
+  return lines.join('\n');
+}
 /** the script with other numbers and texts in those lines; values: Map name -> number or text */
 export function resizeScript(script, values) {
   const done = new Set();
   let n = 0;
-  return String(script).split('\n').map((line0) => {
+  return keptAsMade(String(script), values).split('\n').map((line0) => {
     const line = eachMark(line0, (text) => { const id = `engrave ${n++}`; return values.has(id) ? quoted(values.get(id)) : text; });
     const pick = choiceIn(line), t = line.match(TEXT), m = pick ? [line, pick.id] : line.match(LINE) || (t && isMarked(script, t[1]) ? t : null);
     if (!m || done.has(m[1]) || !values.has(m[1])) return line;
     done.add(m[1]);
     if (pick) return pick.put(values.get(m[1]));
-    return m[1] + m[2] + (m === t ? quoted(values.get(m[1])) : String(+values.get(m[1]).toFixed(5))) + m[4];
+    return m[1] + m[2] + (m === t ? quoted(values.get(m[1])) : written(values.get(m[1]))) + m[4];
   }).join('\n');
 }
 

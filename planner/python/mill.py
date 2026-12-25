@@ -32,9 +32,9 @@ import re
 import sign_text
 import stick_font
 from gear_teeth import belt_pulley, clock_wheel, gear_rack, ring_gear, spur_gear
-from machine_parts import KEYS_INCH, KEYS_MM, around, bolt_circle, bolt_pattern, clamp_for, cord, curve_face, key_reach, key_room, keyed_bore, opening, opening_room, port, port_hole, screw, screw_hole, screw_room, typed, usual_key
+from machine_parts import KEYS_INCH, KEYS_MM, around, as_made, bolt_circle, bolt_pattern, clamp_for, cord, curve_face, key_for, key_reach, key_room, keyed_bore, made_in, opening, opening_room, port, port_hole, screw, screw_hole, screw_room, typed, usual_key
 
-__all__ = ["units", "need", "size_to_check", "say_note", "spur_gear", "ring_gear", "gear_rack", "clock_wheel", "belt_pulley", "typed", "screw_room", "usual_key", "key_reach", "key_room", "keyed_bore", "bolt_circle", "bolt_pattern", "around", "curve_face", "screw", "screw_hole", "clamp_for", "KEYS_INCH", "KEYS_MM", "cord", "opening", "opening_room", "port", "port_hole", "show", "step", "tapped_hole", "reamed_hole", "circlip_groove", "thread_holes", "ream_holes", "break_edges", "tolerance", "hold_size", "fit", "tol", "engrave", "engrave_lines", "carve", "carve_text", "text_pocket", "own_font", "drawn_face", "look_at", "setup", "vise", "clamp", "soft_jaws", "plate"]
+__all__ = ["units", "need", "size_to_check", "say_note", "spur_gear", "ring_gear", "gear_rack", "clock_wheel", "belt_pulley", "typed", "made_in", "as_made", "screw_room", "usual_key", "key_for", "key_reach", "key_room", "keyed_bore", "bolt_circle", "bolt_pattern", "around", "curve_face", "screw", "screw_hole", "clamp_for", "KEYS_INCH", "KEYS_MM", "cord", "opening", "opening_room", "port", "port_hole", "show", "step", "tapped_hole", "reamed_hole", "circlip_groove", "thread_holes", "ream_holes", "break_edges", "tolerance", "hold_size", "fit", "tol", "engrave", "engrave_lines", "carve", "carve_text", "text_pocket", "own_font", "drawn_face", "look_at", "setup", "vise", "clamp", "soft_jaws", "plate"]
 
 FACES = {"+X": (1, 0, 0), "-X": (-1, 0, 0), "+Y": (0, 1, 0), "-Y": (0, -1, 0), "+Z": (0, 0, 1), "-Z": (0, 0, -1)}
 METHODS = ("thread_mill", "machine_tap", "hand_tap")

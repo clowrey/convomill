@@ -19,6 +19,8 @@ s_wide = 1.1            # Slot, width underneath
 s_high = 0.4            # Slot, height underneath
 s_deep = 0.75           # Slot, depth from the table's top
 
+# typed_in is for: s_mouth, s_wide, s_high, s_deep
+
 # The nut: neck, foot, height of the foot, all of it, length, thread. Inches: ASME B5.1 (from one source; what makers sell is within 0.05 of it), 5/8 as two makers have it, that standard has no such slot
 INCH = {"7/16": (0.413, 0.672, 0.242, 0.375, 0.688, "5/16-18"), "9/16": (0.538, 0.86, 0.304, 0.531, 0.875, "3/8-16"), "5/8": (0.605, 1, 0.344, 0.625, 1, "1/2-13"),
         "11/16": (0.663, 1.11, 0.398, 0.625, 1.125, "1/2-13"), "13/16": (0.778, 1.297, 0.515, 0.781, 1.312, "5/8-11")}

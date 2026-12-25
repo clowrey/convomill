@@ -105,7 +105,7 @@ export function createOwn(el, { host, say, undo, save, service, store, ctx, redr
         setTimeout(() => { input.focus({ preventScroll: true }); input.select(); });
       } else if (open === b.id) {
         const r = el('div', 'rd-acts');
-        r.append(button(el, 'Rename', () => { open = `name ${b.id}`; again(); }), button(el, 'Save to a file', () => save(fileName(b.name), fileOf([b]), 'application/json'), '', 'To give it to somebody else'), button(el, 'Delete', async () => { open = ''; const got = await kept.drop(b.id); note = got.ok ? { text: `\u201c${b.name}\u201d is deleted. Parts that have it stay as they are.`, at: Date.now(), undo: async () => { const w = await got.back(); note = w.ok ? null : { text: w.message }; again(); } } : { text: got.message }; again(); }));
+        r.append(button(el, 'Rename', () => { open = `name ${b.id}`; again(); }), button(el, 'Save to a file (.json)', () => save(fileName(b.name), fileOf([b]), 'application/json'), '', 'To give it to somebody else'), button(el, 'Delete', async () => { open = ''; const got = await kept.drop(b.id); note = got.ok ? { text: `\u201c${b.name}\u201d is deleted. Parts that have it stay as they are.`, at: Date.now(), undo: async () => { const w = await got.back(); note = w.ok ? null : { text: w.message }; again(); } } : { text: got.message }; again(); }));
         e.append(r);
       }
       return e;
@@ -115,7 +115,7 @@ export function createOwn(el, { host, say, undo, save, service, store, ctx, redr
       const { again, close } = how, top = el('div', 'rd-acts rd-top'), cards = el('div', 'rd-cards'), c = ctx(), says = el('p', 'dim'), n = c ? c.form.shapes.length : 0;
       if (n) top.append(button(el, 'Keep this whole part', () => { close(); ask(c.form.shapes.map((_s, i) => i), true); }, '', 'All that is on the plate, as one block'));
       top.append(button(el, 'Bring in from a file', () => { const file = Object.assign(el('input'), { type: 'file', accept: '.json' }); file.onchange = () => { if (file.files && file.files[0]) file.files[0].text().then(bring, () => bring('')); }; mine.file = file; file.click(); }, '', 'Blocks that somebody has saved to a file'));
-      if (kept.list().length > 1) top.append(button(el, 'Save all to a file', () => save('my blocks.blocks.json', fileOf(kept.list()), 'application/json'), 'quiet'));
+      if (kept.list().length > 1) top.append(button(el, 'Save all to a file (.json)', () => save('my blocks.blocks.json', fileOf(kept.list()), 'application/json'), 'quiet'));
       async function bring(text) {
         if (busy) return;
         busy = true;

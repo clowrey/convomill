@@ -170,7 +170,8 @@ file, which would save a phone another half a second at the first visit.
 
 One row at the top, never a second one: the open project (its picture, its name, and under that *Saved* or *Not saved*; it opens a page of its own with its [earlier states](#earlier-states-of-a-part)), **Save** when there is something to save, **Library** (all parts and programs, to open one), **+ New** ([a new part](#beginning-a-new-part)), the steps **1 Part**, **2 Cuts** and **3 Program**, then Tools, Machine, the
 menu and E-STOP. In a window under 760 px high the row is thinner. Under 760 px wide, on a phone, the steps show their numbers and only the open one its name (under 420 px that neither),
-and Tools and Machine stand first in the menu.
+and Tools and Machine stand first in the menu. There E-STOP stands beside the project's name, and only when something moves or can move (`run/stop_shown.js`: a program that runs, is held or waits, a try-run, spindle, coolant, jogging,
+homing, probing, a command just sent), while it is pressed, on the pages to move the machine by hand, when the state isn't known (no link, or the service is held up or fails for 1.5 s: `fresh` in the state), and on a real machine as long as its power is on. On a wider screen it always stands there.
 
 | Where | What | Its element in `page.html` |
 |---|---|---|
@@ -2444,6 +2445,13 @@ and gets a program beside it.
 
 - *Choices*: a text whose comment says what there is, `chain = "40"  # Chain: 25 | 35 | 40`, is a list, and `bevel = True  # Sides bevelled` is yes or no. The comment line over a group of sizes is its title: `# More: clamps` is folded away, and
   `# Own hub, for hub = own` (or `= own or bolted`) is there only with that choice. A line `# typed_in is for: high, long` names the lengths that a choice of mm or inch (or bar or psi) is for: choosing the other one turns the numbers over, and the part stays as big as it was.
+- *mm in place of inch*, in all forms that make a part (`page/part/both_units.js`): what somebody typed is kept with its unit and turned over from there, never from the rounded number, so it comes back as the very text. A script has the number to nine
+  places (`shaft = 0.236220472`), its field shows 0.2362. What a maker takes as usual (the key, the screw, the step that a hub goes up in) goes by the size, `made_in(shaft, typed_in)` in `machine_parts.py`: 20 mm is metric and 3/4 in is not, whichever
+  unit they are typed in. In a new maker say what the choice is for, take lengths as `size * one` with `one` of `typed()`, and let nothing but words go by the unit: `test_both_units.py` builds every maker in both units and holds one against the other.
+  A part that was kept while its maker still went by the unit gets a line `bore_in, bore, ... = as_made("inch", 0.75, bore_in, bore, ...)` under its sizes when its unit is changed (`keptAsMade()` in `part_sizes.js`): the rest of its Python goes on
+  in the unit it was made in, so the key and the hub stay. With another bore typed, that one says which is usual.
+  Built by hand (`inUnits()`), a drawing read in another unit (`readAs()`) and the sizes of a photo have only the text of the field: the shortest number that comes back, less than 0.00005 in off. A new plate with nothing typed and nothing on it takes the
+  round numbers of the other unit instead.
 - *What does not go together* the part's own Python says, before it builds anything: `need(bore < hub, "too big for this hub", "bore")` (`mill.py`). The page puts it at the field of that name (`saidOf()`).
 - *What can't be meant* is refused at its field before anything is built: less than nothing, 5.5 slots (`oddSizes()` in `page/part/size_sense.js`). What the kernel says of a part that can't be built is said in plain words, with the size that was
   typed (`whyNot()`), and a part that would fall into pieces is not planned (`piecesOf()`).

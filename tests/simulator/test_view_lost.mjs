@@ -333,3 +333,26 @@ test('how often it is asked', () => {
   assert.equal(block.asked + 0, ASK_MS.length);
   assert.deepEqual(['Web page caused context loss and was blocked', 'WebGL is not supported here', '', null].map(notNow), [true, false, false, false]);
 });
+
+test('the block of a new part is seen through, with the part in it; a program\'s own is drawn as ever', async () => {
+  const v = await viewRun({}), { gl } = v.card, did = [], b = { min: [0, 0, -1], max: [3, 2, 0] }, src = (workpiece) => ({ title: 'NEW', preview: true, result: { segments: [], bounds: b }, workpiece, tool_table: {}, tool_changes: [] });
+  v.card.afterCall = (k) => { if (k === 'drawArrays') did.push(`${v.card.draws.at(-1).verts} ${gl.isEnabled(gl.BLEND)}`); };
+  const drawn = async () => { await v.frames(3); did.length = 0; v.stage.viewer.redraw(); await v.frames(2); return [...did]; }, faces = (l) => l.filter((q) => /^36 /.test(q));          // (36: the corners of a block's faces)
+  v.stage.setSource(src({ ...b, edges: [[1, 1, 0, 1, 1, -1], [2, 1, 0, 2, 1, -1]], clear: 'bare' }));
+  const clear = await drawn();
+  assert.ok(faces(clear).includes('36 true'), clear.join());
+  assert.ok(clear.includes('4 false'), 'what is in it');
+  v.stage.setSource(src({ ...b, edges: [] }));
+  assert.deepEqual([...new Set(faces(await drawn()))], ['36 false']);
+  // the part as a body: a block that is bigger lies round it, one that it fills has only its edges
+  const p = program('plain', 'five');
+  for (const [clear1, n] of [['around', '36 true'], ['bare', undefined], [undefined, undefined]]) {
+    v.stage.setSource(src({ ...b, edges: [], ...(clear1 ? { clear: clear1 } : {}) })); v.stage.setPart(p.placed); v.stage.show('part');
+    assert.equal(faces(await drawn())[0], n, String(clear1));
+  }
+  assert.deepEqual(v.card.wrong, []);
+  // a browser that draws only lines
+  const l = await viewRun({ may: () => false });
+  l.stage.setSource(src({ ...b, edges: [[1, 1, 0, 1, 1, -1]], clear: 'bare' })); await l.frames(3);
+  assert.equal(l.cards.length, 0);
+});

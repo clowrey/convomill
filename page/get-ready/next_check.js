@@ -253,7 +253,7 @@ export function createCheck(box, ctx) {
         else if (!ctx.may()) out.push(el('p', 'verdict bad', 'You can look at the results. To start a check, log in.'));
         else out.push(el('p', 'dim', 'Tried in simulation only, never yet on a real machine. Keep a hand at the E-stop.'));
         out.push(...data.checks.map(card));
-        if (data.results.length) out.push(bar(button('Print the record', () => ctx.print(recordHtml(data, new Date().toLocaleDateString()))), button('Save it', () => ctx.save('machine_record.html', recordHtml(data, new Date().toLocaleDateString())), 'quiet')));
+        if (data.results.length) out.push(bar(button('Print the record', () => ctx.print(recordHtml(data, new Date().toLocaleDateString()))), button('Save as web page', () => ctx.save('machine_record.html', recordHtml(data, new Date().toLocaleDateString())), 'quiet')));
       }
       box.replaceChildren(...out);
     }

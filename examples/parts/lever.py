@@ -43,7 +43,9 @@ rim = 0                 # Rim round a pocket, how wide
 web = 0                 # Web between the pockets, how thick
 boss_over = 0           # The first bore's boss stands over the arms by
 
-one, said, step = typed(typed_in)
+# typed_in is for: thick, bore_1, bore_2, far_2, bore_3, far_3, key_wide, key_deep, round_1, round_2, round_3, rim, web, boss_over
+
+one, said, step = typed(typed_in, by=bore_1)
 three, T = bores == "three", thick * one
 need(0.15 <= T <= 2, f"from {said(0.15)} to {said(2)}", "thick")
 wall = lambda d: ceil((d + max(0.25, 0.7 * d)) / step - 1e-6) * step          # as much round a bore as cast levers have          # noqa: E731

@@ -23,12 +23,16 @@ sizes = "usual"         # Its sizes: usual | own
 own_wide = 1.25         # Outside diameter
 own_long = 2            # Length
 
-mm = typed_in == "mm"
-one, said, _ = typed(typed_in)
+# typed_in is for: shaft, other, own_wide, own_long
+
 most = max(shaft, other)
+mm, metric = typed_in == "mm", made_in(most, typed_in) == "mm"          # (what is usual goes by the thicker shaft: 20 mm or 3/4 in, whichever unit it is typed in)
+one, said, _ = typed(typed_in)
+MM = typed("mm")[0]
+length = lambda v: f"{ceil(v / MM - 1e-6)} mm" if metric else f"{ceil(v / 0.125 - 1e-6) * 0.125:g} in"          # a screw's, as it is sold          # noqa: E731
 row = clamp_for(most, typed_in)          # (CLAMPS in machine_parts.py)
 for v, name in ((shaft, "shaft"), (other, "other")):
-    need((5 if mm else 0.2) <= v <= (40 if mm else 1.5), "from 5 to 40 mm" if mm else "from 0.2 to 1.5 in", name)
+    need(5 * MM - 1e-6 <= v * one <= 40 * MM + 1e-6, "from 5 to 40 mm" if mm else "from 0.2 to 1.5 in", name)
 need(min(shaft, other) >= 0.4 * most, f"too thin beside the other one: at least {said(0.4 * most * one)}", "shaft" if shaft < other else "other")
 A, B, D = shaft * one, other * one, most * one
 screw, slit, grub = row
@@ -38,14 +42,14 @@ clamping = make == "clamping"
 # ---------------------------------------------------------------- how big: about as makers have them
 at = D / 2 + hole / 2 + max(0.03, 0.02 + 0.015 * D)  # how far the clamping screws are from the shaft's middle
 least = 2 * (at + head / 2) - 0.05 if clamping else D + 2 * max(0.08, 0.6 * grub_big)          # a head may stand out of the round a little
-step, along = (2 * one, 5 * one) if mm else (0.0625, 0.25)          # diameters and lengths go up in these steps
+step, along = (2 * MM, 5 * MM) if metric else (0.0625, 0.25)          # diameters and lengths go up in these steps
 if sizes == "own":
     R, long = own_wide * one / 2, own_long * one
 else:
     R = ceil((2 * (at + head / 2 + 0.03) if clamping else D + 2.4 * grub_big) / step - 1e-6) * step / 2
     long = ceil(max(3 * D, 4 * head + 0.3 if clamping else 5 * grub_big) / along - 1e-6) * along
 # the slit is cut from both ends: as wide as a cutter needs that goes half way down
-slit = ceil(max(slit, long / 11) / (0.5 * one if mm else 0.03125) - 1e-6) * (0.5 * one if mm else 0.03125) + 0.004
+slit = ceil(max(slit, long / 11) / (0.5 * MM if metric else 0.03125) - 1e-6) * (0.5 * MM if metric else 0.03125) + 0.004
 short = 4 * head + 0.2 if clamping else 4 * grub_big
 need(2 * R >= least - 1e-6, f"no room for the {screw if clamping else grub} screws beside the shaft: at least {said(least)}", "own_wide")
 need(2 * R <= 3 * D + 1, f"at most {said(3 * D + 1)} for these shafts", "own_wide")
@@ -74,7 +78,7 @@ part = part.solids()[0]
 for d in {A, B}:
     hold_size("hole", d, fit_by)
 if clamping:
-    say_note(f"Screws: four {screw}, about {said(ceil((seat + sqrt(R * R - at * at) * 0.9 - big) / (one if mm else 0.125)) * (one if mm else 0.125))} long under their heads.")
+    say_note(f"Screws: four {screw}, about {length(seat + sqrt(R * R - at * at) * 0.9 - big)} long under their heads.")
 say_note("Both shafts have to stand in one line: a rigid coupling gives nothing. For a truer bore ream it through from one side when both shafts are the same.")
 break_edges(0.01)
 setup("top", origin="center")

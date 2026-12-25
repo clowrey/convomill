@@ -18,6 +18,7 @@ export const PALETTE = ['#4fc3f7', '#ffb74d', '#81c784', '#e57373', '#ba68c8', '
 const RAPID_COLOR = '#8f9aa8';
 const PROBE_COLOR = '#ff4dff';
 const HIGHLIGHT_COLOR = '#ffffff';
+const CLEAR = 0.2;          // how much each face of a block that is seen through takes of what is behind it
 const VIEWS = {
   top: [-90, 90],
   front: [-90, 0],
@@ -969,7 +970,7 @@ export function createViewer(container, options = {}) {
   }
 
   let liveToolPos = null;
-  let workpiece = null;   // {min, max, edges?, estimated?}: stock block and part outline, world units
+  let workpiece = null;   // {min, max, edges?, estimated?, clear?}: stock block and part outline, world units
   let toolShape = null;   // {diameter, length, shape, ...}: cutter drawn at true size instead of the cross
 
   // ---------------------------------------------------------------- drawing
@@ -1027,7 +1028,8 @@ export function createViewer(container, options = {}) {
 
   // Workpiece: the stock block as shaded faces (wpFaces, triangles; top lighter than the sides,
   // so it reads as a solid) plus its edges and the finished part's outline (wpLines). Colours are
-  // pre-mixed with the background, so no blending is needed; the path is drawn over it.
+  // pre-mixed with the background, so no blending is needed; the path is drawn over it. A block that is
+  // seen through (clear) has its own colour, and drawClear() lets the rest shine through it.
   function buildWorkpiece() {
     const faces = [];
     const lines = [];
@@ -1039,7 +1041,7 @@ export function createViewer(container, options = {}) {
       const [a, b2] = [workpiece.min, workpiece.max];
       const P = (i) => [((i & 1) ? b2[0] : a[0]) - o[0], ((i & 2) ? b2[1] : a[1]) - o[1], ((i & 4) ? b2[2] : a[2]) - o[2]];
       const quad = (q, f) => {
-        const c = mix(base, f * k);
+        const c = workpiece.clear ? base.map((v) => v * (0.7 + f)) : mix(base, f * k);
         for (const i of [q[0], q[1], q[2], q[0], q[2], q[3]]) { const p = P(i); faces.push(p[0], p[1], p[2], c[0], c[1], c[2], 0, 0); }
       };
       quad([4, 5, 7, 6], 0.30);   // top
@@ -1048,11 +1050,11 @@ export function createViewer(container, options = {}) {
       quad([2, 3, 7, 6], 0.20);   // +Y
       quad([0, 2, 6, 4], 0.15);   // -X
       quad([1, 3, 7, 5], 0.15);   // +X
-      const ec = mix(base, workpiece.estimated ? 0.5 : 0.9);
+      const ec = mix(base, workpiece.clear ? 1 : workpiece.estimated ? 0.5 : 0.9);
       for (const [i, j] of [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]) {
         for (const p of [P(i), P(j)]) lines.push(p[0], p[1], p[2], ec[0], ec[1], ec[2], 0, 0);
       }
-      const pc = [0.62, 0.68, 0.76];
+      const pc = workpiece.clear ? [0.80, 0.86, 0.93] : [0.62, 0.68, 0.76];
       for (const e of workpiece.edges || []) {
         lines.push(e[0] - o[0], e[1] - o[1], e[2] - o[2], pc[0], pc[1], pc[2], 0, 0);
         lines.push(e[3] - o[0], e[4] - o[1], e[5] - o[2], pc[0], pc[1], pc[2], 0, 0);
@@ -1066,6 +1068,40 @@ export function createViewer(container, options = {}) {
       gl.bindBuffer(gl.ARRAY_BUFFER, wlbo);
       gl.bufferData(gl.ARRAY_BUFFER, wpLines, gl.STATIC_DRAW);
     }
+  }
+
+  /** The block as if it were of glass, over what is drawn already: a dozen triangles, so it costs nothing on a slow display. solid: the part is there as a body; else its lines, which come with the block */
+  function drawClear(solid) {
+    const box = Math.min(24, wpLines.length / STRIDE), all = wpLines.length / STRIDE;
+    const lines = (from, n, dim) => { if (n > 0) { bindAttribs(wlbo); gl.uniform1f(loc.uDim, dim); gl.drawArrays(gl.LINES, from, n); } };
+    gl.depthMask(false);
+    // what of the block lies behind something, faintly
+    gl.disable(gl.DEPTH_TEST);
+    if (!solid) { lines(0, box, 0.5); lines(box, all - box, 0.95); }
+    gl.enable(gl.DEPTH_TEST);
+    if (!solid || workpiece.clear === 'around') {
+      gl.enable(gl.BLEND);
+      gl.blendColor(0, 0, 0, solid ? CLEAR : 0.7 * CLEAR);
+      gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
+      bindAttribs(wfbo);
+      gl.uniform1f(loc.uDim, 1);
+      gl.drawArrays(gl.TRIANGLES, 0, wpFaces.length / STRIDE);
+      gl.disable(gl.BLEND);
+    }
+    gl.depthMask(true);
+    if (!solid) {          // (which of its edges are in front)
+      gl.colorMask(false, false, false, false);
+      gl.enable(gl.POLYGON_OFFSET_FILL);
+      gl.polygonOffset(1, 1);
+      bindAttribs(wfbo);
+      gl.drawArrays(gl.TRIANGLES, 0, wpFaces.length / STRIDE);
+      gl.disable(gl.POLYGON_OFFSET_FILL);
+      gl.colorMask(true, true, true, true);
+    }
+    gl.depthMask(false);
+    lines(0, box, solid && workpiece.clear !== 'around' ? 0.45 : 0.95);
+    gl.depthMask(true);
+    if (!solid) gl.clear(gl.DEPTH_BUFFER_BIT);
   }
 
   function toolMarker(pos) {
@@ -1562,7 +1598,8 @@ export function createViewer(container, options = {}) {
       setAttribs(loc, ['aPos', 'aCol', 'aDist', 'aRapid'], true);
     }
     if (drawSolid) {
-      if (wpLines.length) {
+      if (workpiece && workpiece.clear) drawClear(true);
+      else if (wpLines.length) {
         gl.depthMask(false);
         bindAttribs(wlbo);
         gl.uniform1f(loc.uDim, 0.45);
@@ -1591,7 +1628,8 @@ export function createViewer(container, options = {}) {
     } else {
       // workpiece: faces sorted by the depth test, then its edges; the depth is cleared afterwards so
       // the toolpath (inside the material) is never hidden by it
-      if (wpFaces.length) {
+      if (workpiece && workpiece.clear) drawClear(false);
+      else if (wpFaces.length) {
         bindAttribs(wfbo);
         gl.uniform1f(loc.uDim, 1);
         gl.drawArrays(gl.TRIANGLES, 0, wpFaces.length / STRIDE);
@@ -1760,6 +1798,8 @@ export function createViewer(container, options = {}) {
           tris.push({ t, depth, pts });
         }
         tris.sort((x, y) => y.depth - x.depth);
+        const clear = !!workpiece && !!workpiece.clear;
+        if (clear) c.globalAlpha = 0.7 * CLEAR;
         for (const { t, pts } of tris) {
           const a = t * STRIDE;
           c.fillStyle = cssRgb([wpFaces[a + 3], wpFaces[a + 4], wpFaces[a + 5]]);
@@ -1768,8 +1808,9 @@ export function createViewer(container, options = {}) {
           c.closePath();
           c.fill();
           c.strokeStyle = c.fillStyle;   // close the hairline gaps between triangles
-          c.stroke();
+          if (!clear) c.stroke();
         }
+        c.globalAlpha = 1;
         L(wpLines, 0, wpLines.length / STRIDE, 1, null, false);
       }
       const nv = verts.length / STRIDE;
@@ -2305,7 +2346,8 @@ export function createViewer(container, options = {}) {
     /** The scene is drawn from another zero: the camera goes along by v, so that what stands still in the room stays where it is. */
     carry(v) { const was = fitted === camKey(); cam.target = cam.target.map((t, i) => t + v[i]); if (was) fitted = camKey(); draw(); },
     /** Draw the workpiece: wp = {min: [x,y,z], max: [x,y,z], edges?: [[x0,y0,z0,x1,y1,z1], ...],
-     *  estimated?: bool} (dimmer when estimated); null clears. */
+     *  estimated?: bool, clear?: 'around' | 'bare'} (dimmer when estimated; clear: seen through, with the part in it. 'bare': the part fills
+     *  it, and where that is drawn as a body the block has only its edges); null clears. */
     setWorkpiece(wp) {
       workpiece = wp && wp.min && wp.max ? wp : null;
       buildHelpers();

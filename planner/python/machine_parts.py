@@ -80,11 +80,45 @@ def _inch() -> float:
     return mill._inch()  # noqa: SLF001
 
 
-def typed(unit: str) -> tuple:
-    """for lengths that are typed in "inch" or "mm": (one of them in the script's numbers, said(a length of the script): the words for it as it is typed, the step that usual sizes go up in)"""
+def made_in(size, unit="inch") -> str:
+    """Is it a size as inch parts have them, or as metric ones do: "inch" or "mm", whichever unit it is typed in. 19.05 mm is 3/4 in, 0.7874 in is 20 mm. What is usual goes by that (the key, the
+    screw, the steps that a hub goes up in), and not by the unit: so a part stays the same one when somebody turns its sizes over from mm to inch. size, unit: as typed"""
+    inch = float(size) / (IN if unit == "mm" else 1)
+    mm, near = inch * IN, 2e-5
+    round_by = lambda v, steps, off: next((i for i, (q, *more) in enumerate(steps) if any(abs(v / w - round(v / w)) * w < off for w in (q, *more))), len(steps))          # noqa: E731
+    a, b = round_by(inch, ((1 / 16,), (1 / 64, 0.05), (0.01,), (0.001,)), near), round_by(mm, ((1,), (0.5, 0.25), (0.1,), (0.01,)), near * IN)
+    if a == b == 4:                                     # (no round one at all: the one that has fewer places)
+        a, b = abs(inch * 1e4 - round(inch * 1e4)) > 1e-3, abs(mm * 1e3 - round(mm * 1e3)) > 1e-3
+    return "mm" if b < a else "inch"
+
+
+def as_made(unit: str, size, typed_in: str, by, *more) -> tuple:
+    """For a part whose Python was kept when makers still took what is usual by the unit: the page writes a line with it into such a script when somebody chooses the other unit (keptAsMade() in
+    page/part/part_sizes.js). unit, size: how it was made before: the length that its usual sizes go by, a bore say. typed_in, by, more: the unit now, that length now, and the others that are typed in it.
+    -> (unit, by, *more) for the rest of the script: in the unit it was made in while that length is as long as it was, and so it is the same part. With another length there the unit is as for made_in()"""
+    now = by / (IN if typed_in == "mm" else 1)
+    to = unit if abs(now - size / (IN if unit == "mm" else 1)) < 2e-5 else made_in(by, typed_in)
+    if to == typed_in:
+        return typed_in, by, *more
+    # (what was turned over has nine places in its script: so 0.236220472 in are 6 mm again)
+    return to, *(round(v * IN, 6) if to == "mm" else round(v / IN, 8) for v in (by, *more))
+
+
+class Unit(float):
+    """One of a unit in another one. A length times it comes out the same whether 6 was typed in mm or 0.236220472 in inches, and 76.2 mm are 3 in and not a hair more: so what is just at a limit
+    is not refused when somebody only turns the sizes over"""
+    def __rmul__(self, v):
+        return round(v * float(self), 7)
+
+    __mul__ = __rmul__
+
+
+def typed(unit: str, by=0) -> tuple:
+    """for lengths that are typed in "inch" or "mm": (one of them in the script's numbers, said(a length of the script): the words for it as it is typed, the step that usual sizes go up in).
+    by: the size, as typed, that says whether they go up in millimetres or in sixteenths of an inch (made_in()); without one the unit does"""
     mm, k = unit == "mm", _inch()
-    one = k / IN if mm else k
-    return one, (lambda v: f"{v / one:.4g} mm" if mm else f"{v / one:.4g} in"), (one if mm else k / 16)
+    one = Unit(k / IN if mm else k)
+    return one, (lambda v: f"{v / one:.4g} mm" if mm else f"{v / one:.4g} in"), (k / IN if (made_in(by, unit) if by else unit) == "mm" else k / 16)
 
 
 def screw_room(name) -> tuple:
@@ -105,8 +139,10 @@ def _screw_row(name) -> tuple:
 
 def clamp_for(shaft, unit="inch") -> tuple:
     """what holds a collar or a coupling on a shaft of up to 2 in or 50 mm: (its clamping screw, the slit's width in the script's numbers, the set screw for one without a slit); None: too thick. shaft, unit: as typed"""
-    row = next((r for r in (CLAMPS_MM if unit == "mm" else CLAMPS_INCH) if shaft <= r[0] + 1e-6), None)
-    return row and (row[1], row[2] * typed(unit)[0], row[3])
+    kin = made_in(shaft, unit)
+    one, size = typed(kin)[0], shaft * (1 if kin == unit else IN if kin == "mm" else 1 / IN)
+    row = next((r for r in (CLAMPS_MM if kin == "mm" else CLAMPS_INCH) if size <= r[0] + 1e-6), None)
+    return row and (row[1], row[2] * one, row[3])
 
 
 def bolt_pattern(name) -> tuple:
@@ -115,14 +151,20 @@ def bolt_pattern(name) -> tuple:
     return n, circle * _inch(), screw
 
 
+def key_for(bore, unit="inch") -> tuple:
+    """(KEYS_MM or KEYS_INCH, whichever such a bore is made by (made_in()), its row there or None, one of that table in the script's numbers). bore, unit: as typed"""
+    kin = made_in(bore, unit)
+    keys, size = (KEYS_MM if kin == "mm" else KEYS_INCH), bore * (1 if kin == unit else IN if kin == "mm" else 1 / IN)
+    return keys, next((r for r in keys if size <= r[0] + 1e-6), None), typed(kin)[0]
+
+
 def usual_key(bore, unit="inch", field="bore") -> tuple:
     """the keyway for this bore, and its set screw: (width, depth in the bore's wall, screw, how wide that is), lengths in the script's numbers. bore, unit: as typed"""
-    keys, one = (KEYS_MM if unit == "mm" else KEYS_INCH), typed(unit)[0]
-    least = 6 if unit == "mm" else 0.3125
-    row = next((r for r in keys if bore <= r[0] + 1e-6), None)
-    _need(row, f"there is no usual keyway for so wide a bore: up to {keys[-1][0]:g} {'mm' if unit == 'mm' else 'in'}. Choose none or own", field)
-    _need(bore >= least - 1e-9, f"there is no usual keyway for so small a bore: from {least:g} {'mm' if unit == 'mm' else 'in'}. Choose none or own", field)
-    screw, big = OVER_KEY.get(row[1], row[3:]) if unit != "mm" else row[3:]
+    keys, row, one = key_for(bore, unit)
+    said, least = typed(unit)[1], 6 if keys is KEYS_MM else 0.3125
+    _need(row, f"there is no usual keyway for so wide a bore: up to {said(keys[-1][0] * one)}. Choose none or own", field)
+    _need(bore * typed(unit)[0] >= (least - 1e-6) * one, f"there is no usual keyway for so small a bore: from {said(least * one)}. Choose none or own", field)
+    screw, big = OVER_KEY.get(row[1], row[3:]) if keys is KEYS_INCH else row[3:]
     return row[1] * one, row[2] * one, screw, big * one
 
 

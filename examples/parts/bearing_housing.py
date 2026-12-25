@@ -31,6 +31,8 @@ b_out = 35              # Outside diameter, mm
 b_wide = 11             # Width, mm
 b_under = 30            # Hole behind it, mm
 
+# typed_in is for: own_wide, own_thick, own_apart, own_high
+
 # As the makers have them, mm: shaft, outside, width, the biggest hole behind it that still holds its outer ring; the groove for a DIN 472 ring: diameter, width, from the edge at least
 BALL = {"608": (8, 22, 7, 20, 23, 1.1, 1.5), "6000": (10, 26, 8, 24, 27.2, 1.3, 1.8), "6001": (12, 28, 8, 26, 29.4, 1.3, 2.1), "6002": (15, 32, 9, 30, 33.7, 1.3, 2.6), "6003": (17, 35, 10, 33, 37, 1.6, 3),
         "6004": (20, 42, 12, 38, 44.5, 1.85, 3.8), "6005": (25, 47, 12, 43, 49.5, 1.85, 3.8), "6006": (30, 55, 13, 50, 58, 2.15, 4.5), "6200": (10, 30, 9, 25.8, 31.4, 1.3, 2.1), "6201": (12, 32, 10, 27.8, 33.7, 1.3, 2.6),

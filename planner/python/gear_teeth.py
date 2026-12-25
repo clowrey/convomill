@@ -18,7 +18,7 @@ from __future__ import annotations
 import math
 from math import acos, asin, atan2, cos, degrees, hypot, pi, radians, remainder, sin, sqrt, tan
 
-from machine_parts import KEYS_INCH, KEYS_MM
+from machine_parts import KEYS_MM, Unit, key_for, made_in
 
 FINE = 0.002              # mm: how far an arc may lie from the true curve
 IN = 25.4
@@ -710,20 +710,23 @@ def _wheel(face, wide, root, *, ring=0.0, typed_in="inch", bore=0, bore_fit="as 
     from build123d import Align, Axis, Circle, Cylinder, PolarLocations, Pos, Rectangle, extrude, fillet
     import mill
     k, mm = _k(), typed_in == "mm"
-    one = 1.0 if mm else IN
+    one = Unit(1 if mm else IN)
     said = lambda v: _says(v, mm)          # noqa: E731
     top = (Align.CENTER, Align.CENTER, Align.MAX)
     D = (bore or 0) * one
     _need(D >= 0, "type how wide it is, or 0 for none", "bore")
     wall = max(1.5, D / 8)                              # what stays round the bore, at least
     _need(not D or D / 2 + wall <= root + 1e-6, f"too big for these teeth: at most about {said(max(0.0, 8 / 5 * root if root > 7.5 else 2 * (root - 1.5)))}", "bore")
-    keys = KEYS_MM if mm else KEYS_INCH
-    row = next((r for r in keys if bore <= r[0] + 1e-6), None) if D else None
+    # what is usual goes by the bore, or by how wide the teeth are: 20 mm or 3/4 in, whichever unit it is typed in
+    metric = made_in(D or wide, "mm") == "mm"
+    keys, row, _one = key_for(bore if D else 1, typed_in)
+    row, of = row if D else None, 1.0 if keys is KEYS_MM else IN
     KW = KD = 0.0
     if D and keyway == "usual":
-        _need(row, f"there is no usual keyway for so wide a bore: up to {said(keys[-1][0] * one)}", "bore")
-        _need(bore >= (6 if mm else 0.3125), f"there is no usual keyway for so small a bore: from {'6 mm' if mm else '0.3125 in'}. Choose none", "bore")
-        KW, KD = row[1] * one, row[2] * one
+        _need(row, f"there is no usual keyway for so wide a bore: up to {said(keys[-1][0] * of)}", "bore")
+        least = 6 if keys is KEYS_MM else 0.3125 * IN
+        _need(D >= least - 1e-6, f"there is no usual keyway for so small a bore: from {f'{least:.4g} mm' if mm else f'{least / IN:.4g} in'}. Choose none", "bore")
+        KW, KD = row[1] * of, row[2] * of
     inside = D + 2 * KD
     _need(not D or inside / 2 + wall <= root + 1e-6, f"too big for these teeth: at most about {said(max(0.0, 2 * (root - wall - KD)))}{' with this keyway' if KD else ''}", "bore")
     HD = HL = 0.0
@@ -734,7 +737,7 @@ def _wheel(face, wide, root, *, ring=0.0, typed_in="inch", bore=0, bore_fit="as 
             _need(HD <= 2 * root + 1e-6, f"it would cover the teeth: at most {said(2 * root)}", "hub_wide")
             _need(HL > wide + 0.5, f"the teeth alone are {said(wide)} wide: more than that, or choose no hub", "hub_long")
         else:
-            step = 2.0 if mm else IN / 8
+            step = 2.0 if metric else IN / 8
             HD = min(math.ceil(max(1.6 * D, inside + 2 * wall + 1) / step - 1e-6) * step, 2 * root - 1)
             HL = math.ceil((wide + max(0.5 * D, 6)) / step - 1e-6) * step
             _need(HD >= inside + 2 * wall - 1e-6, "no room for a hub between the bore and the teeth: choose none", "hub")
@@ -756,7 +759,7 @@ def _wheel(face, wide, root, *, ring=0.0, typed_in="inch", bore=0, bore_fit="as 
             HN = 6 if root > 60 else 5
             HC = rim + inner
             HW = min(0.6 * free, 0.75 * HC * sin(pi / HN))
-            step = 1.0 if mm else IN / 16
+            step = 1.0 if metric else IN / 16
             HW = math.floor(HW / step + 1e-6) * step
             _need(HW >= 3, "there is no room for them between the teeth and the hub: choose none", "holes")
         else:
@@ -780,7 +783,7 @@ def _wheel(face, wide, root, *, ring=0.0, typed_in="inch", bore=0, bore_fit="as 
     if screws != "none":
         _need(HD, "they need a hub", "screws")
         _need(row, "there is no usual screw for this bore", "screws")
-        name, big = row[3], row[4] * one
+        name, big = row[3], row[4] * of
         _need(high >= big + 2, f"the hub is too short for a {name} screw: at least {said(wide + big + 2)} long", "screws")
         for face1, x, y in [("+X", HD / 2, 0), ("+Y", 0, HD / 2)][:2 if "90" in screws else 1]:
             part -= mill.tapped_hole(name, at=(x * k, y * k, -high / 2 * k), face=face1, depth=(HD / 2 - D / 4) * k, drill_depth=(HD / 2 - D / 4) * k, tip=False)
@@ -832,7 +835,7 @@ def spur_gear(teeth=24, size="8 DP", own_module=2, pressure="20", width=0.5, mat
     from build123d import Circle, Polyline, fillet, make_face
     import mill
     mm = typed_in == "mm"
-    one = 1.0 if mm else IN
+    one = Unit(1 if mm else IN)
     m, a = module_of(size, own_module), float(pressure)
     z, z2 = _whole(teeth, "teeth", 6, 300), _whole(mate, "mate", 6, 600)
     wide = width * one
@@ -909,7 +912,7 @@ def ring_gear(teeth=60, size="8 DP", own_module=2, pressure="20", width=0.5, mat
     from build123d import Circle, Cylinder, PolarLocations, extrude, Align
     import mill
     mm = typed_in == "mm"
-    one, k = 1.0 if mm else IN, _k()
+    one, k = Unit(1 if mm else IN), _k()
     m, a = module_of(size, own_module), float(pressure)
     z, z2 = _whole(teeth, "teeth", 16, 400), _whole(mate, "mate", 6, 390)
     wide = width * one
@@ -935,8 +938,8 @@ def ring_gear(teeth=60, size="8 DP", own_module=2, pressure="20", width=0.5, mat
     rim = max(1.6 * m, 2.5)
     OD = outside * one if outside else 2 * one1.rf + 2 * rim + (HW + 2 * max(2.0, 0.6 * HW) if HN and HW else 2 * m)
     if not outside:
-        step = 1.0 if mm else IN / 16
-        OD = math.ceil(OD / step) * step
+        step = 1.0 if made_in(width, typed_in) == "mm" else IN / 16
+        OD = math.ceil(OD / step - 1e-6) * step
     _need(OD >= 2 * one1.rf + 2 * m, f"no ring is left round the teeth: at least {_says(2 * one1.rf + 2 * m, mm)}", "outside")
     HC = hole_circle * one if hole_circle else (OD / 2 + one1.rf)
     if HN and HW:
@@ -963,7 +966,7 @@ def gear_rack(teeth=12, size="8 DP", own_module=2, pressure="20", width=0.5, hig
     from build123d import Align, Cylinder, Pos, extrude
     import mill
     mm = typed_in == "mm"
-    one, k = 1.0 if mm else IN, _k()
+    one, k = Unit(1 if mm else IN), _k()
     m, a = module_of(size, own_module), float(pressure)
     n, wide, H = _whole(teeth, "teeth", 2, 200), width * one, high * one
     _need(0.5 <= wide <= 25 * m, f"at most {_says(25 * m, mm)} for these teeth", "width")
@@ -1005,7 +1008,7 @@ def clock_wheel(teeth=60, own_module=1.5, mate=8, make="the wheel", width=3, cut
     """A clock's wheel, or the pinion it drives, with the teeth of BS 978 part 2. mate: the leaves of the pinion"""
     import mill
     mm = typed_in == "mm"
-    one, m = 1.0 if mm else IN, module_of("own", own_module)
+    one, m = Unit(1 if mm else IN), module_of("own", own_module)
     z, leaves = _whole(teeth, "teeth", 20, 300), _whole(mate, "mate", 6, 20)
     _need(z / leaves >= 3, f"a clock's wheel has at least 3 times the leaves of its pinion: {3 * leaves} or more", "teeth")
     pinion = make == "the pinion"
@@ -1040,7 +1043,7 @@ def belt_pulley(teeth=24, belt="HTD 5M", belt_wide=15, cutter="the biggest that 
     big, sr = 2 * (g.ra + b["flange"]), 3 if g.rf < 30 else 4
     # the flanges' screws: M3 or M4 on a circle under the teeth, where there is room for them
     screw, drill, free = ("M3x0.5", 2.5, 3.4) if g.rf < 30 else ("M4x0.7", 3.3, 4.5)
-    D = (body.get("bore") or 0) * (1 if typed_in == "mm" else IN)
+    D = (body.get("bore") or 0) * Unit(1 if typed_in == "mm" else IN)
     circle = g.rf - free / 2 - 1.2
     if flanges != "none":
         wall = (D + 2 * 2.8) / 2 + drill / 2 + 1 if D else 4

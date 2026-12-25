@@ -54,6 +54,8 @@ own_backlash = 0.004    # Play between the teeth
 # Own shift, for shift = own
 own_shift = 0.2         # Shift, in modules
 
+# typed_in is for: width, own_backlash, tip, bore, hub_wide, hub_long, hole_wide, hole_circle
+
 part = spur_gear(teeth, size, own_module, pressure, width, mate, make, shift, own_shift, backlash, own_backlash, tip, cutter, kept, typed_in,
                  bore=bore, bore_fit=bore_fit, keyway=keyway, screws=screws, hub=hub, hub_wide=hub_wide, hub_long=hub_long, web=web, holes=holes, hole_count=hole_count, hole_wide=hole_wide, hole_circle=hole_circle)
 setup("top", origin="center")

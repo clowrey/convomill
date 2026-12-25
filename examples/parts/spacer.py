@@ -26,11 +26,15 @@ flange_thick = 0        # Flange, thickness, 0 for the usual
 # More: Own size
 outside = 0             # Outside diameter, or across the flats, 0 for the usual
 
+# typed_in is for: long, hole_wide, flange_wide, flange_thick, outside
+
 # Outside of a usual washer, and of a hexagon standoff across its flats; washers: ASME B18.22.1 (the narrow ones) and ISO 7089
 WASHER = {"#4": (0.3125, 0.25), "#6": (0.375, 0.25), "#8": (0.4375, 0.3125), "#10": (0.5, 0.375), "1/4": (0.625, 0.5), "5/16": (0.6875, 0.5), "3/8": (0.8125, 0.625), "7/16": (0.9219, 0.6875), "1/2": (1.0625, 0.75), "5/8": (1.3125, 1), "3/4": (1.4688, 1.125),
           "M3": (7, 5.5), "M4": (9, 7), "M5": (10, 8), "M6": (12, 10), "M8": (16, 13), "M10": (20, 16), "M12": (24, 18), "M16": (30, 24), "M20": (37, 30)}
 THREAD = {"#4": "#4-40", "#6": "#6-32", "#8": "#8-32", "#10": "#10-32", "1/4": "1/4-20", "5/16": "5/16-18", "3/8": "3/8-16", "7/16": "7/16-14", "1/2": "1/2-13", "5/8": "5/8-11", "3/4": "3/4-10"}
-one, said, step = typed(typed_in)
+by = hole_wide if goes_on == "own hole" else long          # (what is usual goes up in millimetres or in sixteenths of an inch by that size, whichever unit it is typed in)
+one, said, step = typed(typed_in, by=by)
+metric = made_in(by, typed_in) == "mm"
 own, hexagon, threaded, bush = goes_on == "own hole", make.startswith("hexagon"), "threaded" in make, "bushing" in make
 L = long * one
 if own:
@@ -60,7 +64,7 @@ else:
     part = Cylinder(W / 2, L, align=TOP)
 if bush:
     FW = flange_wide * one if flange_wide else ceil((W + max(0.2, 0.35 * W)) / step - 1e-6) * step
-    FT = flange_thick * one if flange_thick else max(0.0625, ceil((W - H) / 2 / (step / 2) - 1e-6) * step / 2) if typed_in == "inch" else max(2 * one, ceil((W - H) / 2 / one - 1e-6) * one)
+    FT = flange_thick * one if flange_thick else max(0.0625, ceil((W - H) / 2 / (step / 2) - 1e-6) * step / 2) if not metric else max(2 * step, ceil((W - H) / 2 / step - 1e-6) * step)
     need(FW >= W + 0.08, f"at least {said(W + 0.08)}", "flange_wide")
     need(0.04 <= FT <= L - 0.06, f"from {said(0.04)} to {said(L - 0.06)}: the length is counted with it", "flange_thick" if flange_thick else "long")
     part += Pos(0, 0, -L + FT) * Cylinder(FW / 2, FT, align=TOP)

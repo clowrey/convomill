@@ -44,10 +44,14 @@ test('the page starts, and its later parts are there for whoever is quicker', as
   await p.wait(() => p.asked.includes('GET /api/part') && $('prog-name').textContent !== 'No program');
   assert.ok(p.asked.filter((q) => q === 'GET /api/part').length <= 2, 'one question for the part of the open program is enough');
   // somebody presses Build before it has come
+  assert.equal($('this-cut').hidden, false, 'a program is in the view: one of its cuts can be shown strong');
   $('b-new').click();
   $('new').querySelector('[data-way=block]').click();
   await p.wait(() => $('card').querySelector('.build'));
   assert.ok($('card').querySelectorAll('input').length >= 3, 'its fields are there');
+  // the block of a new part has no cuts yet, so there is no button for one of them
+  await p.wait(() => globalThis.nextApp.stage.previewing);
+  assert.equal($('this-cut').hidden, true);
   // the rest comes by itself
   await p.wait(() => had().length === LATE.length);
   assert.ok($('sheet-line'), 'sheet metal has its line under the card');

@@ -5,8 +5,9 @@
 //   likely(mm, form, kind)              [{v, text, name}]: which sizes may be meant, the likeliest first. kind: 'hole', 'length' or 'radius'
 //   whatIs(list, id, form)              {role, roles, raw, sizes, alike: {n, pattern}}: what a press on that one offers
 //   shapesOf(list, id, form, how)       the shapes, how: {role, size: the chosen diameter as a text, together: all that are alike}
+//   plateThick(form)                    how thick somebody has said the plate is; thickFollows(form): the photo's thickness goes with it
 //   plateFrom(list, id, form)           the plate as big as that outline: {plate, photo, shift: how far all that lies on it has to go}
-import { SCREWS, newShape, perInch, shown } from '../build-by-hand/build_design.js';
+import { SCREWS, newForm, newShape, perInch, shown, typed } from '../build-by-hand/build_design.js';
 import { settled, pathOf } from '../build-by-hand/build_free.js';
 import { noted } from './photo_notes.js';
 import { byLine, bySheet } from './photo_flat.js';
@@ -16,6 +17,25 @@ export function mapOf(photo) {
   const pic = { w: photo.w, h: photo.h };
   if (photo.how === 'line') return byLine(pic, photo.line[0], photo.line[1], photo.mm);
   return photo.how === 'sheet' ? bySheet(pic, photo.quad, photo.size, { bend: photo.bend, focal: photo.focal, far: photo.far, thick: photo.thick }) : null;
+}
+/** How thick the plate is, in mm, as somebody has typed it (plate.typed) or pulled it; 0: that is still the size a new part begins with, or the photo's own */
+export function plateThick(form) {
+  const { plate: p, photo: q } = form, t = String(p.t ?? '').trim(), v = typed(t, form.units), k = perInch(form) / 25.4;
+  // (the size of a new part, also when somebody has changed the unit since)
+  const begins = ['inch', 'mm'].map((u) => typed(newForm(u).plate.t, u) * (u === 'mm' ? 1 : 25.4));
+  // (as numbers: with each change of the unit a text is rounded anew, and 3/8 in is 9.52 mm or 9.53)
+  const same = (mm) => Math.abs(v / k - mm) < 0.01;
+  if (!(v > 0) || (p.typed !== t && (begins.some(same) || (q && q.own && q.thick > 0 && same(q.thick))))) return 0;
+  return v / k;
+}
+/** the photo's thickness is that of the plate, as long as nobody has typed one for the photo (photo.own); a plate nobody can have photographed so counts for nothing. true: it is another one now */
+export function thickFollows(form) {
+  const q = form.photo;
+  if (!q || q.how !== 'sheet' || q.own || typed(String(form.plate.t ?? ''), form.units) === null) return false;
+  const v = plateThick(form), m = v > 0 && mapOf({ ...q, thick: 0 }), t = m && (!m.high || v <= 0.5 * m.high) ? +v.toFixed(4) : 0;
+  if (Math.abs(t - q.thick) < 0.02) return false;
+  q.thick = t;
+  return true;
 }
 const cosin = (photo) => { const a = photo.turn * Math.PI / 180; return [Math.cos(a) * photo.scale, Math.sin(a) * photo.scale]; };
 export function onPlate(photo, form, [x, y]) { const [c, s] = cosin(photo), k = perInch(form) / 25.4; return [(c * x - s * y + photo.at[0]) * k, (s * x + c * y + photo.at[1]) * k]; }

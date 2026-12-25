@@ -31,9 +31,11 @@ thick = 0.375           # Thickness
 bolts = "none"          # Holes round it: none | 3 | 4 | 6
 bolt = "1/4"            # For screw: #8 | #10 | 1/4 | 5/16 | 3/8 | M4 | M5 | M6 | M8 | M10
 
+# typed_in is for: across, play, spline_in, spline_out, spline_wide, outside, thick
+
 # How wide a tooth is, mm: ISO 14, the light and the medium row (from its two editions)
 TOOTH = {"6 x 11 x 14": 3, "6 x 13 x 16": 3.5, "6 x 16 x 20": 4, "6 x 18 x 22": 5, "6 x 21 x 25": 5, "6 x 23 x 26": 6, "6 x 23 x 28": 6, "6 x 26 x 30": 6, "6 x 26 x 32": 6, "6 x 28 x 32": 7, "6 x 28 x 34": 7, "8 x 32 x 36": 6}
-one, said, step = typed(typed_in)
+one, said, step = typed(typed_in, by=across if hole != "spline" else spline_out if spline == "own" else thick)
 T, P = thick * one, play * one
 need(0.06 <= T <= 1.5, f"from {said(0.06)} to {said(1.5)}", "thick")
 need(0 <= P <= 0.06, f"from 0 to {said(0.06)}", "play")

@@ -39,9 +39,12 @@ long = 0                # Length, all of it
 flange_thick = 0        # Flange, thickness
 barrel = 0              # Hub, diameter
 
-one, said, step = typed(typed_in)
-mm = typed_in == "mm"
+# typed_in is for: axle, key_wide, key_deep, bolt_on, pilot_wide, pilot_high, long, flange_thick, barrel
+
+one, said, step = typed(typed_in, by=axle)
+mm, metric = typed_in == "mm", made_in(axle, typed_in) == "mm"          # (what is usual goes by the axle: 30 mm or 1-1/4 in, whichever unit it is typed in)
 D = axle * one
+MM = typed("mm")[0]
 need(0.625 - 1e-6 <= D <= 2.01, "from 16 to 51 mm" if mm else "from 5/8 to 2 in", "axle")
 if pattern == "own":
     N, C, screw = int(bolt_count), bolt_on * one, bolt
@@ -55,13 +58,13 @@ big, hole = screw_room(screw)[:2]
 clamps, key = "slit" in holds, "key" in holds
 wide = deep = 0
 if key:
-    wide, deep, grub, grub_big = usual_key(min(axle, 30) if mm else axle, typed_in, "axle") if keyway == "usual" else (key_wide * one, key_deep * one, *usual_key(min(axle, 65), typed_in, "axle")[2:])
+    wide, deep, grub, grub_big = usual_key(min(axle, 30 * MM / one) if metric else axle, typed_in, "axle") if keyway == "usual" else (key_wide * one, key_deep * one, *usual_key(axle, typed_in, "axle")[2:])
     need(0 < wide < 0.6 * D, "too wide for this axle", "key_wide")
     need(0 < deep < 0.3 * D, "too deep for this axle", "key_deep")
 inside = D + 2 * deep + (0.2 if key else 0)         # (the keyway goes so much deeper, about, that its corners clear the key)
 
 # ---------------------------------------------------------------- the hub round the axle, with the screw that closes the slit beside the axle, or set screws
-pinch = next(s for d, s in ([(20, "M5"), (32, "M6"), (99, "M8")] if mm else [(0.8, "#10-32"), (1.3, "1/4-28"), (1.6, "5/16-24"), (9, "3/8-24")]) if axle <= d)
+pinch = next(s for d, s in ([(20, "M5"), (32, "M6"), (99, "M8")] if metric else [(0.8, "#10-32"), (1.3, "1/4-28"), (1.6, "5/16-24"), (9, "3/8-24")]) if D <= d * (MM if metric else 1) + 1e-6)
 p_big, p_hole, p_head = screw_room(pinch)[:3]
 slit_for = lambda deep: next(w for w in (0.13, 0.19, 0.255, 0.32, 0.38, 0.51) if 4 * w >= deep or w > 0.5)          # as wide as the end mill has to be that goes so deep          # noqa: E731
 beside = max(0.75 * p_big, 0.09)                    # from the slit to the heads' seat
@@ -81,7 +84,7 @@ over = (C - hole) / 2 - HD / 2 if bolts == "threaded" else (C - screw_room(screw
 need(bolts == "threaded" or over >= 0.02, f"their heads run into the hub: a circle of {said(HD + screw_room(screw)[2] + 0.04)} or more, or threaded holes", "bolts")
 FD = max(HD, C + max(2.6 * big, 0.6))
 FD = ceil(FD / step - 1e-6) * step
-FT = flange_thick * one if flange_thick else max(ceil(max(1.1 * big, 0.05 * FD) / step - 1e-6) * step, 5 * step if not mm else 8 * step)
+FT = flange_thick * one if flange_thick else max(ceil(max(1.1 * big, 0.05 * FD) / step - 1e-6) * step, 5 * step if not metric else 8 * step)
 # where the hub is in the drill's way the threads come from the flat side, and end in the flange: over it they would come out in the hub's side
 under = bolts == "threaded" and over < 0.12
 blind = 1.2 * big + 0.3 * hole + 0.2                # the flange for that: the thread, what the tap needs under it, and the drill's tip
@@ -141,8 +144,8 @@ if clamps:
         part -= across * Cylinder(p_hole / 2, HD, align=IN)
         part -= across * Pos(0, 0, seat) * Cylinder(p_head / 2, HD, align=IN)
         part -= tapped_hole(pinch, at=(-slit / 2, off, z), face="+X")
-    reach = ceil((seat + 2 * p_big) / (5 * one if mm else 0.125)) * (5 * one if mm else 0.125)
-    say_note(f"The slit is closed by {screws} socket head screw{'s' if screws > 1 else ''} {pinch}, {said(reach)} long.")
+    reach = f"{ceil((seat + 2 * p_big) / (5 * MM) - 1e-6) * 5} mm" if metric else f"{ceil((seat + 2 * p_big) / 0.125 - 1e-6) * 0.125:g} in"
+    say_note(f"The slit is closed by {screws} socket head screw{'s' if screws > 1 else ''} {pinch}, {reach} long.")
 else:
     # one over the key, one a quarter round from it
     for face, x, y in [("-Y", 0, -HD / 2), ("+X", HD / 2, 0)]:
@@ -151,7 +154,7 @@ else:
 part = part.solids()[0]
 if stops:
     say_note(f"The bolt circle lies over the axle, so the axle ends {said(FT)} before the flat side: it goes {said(high)} into the hub.")
-if key and mm and keyway == "usual" and axle >= 30:
+if key and metric and keyway == "usual" and D >= 30 * MM - 1e-6:
     say_note("Metric kart axles have 8 mm keys. Some have 6 mm ones: measure yours, and choose own.")
 size_to_check(f"{'From one screw to the next' if N > 2 else 'Between the screws'}, middle to middle", apart)
 break_edges(0.015)

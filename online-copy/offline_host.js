@@ -67,7 +67,7 @@
         each((n, path) => { FS.utime(path, +CAME, +CAME); came.set(n, stamp(path)); });
         try {
           const files = (await inTime(shelf('readonly', (s) => s.get('own')), 4000)) || [];
-          for (const f of files) { FS.writeFile(`${PROGRAMS}/${f.name}`, f.data); FS.utime(`${PROGRAMS}/${f.name}`, f.mtime, f.mtime); }
+          for (const f of files) { const at = f.mtime > 0 ? f.mtime : 0; FS.writeFile(`${PROGRAMS}/${f.name}`, f.data); FS.utime(`${PROGRAMS}/${f.name}`, at, at); }          // (0: one that was kept without a date has none in the list)
           if (files.length) say('note', `${files.length} files of your own from this browser`);
           kept = JSON.stringify(own());
           await restoreStates().catch((e) => say('warn', 'the earlier states of your parts did not come back: ' + ((e && e.message) || e)));

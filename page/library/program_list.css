@@ -1,3 +1,4 @@
+.file time { margin-right: 10px; color: var(--dim); font-size: 13px; font-weight: 400; white-space: nowrap; }
 #cat-list > h3 { margin: 14px 2px 8px; font: 600 13px var(--sans); color: var(--dim); } #cat-list > h3:first-child { margin-top: 4px; }
 #cat-list .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; padding: 0 2px 6px; }
 #cat-list .card { display: grid; gap: 4px; min-width: 0; min-height: 0; padding: 4px 4px 7px; font-size: 13px; white-space: normal; line-height: 1.25; } #cat-list .card.now { border-color: var(--go); }

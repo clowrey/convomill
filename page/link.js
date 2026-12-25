@@ -7,22 +7,28 @@
 // tool, fails or calls somebody.
 export const SILENT_MS = 7000;
 export const HIDDEN_MS = 1000;
+/** it says something every 2 s: a bit more than that without a word, and nobody can be sure how the machine is */
+export const DOUBT_MS = 3000;
 /** what changes while a machine moves and nothing else happens */
 const MOVING = new Set(['t', 'pos_work', 'pos_mach', 'dtg', 'feed_rate', 'spindle_rpm', 'line', 'ngc_line', 'live_seg']);
 const onlyMoves = (now, change) => Object.keys(change).every((k) => MOVING.has(k) || (k === 'sim' && !!now && ['on', 'active', 'held', 'done', 'run_id'].every((q) => now.sim[q] === change.sim[q])));
 
-export function listen(url, { state, lost, now = () => performance.now(), every = setInterval }) {
+/** known(on): whether the state is that of this moment, for what has to be sure of it. true comes after that state, false at once */
+export function listen(url, { state, lost, known = () => {}, now = () => performance.now(), every = setInterval }) {
   let es, tid = 0, heard = now(), pings = false, down = false;
   let all = null, waits = false, told = -Infinity;            // the state as it is, whether the page has not got it yet, when it got the last one
   const page = globalThis.document;
   const unseen = () => !!page && page.hidden === true;
+  let sure = null;
+  const say = (on) => { if (sure !== on) { sure = on; known(on); } };
   const alive = () => { heard = now(); clearTimeout(tid); tid = 0; };
   const gone = () => { tid = 0; if (!down) { down = true; lost(); } };
   const tell = () => { waits = false; told = now(); state(all); };
   const open = () => {
     const own = es = new EventSource(`${url}?changes=1`);
     all = null;
-    own.onmessage = (e) => { alive(); down = false; all = JSON.parse(e.data); tell(); };
+    say(false);
+    own.onmessage = (e) => { alive(); down = false; all = JSON.parse(e.data); tell(); say(true); };
     own.addEventListener('change', (e) => {
       if (own !== es || !all) return;
       alive();
@@ -30,16 +36,18 @@ export function listen(url, { state, lost, now = () => performance.now(), every 
       down = false;
       all = { ...all, ...change };
       if (quiet && now() - told < HIDDEN_MS) waits = true; else tell();
+      say(true);
     });
-    own.addEventListener('ping', () => { pings = true; alive(); });
+    own.addEventListener('ping', () => { pings = true; alive(); if (own === es && all) say(true); });
     own.addEventListener('login', (e) => { alive(); dispatchEvent(new CustomEvent('login', { detail: JSON.parse(e.data) })); });      // who may do what has changed (login.js)
-    own.onerror = () => { if (!tid && !down) tid = setTimeout(gone, 1200); };
+    own.onerror = () => { say(false); if (!tid && !down) tid = setTimeout(gone, 1200); };
   };
   open();
   if (globalThis.addEventListener) addEventListener('login-new', () => { es.close(); open(); });        // the stream is this page's as it was when it was opened
-  if (page && page.addEventListener) page.addEventListener('visibilitychange', () => { if (waits && !unseen()) tell(); });          // it is looked at again: as it is now
+  if (page && page.addEventListener) page.addEventListener('visibilitychange', () => { if (unseen()) return; if (waits) tell(); if (pings) say(false); });          // it is looked at again: as it is now. (Clocks stand still while a phone sleeps: only the next word makes it sure)
   every(() => {
     if (waits && all) tell();               // it moved, and then stood still
+    if (pings && now() - heard > DOUBT_MS) say(false);
     if (!pings || now() - heard < SILENT_MS) return;        // (the offline build has no pings and can't lose itself)
     heard = now();
     clearTimeout(tid);

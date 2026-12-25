@@ -40,8 +40,11 @@ disc_bolt = "1/4"       # Screws: #10 | 1/4 | 5/16 | 3/8 | M5 | M6 | M8
 eye = 0                 # Diameter, 0 for the usual
 eye_fit = "as it comes" # Fit: as it comes | H8 | H9
 
-one, said, step = typed(typed_in)
-mm = typed_in == "mm"
+# typed_in is for: outside, thick, pad, wear, disc_eye, ring_high, carrier_thick, bolt_on, disc_on, eye
+
+by = outside if make == "brake disc" else carrier_thick          # (what is usual goes by that size: a round one in mm or in inches, whichever unit it is typed in)
+one, said, step = typed(typed_in, by=by)
+metric = made_in(by, typed_in) == "mm"
 N, C, screw = bolt_pattern(pattern) if pattern != "own" else (int(bolt_count), bolt_on * one, bolt)
 if pattern == "own":
     need(N == bolt_count and 2 <= N <= 12, "a whole number from 2 to 12", "bolt_count")
@@ -49,7 +52,7 @@ hole, head = screw_room(screw)[1:3]
 at_c = "bolt_on" if pattern == "own" else "pattern"
 disc = make == "brake disc"
 TOP = (Align.CENTER, Align.CENTER, Align.MAX)
-E = eye * one if eye else floor((C - head - 0.4) / step) * step
+E = eye * one if eye else floor((C - head - 0.4) / step + 1e-6) * step
 need(E >= 0.3, f"no room for a hole in the middle: a circle of {said(head + 0.75)} or more", at_c)
 need(E <= C - hole - 0.3, f"it runs into the screws: at most {said(C - hole - 0.3)}", "eye")
 need(C * sin(pi / N) >= head + 0.04, "the heads of the screws run into one another: fewer, or a bigger circle", "bolt_count" if pattern == "own" else "pattern")
@@ -61,14 +64,14 @@ if disc:
     free = R - (C + head) / 2                           # from the screws' heads to the edge
     need(2 * R <= 12, f"at most {said(12)}", "outside")
     need(free >= 0.7, f"too little is left for the pads outside the screws: at least {said(C + head + 1.4)}", "outside")
-    P = pad * one if pad else min(1.5, floor((free - 0.08) / step) * step)          # the ring that the pads rub on, from the edge inwards
+    P = pad * one if pad else min(1.5, floor((free - 0.08) / step + 1e-6) * step)          # the ring that the pads rub on, from the edge inwards
     need(0.5 <= P <= free - 0.05, f"from {said(0.5)} to {said(free - 0.05)} between the screws and the edge", "pad")
     inner = R - P
     part = Cylinder(R, T, align=TOP)
     drilled = []                                        # (radius, angle in degrees, how wide)
     if cooling == "holes":
         # rows that lean back, so that all of the pad's height is swept and no two holes are close
-        wide = 0.25 if not mm else 6 / 25.4
+        wide = 0.25 if not metric else 6 / 25.4
         rows = max(2, floor((P - wide - 0.3) / (1.55 * wide)) + 1)
         arms = min(24, floor(2 * pi * (inner + 0.15) / (2.9 * wide)))
         arms -= arms % N if arms >= 2 * N else 0
@@ -77,7 +80,7 @@ if disc:
         need(P >= 2.6 * wide + 0.3, f"no room for rows of holes: at least {said(2.6 * wide + 0.3)}, or slots, or none", "pad" if pad else "cooling")
         part -= Locations(*[(r * cos(radians(a)), r * sin(radians(a))) for r, a, _w in drilled]) * Cylinder(wide / 2, T, align=TOP)
     elif cooling == "slots":
-        wide, long = 0.32 if not mm else 8 / 25.4, P - 0.35
+        wide, long = 0.32 if not metric else 8 / 25.4, P - 0.35
         need(long >= 0.6, f"no room for slots: at least {said(0.95)}, or none", "pad" if pad else "cooling")
         arms = min(18, floor(2 * pi * (inner + 0.18) / (0.85 + wide)))
         arms -= arms % N if arms >= 2 * N else 0

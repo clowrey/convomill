@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import dataclasses
+import io
 import json
 import re
 import sys
@@ -107,6 +108,82 @@ class LiveSimulateGateTests(unittest.TestCase):
         self.assertTrue(self.app.command("simulate", False)["ok"])
         r = self.app.jog_action({"action": "step", "axis": "X", "dir": 1, "inc": 0.1, "rate": 0.05})
         self.assertTrue(r["ok"], r)
+
+    def test_the_state_says_whether_anything_moves(self):
+        # (a phone leaves its E-STOP out of the bar only when the state says that nothing does: page/run/stop_shown.js)
+        app = server.WebConsole(make_backend(demo=True))
+        try:
+            says = lambda at: (lambda d: (d["real"], d["moving"], d["coolant"], d["spindle_dir"]))(app.state_dict(app.backend.poll())) if at is None else app._moving(app.backend.poll(), at)  # noqa: E731
+            if not app.backend.poll().machine_on:
+                app.command("power")
+            self.assertEqual(says(None), (False, False, False, "STOP"))
+            t = time.monotonic()
+            self.assertTrue(app.jog_action({"action": "step", "axis": "X", "dir": 1, "inc": 0.1, "rate": 0.05})["ok"])
+            self.assertTrue(says(None)[1])
+            self.assertFalse(says(t + 60))                              # it stands again
+            self.assertTrue(app.jog_action({"action": "cont_start", "axis": "Y", "dir": 1, "rate": 0.05})["ok"])
+            self.assertTrue(says(t + 120))
+            app.jog_action({"action": "cont_stop", "axis": "Y"})
+            says(t + 121)
+            self.assertFalse(says(t + 180))
+            app.backend._state.pos_mach = (float("nan"), 0.0, 0.0)       # nobody knows where it is
+            self.assertTrue(says(t + 240))
+            app.backend._state.pos_mach = (0.0, 0.0, 0.0)
+            app.jog_action({"action": "coolant", "mode": "MAN"})
+            app.jog_action({"action": "spindle", "dir": "CW"})
+            self.assertEqual(says(None)[2:], (True, "CW"))
+        finally:
+            app.stop()
+        # a LinuxCNC whose configuration is not known to move nothing is a real machine
+        self.assertTrue(self.app.state_dict(self.app.backend.poll())["real"])
+
+    def test_the_stream_says_when_its_state_is_old(self):
+        # (the pings go on while the tick is held up by a long program, or fails: a phone must not take the last state for that of now)
+        app = server.WebConsole(make_backend(demo=True))
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), server.make_handler(app))
+        srv.daemon_threads = True
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+        class Page:
+            def __init__(self):
+                self.r = urllib.request.urlopen(f"http://127.0.0.1:{srv.server_address[1]}/api/events?changes=1", timeout=8)
+                self.s = {}
+
+            def until(self, wanted, seconds=10.0):
+                """the seconds it took until the state, put together as the page does it, is as wanted; each state on the way is one of a page"""
+                t = time.monotonic()
+                while time.monotonic() - t < seconds:
+                    if wanted(self.s):
+                        return time.monotonic() - t
+                    line = self.r.readline()
+                    if line.startswith(b"data: {"):
+                        self.s = {**self.s, **json.loads(line[6:])}
+                raise AssertionError(f"never: fresh {self.s.get('fresh')}, power {self.s.get('machine_on')}")
+
+        try:
+            app.command("power")
+            on = app.backend.poll().machine_on
+            app.start()
+            time.sleep(0.3)
+            page = Page()
+            page.until(lambda s: s.get("fresh") is True and s["machine_on"] is on)
+            with app._lock:                                                     # held up, and the power goes over meanwhile
+                app.backend._state.machine_on = not on
+                self.assertLess(page.until(lambda s: s["fresh"] is False), 3.0)
+                self.assertIs(page.s["machine_on"], on)                         # (it can't know: only that it does not)
+                late = Page()                                                   # opened now: it does not take the old one for new either
+                late.until(lambda s: "machine_on" in s)
+                self.assertIs(late.s["fresh"], False)
+            for p in (page, late):
+                p.until(lambda s: s["fresh"] is True)
+                self.assertIs(p.s["machine_on"], not on)                        # never "of now" before the new state is there
+            with unittest.mock.patch.object(app, "_collect_faults", side_effect=RuntimeError("odd")), unittest.mock.patch.object(sys, "stderr", io.StringIO()):
+                self.assertLess(page.until(lambda s: s["fresh"] is False), 3.0)  # every tick fails: just the same
+            page.until(lambda s: s["fresh"] is True)
+        finally:
+            app.stop()
+            srv.shutdown()
+            srv.server_close()
 
     def test_mock_machine_still_jogs_in_simulate(self):
         app = server.WebConsole(make_backend(demo=True))

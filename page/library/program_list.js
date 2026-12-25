@@ -6,12 +6,21 @@ export const BEST = ['bearing_seal_housing', 'gearbox_cover', 'electronics_box',
 export const stemOf = (f) => f.name.replace(/\.[^.]+$/, '');
 /** electronics_box: Electronics box */
 export const nameOf = (f) => { const t = stemOf(f).replace(/[_-]+/g, ' ').trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
+/** When somebody's own program was changed last, as it stands in the list: {text: 'today 14:05', 'yesterday', 'Fri', '18 Dec', with the year when it is another one, title: all of it}. null: it came with the page, or
+ *  nobody knows: then nothing is said, rather than something wrong. f.changed: seconds since 1970, as the service has it */
+export function changedOn(f, now = Date.now()) {
+  if (!(f.changed > 0) || f.came || (f.origin || {}).example || f.changed * 1000 > now + 6e4) return null;          // (tomorrow: the clock of one of the two is wrong)
+  const d = new Date(f.changed * 1000), n = new Date(now), day = (q) => Date.UTC(q.getFullYear(), q.getMonth(), q.getDate()) / 864e5, ago = day(n) - day(d), two = (v) => String(v).padStart(2, '0');
+  const at = `${two(d.getHours())}:${two(d.getMinutes())}`, part = (o) => d.toLocaleDateString('en-GB', o), date = `${d.getDate()} ${part({ month: 'short' }).slice(0, 3)}`;
+  return { text: ago <= 0 ? `today ${at}` : ago === 1 ? 'yesterday' : ago < 7 ? part({ weekday: 'short' }) : d.getFullYear() === n.getFullYear() ? date : `${date} ${d.getFullYear()}`,
+    title: `Last changed ${part({ weekday: 'long' })}, ${d.getDate()} ${part({ month: 'long' })} ${d.getFullYear()}, ${at}` };
+}
 /** so many of somebody's own stand over the examples, the newest */
 export const SHOWN = 6;
 /** files: of /api/catalog, in the order of the plain list. came: it came with the page */
 export function groupsOf(files) {
   const example = (f) => !!(f.origin || {}).example, rank = (f) => { const i = BEST.indexOf(stemOf(f).toLowerCase()); return i < 0 ? BEST.length : i; };
-  return { mine: files.filter((f) => !example(f) && !f.came).sort((a, b) => b.mtime - a.mtime), examples: files.filter(example).sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name)), more: files.filter((f) => !example(f) && f.came) };
+  return { mine: files.filter((f) => !example(f) && !f.came).sort((a, b) => (b.changed || b.mtime) - (a.changed || a.mtime)), examples: files.filter(example).sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name)), more: files.filter((f) => !example(f) && f.came) };
 }
 
 /** ctx: {el, picture(tile, f), row(f): a line of the plain list, open(name), opened(f): it is the open program, changed()} -> {draw(box, files), get more(): the line behind is open} */

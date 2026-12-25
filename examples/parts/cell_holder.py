@@ -37,7 +37,7 @@ post = "M4"             # Posts at the corners: M3 | M4 | M5 | #6-32 | #8-32 | n
 # own_in is for: own_across
 # As they are at most with their sleeve, mm. They differ from maker to maker: measure yours
 CELLS = {"18650": 18.6, "21700": 21.7, "26650": 26.5, "32700": 32.7, "4680": 46.3}
-one = 25.4 if cell == "own" and own_in == "inch" else 1
+one = typed(own_in if cell == "own" else "mm")[0]
 said = lambda v: f"{v:.4g} mm"          # noqa: E731
 d = own_across * one if cell == "own" else CELLS[cell]
 need(8 <= d <= 120, f"from {8 / one:.3g} to {120 / one:.3g}", "own_across")

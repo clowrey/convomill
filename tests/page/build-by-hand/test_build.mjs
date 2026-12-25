@@ -377,10 +377,11 @@ test('the card in millimetres, round, from the middle', () => {
   const d = newBuild('inch'), c = card(d);
   c.hands.tool('pocket', true);
   c.button('mm').click();
-  assert.deepEqual([d.units, d.broken, d.form.plate.w, c.field('0.w').value], ['mm', '0.2', '100', '38.1']);
+  // (something is on it: the part stays the one it is, and no rounder numbers are taken)
+  assert.deepEqual([d.units, d.broken, d.form.plate.w, c.field('0.w').value], ['mm', '0.254', '101.6', '38.1']);
   assert.ok(c.seen.changed.includes('plate'));
   c.button('Middle').click();
-  assert.deepEqual([d.form.from, c.field('0.x').value], ['middle', '0.8']);
+  assert.deepEqual([d.form.from, c.field('0.x').value], ['middle', '0']);
   c.button('Round').click();
   assert.deepEqual([c.field('-1.w'), !!c.field('-1.dia'), d.form.plate.form], [null, true, 'round']);
   c.field('0.form').choose('round');
@@ -452,7 +453,7 @@ test('in the big window: grips, the plate\u2019s edges, sizes typed where they s
   h.key('z', { ctrlKey: true });
   assert.deepEqual([d.form.shapes[0].depth, c.field('0.depth').value], ['0.25', '0.25']);
   c.button('mm').click();
-  assert.deepEqual([d.units, d.form.plate.w, d.broken], ['mm', '127', '0.2']);
+  assert.deepEqual([d.units, d.form.plate.w, d.broken], ['mm', '127', '0.254']);
   for (let n = 0; n < 9; n += 1) h.key('z', { ctrlKey: true });
   assert.deepEqual([d.units, d.form.plate.w, d.form.plate.h, d.form.shapes.length, d.broken, c.button('Undo (Ctrl+Z)') === undefined, h.$('.bb-side .back').disabled], ['inch', '4', '3', 0, '0.01', true, true]);
   for (let n = 0; n < 9; n += 1) h.key(n % 2 ? 'y' : 'Z', { ctrlKey: true, shiftKey: !(n % 2) });

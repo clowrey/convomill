@@ -4,6 +4,7 @@ import { parseDxf, loopsOf, UNITS } from '../../planner/read-files/dxf.js';
 import { isSvg, parseSvg } from '../../planner/read-files/svg.js';
 import { usualDeep, plateOf, startWith, readAgain, dxfScript, wrongWith, hasDepth, pictureOf, carveDepth, lineDepth, sizeText, ROUND } from '../../planner/read-files/dxf_design.js';
 import { typedLength } from '../../planner/read-program/next_steps.js';
+import { turnBeside, turnField } from '../part/both_units.js';
 import { materialOf } from '../../planner/part_cam.js';
 import { undressed } from '../../planner/read-files/step_design.js';
 
@@ -23,8 +24,15 @@ export function dxfBehind(bytes, script) {
 /** the drawing read in another unit, turned, bigger (scale), or with another outline as the plate (rim: how far one that is not drawn is from
  *  the shapes); what was typed stays where it still fits */
 export function readAs(d, { unit = d.plate.unit, turn = d.plate.turn, outline = d.plate.outline, scale = unit === d.plate.unit ? d.plate.scale : 1, rim = unit === d.plate.unit ? d.plate.rim : null }) {
-  const other = unit !== d.plate.unit, plate = plateOf(loopsOf(d.doc, unit, scale), { turn, outline, rim });
-  Object.assign(d, { plate, units: plate.units, asked: startWith(plate, other || outline !== d.plate.outline ? { thickness: other ? '' : d.asked.thickness, ways: {} } : d.asked), raw: null });
+  const other = unit !== d.plate.unit, plate = plateOf(loopsOf(d.doc, unit, scale), { turn, outline, rim }), before = other ? typedIn(d, plate) : outline !== d.plate.outline ? { thickness: d.asked.thickness, ways: {} } : d.asked;
+  if (other) turnBeside(d, d.plate.units, plate.units);
+  Object.assign(d, { plate, units: plate.units, asked: startWith(plate, before), raw: null });
+}
+/** What somebody typed for the drawing, when it is read in another unit: the thickness and the depths stay as deep as they were. What the drawing says itself, and what was only taken, is found anew */
+function typedIn(d, plate) {
+  const first = startWith(d.plate), was = d.turned ||= new Map(), turned = (name, text) => turnField(was, name, text || '', d.plate.units, plate.units), ways = {};
+  if (plate.groups.length === d.plate.groups.length) d.plate.groups.forEach((g, i) => { const now = d.asked.ways[g.name], q = first.ways[g.name]; if (now && !now.taken && q && (now.way !== q.way || now.depth !== q.depth)) ways[plate.groups[i].name] = { ...now, depth: now.depth ? turned(`way ${i}`, now.depth) : now.depth }; });
+  return { thickness: d.asked.taken || d.asked.thickness === first.thickness ? '' : turned('thickness', d.asked.thickness), ways };
 }
 /** what goes with the program of what the drawing had to say */
 export const saidOf = (d) => d.plate.notes.filter((x) => x.warn && !(x.lines && (d.asked.ways.lines || {}).way === 'line')).map((x) => x.text);

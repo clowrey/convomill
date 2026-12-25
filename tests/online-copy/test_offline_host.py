@@ -49,6 +49,18 @@ class OfflineHostTest(unittest.TestCase):
         self.assertIn("t", state)
         self.assertEqual(host.tick(), "")      # idle machine: nothing new to send
 
+    def test_a_tick_that_fails_says_that_the_state_is_old(self):
+        import time
+        host.tick()
+        with unittest.mock.patch.object(host._app, "state_dict", side_effect=RuntimeError("odd")), unittest.mock.patch.object(sys, "stderr", open(os.devnull, "w")) as nowhere:
+            self.addCleanup(nowhere.close)
+            host._app._passed = time.monotonic() - 60
+            self.assertIs(json.loads(host.tick())["fresh"], False)
+            self.assertEqual(host.tick(), "")                       # said once
+        host._app._next_push = 0
+        self.assertIs(json.loads(host.tick())["fresh"], True)       # by itself, though nothing else has changed
+        self.assertEqual(host.tick(), "")
+
     def test_requests_go_through_the_real_handler(self):
         status, jog = req("GET", "/api/jog")
         self.assertEqual(status, 200)

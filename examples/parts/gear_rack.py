@@ -31,5 +31,7 @@ backlash = "usual"      # Play between the teeth: usual | none | own
 # Own play, for backlash = own
 own_backlash = 0.004    # Play between the teeth
 
+# typed_in is for: width, high, hole_wide, head_wide, head_deep, own_backlash
+
 part = gear_rack(teeth, size, own_module, pressure, width, high, backlash, own_backlash, cutter, hole_count, hole_wide, head_wide, head_deep, typed_in)
 setup("top", origin="corner")

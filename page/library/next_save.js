@@ -49,7 +49,7 @@ export function createSaveSheet(box, ctx) {
           card.append(l);
         }
         card.append(row);
-        if (file && ctx.file) card.append(button('Save it as a file, too', () => ctx.file(), 'quiet save-file'));
+        if (file && ctx.file) card.append(button('Save it as a file, too (.millpart)', () => ctx.file(), 'quiet save-file'));
         card.onsubmit = (e) => {
           e.preventDefault();
           const called = field ? cleanName(field.value) : '';
