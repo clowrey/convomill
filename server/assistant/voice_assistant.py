@@ -3632,6 +3632,7 @@ def _read_clipboard_text() -> str:
         try:
             proc = subprocess.run(
                 cmd,
+                cwd=ai_keys.empty_folder(),
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
                 text=True,

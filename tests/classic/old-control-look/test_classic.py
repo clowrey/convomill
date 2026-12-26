@@ -443,6 +443,35 @@ class PictureTests(ClaudeTests):
         self.assertIn("system " * 9000, seen["in"])
         self.assertTrue(seen["in"].endswith("</console>\n\nwords"))
 
+    def test_what_is_said_is_written_down_and_goes_to_claude(self):
+        import claude_client
+        got, told = [], []
+        self.addCleanup(setattr, claude_client, "hear", claude_client.hear)
+        claude_client.hear = lambda wav, key, model: ("a plate, 4 by 3", "")
+        self.client._ask = lambda system, prompt, schema, images=(): (got.append(prompt), {"calls": [], "reply": "How thick?", "done": True})[1]
+        res = self.client.run_turn(wav_bytes=b"RIFF", api_key="k", on_progress=told.append)
+        self.assertEqual((res["provider"], res["transcript"], res["reply"]), ("CLAUDE", "a plate, 4 by 3", "How thick?"))
+        self.assertIn("OPERATOR: a plate, 4 by 3", got[0])
+        self.assertIn("a plate, 4 by 3", [t.get("text") for t in told if t["kind"] == "transcript"])
+        claude_client.hear = lambda wav, key, model: ("", "Nothing was heard")
+        res = self.client.run_turn(wav_bytes=b"RIFF", api_key="k")
+        self.assertEqual((res["ok"], res["error"], len(got)), (False, "Nothing was heard", 1))
+
+    def test_windows_programs_start_where_windows_can_see(self):
+        import ai_keys
+        import audio_io
+        seen = []
+
+        def popen(cmd, **kw):
+            seen.append(kw.get("cwd"))
+            raise OSError("no")
+        self.addCleanup(setattr, audio_io.subprocess, "Popen", audio_io.subprocess.Popen)
+        audio_io.subprocess.Popen = popen
+        rec = audio_io.AudioRecorder()
+        rec.backend = "arecord"
+        self.assertFalse(rec.start())
+        self.assertEqual(seen, [ai_keys.empty_folder()])
+
     def test_a_picture_reaches_gemini_and_the_built_in_reader_says_it_can_not_read_it(self):
         import voice_assistant as va
         self.svc.cfg["ai_provider"] = "gemini"

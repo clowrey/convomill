@@ -20,6 +20,8 @@ import time
 import wave
 from typing import Callable
 
+import ai_keys
+
 
 def compute_rms_level(pcm16: bytes) -> float:
     """Return normalized RMS loudness in [0.0, 1.0] for 16-bit signed LE PCM."""
@@ -426,6 +428,7 @@ class AudioRecorder:
             try:
                 self._proc = subprocess.Popen(
                     cmd,
+                    cwd=ai_keys.empty_folder(),
                     stdin=subprocess.DEVNULL,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.PIPE,
@@ -601,7 +604,7 @@ class AudioPlayer:
             return
         try:
             self._proc = subprocess.Popen(
-                cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+                cmd, cwd=ai_keys.empty_folder(), stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
             )
             stdin = self._proc.stdin
             while not self._closed and stdin is not None:

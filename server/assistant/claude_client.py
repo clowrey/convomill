@@ -2,7 +2,7 @@
 
 For the owner's own use: a run counts against the limits of the Claude plan Claude Code is signed in
 with. Nobody else's console may use that login: on another computer its user signs in to Claude Code
-there. Speech still goes to Gemini (Claude Code takes no audio).
+there. Claude takes no sound: Gemini writes down what was said (hear()), and Claude gets the words.
 
 Claude gets the same instructions and the same tools as Gemini. It has none of Claude Code's own tools,
 settings, files or MCP servers: it answers with a list of tool calls (JSON, checked against a schema),
@@ -18,6 +18,8 @@ import shutil
 import subprocess
 import time
 from typing import Any, Callable
+
+import requests
 
 import ai_costs
 import ai_keys
@@ -119,6 +121,26 @@ def history_text(history: list[dict], keep: int = 12) -> str:
     return "\n".join(out)
 
 
+HEAR = ("Write down word for word what the machinist says in this recording, in the language it is spoken in, with numbers as digits. "
+        "Answer with those words only. If nobody speaks, answer with nothing at all.")
+
+
+def hear(wav: bytes, key: str, model: str) -> tuple[str, str]:
+    """(what was said, ""), or ("", why not): Gemini only writes it down."""
+    ask = {"contents": [{"role": "user", "parts": [{"inlineData": {"mimeType": "audio/wav", "data": base64.b64encode(wav).decode("ascii")}}, {"text": HEAR}]}],
+           "generationConfig": {"thinkingConfig": {"thinkingLevel": "LOW"}}}
+    try:
+        r = requests.post(f"{va.REST_BASE_URL}/{model}:generateContent", headers={"x-goog-api-key": key}, json=ask, timeout=(15, 60), allow_redirects=False)
+        data = r.json()
+        if not r.ok:
+            return "", ai_keys.hide(f"Gemini could not write down what was said: {((data.get('error') or {}).get('message')) or r.status_code}")[:300]
+        parts = (((data.get("candidates") or [{}])[0].get("content") or {}).get("parts")) or []
+    except (requests.exceptions.RequestException, OSError, ValueError, AttributeError):
+        return "", "Gemini could not be reached to write down what was said"
+    said = " ".join(str(p.get("text") or "") for p in parts if not p.get("thought")).strip()
+    return (said, "") if said else ("", "Nothing was heard")
+
+
 class AssistantClient(va.GeminiPttClient):
     """Gemini, or Claude when the settings say so and the request is typed ("ai_provider": "claude" through Claude Code, "claude_key" with a key: claude_key.py)."""
 
@@ -141,6 +163,18 @@ class AssistantClient(va.GeminiPttClient):
     def run_turn(self, *, wav_bytes: bytes = b"", text_prompt: str = "", path_mode: str = "auto", auto_load_cad: bool | None = None,
                  on_progress: Callable[[dict[str, Any]], None] | None = None, dev_mode: bool = False, images: list[dict] | None = None, chat: str = "", **kw: Any) -> dict[str, Any]:
         self.chat = chat
+        ai, key = self.cfg.get("ai_provider"), (va.resolve_gemini_api_key() if kw.get("api_key") is None else kw["api_key"]).strip()
+        if wav_bytes and key and ai in ("claude", "claude_key") and not dev_mode and not text_prompt.strip():
+            self._cancel_ev.clear()
+            text_prompt, why = hear(wav_bytes, key, str(self.cfg.get("ptt_model") or va.DEFAULT_PTT_MODEL))
+            wav_bytes = b""
+            said = {"provider": "CLAUDE", "transcript": text_prompt or "(voice audio)", "thoughts": [], "actions": []}
+            if self._cancel_ev.is_set():
+                return {**said, "ok": False, "cancelled": True, "error": "Stopped by operator"}
+            if why:
+                return {**said, "ok": False, "error": why}
+            if callable(on_progress):
+                on_progress({"kind": "transcript", "who": "user", "text": text_prompt, "final": True})
         can_see = self.cfg.get("ai_provider") in ("claude", "claude_key") or bool((va.resolve_gemini_api_key() if kw.get("api_key") is None else kw["api_key"]).strip())
         if images:
             words = text_prompt.strip() or "Make this part."
@@ -194,11 +228,7 @@ class AssistantClient(va.GeminiPttClient):
                 {"type": "text", "text": prompt}]}}) + "\n"
         else:
             cmd += ["--output-format", "json"]
-        # an empty folder, so that no files of anybody go along. Not in /tmp: a console in a room of its own has a /tmp that Windows does not see,
-        # and a claude.exe does not start in a folder that is not there for it ("Invalid argument")
-        empty = ai_keys.settings_dir() / "claude-empty"
-        empty.mkdir(parents=True, exist_ok=True)
-        self._proc = subprocess.Popen(cmd, cwd=empty, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
+        self._proc = subprocess.Popen(cmd, cwd=ai_keys.empty_folder(), env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
         try:
             if self._cancel_ev.is_set():               # pressed while it was starting
                 self._proc.kill()

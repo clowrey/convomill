@@ -397,7 +397,7 @@ How good each of them is at it is measured by `examples/ask-the-assistant/run_ex
 
 With a key this has not been done yet. Without one, `pretend_claude.py` stands in for the service of Claude (start the console with `ANTHROPIC_BASE_URL=http://127.0.0.1:8099`); it says nothing about how good Claude is.
 
-**Talk.** With a Gemini key the mill's own microphone records and Gemini listens, whichever assistant is chosen. Without one, the browser writes down what is said, into the box, to be read before *Make* (`page/assistant/next_talk.js`). Most browsers
+**Talk.** With a Gemini key the mill's own microphone records. Gemini answers it itself when it is the chosen assistant; with Claude, Gemini only writes down what was said and Claude does the rest. Without one, the browser writes down what is said, into the box, to be read before *Make* (`page/assistant/next_talk.js`). Most browsers
 send the sound to their maker for that, which the page says before the first time; one that can do it on the computer itself is asked to. It works in Chrome, Edge and Safari, over the network only with HTTPS. Firefox can't, and the Chromium of
 most Linux systems, which the mill's own screen runs on, has no such service.
 

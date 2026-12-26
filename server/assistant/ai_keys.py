@@ -41,6 +41,14 @@ def settings_dir() -> Path:
     return settings.folder("web", settings.account_home())
 
 
+def empty_folder() -> Path:
+    """An empty folder to start another program in, so that nobody's files go along. Not in /tmp: a console in a room of its own has a /tmp that
+    Windows does not see, and from WSL no Windows program starts in a folder that is not there for it ("Invalid argument")."""
+    at = settings_dir() / "empty"
+    at.mkdir(parents=True, exist_ok=True)
+    return at
+
+
 def claude_key_file() -> Path:
     return settings_dir() / "claude_api_key"
 
