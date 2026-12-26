@@ -3190,7 +3190,8 @@ class VoiceAssistantService:
         self.recorder = AudioRecorder(sample_rate=16000)
         self._dictation: Any = None
         self._dictate_clock: Any = None
-        self._heard_level, self._late_wav = 0.0, b""
+        self._rec_owner: Any = None
+        self._heard_level, self._talk_id = 0.0, 0
         from claude_client import AssistantClient  # it extends GeminiPttClient, so not at the top
 
         self.ptt_client = AssistantClient(self.proxy, self.cfg)
@@ -3363,31 +3364,40 @@ class VoiceAssistantService:
             if self.state != "IDLE":
                 return False, "The assistant is busy: wait for it, or stop it"
             self.state = "REC"
-        self._heard_level, self._late_wav = 0.0, b""
+        self._heard_level = 0.0
 
         def level(v: float) -> None:
             self._heard_level = max(self._heard_level, v)
             self.emit("level", level=v)
         self.emit("state", state="REC")
-        mine = self._dictation = Dictation(key, lambda text: self.emit("heard", text=text))
+        mine = self._dictation = self._rec_owner = Dictation(key, lambda text: self.emit("heard", text=text))
+        self._talk_id += 1
+        mine.id, mine.late = self._talk_id, b""
         if not self.recorder.start(on_chunk=mine.feed, on_level=level, on_error=self._on_rec_error):
             mine.close()
             self._dictation = None
-            self._to_idle("REC")
+            self._rec_over(mine)
             return False, self.recorder.last_error or "The microphone does not start"
 
         def enough() -> None:
             if self._dictation is mine and self.state == "REC":
-                self._late_wav = self.recorder.stop()
-                self._to_idle("REC")                       # (the page takes what was said until then)
+                mine.late = self.recorder.stop()
+                self._rec_over(mine)                       # (the page takes what was said until then)
         self._dictate_clock = threading.Timer(self.DICTATE_S, enough)
         self._dictate_clock.daemon = True
         self._dictate_clock.start()
         return True, "Listening"
 
-    def stop_dictation(self) -> tuple[str, str]:
-        """(all that was said, ""), or ("", why not)"""
+    @property
+    def talk_id(self) -> int:
+        """Which dictation is under way, or waits to be taken; 0: none"""
+        return getattr(self._dictation, "id", 0)
+
+    def stop_dictation(self, talk: int = 0) -> tuple[str, str]:
+        """(all that was said, ""), or ("", why not). talk: only that one, if it is still there"""
         with self._lock:
+            if talk and talk != self.talk_id:
+                return "", "That was ended on another page"
             mine, self._dictation = self._dictation, None
         if mine is None:
             return "", "Nothing was recorded"
@@ -3395,24 +3405,27 @@ class VoiceAssistantService:
         try:
             if self.recorder.is_recording:
                 time.sleep(0.25)                           # the end of the last word
-            wav = self.recorder.stop() or self._late_wav
+            wav = mine.late or self.recorder.stop()
             if not wav:
                 mine.close()
                 return "", self.recorder.last_error or "Nothing was heard"
             said, why = mine.finish()
-            if not said and why:                           # no live link: the recording as a whole
+            if not said and (why or self._heard_level >= 0.012):          # no live link, or not to the end: the recording as a whole
                 from claude_client import hear  # noqa: E402
                 said, why = hear(wav, resolve_gemini_api_key(), str(self.cfg.get("ptt_model") or DEFAULT_PTT_MODEL))
             if said:
                 return ai_keys.hide(said), ""
             return "", "The microphone hears nothing. Is it on, and is it the one that this computer's sound settings use?" if self._heard_level < 0.012 else why or "Nothing was understood: say it again"
         finally:
-            self._late_wav = b""
-            self._to_idle("REC")
+            self._rec_over(mine)
 
-    def _to_idle(self, was: str) -> None:
+    def _rec_over(self, mine: Any) -> None:
+        """Nothing is recorded any more, unless somebody else has begun meanwhile."""
         with self._lock:
-            if self.state == was:
+            if self._rec_owner is not mine:
+                return
+            self._rec_owner = None
+            if self.state == "REC":
                 self.state = "IDLE"
         self.emit("state", state=self.state)
 
@@ -3666,11 +3679,11 @@ class VoiceAssistantService:
             return True
         if st == "REC":
             with self._lock:
-                mine, self._dictation = self._dictation, None
+                mine, self._dictation, self._rec_owner = self._dictation, None, None
+            self.recorder.stop()
             if mine is not None:
                 self._dictate_clock.cancel()
                 mine.close()
-            self.recorder.stop()
             with self._lock:
                 if self.state == "REC":
                     self.state = "IDLE"

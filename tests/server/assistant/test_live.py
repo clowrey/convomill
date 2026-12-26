@@ -2,6 +2,8 @@
 import json
 import queue
 import sys
+import threading
+import time
 import unittest
 from pathlib import Path
 
@@ -64,6 +66,42 @@ class DictationTests(unittest.TestCase):
         self.assertNotIn("AIza", why)
 
 
+    def test_a_link_that_breaks_off_gives_no_half_sentence(self):
+        class Breaks(Link):
+            def send_text(self, t):
+                super().send_text(t)
+                if not self.words:
+                    self.out.put(None)
+        d = dictation.Dictation("k", lambda _t: None, open_link=lambda u: Breaks(u, words=("Make a plate",), final=""))
+        d.feed(b"\0" * 3200)
+        said, why = d.finish()
+        self.assertEqual(said, "")
+        self.assertIn("broke off", why)
+
+    def test_a_network_that_takes_nothing_holds_nobody_up(self):
+        held = threading.Event()
+
+        class Stuck(Link):
+            def send_text(self, t):
+                if "setup" not in t:
+                    held.wait(20)
+                super().send_text(t)
+
+            def close(self):
+                held.wait(20)
+        self.addCleanup(held.set)
+        d = dictation.Dictation("k", lambda _t: None, open_link=lambda u: Stuck(u))
+        d.feed(b"\0" * 3200)
+        t0 = time.monotonic()
+        d.finish()
+        self.assertLess(time.monotonic() - t0, 5)
+
+    def test_words_that_come_late_are_waited_for(self):
+        d = dictation.Dictation("k", lambda _t: None, open_link=lambda u: Link(u, words=(), final=""))
+        threading.Timer(1.6, lambda: d._take({"serverContent": {"inputTranscription": {"text": "Late."}}})).start()
+        self.assertEqual(d.finish(), ("Late.", ""))
+
+
 class ServiceTests(unittest.TestCase):
     """start_dictation() and stop_dictation(), with a stand-in microphone"""
 
@@ -87,7 +125,8 @@ class ServiceTests(unittest.TestCase):
             self.addCleanup(setattr, obj, name, getattr(obj, name))
             setattr(obj, name, new)
         s = self.svc = va.VoiceAssistantService.__new__(va.VoiceAssistantService)
-        s._lock, s.state, s.recorder, s.cfg, s._dictation, s._late_wav = va.threading.RLock(), "IDLE", self.mic, {}, None, b""
+        s._lock, s.state, s.recorder, s.cfg, s._dictation = va.threading.RLock(), "IDLE", self.mic, {}, None
+        s._rec_owner, s._talk_id = None, 0
         s.on_event = self.events.append
 
     def test_from_the_microphone_to_the_words(self):
@@ -105,6 +144,24 @@ class ServiceTests(unittest.TestCase):
         said, why = self.svc.stop_dictation()
         self.assertEqual(said, "")
         self.assertIn("hears nothing", why)
+
+    def test_who_ends_late_does_not_end_the_next_one(self):
+        self.svc.start_dictation()
+        first = self.svc._dictation
+        self.svc.cancel_current()
+        self.svc.start_dictation()
+        self.svc._rec_over(first)                      # the first page's answer comes only now
+        self.assertEqual(self.svc.state, "REC")
+        self.assertEqual(self.svc.stop_dictation(first.id), ("", "That was ended on another page"))
+        self.assertEqual(self.svc.stop_dictation(self.svc.talk_id)[0], "Make a plate.")
+
+    def test_what_the_live_link_missed_is_written_down_from_the_recording(self):
+        import claude_client
+        self.addCleanup(setattr, claude_client, "hear", claude_client.hear)
+        claude_client.hear = lambda wav, key, model: ("a plate, 4 by 3", "")
+        self.link = lambda u: Link(u, words=(), final="")
+        self.svc.start_dictation()
+        self.assertEqual(self.svc.stop_dictation(), ("a plate, 4 by 3", ""))
 
     def test_cancel_leaves_nothing_behind(self):
         self.svc.start_dictation()

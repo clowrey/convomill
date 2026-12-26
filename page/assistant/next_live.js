@@ -10,7 +10,7 @@ export function phaseOf(now) {
   return now.note || 'Thinking';
 }
 
-/** ctx: {el, box: the text field, before: what the line "Listening" stands over, ask(): Promise of ai_now(), send(body): Promise of the service's answer, go(): sends what is in the box, redraw(), hidden(), gone(): the box can't be seen any more} */
+/** ctx: {el, box: the text field, before: what the line "Listening" stands over, ask(): Promise of ai_now(), send(body): Promise of the service's answer, go(): sends what is in the box, redraw(), hidden(), gone(): the box can't be seen any more, place(): which part the box belongs to} */
 export function createLive(ctx) {
   const { el, box } = ctx;
   const hear = el('div'), bars = el('span', 'loud'), said = el('span', 'grow');
@@ -25,7 +25,7 @@ export function createLive(ctx) {
 
   const row = el('div', 'at-work'), head = el('div', 'phase'), count = el('div', 'dim'), thought = el('div', 'thought'), list = el('ul'), reply = el('div', 'ans');
   row.append(head, count, thought, list, reply);
-  let mine = '', was = '', tid = 0, asking = false, now = {}, sat = 0, follow = true, stood = 0;       // mine: '' or 'starts', 'hears', 'ends': the talking that began on this page
+  let mine = '', was = '', tid = 0, asking = false, now = {}, sat = 0, follow = true, stood = 0, talk = 0, where = '';       // mine: '' or 'starts', 'hears', 'ends': the talking that began on this page
 
   function show() {
     const on = mine === 'hears' && now.level !== null && now.level !== undefined;
@@ -70,11 +70,17 @@ export function createLive(ctx) {
     tid = setTimeout(async () => {
       tid = 0;
       if (!ctx.hidden()) {
+        let got = null;
         asking = true;
-        try { const got = await ctx.ask(); if (got && got.state) { state = got.state; now = state === 'IDLE' ? {} : got; } } catch { /* the next one */ }
+        try { got = await ctx.ask(); if (got && got.state) { state = got.state; now = state === 'IDLE' ? {} : got; } } catch { /* the next one */ }
         asking = false;
-        // it stopped by itself: the microphone went, or it was long enough
-        if (mine === 'hears' && state === 'IDLE') { end(); return; }
+        // IDLE, and still ours: it stopped by itself. The microphone went, or it was long enough
+        if (mine === 'hears') {
+          // another page took it, or the box belongs to another part now: hands off
+          if (got && (state === 'BUSY' || got.talk !== talk)) { leave(was); watch(state); return; }
+          if (place() !== where) { const id = talk; leave(null); ctx.send({ action: 'cancel', talk: id }); watch('IDLE'); return; }
+          if (state === 'IDLE') { end(); return; }
+        }
         // somebody went elsewhere: nobody is listened to there. The words stay in the box, unsent
         if (mine === 'hears' && ctx.gone && ctx.gone()) { end(false); return; }
         show();
@@ -82,15 +88,26 @@ export function createLive(ctx) {
       watch(state);
     }, EVERY_MS);
   }
+  const place = () => (ctx.place ? ctx.place() : '');
+  /** it is no longer this page that is talked to; words: what goes back into the box, null: nothing */
+  function leave(words) {
+    mine = '';
+    talk = 0;
+    if (words !== null) { box.value = words; box.dispatchEvent(new Event('input', { bubbles: true })); }
+    show();
+    ctx.redraw();
+  }
   async function start() {
     if (mine) return;
     mine = 'starts';
+    where = place();
     was = box.value;
     now = {};
     show();
     const r = await ctx.send({ action: 'dictate_start' });
     if (mine !== 'starts') return;
     mine = r.ok ? 'hears' : '';
+    talk = r.talk || 0;
     show();
     if (r.ok) watch('REC');
     ctx.redraw();
@@ -98,12 +115,14 @@ export function createLive(ctx) {
   /** all is said: what was understood goes off like something typed */
   async function end(send = true) {
     if (mine === 'ends' || mine === 'starts') return;
-    if (!mine) was = box.value;                            // (it began on another page)
+    if (!mine) { was = box.value; where = place(); }       // (it began on another page)
     mine = 'ends';
     show();
     ctx.redraw();
-    const r = await ctx.send({ action: 'dictate_stop' });
+    const r = await ctx.send({ action: 'dictate_stop', ...(talk ? { talk } : {}) });
     mine = '';
+    talk = 0;
+    if (place() !== where) { show(); watch('IDLE'); ctx.redraw(); return; }
     if (r.ok && r.said) put(r.said);
     show();
     watch('IDLE');
@@ -112,11 +131,9 @@ export function createLive(ctx) {
   }
   drop.onclick = async () => {
     if (mine !== 'hears') return;
-    mine = '';
-    box.value = was;
-    box.dispatchEvent(new Event('input', { bubbles: true }));
-    show();
-    await ctx.send({ action: 'cancel' });
+    const id = talk;
+    leave(was);
+    await ctx.send({ action: 'cancel', talk: id });
     watch('IDLE');
     ctx.redraw();
   };

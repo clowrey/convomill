@@ -838,7 +838,7 @@ const STARTERS = ['A 4 by 3 aluminum plate 0.5 thick with a 1.5 inch center bore
 const modelName = (id) => String(id).replace(/-(\d+)-(\d+)$/, ' $1.$2').replace(/-/g, ' ').replace(/\b[a-z]/g, (c) => c.toUpperCase());
 const keys = createKeys({ el, pick: $('ai-model'), before: $('ai-form'), ai: () => ai, send: sendAi, say, info, name: modelName, safe: window.isSecureContext });
 const talk = createTalk({ win: window, box: $('ai-text'), say, ask, redraw: () => renderAi(), safe: window.isSecureContext });
-const live = createLive({ el, box: $('ai-text'), before: $('ai-text'), ask: () => get('/api/ai?live=1'), send: sendAi, go: () => sendText(), redraw: () => renderAi(), hidden: () => document.hidden, gone: () => !$('ai-text').offsetParent });
+const live = createLive({ el, box: $('ai-text'), before: $('ai-text'), ask: () => get('/api/ai?live=1'), send: sendAi, go: () => sendText(), redraw: () => renderAi(), hidden: () => document.hidden, gone: () => !$('ai-text').offsetParent, place: () => (begun.on ? `new ${begun.kind}` : '') });
 let wanted = null;         // {text, typed, at, url, example}: what this page asked the assistant for last
 let armed = false;         // the next check may send a part back to be corrected: once for each turn of ours
 let aiNo = 0, asked0 = null;       // asked0: the page of a new part was drawn with an assistant, or without
@@ -956,9 +956,12 @@ function renderAi() {
     rows.push(d);
   }
   if (ai.available && ai.state !== 'BUSY' && canRead && fresh && !begun.sent) { const b = el('button', 'quiet try', 'Try an example'); b.onclick = () => showView('examples'); rows.push(b); }
+  const panel = log.parentElement, stood = panel.scrollTop, atEnd = panel.scrollHeight - stood - panel.clientHeight < 60, begins = busy && !renderAi.busy;
+  renderAi.busy = busy;
   log.replaceChildren(...rows);
   // a new answer: the part it made is at the top, a question at the end
-  if (busy || (wanted && asksBack && renderAi.turns !== turns.length)) log.parentElement.scrollTop = log.parentElement.scrollHeight;
+  if (busy && !begins && !atEnd) panel.scrollTop = stood;          // somebody has scrolled up to read
+  else if (busy || (wanted && asksBack && renderAi.turns !== turns.length)) log.parentElement.scrollTop = log.parentElement.scrollHeight;
   else if (wanted && renderAi.turns !== turns.length) log.parentElement.scrollTop = 0;
   if (!busy) renderAi.turns = turns.length;
   renderDock(state);
@@ -1001,9 +1004,16 @@ for (const n of ['dragover', 'drop']) document.addEventListener(n, (e) => { if (
 $('ai-form').onsubmit = (e) => { e.preventDefault(); sendText(); };
 async function sendText() {
   // (what was asked is in the box again, to be put right)
-  if (ai && ai.state === 'BUSY') { if (wanted && wanted.typed && !$('ai-text').value) { $('ai-text').value = wanted.typed; lightMake(); } sendAi({ action: 'cancel' }); return; }
+  if (ai && ai.state === 'BUSY') {
+    const w = wanted, anew = begun.kind === 'idea' && begun.sent;
+    if (w && !anew && !$('ai-text').value && !pic) { $('ai-text').value = w.typed || ''; if (w.pic) setPic(w.pic); lightMake(); }
+    await sendAi({ action: 'cancel' });
+    if (anew && begun.kind === 'idea' && begun.sent) { begun.sent = false; begun.to(1); }          // (its words and its picture come back there)
+    return;
+  }
   if (!ai) return;
-  if (live.mine || ai.state === 'REC') { live.end(); return; }
+  if (live.mine) { live.end(); return; }
+  if (ai.state === 'REC') { say('Somebody is talking to the assistant on another page: wait for that, or press Done talking'); return; }
   const typed0 = $('ai-text').value.trim(), first = begun.kind === 'idea' && !begun.sent, text = first && !(example && typed0 === (example.say[0] || '')) ? wordsFor(typed0 || (pic ? 'Make this part.' : ''), begun.said, hasCuts() && (ai.providers || []).some((p) => p.ok && p.id === ai.provider)) : typed0;
   // (nothing is typed: the sizes that are changed above the box are meant, else it is the place to type)
   if (!typed0 && !pic && !begun.on) { if (typedHere().length && !$('b-main').disabled) $('b-main').click(); else $('ai-text').focus(); return; }
@@ -1015,7 +1025,7 @@ async function sendText() {
   const mine = !!example && (next || text === (example.say[0] || ''));
   if (next) rest = rest.slice(1);
   if (!mine) { example = null; rest = []; }
-  wanted = { text: text || 'Make this part', typed: typed0, at: performance.now(), url: pic && pic.url, example: mine };
+  wanted = { text: text || 'Make this part', typed: typed0, pic, at: performance.now(), url: pic && pic.url, example: mine };
   fixes = 0;
   fixing = '';
   if (first) { keep.set('new.words', typed0); ideaPic = pic; sentWords = typed0; begun.sent = true; }          // (kept until the part is there)

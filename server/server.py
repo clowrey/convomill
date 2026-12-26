@@ -5576,7 +5576,7 @@ class WebConsole:
             return {"state": "IDLE"}
         with self._ai_lock:
             now = self._ai_now
-            return {"state": self._ai_svc.state, "level": now.get("level"), "heard": now.get("heard", ""), "thought": self._ai_live_thought[-3000:], "lines": now.get("lines", []),
+            return {"state": self._ai_svc.state, "talk": self._ai_svc.talk_id, "level": now.get("level"), "heard": now.get("heard", ""), "thought": self._ai_live_thought[-3000:], "lines": now.get("lines", []),
                     "reply": (now.get("reply") or self._ai_live_reply)[-3000:], "note": now.get("note", ""), "words": now.get("words", 0)}
 
     def ai_dict(self, off: str = "") -> dict:
@@ -5738,7 +5738,8 @@ class WebConsole:
                 svc.proxy.plan = None
             msg = "Changing it" if ok else "Another page changes it, or it is out of date"
         elif act == "cancel":
-            cancelled = svc.cancel_current()
+            talk = req.get("talk")             # what somebody said there is taken back: not what another page has begun since
+            cancelled = svc.cancel_current() if talk is None or talk == svc.talk_id else False
             ok = True
             msg = "Cancelled" if cancelled else "Nothing active to stop"
         elif act == "mode":
@@ -5770,8 +5771,9 @@ class WebConsole:
             ok, msg = self._ai_keys(svc, act, req)
         elif act == "dictate_start":
             ok, msg = svc.start_dictation()
+            return {"ok": ok, "talk": svc.talk_id if ok else 0, "message": msg, "ai": self.ai_dict()}
         elif act == "dictate_stop":
-            said, why = svc.stop_dictation()
+            said, why = svc.stop_dictation(int(req["talk"]) if isinstance(req.get("talk"), int) else 0)
             return {"ok": bool(said), "said": said, "message": why or "Heard", "ai": self.ai_dict()}
         elif act == "ptt_start":
             ok = bool(svc.start_ptt())

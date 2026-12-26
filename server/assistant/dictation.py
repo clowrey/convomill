@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import json
 import queue
+import socket
 import threading
 import time
 from typing import Any, Callable
@@ -19,7 +20,7 @@ import voice_assistant as va
 
 MODELS = ("gemini-transcribe-live-1", "gemini-3.5-transcribe-live")
 QUIET = b"\0" * 16000        # half a second, so that the last word is over
-READY_S, LAST_S, NEWS_S = 6.0, 3.0, 0.7
+READY_S, LAST_S, NEWS_S = 6.0, 3.0, 1.2
 
 
 class Dictation:
@@ -29,6 +30,7 @@ class Dictation:
         self._news = threading.Condition()
         self._done, self._now, self._heard_at = "", "", 0.0       # what is final, what may still change, when something last came
         self._ready, self._over, self.wrong = False, False, ""
+        self._closing, self._ended, self._settled, self._broke = False, False, False, False      # we closed it; all the sound is sent; the words after that came; it went away in the middle
         self._ws: Any = None
         threading.Thread(target=self._run, daemon=True).start()
 
@@ -45,17 +47,26 @@ class Dictation:
             self._news.wait_for(lambda: self._ready or self._over, READY_S)
             end, self._heard_at = time.monotonic() + LAST_S, time.monotonic()
             # the last words are on their way: until nothing can change any more and nothing new came for a moment
-            while not self._over and (left := end - time.monotonic()) > 0 and (self._now or time.monotonic() - self._heard_at < NEWS_S):
+            while not self._over and not self._settled and (left := end - time.monotonic()) > 0 and (self._now or not self._done or time.monotonic() - self._heard_at < NEWS_S):
                 self._news.wait(min(left, 0.1))
+            broke = self._broke
         self.close()
         said = self.text()
+        if broke:                                          # half a sentence is worse than none: what was recorded has all of it
+            return "", self.wrong or "The dictation broke off"
         return (said, "") if said else ("", self.wrong or ("" if self._ready else "The dictation did not begin"))
 
     def close(self) -> None:
-        self._over = True
+        """Never waits: a link that takes nothing any more (the network is gone) holds up whoever still sends."""
+        self._closing = self._over = True
         self._sound.put(None)
-        if self._ws is not None:
-            self._ws.close()
+        ws = self._ws
+        if ws is not None:
+            try:
+                ws.sock.shutdown(socket.SHUT_RDWR)
+            except (AttributeError, OSError, ValueError):
+                pass
+            threading.Thread(target=ws.close, daemon=True).start()
 
     def _link(self, model: str) -> Any:
         ws = self._open(f"wss://{va.LIVE_WS_HOST}{va.LIVE_WS_PATH}?key={self._key}")
@@ -80,7 +91,7 @@ class Dictation:
             self._news.notify_all()
         if self._over:
             if self._ws is not None:
-                self._ws.close()
+                self.close()
             return
         self.wrong = ""
         threading.Thread(target=self._send, daemon=True).start()
@@ -91,6 +102,7 @@ class Dictation:
             if not self._over:
                 self.wrong = ai_keys.hide(f"The dictation broke off: {exc}")[:200]
         with self._news:
+            self._broke = not self._closing and (not self._ended or bool(self._now))
             self._over = True
             self._news.notify_all()
 
@@ -99,6 +111,7 @@ class Dictation:
             while (pcm := self._sound.get()) is not None:
                 self._ws.send_text(json.dumps({"realtimeInput": {"audio": {"mimeType": "audio/pcm;rate=16000", "data": base64.b64encode(pcm).decode("ascii")}}}))
             if not self._over:
+                self._ended = True
                 self._ws.send_text(json.dumps({"realtimeInput": {"audioStreamEnd": True}}))
         except Exception:  # noqa: BLE001  the reading side says what is wrong
             pass
@@ -111,6 +124,7 @@ class Dictation:
         with self._news:
             if done is not None:
                 self._done, self._now = f"{self._done} {done}", ""
+                self._settled = self._ended
             else:
                 self._now = str(now)
             self._heard_at = time.monotonic()
