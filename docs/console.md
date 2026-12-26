@@ -2020,7 +2020,7 @@ After a new one also `python3 program_list.py`; which come first in the list is 
 | `angle_gauge` | Angle gauge: a half disc with an engraved scale from 0 to 180 degrees and an arm's pivot, edges broken | 2 | conversational |
 | `angle_plate` | Angle plate with a web: two legs at a right angle, two slots for clamping bolts in each, a hole in the web to hang it by | 4 | G-code |
 | `axle_hub` | Hub for a kart or cart axle: holds a wheel, a sprocket or a brake disc, by a clamping slit or a key. See [below](#usual-parts-by-their-sizes) | 4 | G-code |
-| `bearing_block` | Bearing block for a 22 mm bearing: reamed for two dowels, four tapped holes, its number engraved, edges broken | 1 | conversational |
+| `bearing_block` | Bearing block for a 22 mm bearing: reamed for two dowels, four tapped holes, its number engraved, edges broken | 2 | conversational |
 | `bearing_housing` | Housing for a ball bearing, 608 and 6000 to 6206: a square or round flange, or a pillow block, with fit, holding ring and screws | 2 | G-code |
 | `bearing_seal_housing` | A housing for a 1-3/8 ball bearing, 5 x 4 x 3/4 aluminum, sealed by an O-ring under its cover | 2 | conversational |
 | `belt_pulley` | Toothed belt pulley: GT2, HTD, T5, T10, XL and L, any number of teeth, with screws for its flanges | 3 | G-code |
@@ -2050,14 +2050,14 @@ After a new one also `python3 program_list.py`; which come first in the list is 
 | `gripper_finger` | Finger for a robot's gripper: a V across its tip, two steps, a slot and two counterbored holes, a key slot underneath | 2 | conversational |
 | `heat_exchanger_plate` | Heat exchanger plate: a long channel winding to and fro, a groove for its seal, two threaded ports from below, screw holes round the edge | 2 | G-code |
 | `heat_sink` | Heat sink: straight fins with slots between them, by its sizes or by the heat it has to carry off, with holes for usual parts | 1 | G-code |
-| `hinge` | Hinge from solid metal: two leaves that go into one another, for a pin of a usual size, with sunk screws | 3 | G-code |
+| `hinge` | Hinge from solid metal: two leaves that go into one another, for a pin of a usual size, with sunk screws | 4 | G-code |
 | `hydraulic_manifold` | Hydraulic manifold: a valve cavity on top, crossing bores, and a threaded port in each of its four sides | 6 | conversational |
 | `intake_flange` | Intake flange for two oval ports: rounded entries, raised gasket faces, M8 studs | 2 | G-code |
 | `kinematic_mount` | Mirror mount for a 1 in mirror: two fine threads to tilt it, a ball seat to turn on, two springs | 3 | conversational |
 | `lever` | Lever, arm or link: two or three bores at any distance and angle, the arms pocketed | 3 | G-code |
-| `motor_adapter` | Motor adapter, put together on the page with Build: change its numbers with Change the part | 1 | conversational |
-| `motor_bearing_plate` | Mounting plate for a NEMA 23 motor, put together with Ready-made: its ring and its screws, and a bearing for its shaft in the middle | 1 | conversational |
-| `motor_mount` | Mounting plate for a NEMA 17 motor: pilot bore, motor screws with sunk heads, four holes to bolt it down | 1 | G-code |
+| `motor_adapter` | Motor adapter, put together on the page with Build: change its numbers with Change the part | 2 | conversational |
+| `motor_bearing_plate` | Mounting plate for a NEMA 23 motor, put together with Ready-made: its ring and its screws, and a bearing for its shaft in the middle | 2 | conversational |
+| `motor_mount` | Mounting plate for a NEMA 17 motor: pilot bore, motor screws with sunk heads, four holes to bolt it down | 2 | G-code |
 | `motor_plate` | Motor plate or bracket for NEMA 17, 23, 34 and servo motors, with slots to tighten a belt | 2 | G-code |
 | `name_plate` | Name plate: two lines of letters with serifs, carved with a V tool, in a plate with round corners and two holes | 1 | G-code |
 | `pillow_block` | Pillow block, the lower half: a half bore, slots in its feet, a grease port that meets the bore | 3 | conversational |
@@ -2081,7 +2081,7 @@ After a new one also `python3 program_list.py`; which come first in the list is 
 | `tool_post_holder` | Tool holder for a lathe's quick change post: four set screws, a dovetail behind | 3 | G-code |
 | `tslot_plate` | T-slot fixture plate: two slots for 1/4 T-nuts, sunk screws at the corners, two pins, edges broken | 2 | G-code |
 | `vise_jaw` | Soft jaw for a 4 or 6 in vise with its bolt holes: plain, with a step, or with a V | 2 | G-code |
-| `window_cover` | Round cover with a window, put together with Ready-made: an O-ring groove round the window, six sunk screws | 1 | conversational |
+| `window_cover` | Round cover with a window, put together with Ready-made: an O-ring groove round the window, six sunk screws | 3 | conversational |
 | `work_stop` | Work stop for the mill table: a tongue for its slot, and a 1/2 rod at two heights | 4 | conversational |
 | `wrench` | Open-end wrench with a size at each end, its sizes engraved | 1 | G-code |
 
@@ -2585,9 +2585,13 @@ example (`examples/parts/NAME.py`) whose first lines are choices with a value th
 
 **G-code or conversational**: the examples are G-code. As conversational programs a spur gear, a rack, a pulley and the example ring came out whole; two smaller rings (40 teeth of module 1, 45 of module 3) did not: one was refused and one leaves metal between its teeth, and the page says so. Take G-code for rings.
 
+**The bevel at the tips' corners** gets smaller by itself where a tooth's tip is too narrow for it (few or small teeth), and the part's words say so: a flat of 0.1 modules stays between the two (`bevel_room()`). An outline that crosses itself is refused by `drawn_face()` in `planner/python/mill.py`, whoever drew it: a body made of one has no inside that anybody can tell, and its program cut the teeth away.
+
+**A sector** (`kept`) has a round middle that grows with the bore, but never over the teeth. **Without a shift** few teeth have an undercut root, as a rack would leave it: the flank begins where the root's curve comes out of the tooth.
+
 **Not made**: helical, herringbone, spiral bevel, hypoid gears and worm wheels: a cutter from above can't reach the undersides of teeth that wind round. Straight bevel gears are not made either: one was tried (20 teeth, module 4, 45 degrees, 10 mm wide). Its flanks can be reached from above, but a 2 mm ball end mill takes over four hours for it, and metal is left between the teeth. A gear in a plate with other things is not in Ready-made; its search says where gears are.
 
-**Proof**: `examples/gears.py` builds 45 of them, holds them against makers' tables, and turns 13 pairs against each other by the points of the outlines as they are built: none runs into the other, and the play is what was asked within 0.012 mm. `test_gears.py` has the tables and some of that. The planner took the spaces between teeth for wide open, as `narrowest()` looks straight across and their walls lean away from each other: it chose a cutter just as wide as the space, which left metal in it. `bayOf()` in `planner/pockets/part_pockets.js` measures them by the biggest circle at their bottom. With FOLDER it writes the jobs for `check_sides.mjs` and `check_load.mjs`: the programs of 21 of 22 cut nothing away from the part, have no rapid through metal and leave nothing; the other one is a thin ring whose underside stays uncut, and says so.
+**Proof**: `examples/gears.py` builds 47 of them, holds them against makers' tables, and turns 13 pairs against each other by the points of the outlines as they are built: none runs into the other, and the play is what was asked within 0.012 mm. `test_gears.py` has the tables and some of that. The planner took the spaces between teeth for wide open, as `narrowest()` looks straight across and their walls lean away from each other: it chose a cutter just as wide as the space, which left metal in it. `bayOf()` in `planner/pockets/part_pockets.js` measures them by the biggest circle at their bottom. With FOLDER it writes the jobs for `check_sides.mjs` and `check_load.mjs`: the programs of 21 of 22 cut nothing away from the part, have no rapid through metal and leave nothing; the other one is a thin ring whose underside stays uncut, and says so.
 
 **The load of thin cutters.** `lightCut()` in `planner/pockets/part_adaptive.js` plans a cutter two diameters deep in steel with a side cut that comes to 2.3 times what a slot of the usual depth takes. `easeCuts()` holds that back afterwards, where the squares of its map are fine enough to see it; for slices 0.005 to 0.01 in wide they often
 were not. So a cutter under 0.2 in, or one 7 1/2 diameters deep, is planned within the limit from the start, and the map is finer for thin cutters (`mostLoad()`). From 1/4 in on, down to 4 1/2 diameters, the light, quick cuts stay as they were: held to the limit they would be half as wide, and slower than full layers. A 1/2 in cutter

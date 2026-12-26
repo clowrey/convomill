@@ -1,5 +1,6 @@
 # Bearing block for a 22 mm bearing: reamed for two dowels, four tapped holes, its number engraved, edges broken.
 # block: 3 1 8 aluminum
+# sides
 from build123d import *
 from mill import *
 
@@ -33,4 +34,4 @@ engrave(text, at=(0, -19), height=4, depth=0.15)
 
 break_edges(0.4)
 setup("top", origin="center")
-vise(jaws="Y", grip=6)
+vise(jaws="Y", grip=6.35)

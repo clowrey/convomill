@@ -161,7 +161,11 @@ def edge(a):
     return x * cos(a) - q * sin(a), s * (x * sin(a) + q * cos(a))
 
 
-part = extrude(curve_face(edge, knots), -T)
+try:
+    outline = curve_face(edge, knots)
+except ValueError:
+    need(False, "its edge would cross itself where it is steepest: more degrees for the rise and the fall, a smaller roller, or a bigger cam", "base" if base else "roller")
+part = extrude(outline, -T)
 HL = T
 TOP, IN = (Align.CENTER, Align.CENTER, Align.MAX), (Align.CENTER, Align.CENTER, Align.MIN)
 if HD:

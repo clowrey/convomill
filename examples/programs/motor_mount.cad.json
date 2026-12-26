@@ -22,7 +22,7 @@
   "y": 76.0,
   "z": 19.0
  },
- "part_script": "# Mounting plate for a NEMA 17 motor: pilot bore, motor screws with sunk heads, four holes to bolt it down.\nfrom build123d import *\nfrom mill import *\n\nunits(\"mm\")\nTOP = (Align.CENTER, Align.CENTER, Align.MAX)\n\n# Plate\nsize = 70               # Side\nthick = 10              # Thickness\ncorner = 8              # Corner radius\n\n# Motor\npilot = 22.5            # Pilot bore\nspacing = 31            # Screws, apart\nscrew = 3.4             # Screws, hole\nhead = 6.5              # Screws, head\nhead_deep = 3.5         # Screws, head depth\n\n# To the frame\nmount = 56              # Holes, apart\nmount_hole = 6.6        # Holes\n\npart = extrude(RectangleRounded(size, size, corner), -thick)\npart -= Cylinder(pilot / 2, thick, align=TOP)\npart -= GridLocations(spacing, spacing, 2, 2) * Cylinder(screw / 2, thick, align=TOP)\npart -= GridLocations(spacing, spacing, 2, 2) * Cylinder(head / 2, head_deep, align=TOP)\npart -= GridLocations(mount, mount, 2, 2) * Cylinder(mount_hole / 2, thick, align=TOP)\n\nsetup(\"top\", origin=\"center\")\nvise(jaws=\"Y\", grip=6)\n",
+ "part_script": "# Mounting plate for a NEMA 17 motor: pilot bore, motor screws with sunk heads, four holes to bolt it down.\nfrom build123d import *\nfrom mill import *\n\nunits(\"mm\")\nTOP = (Align.CENTER, Align.CENTER, Align.MAX)\n\n# Plate\nsize = 70               # Side\nthick = 10              # Thickness\ncorner = 8              # Corner radius\n\n# Motor\npilot = 22.5            # Pilot bore\nspacing = 31            # Screws, apart\nscrew = 3.4             # Screws, hole\nhead = 6.5              # Screws, head\nhead_deep = 3.5         # Screws, head depth\n\n# To the frame\nmount = 56              # Holes, apart\nmount_hole = 6.6        # Holes\n\npart = extrude(RectangleRounded(size, size, corner), -thick)\npart -= Cylinder(pilot / 2, thick, align=TOP)\npart -= GridLocations(spacing, spacing, 2, 2) * Cylinder(screw / 2, thick, align=TOP)\npart -= GridLocations(spacing, spacing, 2, 2) * Cylinder(head / 2, head_deep, align=TOP)\npart -= GridLocations(mount, mount, 2, 2) * Cylinder(mount_hole / 2, thick, align=TOP)\n\nsetup(\"top\", origin=\"center\")\nvise(jaws=\"Y\", grip=6.35)\n",
  "part_setup": "top",
  "part_cam": {
   "out": "ngc",
@@ -137,7 +137,8 @@
     ],
     "notes": [
      "the stock's top is at Z1.00 in this program: set Z by that"
-    ]
+    ],
+    "holding": 1
    },
    {
     "key": "spot",
@@ -178,7 +179,8 @@
      223,
      224
     ],
-    "notes": []
+    "notes": [],
+    "holding": 1
    },
    {
     "key": "drill 0.1339",
@@ -215,7 +217,8 @@
      138,
      106
     ],
-    "notes": []
+    "notes": [],
+    "holding": 1
    },
    {
     "key": "drill 0.2598",
@@ -267,7 +270,8 @@
      107,
      141
     ],
-    "notes": []
+    "notes": [],
+    "holding": 1
    },
    {
     "key": "bore 0.8858",
@@ -350,7 +354,8 @@
     "options": [
      8
     ],
-    "notes": []
+    "notes": [],
+    "holding": 1
    },
    {
     "key": "bore 0.2559",
@@ -403,7 +408,8 @@
     "options": [],
     "notes": [
      "its pilot goes into the 3.40 hole: set its length at its cutting edges, not at the pilot"
-    ]
+    ],
+    "holding": 1
    },
    {
     "key": "outline",
@@ -495,7 +501,8 @@
      152,
      6
     ],
-    "notes": []
+    "notes": [],
+    "holding": 1
    },
    {
     "key": "edge",
@@ -587,7 +594,112 @@
      152,
      6
     ],
-    "notes": []
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "-Z face",
+    "title": "FACE 76.00 \u00d7 76.00, 8.00 OFF",
+    "kind": "face",
+    "n": 1,
+    "z": 0,
+    "tool": 214,
+    "rpm": 1000,
+    "feed": 16.5,
+    "skip": false,
+    "must": false,
+    "group": "face",
+    "plan": [
+     1000,
+     16.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157,
+     211,
+     212,
+     213,
+     214,
+     215,
+     216,
+     217,
+     218,
+     219
+    ],
+    "options": [
+     214,
+     215,
+     213,
+     219,
+     218
+    ],
+    "notes": [
+     "the stock's top is at Z8.00 in this program: set Z by that"
+    ],
+    "holding": 2
    }
   ],
   "holes": [
@@ -595,34 +707,38 @@
     "d": 0.13386,
     "n": 4,
     "thread": "",
-    "ream": false
+    "ream": false,
+    "holding": 1
    },
    {
     "d": 0.25591,
     "n": 4,
     "thread": "",
     "ream": false,
-    "over": 0.13386
+    "over": 0.13386,
+    "holding": 1
    },
    {
     "d": 0.25984,
     "n": 4,
     "thread": "",
-    "ream": false
+    "ream": false,
+    "holding": 1
    },
    {
     "d": 0.88583,
     "n": 1,
     "thread": "",
-    "ream": false
+    "ream": false,
+    "holding": 1
    }
   ],
   "tools": [
    {
     "tool": 214,
-    "out": 0.0694,
-    "deep": 0.0394,
-    "wall": 0.0394,
+    "out": 0.345,
+    "deep": 0.315,
+    "wall": 0.315,
     "say": ""
    },
    {
@@ -660,7 +776,272 @@
     "wall": 0.1378,
     "say": ""
    }
-  ]
+  ],
+  "whole": {
+   "raw": {
+    "min": [
+     -1.4960629921259843,
+     -1.4960629921259843,
+     -0.7086614173228346
+    ],
+    "max": [
+     1.4960629921259843,
+     1.4960629921259843,
+     0.03937007874015748
+    ]
+   },
+   "holdings": [
+    {
+     "n": 1,
+     "side": "Top",
+     "face": "+Z",
+     "setup": "top",
+     "origin": "center",
+     "words": "Top up",
+     "stand": "",
+     "say": "Push it against the stop, down on the parallels, and clamp it.",
+     "how": {
+      "kind": "vise",
+      "jaws": "Y",
+      "grip": 0.24999999999999997,
+      "long": 2.99212598425197,
+      "from": -1.4960629921259843,
+      "to": 1.4960629921259843,
+      "at": [
+       -1.4960603920603677,
+       1.4960603920603677
+      ],
+      "open": 2.9921207841207353,
+      "thin": false,
+      "lies": {
+       "z": -0.7086610266978346,
+       "share": 1,
+       "holds": true
+      },
+      "over": 0.4980311054379921,
+      "parallels": 1.5,
+      "words": "In the vise, 6.3 mm deep in the jaws, on parallels 38.1 mm high",
+      "touch": {
+       "at": [
+        -1.4960629921259843,
+        1.4960629921259843,
+        -0.7086614173228346
+       ],
+       "flat": [
+        true,
+        true,
+        true
+       ]
+      },
+      "stop": "left",
+      "fixed": "back",
+      "wide": 6,
+      "high": 1.75,
+      "thick": 2.9921259842519685
+     },
+     "turn": null,
+     "zero": {
+      "wcs": "G54",
+      "all": [
+       "G54"
+      ],
+      "add": null,
+      "sure": null,
+      "from": null
+     },
+     "times": 1,
+     "box": {
+      "min": [
+       -1.4960629921259843,
+       -1.4960629921259843,
+       -0.7086614173228346
+      ],
+      "max": [
+       1.4960629921259843,
+       1.4960629921259843,
+       0.03937007874015748
+      ]
+     },
+     "size": [
+      2.99213,
+      2.99213,
+      0.74803
+     ],
+     "minutes": 4.156540791529255,
+     "changes": 7,
+     "tools": [
+      214,
+      22,
+      466,
+      482,
+      8,
+      681
+     ],
+     "ok": true,
+     "errors": [],
+     "left": []
+    },
+    {
+     "n": 2,
+     "side": "Bottom",
+     "face": "-Z",
+     "setup": "bottom",
+     "origin": "corner",
+     "words": "Bottom up",
+     "stand": "Turn the part over front to back, so that its left side stays on the left.",
+     "say": "Turn the part over front to back, so that its left side stays on the left. Push it against the stop, down on the parallels, now 38.1 mm high, and clamp it. Only 57 mm of the jaws touch it. If it is not in their middle, clamp a 70 mm spacer between them at their other end, or the jaw tilts.",
+     "how": {
+      "kind": "vise",
+      "jaws": "Y",
+      "grip": 0.25,
+      "long": 2.2440944881889773,
+      "from": 0.2559055118110236,
+      "to": 2.5,
+      "at": [
+       0.0015755769664533802,
+       2.754329934844572
+      ],
+      "open": 2.7527543578781186,
+      "thin": false,
+      "lies": {
+       "z": -0.39370039677657476,
+       "share": 0.7152777777777778,
+       "holds": true
+      },
+      "over": 0.4586610266978346,
+      "parallels": 1.5,
+      "words": "In the vise, 6.3 mm deep in the jaws, on parallels 38.1 mm high",
+      "touch": {
+       "at": [
+        0,
+        2.7559055118110236,
+        -0.39370078740157477
+       ],
+       "flat": [
+        true,
+        true,
+        true
+       ]
+      },
+      "stop": "left",
+      "fixed": "back",
+      "wide": 6,
+      "high": 1.75,
+      "thick": 2.7559055118110236,
+      "along": "Only 57 mm of the jaws touch it. If it is not in their middle, clamp a 70 mm spacer between them at their other end, or the jaw tilts"
+     },
+     "turn": {
+      "rows": [
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        -1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ],
+      "shift": [
+       1.3779527559055118,
+       1.3779527559055118,
+       -0.39370078740157477
+      ],
+      "axis": "X"
+     },
+     "zero": {
+      "wcs": "G55",
+      "all": [
+       "G55"
+      ],
+      "add": [
+       -1.4960629921259843,
+       -1.2598425196850394,
+       -0.31496062992125984
+      ],
+      "sure": {
+       "x": "",
+       "y": "",
+       "z": ""
+      },
+      "from": "G54",
+      "height": "Z is as exact as the height that was typed for the block: measure it"
+     },
+     "times": 1,
+     "box": {
+      "min": [
+       -0.11811023622047245,
+       -0.11811023622047245,
+       -0.39370078740157477
+      ],
+      "max": [
+       2.8740157480314963,
+       2.8740157480314963,
+       0.31496062992125984
+      ]
+     },
+     "size": [
+      2.99213,
+      2.99213,
+      0.70866
+     ],
+     "minutes": 2.577535697930606,
+     "changes": 1,
+     "tools": [
+      214
+     ],
+     "ok": true,
+     "errors": [],
+     "left": []
+    }
+   ],
+   "ways": [
+    {
+     "id": "own",
+     "holdings": 2,
+     "done": true,
+     "taken": true,
+     "planned": true,
+     "minutes": 6.734076489459861,
+     "why": "",
+     "words": "Begun from its top, turned once, all of it made"
+    },
+    {
+     "id": "bolted",
+     "holdings": 2,
+     "done": true,
+     "taken": false,
+     "planned": false,
+     "minutes": null,
+     "why": "",
+     "words": "Its other side on a plate, bolted down, turned once",
+     "may": true
+    },
+    {
+     "id": "one",
+     "holdings": 1,
+     "done": false,
+     "taken": false,
+     "planned": false,
+     "minutes": 4.156540791529255,
+     "words": "Only from its top, held once",
+     "why": "What is cut from the other sides stays as it is"
+    }
+   ],
+   "never": "",
+   "check": {
+    "done": true,
+    "cell": 0.013069314039361951,
+    "left": [],
+    "words": "All of it is made"
+   }
+  }
  },
  "made_with": {
   "214": [
@@ -688,7 +1069,7 @@
    "M3 socket head screw counterbore, sim tool"
   ]
  },
- "made_text": "c64d5392bd701236edb9f487c137f57e517cfe1754a645fb5563a25b7e60d5ab",
+ "made_text": "f3130721647bdb633dbdb90912f685065dac0045e17b6f46a5fab4c267a2f7f8",
  "title": "Mounting plate for a NEMA 17 motor: pilot bore, motor screws with sunk heads, four holes to bolt it down",
  "example": true
 }

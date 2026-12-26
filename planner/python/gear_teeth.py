@@ -44,6 +44,8 @@ def inv(a: float) -> float:
 
 def uninv(v: float) -> float:
     """the angle whose involute function is v"""
+    if not v > 0:
+        raise ValueError("there is no such angle")
     a = (3 * v) ** (1 / 3) if v < 1 else 1.2
     for _ in range(60):
         step = (inv(a) - v) / tan(a) ** 2
@@ -264,6 +266,9 @@ class Teeth:
         for _ in range(80):                              # deeper, until the round part begins where the mate's tips no longer come
             self.rf = self.r + m * (self.hf + self.x)
             at = self.rf - self.rho
+            if at <= 0:                                  # (an end mill as big as the whole ring)
+                self.c = -1.0
+                break
             self.c = (self.space / 2 / self.r + inv(al) - inv(acos(min(1, self.rb / at))) - self.rho / self.rb) * at
             if self.c < 0 or sqrt((sqrt(max(0.0, at ** 2 - self.rb ** 2)) + self.rho) ** 2 + self.rb ** 2) >= self.r + m * (1 + self.x):
                 break
@@ -319,14 +324,15 @@ class Teeth:
                 p = self._root(t)
                 R = hypot(*p)
                 return (atan2(p[1], p[0]) - (pi / z - self.half(R))) if R > self.rb else -1.0
-            lo, hi = 0.0, end
-            for i in range(1, 400):
+            # (the root's curve goes into the tooth and comes out of it again further up: there the flank begins)
+            lo, hi = end, end
+            for i in range(399, 0, -1):
                 if off(end * i / 400) > 0:
-                    lo, hi = end * (i - 1) / 400, end * i / 400
+                    lo, hi = end * i / 400, end * (i + 1) / 400
                     break
             for _ in range(60):
                 t = (lo + hi) / 2
-                lo, hi = (lo, t) if off(t) > 0 else (t, hi)
+                lo, hi = (t, hi) if off(t) > 0 else (lo, t)
             end = hi
             self.start = hypot(*self._root(end))
         else:
@@ -350,6 +356,10 @@ class Teeth:
             half = self._bevelled(half, bevel)
         one = _flipped(half) + half
         return _joined([_turned(p, 2 * pi * i / self.z) for i in range(self.z) for p in one])
+
+    def bevel_room(self) -> float:
+        """how big a bevel at the tips' corners can be: between the two of a tooth a flat of 0.1 modules stays, or they would run into one another"""
+        return max(0.0, min(0.25 * self.m, self.ra * self.half(self.ra) - 0.05 * self.m))
 
     def _bevelled(self, half, by):
         R = self.ra + by if self.inside else self.ra - by
@@ -790,13 +800,13 @@ def _wheel(face, wide, root, *, ring=0.0, typed_in="inch", bore=0, bore_fit="as 
     return part
 
 
-def _cutter(cutter, make, teeth_name="cutter", wide=0.0, mm=False):
+def _cutter(cutter, make, teeth_name="cutter", wide=0.0, mm=False, small="size"):
     """(its name, its diameter in mm): the one asked for, or the biggest that goes through the spaces; else it says which would"""
     d = _mill_mm(cutter)
     if d is None:
         some = [q for q in MILLS if ("mm" in q[0]) == mm]
         got = biggest_mill(make, some)
-        _need(got, f"no end mill of {some[-1][0]}{'' if mm else ' in'} or more goes through the spaces of teeth this small: take bigger teeth", "size")
+        _need(got, f"no end mill of {some[-1][0]}{'' if mm else ' in'} or more goes through the spaces of teeth this small: take bigger teeth", small)
         return got
     name = str(cutter) if "mm" in str(cutter) else f"{cutter}"
     if not make(d).fits:
@@ -823,10 +833,11 @@ def _whole(v, name, lo, hi) -> int:
     return int(v)
 
 
-def _thin(backlash, m, one) -> float:
+def _thin(backlash, m, one, mm=False) -> float:
     """what each of two teeth is thinner by, mm. usual: about what a maker's list has for pairs at their right distance"""
     if backlash == "usual":
         return max(0.03, 0.02 + 0.014 * m)
+    _need(0 <= backlash * one <= 0.3 * m, f"from 0 to {_says(0.3 * m, mm)} for these teeth", "own_backlash")
     return float(backlash) * one / 2
 
 
@@ -841,9 +852,7 @@ def spur_gear(teeth=24, size="8 DP", own_module=2, pressure="20", width=0.5, mat
     wide = width * one
     _need(0.5 <= wide <= 150, "how wide the teeth are: more than 0", "width")
     _need(wide <= 25 * m, f"too wide for teeth this small: at most {_says(25 * m, mm)}", "width")
-    if backlash == "own":
-        _need(0 <= own_backlash * one <= 0.3 * m, f"from 0 to {_says(0.3 * m, mm)} for these teeth", "own_backlash")
-    thin = _thin("usual" if backlash == "usual" else own_backlash if backlash == "own" else 0, m, one)
+    thin = _thin("usual" if backlash == "usual" else own_backlash if backlash == "own" else 0, m, one, mm)
     x1 = None if shift == "by itself" else 0.0 if shift == "none" else float(own_shift)
     if x1 is not None:
         _need(-0.8 <= x1 <= 1.0, "from -0.8 to 1", "own_shift")
@@ -853,9 +862,12 @@ def spur_gear(teeth=24, size="8 DP", own_module=2, pressure="20", width=0.5, mat
         x2 = None if x1 is None else 0.0
     small = min(z, z2)
     # (both are made for the same end mill, so that either can be made with it)
-    cut = _cutter(cutter, lambda d: Teeth(z, m, a, x1, thin, d), wide=wide, mm="DP" not in str(size))
+    cut = _cutter(cutter, lambda d: Teeth(z, m, a, x1, thin, d), wide=wide, mm="DP" not in str(size), small="own_module" if size == "own" else "size")
     one1, two = Teeth(z, m, a, x1, thin, cut[1]), Teeth(z2, m, a, x2, thin, 0)
-    dist, run = centre_distance(one1, two)
+    try:
+        dist, run = centre_distance(one1, two)
+    except ValueError:
+        _need(False, "these two can't stand so near to each other: closer to 0, or more teeth", "own_shift")
     # shifted teeth stand closer than their shifts say: the tips are as much shorter, so that they keep their room over the mate's root
     short = max(0.0, (one1.x + two.x) - (dist - (one1.r + two.r)) / m)
     less = 0.0
@@ -864,7 +876,14 @@ def spur_gear(teeth=24, size="8 DP", own_module=2, pressure="20", width=0.5, mat
     _need(not one1.undercut or shift == "none", f"the root is undercut with this shift: from {Teeth(z, m, a, None, thin, cut[1]).x:.2f} on it is whole", "own_shift")
     two.gap()
     tip_mm = tip * one
-    _need(0 <= tip_mm <= 0.25 * m, f"at most {_says(0.25 * m, mm)} for these teeth", "tip")
+    most = max(0.25 * m, 0.3)
+    _need(0 <= tip_mm <= most, f"at most {_says(most, mm)} for these teeth", "tip")
+    # few teeth, or small ones, are narrow at their tips: the bevel gets as small as they need it
+    room = one1.bevel_room()
+    if tip_mm > room + 1e-9:
+        wide_tip = 2 * one1.ra * one1.half(one1.ra)
+        mill.say_note(f"The bevel at the tips' corners is {_says(room, mm)}, not {_says(tip_mm, mm)}: these teeth are only {_says(wide_tip, mm)} wide at their tips")
+        tip_mm = room
     _need(one1.start <= reach_of(one1, two) + 0.01 * m or one1.undercut, "the mate's tips would run into the root: fewer teeth on the mate, or the shift by itself", "mate")
     ratio = contact_ratio(one1, two)
     _need(ratio > 1.0, f"the teeth would let go of one another (contact ratio {ratio:.2f}): more teeth, or less shift", "teeth")
@@ -873,15 +892,21 @@ def spur_gear(teeth=24, size="8 DP", own_module=2, pressure="20", width=0.5, mat
     k = _k()
     if kept:
         n = _whole(kept, "kept", 1, z - 1)
-        hub = max(0.35 * one1.rf, (body.get("bore") or 0) * one * 0.8 + 3)
+        # the round middle grows with the bore, but not over the teeth: a bore too big for it is said below
+        hub = min(max(0.35 * one1.rf, (body.get("bore") or 0) * one * 0.8 + 3), one1.rf - 0.1 * m)
         _need(n * 2 * pi / z < 1.9 * pi, "nearly all of them: type 0 for all", "kept")
         ang = [(n % 2 - 1) * pi / z - n * pi / z + 2 * pi * n / z * i / 24 for i in range(25)]
         pie = make_face(Polyline(*[(0, 0), *[(3 * one1.ra * k * cos(t), 3 * one1.ra * k * sin(t)) for t in ang], (0, 0)]))
         face = (face & pie) + Circle(hub * k)
         # (where its sides run into the round middle an end mill leaves a radius: a stout one, so that it is not the smallest that has to do it)
         inner = [v for v in face.vertices() if abs(hypot(v.X, v.Y) - hub * k) < 1e-4 * k]
-        if len(inner) == 2:
-            face = fillet(inner, min(4.0, 0.4 * hub, 0.3 * (one1.rf - hub)) * k)
+        r = min(4.0, 0.4 * hub, 0.3 * (one1.rf - hub))
+        while len(inner) == 2 and r > 0.05:              # (with one tooth, or nearly all of them, there is less room)
+            try:
+                face = fillet(inner, r * k)
+                break
+            except Exception:  # noqa: BLE001 (the kernel's own errors: that round does not fit)
+                r /= 2
         face = face.faces()[0] if hasattr(face, "faces") else face
         _need(body.get("web", "none") == "none" and body.get("holes", "none") != "usual", "not in a part of a gear: choose none", "web" if body.get("web", "none") != "none" else "holes")
         body["hub"] = body.get("hub", "none")
@@ -917,12 +942,12 @@ def ring_gear(teeth=60, size="8 DP", own_module=2, pressure="20", width=0.5, mat
     z, z2 = _whole(teeth, "teeth", 16, 400), _whole(mate, "mate", 6, 390)
     wide = width * one
     _need(0.5 <= wide <= 25 * m, f"at most {_says(25 * m, mm)} for these teeth", "width")
-    thin = _thin("usual" if backlash == "usual" else own_backlash if backlash == "own" else 0, m, one)
+    thin = _thin("usual" if backlash == "usual" else own_backlash if backlash == "own" else 0, m, one, mm)
     # its mate has the roundest root that an end mill can leave in it. A small one is shifted outwards: the ring's teeth are as much further out
     end = biggest_mill(lambda d: Teeth(z2, m, a, None, thin, d))
     two = Teeth(z2, m, a, None, thin, end[1] if end else 0)
     make = lambda d: Teeth(z, m, a, two.x, thin, d, inside=True)          # noqa: E731
-    cut = _cutter(cutter, make, mm="DP" not in str(size))
+    cut = _cutter(cutter, make, mm="DP" not in str(size), small="own_module" if size == "own" else "size")
     one1 = make(cut[1])
     least = {14.5: 15, 20: 12, 25: 10}.get(a, 12)
     _need(z - z2 >= least, f"too many for this ring: at most {z - least}, or their tips catch when it is put in", "mate")
@@ -970,12 +995,12 @@ def gear_rack(teeth=12, size="8 DP", own_module=2, pressure="20", width=0.5, hig
     m, a = module_of(size, own_module), float(pressure)
     n, wide, H = _whole(teeth, "teeth", 2, 200), width * one, high * one
     _need(0.5 <= wide <= 25 * m, f"at most {_says(25 * m, mm)} for these teeth", "width")
-    thin = _thin("usual" if backlash == "usual" else own_backlash if backlash == "own" else 0, m, one)
+    thin = _thin("usual" if backlash == "usual" else own_backlash if backlash == "own" else 0, m, one, mm)
 
     class Fits:
         def __init__(self, d):
             self.fits = rack_outline(2, m, a, thin, d, 9 * m)[1]["fits"]
-    cut = _cutter(cutter, Fits, mm="DP" not in str(size))
+    cut = _cutter(cutter, Fits, mm="DP" not in str(size), small="own_module" if size == "own" else "size")
     line, q = rack_outline(n, m, a, thin, cut[1], H)
     back = H - m - q["hf"]
     HW, HB = hole_wide * one, head_wide * one
@@ -1015,7 +1040,7 @@ def clock_wheel(teeth=60, own_module=1.5, mate=8, make="the wheel", width=3, cut
     mine, other = (leaves, z) if pinion else (z, leaves)
     wide = width * one
     _need(0.3 <= wide <= 15 * m, f"at most {_says(15 * m, mm)} for these teeth", "width")
-    cut = _cutter(cutter, lambda d: Clock(mine, m, other, pinion, d), mm=True)
+    cut = _cutter(cutter, lambda d: Clock(mine, m, other, pinion, d), mm=True, small="own_module")
     g = Clock(mine, m, other, pinion, cut[1])
     part = _wheel(_face(g.outline()), wide, g.rf, ring=m, typed_in=typed_in, **body)
     _teeth("r", g.rf, g.ra)
@@ -1037,7 +1062,7 @@ def belt_pulley(teeth=24, belt="HTD 5M", belt_wide=15, cutter="the biggest that 
     b, k = BELTS[belt], _k()
     z = _whole(teeth, "teeth", b["least"], 200)
     _need(3 <= belt_wide <= 100, "how wide the belt is, in mm: 3 to 100", "belt_wide")
-    cut = _cutter(cutter, lambda d: Pulley(z, belt, d), mm=True)
+    cut = _cutter(cutter, lambda d: Pulley(z, belt, d), mm=True, small="belt")
     g = Pulley(z, belt, cut[1])
     wide = belt_wide + (b["more"] if flanges != "none" else max(3.0, b["more"] + 2))
     big, sr = 2 * (g.ra + b["flange"]), 3 if g.rf < 30 else 4

@@ -6,7 +6,7 @@ The tables: over pins 1.728 (a maker's technical tables, some of them the same i
 (two worked examples of makers of measuring pins), outsides of pulleys (makers' lists, ISO 17396, ISO 13050), clock wheels (BS 978 part 2)."""
 import sys
 import unittest
-from math import cos, hypot, pi
+from math import atan2, cos, hypot, pi, sin, tan
 from pathlib import Path
 
 
@@ -91,6 +91,40 @@ class Forms(unittest.TestCase):
             self.assertFalse(t.undercut)
             self.assertGreater(t.x, 0)
 
+    def test_two_bevels_of_a_tooth_never_meet(self):
+        """few and small teeth are narrow at their tips: a bevel of 0.01 in on each side of one ran over the other, and the program for that took all the teeth away"""
+        for z, m, a in [(12, 25.4 / 24, 20), (6, 25.4 / 24, 14.5), (28, 1, 25), (8, 2.5, 20), (20, 25.4 / 6, 20)]:
+            t = T(z, m, a, None, 0.03, 0.8)
+            t.gap()
+            by = t.bevel_room()
+            self.assertGreater(by, 0.04 * m)
+            self.assertGreaterEqual(2 * (t.ra * t.half(t.ra) - by), 0.0999 * m, (z, m, a))
+
+    def test_an_undercut_tooth_is_what_the_rack_leaves(self):
+        """rolled past the tooth, the rack that the teeth are made after goes along the whole outline and never into it: a ledge stayed on the flank just over an undercut root"""
+        for z, m, a, d in [(8, 5, 14.5, 3), (6, 2.5, 14.5, 1), (12, 25.4 / 8, 20, 2), (17, 25.4 / 8, 14.5, 1.5)]:
+            t = T(z, m, a, 0.0, 0, d)
+            self.assertTrue(t.fits)
+            outline = t.outline()
+            self.assertTrue(t.undercut)
+            worst = 0.0
+            for x, y in [q for q in g.points_of(outline, 0.03 * m) if q[1] >= 0 and atan2(q[1], q[0]) < pi / z and hypot(*q) < t.ra - 0.01 * m]:
+                for i in range(-300, 301):
+                    f = i / 300 * 0.9
+                    u, v = x * cos(f) + y * sin(f), abs(y * cos(f) - x * sin(f) + t.r * f)
+                    deep = t.r - u
+                    if deep >= t.b + t.rho:
+                        continue
+                    low = deep > t.b + t.rho * sin(t.angle)
+                    wide = t.c + (t.rho ** 2 - (deep - t.b) ** 2) ** 0.5 if low else t.c + t.rho / cos(t.angle) + (t.b - deep) * tan(t.angle)
+                    worst = max(worst, wide - v)
+            self.assertLess(worst, 0.004 * m, (z, m, a))
+
+    def test_what_is_too_big_is_said_at_its_field(self):
+        for name, make in [("own_backlash", lambda: g._thin(9, 3, 1)), ("own_backlash", lambda: g._thin(-0.1, 3, 1)), ("own_module", lambda: g._cutter("the biggest that fits", lambda d: T(20, 0.2, 20, None, 0, d, inside=True), small="own_module"))]:
+            with self.assertRaisesRegex(ValueError, f"^At {name}: "):
+                make()
+
     def test_the_end_mill_goes_through(self):
         """a disc as wide as the end mill, on its way out of a space's bottom, never touches a tooth"""
         for z, m, a, d in [(20, 25.4 / 6, 20, 3.175), (12, 3, 20, 2), (40, 2, 14.5, 2), (24, 3, 25, 1.5)]:
@@ -122,6 +156,26 @@ class Built(unittest.TestCase):
             self.assertTrue(r["part"]["says"])
             lo, hi = next(iter(r["part"]["teeth"].values()))          # (what the drawing says once, not flank by flank)
             self.assertLess(lo, hi)
+
+    def test_a_small_gear_keeps_its_teeth(self):
+        """12 teeth of 24 DP with what stands in the fields: the bevel gets smaller by itself, and that is said"""
+        _ns, part = gears.built("spur_gear", {"teeth": 12, "size": "24 DP", "width": 0.25, "bore": 0.125, "keyway": "none", "hub": "none"})
+        self.assertIn("The bevel at the tips' corners is 0.006 in, not 0.010 in", " ".join(part["says"]))
+
+    def test_a_sector_keeps_its_teeth(self):
+        """the round middle grows with the bore, and went over the teeth"""
+        with self.assertRaisesRegex(ValueError, "^At bore: too big for these teeth"):
+            gears.built("spur_gear", {"kept": 5, "hub": "none", "bore": 2.25})
+        for sizes in ({"kept": 1, "teeth": 24, "size": "12 DP", "width": 0.167, "bore": 0}, {"kept": 3, "teeth": 10, "size": "10 DP", "width": 0.3, "bore": 0.4}):
+            ns, part = gears.built("spur_gear", {"hub": "none", "keyway": "none", **sizes})
+            self.assertTrue(ns["part"].is_valid)
+            v = part["verts"]
+            self.assertGreater(max(hypot(v[i], v[i + 1]) for i in range(0, len(v), 3)), 0.999 * part["teeth"]["r"][1])
+
+    def test_an_outline_that_crosses_itself_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "crosses itself"):
+            gears.mill.drawn_face([(0, 0), (2, 0), (0, 1), (2, 1), (0, 0)])
+        self.assertAlmostEqual(gears.mill.drawn_face([(0, 0), (2, 0), (2, 1), (0, 1), (0, 0)]).area, 2)
 
     def test_fields(self):
         for example, sizes, field in [("spur_gear", {"teeth": 3}, "teeth"), ("spur_gear", {"bore": 3}, "bore"), ("spur_gear", {"cutter": "1/4"}, "cutter"), ("spur_gear", {"width": 5}, "width"), ("spur_gear", {"tip": 0.2}, "tip"), ("ring_gear", {"mate": 44}, "mate"), ("ring_gear", {"width": 0.9}, "width"), ("belt_pulley", {"belt": "GT2 2 mm", "teeth": 40, "bore": 5, "keyway": "none", "belt_wide": 25}, "belt_wide"),

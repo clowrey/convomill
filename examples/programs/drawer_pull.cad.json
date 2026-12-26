@@ -22,7 +22,7 @@
   "y": 40.0,
   "z": 21.0
  },
- "part_script": "# Drawer pull with a bowed grip: rounded along its edges, two M4 threads in its feet.\nfrom build123d import *\nfrom mill import *\n\nunits(\"mm\")\n\n# Pull\nholes = 96              # Threads, apart\nhigh = 32               # Height\nthick = 12              # Width of the grip\nround_edge = 2          # Edges, radius\n\n# Grip\nleg = 14                # Feet, length\nbow = 12                # Bow of the grip\ngrip = 10               # Grip, height in the middle\n\n# Inside corners\ninner = 8               # Radius\n\nhalf, side = (holes + leg) / 2, high - bow\nouter = Polyline((-half, side), (-half, 0), (half, 0), (half, side)) + ThreePointArc((half, side), (0, high), (-half, side))\nunder = holes / 2 - leg / 2\nlow = side - grip + 2\nhollow = Polyline((-under, low), (-under, -1), (under, -1), (under, low)) + ThreePointArc((under, low), (0, high - grip), (-under, low))\nshape = make_face(outer)\nshape = fillet(shape.vertices().group_by(Axis.Y)[-1], inner + 2)\nroom = make_face(hollow)\nroom = fillet(room.vertices().group_by(Axis.Y)[-1], inner)\npart = extrude(shape - room, -thick)\n\n# rounded on both sides, but not where the feet stand on the drawer\nedges = [e for z in (0, -1) for e in part.edges().group_by(Axis.Z)[z] if e.center().Y > 0.01]\npart = fillet(edges, round_edge)\n\npart -= tapped_hole(\"M4\", at=[(-holes / 2, 0, -thick / 2), (holes / 2, 0, -thick / 2)], depth=9, drill_depth=12, face=\"-Y\", method=\"machine_tap\")\n\nsetup(\"top\", origin=\"center\")\nvise(jaws=\"Y\", grip=6)\n",
+ "part_script": "# Drawer pull with a bowed grip: rounded along its edges, two M4 threads in its feet.\nfrom build123d import *\nfrom mill import *\n\nunits(\"mm\")\n\n# Pull\nholes = 96              # Threads, apart\nhigh = 32               # Height\nthick = 12              # Width of the grip\nround_edge = 2          # Edges, radius\n\n# Grip\nleg = 14                # Feet, length\nbow = 12                # Bow of the grip\ngrip = 10               # Grip, height in the middle\n\n# Inside corners\ninner = 8               # Radius\n\nhalf, side = (holes + leg) / 2, high - bow\nouter = Polyline((-half, side), (-half, 0), (half, 0), (half, side)) + ThreePointArc((half, side), (0, high), (-half, side))\nunder = holes / 2 - leg / 2\nlow = side - grip + 2\nhollow = Polyline((-under, low), (-under, -1), (under, -1), (under, low)) + ThreePointArc((under, low), (0, high - grip), (-under, low))\nshape = make_face(outer)\nshape = fillet(shape.vertices().group_by(Axis.Y)[-1], inner + 2)\nroom = make_face(hollow)\nroom = fillet(room.vertices().group_by(Axis.Y)[-1], inner)\npart = extrude(shape - room, -thick)\n\n# rounded on both sides, but not where the feet stand on the drawer\nedges = [e for z in (0, -1) for e in part.edges().group_by(Axis.Z)[z] if e.center().Y > 0.01]\npart = fillet(edges, round_edge)\n\npart -= tapped_hole(\"M4\", at=[(-holes / 2, 0, -thick / 2), (holes / 2, 0, -thick / 2)], depth=9, drill_depth=12, face=\"-Y\", method=\"machine_tap\")\n\nsetup(\"top\", origin=\"center\")\nvise(jaws=\"Y\", grip=6.35)\n",
  "part_setup": "top",
  "part_cam": {
   "out": "ngc",
@@ -725,7 +725,7 @@
      "how": {
       "kind": "vise",
       "jaws": "Y",
-      "grip": 0.23622047244094488,
+      "grip": 0.24999999999999997,
       "long": 4.645669291338583,
       "from": -2.322834645669291,
       "to": 2.3228346456692917,
@@ -740,9 +740,9 @@
        "share": 1,
        "holds": true
       },
-      "over": 0.5905510961337351,
-      "parallels": 1.513779527559055,
-      "words": "In the vise, 6 mm deep in the jaws, on parallels 38.4 mm high",
+      "over": 0.57677156857468,
+      "parallels": 1.5,
+      "words": "In the vise, 6.3 mm deep in the jaws, on parallels 38.1 mm high",
       "touch": {
        "at": [
         -2.322834645669291,
@@ -1093,7 +1093,7 @@
    "M4x0.7 tap for a 3.3 mm hole, sim tool"
   ]
  },
- "made_text": "338a13a0012716b17739dd9f00fedc567b72a4d59270866ec35fdc7659a34b3b",
+ "made_text": "f176c41ca6f3f882a8da2ec091342d1486b68b50b35af877fd2ece462db61c06",
  "title": "Drawer pull with a bowed grip: rounded along its edges, two M4 threads in its feet",
  "example": true
 }

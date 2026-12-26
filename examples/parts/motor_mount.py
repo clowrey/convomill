@@ -1,5 +1,6 @@
 # Mounting plate for a NEMA 17 motor: pilot bore, motor screws with sunk heads, four holes to bolt it down.
 # block: 3 1 8 aluminum
+# sides
 # gcode
 from build123d import *
 from mill import *
@@ -30,4 +31,4 @@ part -= GridLocations(spacing, spacing, 2, 2) * Cylinder(head / 2, head_deep, al
 part -= GridLocations(mount, mount, 2, 2) * Cylinder(mount_hole / 2, thick, align=TOP)
 
 setup("top", origin="center")
-vise(jaws="Y", grip=6)
+vise(jaws="Y", grip=6.35)

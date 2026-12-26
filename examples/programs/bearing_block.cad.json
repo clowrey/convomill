@@ -22,7 +22,7 @@
   "y": 56.0,
   "z": 27.0
  },
- "part_script": "# Bearing block for a 22 mm bearing: reamed for two dowels, four tapped holes, its number engraved, edges broken.\nfrom build123d import *\nfrom mill import *\n\nunits(\"mm\")\nTOP = (Align.CENTER, Align.CENTER, Align.MAX)\n\n# Block\nlength = 80             # Length\nwidth = 50              # Width\nthick = 18              # Thickness\ncorner = 6              # Corner radius\n\n# Bearing\nseat = 22               # Bearing seat\nseat_deep = 7           # Seat depth\nshaft = 15              # Clearance for the shaft\n\n# Holes\nacross = 64             # Screws, apart along\ndown = 34               # Screws, apart across\ndowels = 64             # Dowels, apart\n\ntext = \"BRG 608-22\"     # Text to engrave\n\npart = extrude(RectangleRounded(length, width, corner), -thick)\npart -= Cylinder(seat / 2, seat_deep, align=TOP)\npart -= Cylinder(shaft / 2, thick, align=TOP)\npart -= tapped_hole(\"M6\", at=[(x * across / 2, y * down / 2) for x in (-1, 1) for y in (-1, 1)], depth=12, method=\"machine_tap\")\npart -= reamed_hole(6, at=[(-dowels / 2, 0), (dowels / 2, 0)])\nengrave(text, at=(0, -19), height=4, depth=0.15)\n\nbreak_edges(0.4)\nsetup(\"top\", origin=\"center\")\nvise(jaws=\"Y\", grip=6)\n",
+ "part_script": "# Bearing block for a 22 mm bearing: reamed for two dowels, four tapped holes, its number engraved, edges broken.\nfrom build123d import *\nfrom mill import *\n\nunits(\"mm\")\nTOP = (Align.CENTER, Align.CENTER, Align.MAX)\n\n# Block\nlength = 80             # Length\nwidth = 50              # Width\nthick = 18              # Thickness\ncorner = 6              # Corner radius\n\n# Bearing\nseat = 22               # Bearing seat\nseat_deep = 7           # Seat depth\nshaft = 15              # Clearance for the shaft\n\n# Holes\nacross = 64             # Screws, apart along\ndown = 34               # Screws, apart across\ndowels = 64             # Dowels, apart\n\ntext = \"BRG 608-22\"     # Text to engrave\n\npart = extrude(RectangleRounded(length, width, corner), -thick)\npart -= Cylinder(seat / 2, seat_deep, align=TOP)\npart -= Cylinder(shaft / 2, thick, align=TOP)\npart -= tapped_hole(\"M6\", at=[(x * across / 2, y * down / 2) for x in (-1, 1) for y in (-1, 1)], depth=12, method=\"machine_tap\")\npart -= reamed_hole(6, at=[(-dowels / 2, 0), (dowels / 2, 0)])\nengrave(text, at=(0, -19), height=4, depth=0.15)\n\nbreak_edges(0.4)\nsetup(\"top\", origin=\"center\")\nvise(jaws=\"Y\", grip=6.35)\n",
  "part_setup": "top",
  "part_cam": {
   "out": "dp",
@@ -137,7 +137,8 @@
     ],
     "notes": [
      "the stock's top is at Z1.00 in this program: set Z by that"
-    ]
+    ],
+    "holding": 1
    },
    {
     "key": "spot",
@@ -178,7 +179,8 @@
      223,
      224
     ],
-    "notes": []
+    "notes": [],
+    "holding": 1
    },
    {
     "key": "drill 0.1969",
@@ -219,7 +221,8 @@
     "options": [
      475
     ],
-    "notes": []
+    "notes": [],
+    "holding": 1
    },
    {
     "key": "drill 0.2283",
@@ -261,7 +264,8 @@
     ],
     "notes": [
      "under size: reamed to 6.000 after it"
-    ]
+    ],
+    "holding": 1
    },
    {
     "key": "bore 0.8661",
@@ -347,7 +351,8 @@
      18,
      8
     ],
-    "notes": []
+    "notes": [],
+    "holding": 1
    },
    {
     "key": "bore 0.5906",
@@ -423,7 +428,8 @@
      150,
      115
     ],
-    "notes": []
+    "notes": [],
+    "holding": 1
    },
    {
     "key": "engrave 0.0059 0.0283 0.0000",
@@ -482,7 +488,8 @@
     "notes": [
      "lines 0.30 wide",
      "T243's point is taken as sharp: if it is flat, say how wide in its comment, as [CHAMFER 90 T0.01]"
-    ]
+    ],
+    "holding": 1
    },
    {
     "key": "ream 0.2362",
@@ -506,7 +513,8 @@
     "options": [
      656
     ],
-    "notes": []
+    "notes": [],
+    "holding": 1
    },
    {
     "key": "tap M6x1",
@@ -532,7 +540,8 @@
     ],
     "notes": [
      "a floating holder, and a bottoming tap for the full depth"
-    ]
+    ],
+    "holding": 1
    },
    {
     "key": "outline",
@@ -624,7 +633,8 @@
      152,
      6
     ],
-    "notes": []
+    "notes": [],
+    "holding": 1
    },
    {
     "key": "edge wide",
@@ -654,7 +664,8 @@
      9,
      18
     ],
-    "notes": []
+    "notes": [],
+    "holding": 1
    },
    {
     "key": "broken",
@@ -697,7 +708,156 @@
      242,
      223
     ],
-    "notes": []
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "-Z face",
+    "title": "FACE 86.00 \u00d7 56.00, 8.00 OFF",
+    "kind": "face",
+    "n": 1,
+    "z": 0,
+    "tool": 214,
+    "rpm": 1000,
+    "feed": 16.5,
+    "skip": false,
+    "must": false,
+    "group": "face",
+    "plan": [
+     1000,
+     16.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157,
+     211,
+     212,
+     213,
+     214,
+     215,
+     216,
+     217,
+     218,
+     219
+    ],
+    "options": [
+     214,
+     215,
+     213,
+     219,
+     218
+    ],
+    "notes": [
+     "the stock's top is at Z8.00 in this program: set Z by that"
+    ],
+    "holding": 2
+   },
+   {
+    "key": "-Z broken",
+    "title": "BREAK SHARP EDGES 0.40",
+    "kind": "broken",
+    "n": 4,
+    "z": -0.07574803149606299,
+    "tool": 244,
+    "rpm": 3750,
+    "feed": 22.5,
+    "skip": false,
+    "must": false,
+    "group": "broken",
+    "plan": [
+     3750,
+     22.5
+    ],
+    "choices": [
+     22,
+     221,
+     222,
+     223,
+     224,
+     241,
+     242,
+     243,
+     244,
+     245,
+     246,
+     247,
+     260,
+     261,
+     262,
+     263
+    ],
+    "options": [
+     244,
+     243,
+     245,
+     242,
+     223
+    ],
+    "notes": [],
+    "holding": 2
    }
   ],
   "holes": [
@@ -705,34 +865,38 @@
     "d": 0.19685,
     "n": 4,
     "thread": "M6x1",
-    "ream": false
+    "ream": false,
+    "holding": 1
    },
    {
     "d": 0.23622,
     "n": 2,
     "thread": "",
-    "ream": true
+    "ream": true,
+    "holding": 1
    },
    {
     "d": 0.59055,
     "n": 1,
     "thread": "",
-    "ream": false
+    "ream": false,
+    "holding": 1
    },
    {
     "d": 0.86614,
     "n": 1,
     "thread": "",
     "ream": false,
-    "over": 0.59055
+    "over": 0.59055,
+    "holding": 1
    }
   ],
   "tools": [
    {
     "tool": 214,
-    "out": 0.0694,
-    "deep": 0.0394,
-    "wall": 0.0394,
+    "out": 0.345,
+    "deep": 0.315,
+    "wall": 0.315,
     "say": ""
    },
    {
@@ -798,7 +962,276 @@
     "wall": 0,
     "say": ""
    }
-  ]
+  ],
+  "whole": {
+   "raw": {
+    "min": [
+     -1.6929133858267715,
+     -1.1023622047244095,
+     -1.0236220472440944
+    ],
+    "max": [
+     1.6929133858267715,
+     1.1023622047244095,
+     0.03937007874015748
+    ]
+   },
+   "holdings": [
+    {
+     "n": 1,
+     "side": "Top",
+     "face": "+Z",
+     "setup": "top",
+     "origin": "center",
+     "words": "Top up",
+     "stand": "",
+     "say": "Push it against the stop, down on the parallels, and clamp it.",
+     "how": {
+      "kind": "vise",
+      "jaws": "Y",
+      "grip": 0.24999999999999997,
+      "long": 3.3858267716535413,
+      "from": -1.6929133858267715,
+      "to": 1.6929133858267713,
+      "at": [
+       -1.1023608862368768,
+       1.1023608862368768
+      ],
+      "open": 2.2047217724737536,
+      "thin": false,
+      "lies": {
+       "z": -1.0236219622754672,
+       "share": 1,
+       "holds": true
+      },
+      "over": 0.8129920410156246,
+      "parallels": 1.5,
+      "words": "In the vise, 6.3 mm deep in the jaws, on parallels 38.1 mm high",
+      "touch": {
+       "at": [
+        -1.6929133858267715,
+        1.1023622047244095,
+        -1.0236220472440944
+       ],
+       "flat": [
+        true,
+        true,
+        true
+       ]
+      },
+      "stop": "left",
+      "fixed": "back",
+      "wide": 6,
+      "high": 1.75,
+      "thick": 2.204724409448819
+     },
+     "turn": null,
+     "zero": {
+      "wcs": "G54",
+      "all": [
+       "G54"
+      ],
+      "add": null,
+      "sure": null,
+      "from": null
+     },
+     "times": 1,
+     "box": {
+      "min": [
+       -1.6929133858267715,
+       -1.1023622047244095,
+       -1.0236220472440944
+      ],
+      "max": [
+       1.6929133858267715,
+       1.1023622047244095,
+       0.03937007874015748
+      ]
+     },
+     "size": [
+      3.38583,
+      2.20472,
+      1.06299
+     ],
+     "minutes": 8.649558338984406,
+     "changes": 11,
+     "tools": [
+      214,
+      22,
+      475,
+      478,
+      10,
+      151,
+      243,
+      656,
+      556,
+      244
+     ],
+     "ok": true,
+     "errors": [],
+     "left": []
+    },
+    {
+     "n": 2,
+     "side": "Bottom",
+     "face": "-Z",
+     "setup": "bottom",
+     "origin": "corner",
+     "words": "Bottom up",
+     "stand": "Turn the part over front to back, so that its left side stays on the left.",
+     "say": "Turn the part over front to back, so that its left side stays on the left. Push it against the stop, down on the parallels, now 38.1 mm high, and clamp it.",
+     "how": {
+      "kind": "vise",
+      "jaws": "Y",
+      "grip": 0.25,
+      "long": 2.6451771653543292,
+      "from": 0.2522145669291338,
+      "to": 2.897391732283464,
+      "at": [
+       -0.0031382274237205274,
+       1.9716421644315933
+      ],
+      "open": 1.974780391855314,
+      "thin": false,
+      "lies": {
+       "z": -0.7086613804133858,
+       "share": 0.6805555555555556,
+       "holds": true
+      },
+      "over": 0.7736220103346456,
+      "parallels": 1.5,
+      "words": "In the vise, 6.3 mm deep in the jaws, on parallels 38.1 mm high",
+      "touch": {
+       "at": [
+        0,
+        1.968503937007874,
+        -0.7086614173228346
+       ],
+       "flat": [
+        true,
+        true,
+        true
+       ]
+      },
+      "stop": "left",
+      "fixed": "back",
+      "wide": 6,
+      "high": 1.75,
+      "thick": 1.968503937007874
+     },
+     "turn": {
+      "rows": [
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        -1,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ]
+      ],
+      "shift": [
+       1.574803149606299,
+       0.984251968503937,
+       -0.7086614173228346
+      ],
+      "axis": "X"
+     },
+     "zero": {
+      "wcs": "G55",
+      "all": [
+       "G55"
+      ],
+      "add": [
+       -1.6929133858267715,
+       -0.8661417322834646,
+       -0.31496062992125984
+      ],
+      "sure": {
+       "x": "",
+       "y": "",
+       "z": ""
+      },
+      "from": "G54",
+      "height": "Z is as exact as the height that was typed for the block: measure it"
+     },
+     "times": 1,
+     "box": {
+      "min": [
+       -0.11811023622047245,
+       -0.11811023622047245,
+       -0.7086614173228346
+      ],
+      "max": [
+       3.2677165354330704,
+       2.0866141732283463,
+       0.31496062992125984
+      ]
+     },
+     "size": [
+      3.38583,
+      2.20472,
+      1.02362
+     ],
+     "minutes": 2.987496166265008,
+     "changes": 2,
+     "tools": [
+      214,
+      244
+     ],
+     "ok": true,
+     "errors": [],
+     "left": []
+    }
+   ],
+   "ways": [
+    {
+     "id": "own",
+     "holdings": 2,
+     "done": true,
+     "taken": true,
+     "planned": true,
+     "minutes": 11.637054505249413,
+     "why": "",
+     "words": "Begun from its top, turned once, all of it made"
+    },
+    {
+     "id": "bolted",
+     "holdings": 2,
+     "done": true,
+     "taken": false,
+     "planned": false,
+     "minutes": null,
+     "why": "",
+     "words": "Its other side on a plate, bolted down, turned once",
+     "may": true
+    },
+    {
+     "id": "one",
+     "holdings": 1,
+     "done": false,
+     "taken": false,
+     "planned": false,
+     "minutes": 8.649558338984406,
+     "words": "Only from its top, held once",
+     "why": "What is cut from the other sides stays as it is"
+    }
+   ],
+   "never": "",
+   "check": {
+    "done": true,
+    "cell": 0.013829589182280074,
+    "left": [],
+    "words": "All of it is made"
+   }
+  }
  },
  "made_with": {
   "214": [
@@ -842,7 +1275,7 @@
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ]
  },
- "made_text": "d746e7c5334724006281e21a57a6ec7faa90e24ab6cc725766f1e98d3799b7d9",
+ "made_text": "f4c711ef78ecd59db5d1f3cd78bfd4552fa860cdd1bf0bfd25e931c17c97340a",
  "title": "Bearing block for a 22 mm bearing: reamed for two dowels, four tapped holes, its number engraved, edges broken",
  "example": true
 }

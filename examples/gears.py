@@ -129,6 +129,8 @@ TABLE = [
     ("belt_pulley", {"belt": "HTD 8M", "teeth": 34, "belt_wide": 20}, {"Outside": (85.209, 0.013)}), ("belt_pulley", {"belt": "GT2 2 mm", "teeth": 20, "belt_wide": 6, "bore": 5, "keyway": "none", "flanges": "none"}, {"Outside": (12.22, 0.01)}),
     ("belt_pulley", {"belt": "T5", "teeth": 20, "bore": 8, "keyway": "none", "belt_wide": 10}, {"Outside": (30.99, 0.01)}), ("belt_pulley", {"belt": "T10", "teeth": 20, "belt_wide": 16}, {"Outside": (61.80, 0.01)}),
     ("belt_pulley", {"belt": "XL", "teeth": 20, "bore": 6, "keyway": "none"}, {"Outside": (31.83, 0.01)}), ("belt_pulley", {"belt": "L", "teeth": 18, "belt_wide": 12.7}, {"Outside": (53.81, 0.01)}), ("belt_pulley", {"make": "a flange"}, {}),
+    # few and small teeth, with the bevel that stands in the field: it is too wide for them, and gets smaller by itself
+    ("spur_gear", {"teeth": 12, "size": "24 DP", "width": 0.25, "bore": 0.125, "keyway": "none", "hub": "none"}, {}), ("spur_gear", {"teeth": 8, "size": "module 1.5", "width": 6, "bore": 0, "keyway": "none", "hub": "none", "tip": 0.25, **MM}, {}),
 ]
 
 

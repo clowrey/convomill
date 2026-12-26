@@ -49,4 +49,4 @@ for x, y in [(-apart / 2 - stud_x, -row), (0, row), (apart / 2 + stud_x, -row)]:
     part -= Pos(x, y, 0) * Cylinder(bolt / 2, thick, align=TOP)
 
 setup("top", origin="center")
-vise(jaws="Y", grip=6)
+vise(jaws="Y", grip=6.35)

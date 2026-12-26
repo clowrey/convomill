@@ -619,6 +619,9 @@ def drawn_face(points):
     if len(edges) < 2 or math.dist(at, points[0]) > 1e-9:
         raise ValueError("an outline ends where it begins")
     face = Face(Wire(edges))
+    # (one that crosses itself makes a body whose inside nobody can tell: what is planned from it cuts the part away)
+    if not face.is_valid:
+        raise ValueError("The outline crosses itself, so no part can be made of it. Something in it is too big for the room it has")
     return face if face.normal_at().Z > 0 else -face
 
 

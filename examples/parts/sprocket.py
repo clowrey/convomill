@@ -55,7 +55,7 @@ MM = {"04B": (6, 4, 2.6, 5), "05B": (8, 5, 2.8, 7.11), "06B": (9.525, 6.35, 5.3,
 metric = chain in MM
 if chain == "own":
     pitch, roller, thick, plate = own_pitch, own_roller, own_thick, 0.95 * own_pitch
-    need(0 < roller < 0.75 * pitch, "too big for this pitch: the rollers have to leave room for the teeth", "own_roller")
+    need(0.38 * pitch <= roller <= 0.68 * pitch, f"from {0.38 * pitch:.3f} to {0.68 * pitch:.3f} in for this pitch: with others no teeth are left", "own_roller")
     need(0.02 < thick < 1.2 * pitch, "no thickness for teeth of this pitch", "own_thick")
 else:
     pitch, roller, thick, plate = [v / 25.4 for v in MM[chain]] if metric else INCH[chain]
@@ -194,6 +194,7 @@ def rim(k=n):
     return [ThreePointArc(*e) if len(e) == 3 else Line(*e) for e in out]
 
 
+need(chain != "own" or make_face(Wire(rim())).is_valid, "no teeth can be drawn with these: rollers nearer to 5/8 of the pitch", "own_roller")
 BOTTOM = (Align.CENTER, Align.CENTER, Align.MIN)
 if not bevel:
     part = Pos(0, 0, -HL) * extrude(make_face(Wire(rim())), thick)

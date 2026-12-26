@@ -39,4 +39,4 @@ part = fillet(edges, round_edge)
 part -= tapped_hole("M4", at=[(-holes / 2, 0, -thick / 2), (holes / 2, 0, -thick / 2)], depth=9, drill_depth=12, face="-Y", method="machine_tap")
 
 setup("top", origin="center")
-vise(jaws="Y", grip=6)
+vise(jaws="Y", grip=6.35)
