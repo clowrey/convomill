@@ -1,9 +1,9 @@
-// next_later.js - what page.js uses of five parts that come after the first picture (later.js): flat drawings (next_dxf.js), Build (next_build.js), sheet metal
-// (next_sheet.js), the common sets of tools (next_sets.js) and the small pictures of the parts (next_small.js). The same names as in those modules. What makes a drawing or a form waits for its module;
+// next_later.js - what page.js uses of six parts that come after the first picture (later.js): flat drawings (next_dxf.js), Build (next_build.js), sheet metal
+// (next_sheet.js), the dimensioned drawing (next_drawing.js), the common sets of tools (next_sets.js) and the small pictures of the parts (next_small.js). The same names as in those modules. What makes a drawing or a form waits for its module;
 // what is asked about one can then answer at once, as nobody has one before.
 import { later } from './later.js';
 
-const flat = later(new URL('./new-part/next_dxf.js', import.meta.url).href), build = later(new URL('./build-by-hand/next_build.js', import.meta.url).href), sheet = later(new URL('./sheet-metal/next_sheet.js', import.meta.url).href), some = later(new URL('./tools/next_sets.js', import.meta.url).href), pics = later(new URL('./library/next_small.js', import.meta.url).href);
+const flat = later(new URL('./new-part/next_dxf.js', import.meta.url).href), build = later(new URL('./build-by-hand/next_build.js', import.meta.url).href), sheet = later(new URL('./sheet-metal/next_sheet.js', import.meta.url).href), some = later(new URL('./tools/next_sets.js', import.meta.url).href), pics = later(new URL('./library/next_small.js', import.meta.url).href), paper = later(new URL('./drawing/next_drawing.js', import.meta.url).href);
 
 // ------------------------------------------------------------------ flat drawings
 export const readDxf = async (bytes) => (await flat.need()).readDxf(bytes);
@@ -62,6 +62,25 @@ export function createSets(ctx) {
       if (real()) { it.render(box); return; }
       some.need().then(() => { if (wanted === box && !box.hidden) real().render(box); }, (e) => ctx.say(e.message));
     },
+  };
+}
+
+// ------------------------------------------------------------------ the dimensioned drawing. Whoever has closed it, or opened something else, before its module was there does not get it any more
+export function createDrawing(ctx) {
+  let it = null, wanted = false;
+  const real = () => (it ||= paper.now && paper.now.createDrawing(ctx));
+  return {
+    async open() {
+      const title = () => (ctx.source() || {}).title, of = title();
+      wanted = true;
+      if (!real()) { try { await paper.need(); } catch (e) { ctx.say(e.message); return; } }
+      if (wanted && title() === of) await real().open();
+    },
+    /** its module has come: its style sheet is fetched too, before anybody opens it */
+    ready() { real(); },
+    close() { wanted = false; if (it) it.close(); },
+    follow() { if (it) it.follow(); },
+    get shown() { return !!it && it.shown; },
   };
 }
 

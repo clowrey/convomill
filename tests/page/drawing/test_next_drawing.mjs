@@ -196,3 +196,19 @@ test('with nothing typed the title block is full, and what is typed wins', async
   assert.ok(paper().includes('X-7') && !paper().includes('SCR-01') && !paper().includes('As machined'));
   assert.ok(p);
 });
+
+test('its module comes after the first picture: the drawing opens when it is there, but not for somebody who has gone on meanwhile', opt, async () => {
+  const { createDrawing } = await import(`${S}page/next_later.js`), said = [], asked = [];
+  let title = 'a';
+  const make = () => createDrawing({ el, say: (t) => said.push(t), source: () => ({ title, get res() { asked.push(title); return null; } }) }), it = make(), other = make();
+  assert.equal(it.shown, false);
+  it.follow();                                          // (on every state, long before anybody has opened it)
+  const going = [it.open(), other.open()];
+  it.close();                                           // the one is closed before the module came, and for the other there is another program meanwhile
+  title = 'b';
+  await Promise.all(going);
+  assert.deepEqual([said, asked], [[], []]);
+  await other.open();                                   // (this one gets as far as asking for the part, and there is none)
+  assert.deepEqual(asked, ['b']);
+  assert.match(said.join(), /no part behind this program/);
+});

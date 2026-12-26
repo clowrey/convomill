@@ -9,7 +9,7 @@ import { closure, overTheNet, readPage } from '../../for-developers/measure_page
 import { runPage, serveDemo } from '../helpers/page_run.mjs';
 import { bringAll, later, GONE } from '../../page/later.js';
 
-const LATE = ['next_build.js', 'next_dxf.js', 'next_sheet.js', 'next_sets.js', 'next_small.js'];
+const LATE = ['next_build.js', 'next_dxf.js', 'next_sheet.js', 'next_sets.js', 'next_small.js', 'next_drawing.js'];
 
 test('what the first picture does not need is not asked for before it', () => {
   const p = readPage(), all = closure(p, p.entry), name = (q) => q.split('/').pop(), first = new Set([...all.keys()].map(name));

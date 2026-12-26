@@ -38,7 +38,6 @@ import { createSizes } from './part/next_sizes.js';
 import { createCopies } from './part/next_copies.js';
 import { createNest, ownCuts, partIn } from './part/next_nest.js';
 import { beginBatch } from './today/next_day.js';
-import { createDrawing } from './drawing/next_drawing.js';
 import { pictureButtons } from './drawing/next_pictures.js';
 import { sheetPictures } from './drawing/picture_draw.js';
 import { PAPERS, SHEET_DOTS, pictureName } from './drawing/picture_file.js';
@@ -82,7 +81,7 @@ import { createMeasure } from './part/next_measure.js';
 import { createTight, machineOf } from './part/next_tight.js';
 import { tightLines } from '../planner/tight-sizes/tight_text.js';
 import { holesSaid, edgesSaid, textSaid, sizesToCheck, forMaterial, otherTools } from '../planner/read-program/part_cuts.js';
-import { readDxf, dxfBehind, scriptOf, saidOf, lacking, askRows, readRows, waitBuild, pictureOf, newBuild, isBegun, buildBehind, buildBox, sendAlong, createDraft, pythonOf, linesInBlock, plateSize, stopping, warnings, writtenAnew, createSheet, createSets, createSmall } from './next_later.js';
+import { readDxf, dxfBehind, scriptOf, saidOf, lacking, askRows, readRows, waitBuild, pictureOf, newBuild, isBegun, buildBehind, buildBox, sendAlong, createDraft, pythonOf, linesInBlock, plateSize, stopping, warnings, writtenAnew, createSheet, createSets, createSmall, createDrawing } from './next_later.js';
 import { bringAll } from './later.js';
 import { createBreath } from './breath.js';
 import { STILL, goodLine, isPhone, unasked, whenStill } from './part-engine/soon.js';
@@ -4503,7 +4502,7 @@ showView('make');
 connect();
 // what builds a part is loaded as soon as somebody is likely to need it (soon.js), and otherwise while nobody does anything, never before the first picture
 builderKnown().then((known) => whenStill({ shown: () => !!state && heldKey === progKey, ms: () => (state && !isLive(state) && unasked({ known }) ? (known ? STILL.known : STILL.fresh) : null), act: () => { if (!part.used) part.warm(true); } }));          // (it has been here: then it was sent away for its memory, and comes again when a size is typed)
-setTimeout(() => bringAll().then(() => small.changed()), 1200);           // what was not needed for the first picture (later.js)
+setTimeout(() => bringAll().then(() => { small.changed(); drawn.ready(); }), 1200);           // what was not needed for the first picture (later.js)
 // typed text that is not in the program: the browser asks before the page is left
 addEventListener('beforeunload', (e) => { if (unsavedText() || gtext.left() || (hasCuts() && !begun.on && typedHere().length && !waiting.safe) || (begun.on && ((drawing && !drawing.form && !drawing.model && drawing.python === undefined && !!(drawing.raw || drawing.plate)) || !!(nest.open && nest.filled) || (begun.kind === 'idea' && !!pic)))) e.preventDefault(); });
 window.nextApp = { stage, showView, go, getState: () => state, inspect };
