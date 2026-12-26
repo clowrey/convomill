@@ -170,6 +170,13 @@ const LATE = new Set(['outline', 'trim', 'edge']), HEAVY = new Set(['face', 'poc
  */
 export function splitCuts(plan, tight, o = {}) {
   const show = (v) => (o.mm ? `${(v * 25.4).toFixed(3)} mm` : `${v.toFixed(4)} in`), { features, lost } = askedOf(plan, tight), out = { sizes: [], warnings: [], errors: [], stop: false }, last = [], why = o.why || new Map();
+  /** a thinner cutter that makes what is too narrow for c goes along c's walls too, at the ends of its places: that has to be when they are to size, or it takes there what stays for the last cut */
+  const after = new Map(), behind = (c, s) => {
+    const thin = c.ahead && plan.cuts.find((q) => q.key === c.ahead && !q.skip && !q.error && q.again);
+    if (!thin) return;
+    try { if (s) thin.at = thin.again(s); } catch { /* as it is drawn, then */ }
+    after.set(thin, c);
+  };
   for (const q of lost) out.warnings.push(`Not held: ${q.what} ${show(q.size)}, ${q.said}: no such size is cut from this side`);
   for (const f of features) {
     const c = f.cut, some = f.sizes.filter((s) => s.said);
@@ -197,7 +204,7 @@ export function splitCuts(plan, tight, o = {}) {
     try { ways = r.why || r.done ? null : { first: c.toSize(was, null), last: c.toSize(r.s, was, passFor(c.tool, 3 * D), again) }; } catch (e) { tell(`its last cut can't be worked out: ${e.message}`); continue; }
     if (o.sized && r.why) { out.errors.push(`${name}: ${r.why}`); continue; }
     Object.assign(row, { how: 'finish', key: `size ${c.key}`, left: a, sizes: sure(f.s).map((q) => ({ ...q, first: q.side === 'in' ? q.size - 2 * was : q.size + 2 * was })), ...(r.off === null || r.off === undefined ? {} : { off: r.off }), ...(r.done ? { done: true } : {}) });
-    if (r.done) { out.warnings.push(`${name} is good already: it gets no other cut`); continue; }
+    if (r.done) { behind(c, f.s); out.warnings.push(`${name} is good already: it gets no other cut`); continue; }
     out.stop = true;
     const mine = (o.over || {})[row.key] || {}, feed = Math.min(c.feed, (mine.rpm || c.rpm) * ((c.tool.profile || {}).flutes || 2) * Math.sqrt(8 * D / 2 * 1.5e-5));            // (no tooth's mark deeper than 15 millionths)
     last.push({ key: row.key, kind: c.kind, use: 'mill', title: `TO SIZE: ${ofPocket(c.title).replace(/^WALLS OF |^FINISH THE /, '')}`, d: c.d, of: c.of, nest: c.nest, tool: c.tool, choices: [], must: true, skip: false, error: '', close: true, rpm: mine.rpm || c.rpm, feed: mine.feed || Math.floor(feed * 10) / 10, layer: passFor(c.tool, 3 * D),
@@ -208,19 +215,21 @@ export function splitCuts(plan, tight, o = {}) {
       opened.at = rest1.first;
       opened.notes = [...opened.notes, `${show(a)} stays for the last cut`];
     }
+    behind(c, f.s);
     if (Array.isArray(ways.first)) c.at = ways.first; else Object.assign(c, ways.first);
     c.rect = null;
     c.comes = [];                       // (what the list of cuts says it measures: next_measure.js goes by that)
     last[last.length - 1].comes = f.what === 'hole' || f.sizes.length === 2 ? row.sizes.map((q) => +(q.want ?? q.size).toFixed(5)) : [];
     c.notes = [...c.notes, `${show(a)} stays for the last cut`];
   }
-  if (!last.length) return out;
+  if (!last.length && !after.size) return out;
   // the heavy cuts, then the tight ones, then what is only light: but never the way round the part before them where that lets go of it
-  const mine = new Set(last), cuts = plan.cuts.filter((c) => !mine.has(c)), outside = last.some((c) => c.kind === 'edge'), held = !!(plan.ground && plan.ground.jaws) && !plan.tabbed, early = (c) => HEAVY.has(c.kind) && !c.late, round = (c) => LATE.has(c.kind), first = outside || held;
+  const mine = new Set([...last, ...after.keys()]), cuts = plan.cuts.filter((c) => !mine.has(c)), outside = [...mine].some((c) => c.kind === 'edge'), held = !!(plan.ground && plan.ground.jaws) && !plan.tabbed, early = (c) => HEAVY.has(c.kind) && !c.late, round = (c) => LATE.has(c.kind), first = outside || held;
   const group = (c) => (early(c) ? 0 : round(c) && first ? 1 : 3), order = [0, 1].flatMap((n) => cuts.filter((c) => group(c) === n)), rest = cuts.filter((c) => group(c) === 3);
   // (the tool that is in goes on, and each tool comes once)
   const tools = [...new Set([...order].reverse().filter((c) => !c.skip && c.tool).map((c) => c.tool))], at = (c) => { const i = tools.indexOf(c.tool); return c.kind === 'ream' ? 1e3 + i : i < 0 ? 1e4 : i; };
   last.sort((x, y) => at(x) - at(y));
+  for (const [thin, c] of after) { const k = last.findIndex((q) => q.key === `size ${c.key}`); last.splice(k + 1, 0, thin); }
   const stops = out.stop && o.measure && !o.sized && !o.copies && !o.halves;
   if (o.measure && !stops && out.stop && !o.sized) { out.stop = false; out.warnings.push('No stop to measure: that is for one part at a time, held in one way'); }
   if (o.copies || o.halves) out.stop = false;

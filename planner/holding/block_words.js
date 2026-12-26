@@ -34,7 +34,7 @@ export function underBlock(segments, block) {
   return low < 0.002 ? 0 : low;
 }
 /** Which of a program's notes stand with its cuts, and not only on the setup sheet: the drill that would save time, and what the machine leaves for a file */
-export const worthSaying = (notes) => [/drill in the tool table/, /never on top and stay/].flatMap((what) => (notes || []).filter((q) => what.test(q)).slice(0, 2));
+export const worthSaying = (notes) => [/drill in the tool table/, /never on top and stay/, /edges of its underside stay/].flatMap((what) => (notes || []).filter((q) => what.test(q)).slice(0, 2));
 /** ... in words, for a piece that clamps hold: under it is the table */
 export const boardWords = (deep, len) => (deep > 0 ? `Lay it on a board that may be cut into: the tools go ${len(deep)} under it` : '');
 /** ... and is this that line: on the setup sheet it stands under how the piece is held, not again beside the size of the block */

@@ -3,6 +3,7 @@
 //   TOOLS=tools.json: the tool table; CELL=0.0125: the size of a cell, inches; SHOW=1: the cuts of every program;
 //   BLOCK=0.15,0.05,0.1: from a block that much bigger on each side, on top and underneath
 //   WHOLE=1: the one program for all sides with a stop at every turn (makeWhole()) instead of a program for each side (makeAll())
+//   PAGE=0.01: the program that the page makes (makeNeeded()), one holding or more, with all sharp edges broken that wide, inches; PAGE=0: as they are drawn. WITHOUT='outline,-Z outline': these cuts left out by hand
 // The model knows nothing of the planner: it reads the G-code. A cell is gone when a tool has been there, from whichever side.
 // A cutter that is wider than its neck (T-slot, key seat, dovetail) takes away only what its head goes through: what is over the head stays, and a neck that runs into it is a fault.
 import fs from 'node:fs';
@@ -219,6 +220,18 @@ export function ofWhole(part, w) {
     all: { block: w.block, ok: w.holdings.every((h) => h.ok), check: w.check, never: w.never || '', programs: mine.map((h) => ({ ok: true, cuts: (w.cuts || []).filter((c) => c.holding === h.n), side: h.side, face: h.face, sawn: sawnOut(h.say), warnings: h.left, program: head + lines.slice(h.lines[0].stop, h.lines[0].to).join('\n') })) } };
 }
 
+/** the same of what the page makes: makeNeeded()'s, which has no `holdings` when one of them does all of it */
+export function ofNeeded(m, part, w) {
+  if (w.holdings) return ofWhole(part, w);
+  const [setup] = part.setups, { min, max } = m.placePart({ ...part, edges: [] }, setup, 'inch').bounds;
+  return { part: { ...part, setups: [setup] }, all: { block: w.block || { min, max }, ok: w.ok, never: '', programs: [{ ...w, side: 'Top', face: setup.face, n: 1 }] } };
+}
+/** part and choices as PAGE and WITHOUT say */
+export function asPage(part, options, env = process.env) {
+  const out = (env.WITHOUT || '').split(',').map((k) => k.trim()).filter(Boolean);
+  return [Number(env.PAGE) ? { ...part, broken: Number(env.PAGE) / (part.units === 'mm' ? K : 1) } : part, out.length ? { ...options, over: { ...options.over, ...Object.fromEntries(out.map((k) => [k, { skip: true }])) } } : options];
+}
+
 const does = (w) => w.holdings.filter((h) => h.ok && !h.fixture);
 /** how big the cells are that a part is looked at with, inches */
 export function cellFor(part) { const size = part.bounds.max.map((v, i) => (v - part.bounds.min[i]) * (part.units === 'mm' ? K : 1)); return Math.max(0.0025, Math.min(0.0125, Math.cbrt(size[0] * size[1] * size[2] / 5e6))); }
@@ -238,7 +251,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   for (const name of names.length ? names : fs.readdirSync(folder)) {
     const file = path.join(folder, name, 'job.json');
     if (!fs.existsSync(file)) continue;
-    const { part, options } = JSON.parse(fs.readFileSync(file).toString())[0], tools = (table || options.tools).map((t) => ({ ...t, comment: t.comment || '', profile: m.parseToolCommentProfile(t.comment, t.diameter) }));
+    const [job] = JSON.parse(fs.readFileSync(file).toString()), [part, options] = asPage(job.part, job.options), tools = (table || options.tools).map((t) => ({ ...t, comment: t.comment || '', profile: m.parseToolCommentProfile(t.comment, t.diameter) }));
     if (process.env.BLOCK) {
       const [s, t, u] = process.env.BLOCK.split(',').map(Number), b = m.placePart({ ...part, edges: [] }, part.setups[0], 'inch').bounds;
       options.block = { min: [b.min[0] - s, b.min[1] - s, b.min[2] - u], max: [b.max[0] + s, b.max[1] + s, b.max[2] + t] };
@@ -248,10 +261,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     try {
       const o = { ...options, tools, out: 'ngc', partial: true };
       let at = part;
-      if (process.env.WHOLE) {
-        const w = m.makeWhole(part, o);
+      if (process.env.WHOLE || process.env.PAGE) {
+        const w = process.env.PAGE ? m.makeNeeded(part, o) : m.makeWhole(part, o);
         if (!w.ok) throw new Error(w.errors.join('; '));
-        ({ part: at, all } = ofWhole(part, w));
+        ({ part: at, all } = ofNeeded(m, part, w));
+        w.holdings ||= [];
         does(w).forEach((h, n) => Object.assign(all.programs[n], { stand: h.stand, block: h.box, errors: h.errors }));
         for (const h of w.holdings.filter((q) => !q.ok)) all.programs.push({ ok: false, side: h.side, face: h.face, cuts: [], warnings: h.left, errors: h.errors, stand: h.stand, block: h.box });
       } else all = m.makeAll(part, o);

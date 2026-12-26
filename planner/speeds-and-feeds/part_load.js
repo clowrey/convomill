@@ -397,7 +397,7 @@ export function easeCuts(plan, o) {
       const steep = way.b[2] < z && z - way.b[2] > 0.6 * way.flat, level = Math.abs(way.b[2] - z) < 1e-9 && way.flat > 0;
       if (!m.g) { if (way.b[2] < max[2] || z < max[2]) { const n = Math.max(1, Math.ceil(way.long / pace)); for (let i = 1; i <= n; i++) rapid += take(...way.at(i / n))[0]; } cutsAt.push({ m }); run = null; tail = []; return; }
       if (way.long < 1e-9) { cutsAt.push({ m }); return; }
-      if (level) { if (!run || run.z !== z) { run = { from: no, to: no, z, x: from[0], y: from[1], long: 0, down: 0 }; runs.push(run); } run.to = no; } else run = null;
+      if (level) { if (!run || run.z !== z) { run = { from: no, to: no, z, x: from[0], y: from[1], long: 0, down: 0, here: 0, off: 0 }; runs.push(run); } run.to = no; } else run = null;
       const n = Math.max(1, Math.ceil(way.long / pace)), F = c.feed * (shares[m.f] || 1) * (m.s || 1), bite = F / (c.rpm * teeth), marks = new Array(n).fill(1);
       for (let i = 1; i <= n; i++) {
         const [V, W] = take(...way.at(i / n)), ds = way.long / n;
@@ -407,8 +407,9 @@ export function easeCuts(plan, o) {
         while (k > 0 && s < bin - 1e-9) { const q = tail[--k], part = Math.min(1, (bin - s) / q[2]); sum += q[0] * part; sq += q[1] * part; s += q[2] * part; sum0 += q[0]; sq0 += q[1]; s0 += q[2]; }
         if (k > 0) tail.splice(0, k);
         const A = sum / Math.max(s, 0.6 * bin), deep = sum0 > 0 ? sq0 / sum0 : 0;
-        // (a slot is one over all of the bits: what is wide only for a moment, in a corner, is slowed down, and no reason to cut all of the way in layers)
-        if (level && run && sum0 / Math.max(s0, 0.6 * bin) > 0.8 * D * deep && deep > SLOT * deep1) { run.long += ds; run.down = Math.max(run.down, deep); }
+        // (a slot is one over all of the bits: what is wide only for a moment, in a corner, is slowed down, and no reason to cut all of the way in layers. And each place counts
+        //  by itself: a way that goes on from one narrow place to the next ten times is no longer slot than ten ways, one for each)
+        if (level && run && sum0 / Math.max(s0, 0.6 * bin) > 0.8 * D * deep && deep > SLOT * deep1) { run.here += ds; run.off = 0; run.long = Math.max(run.long, run.here); run.down = Math.max(run.down, deep); } else if (level && run && (run.off += ds) > D) run.here = 0;
         // (held against all of the way over which it took that, and at the feed of each bit of it: the end of the move before this one is slowed down too)
         if (!steep && nip < bin) {
           // (in an inside corner, as between the teeth of a gear, it goes straight at the metal for a few bites, over a third of its rim at once. That is over before the longer way shows it)

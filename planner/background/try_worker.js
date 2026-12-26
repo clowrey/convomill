@@ -3,10 +3,10 @@
 // Nothing here can be asked to stop: next_choices.js ends all of it.
 import * as tries from '../other-ways/part_try.js';
 import { makeProgram } from '../part_make.js';
-import { makeWhole } from '../sides/part_whole.js';
+import { makeNeeded } from '../sides/part_whole.js';
 import { withLibrary } from '../tools/tool_levels.js';
 
-const make = withLibrary((part, o, say) => (o.whole ? makeWhole(part, { ...o, partial: true, begin: o.begin || o.whole }, say) : makeProgram(part, o, say)));          // the maker of make_worker.js: the same one, or what is said is not what comes out
+const make = withLibrary((part, o, say) => (o.whole ? makeNeeded(part, { ...o, partial: true, begin: o.begin || o.whole }, say) : makeProgram(part, o, say)));          // the maker of make_worker.js: the same one, or what is said is not what comes out
 let part = null;
 self.onmessage = async ({ data: { id, part: other, o, key, tools, text, gentle } }) => {
   if (other) part = other;

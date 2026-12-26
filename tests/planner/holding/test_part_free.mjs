@@ -5,6 +5,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { makeProgram } from '../../../planner/part_make.js';
 import { makeNeeded } from '../../../planner/sides/part_whole.js';
+import { PageWorker } from '../../helpers/cuts_page.mjs';
+import { checkPart, modules, wordsOf } from '../../../for-developers/check_load.mjs';
+import { cutAll as cutSides, ofNeeded } from '../../../for-developers/check_sides.mjs';
 import { parseToolCommentProfile } from '../../../page/tools/tools.js';
 import { clampHits } from '../../../planner/holding/part_clamps.js';
 import { findOutline } from '../../../planner/outside/part_outline.js';
@@ -320,6 +323,75 @@ test('a part that would lie loose at the end: held twice in the vise, or by tabs
   assert.match(notes(narrow), /4 tabs [\d.]+ wide and [\d.]+ high hold it/);
   assert.doesNotMatch(narrow.warnings.join(), /Nothing holds/);
   assert.deepEqual(less.holdings.map((h) => h.how.kind), ['vise', 'vise']);
+});
+
+test('a plate of its own size whose sharp edges are all broken is turned for those of its underside; where the vise does not hold it both ways, that is said', () => {
+  const o = { tools: TOOLS, name: 'PLATE', out: 'ngc' }, STAY = 'The edges of its underside stay sharp: break them with a file', broken = (r) => ({ ...r, broken: 0.01 });
+  // its corners cut off: with nothing said of its edges it is one side's work, as before
+  const plate = upright([[0, 0], [4, 0], [4, 2.5], [3.5, 3], [0, 3]], 0.5), under = (m) => m.list.cuts.filter((c) => c.kind === 'broken' && c.holding === 2 && !c.skip).length;
+  const plain = makeNeeded(plate, o);
+  assert.deepEqual([plain.holdings, plain.warnings.includes(STAY)], [undefined, false]);
+  const two = makeNeeded(broken(plate), o);
+  assert.deepEqual([two.ok, two.holdings.map((h) => [h.side, h.how.kind]), two.check.words, under(two), two.warnings.includes(STAY)], [true, [['Top', 'vise'], ['Bottom', 'vise']], 'All of it is made', 1, false]);
+  assert.doesNotMatch(two.cuts.flatMap((c) => [...(c.notes || [])]).join('; '), /nothing holds the part/);
+  // somebody grips it otherwise underneath: it is still turned. Only from its top, or without that holding: as it was chosen
+  assert.deepEqual(makeNeeded(broken(plate), { ...o, held: { '-Z': { grip: 0.2 } } }).holdings.map((h) => [h.side, h.how.grip])[1], ['Bottom', 0.2]);
+  assert.equal(makeNeeded(broken(plate), { ...o, begin: 'one' }).holdings.length, 1);
+  assert.ok(two.ways.some((w) => w.id === 'one'));
+  // clamps hold it, or a ring is cut round it: it stays one holding, and the page says what is left to do by hand
+  for (const more of [{ clamps: { size: [1.5, 1, 0.75] }, block: block(plate, 1.75) }, { block: block(plate, 1.25) }]) {
+    const one = makeNeeded(broken(plate), { ...o, ...more });
+    assert.deepEqual([one.ok, one.holdings, one.warnings.filter((w) => w === STAY).length], [true, undefined, 1], one.errors.join());
+  }
+});
+
+test('a cut that is left out by hand, or gets another cutter, does not change how a plate is held: only that cut is missing', () => {
+  const o = { tools: TOOLS, name: 'PLATE', out: 'ngc', partial: true }, STAY = 'The edges of its underside stay sharp: break them with a file', out = (...keys) => ({ over: Object.fromEntries(keys.map((k) => [k, { skip: true }])) });
+  const plate = { ...upright([[0, 0], [4, 0], [4, 2.5], [3.5, 3], [0, 3]], 0.5), broken: 0.01 }, held = (m) => (m.holdings || []).map((h) => `${h.side} ${h.how.kind}`).join(), off = (m) => m.list.cuts.filter((c) => c.skip).map((c) => c.key).join();
+  // its corner stays where one of the two ways round it is left out; it is not cut off from the top right through, with nothing that holds the part
+  // (out of a block a little bigger, with nothing else to cut from its top, it is held from below only)
+  for (const [p, block1] of [[plate, undefined], [{ ...plate, broken: 0 }, block(plate, 0.25)]]) for (const key of ['outline', '-Z outline']) {
+    const q = { ...o, ...(block1 ? { block: block1 } : {}) }, all = makeNeeded(p, q), m = makeNeeded(p, { ...q, ...out(key) });
+    assert.deepEqual([held(all), held(m), off(m), m.check.done, /a cut is left out/.test(m.check.words)], ['Top vise,Bottom vise', !block1 ? 'Top vise,Bottom vise' : key === 'outline' ? 'Bottom vise' : 'Top vise', key, false, true], `${key}: ${m.check && m.check.words}`);
+    assert.doesNotMatch(m.cuts.flatMap((c) => [...(c.notes || [])]).join('; '), /nothing holds the part/);
+    assert.equal(m.warnings.includes(STAY), false);
+  }
+  // nor does a cutter that leaves some of it
+  const big = { ...TOOLS[0], tool: 95, diameter: 1, comment: '1 end mill, carbide', profile: { shape: 'flat', tip_dia: 1 } }, other = makeNeeded(plate, { ...o, tools: [...TOOLS, big], over: { '-Z outline': { tool: 95 } } });
+  assert.deepEqual([held(other), other.list.cuts.find((c) => c.key === '-Z outline').tool], ['Top vise,Bottom vise', 95]);
+  // a side with every cut left out is not held; its cuts stay on the list, to be cut again, and what stays sharp is said once
+  const top = makeNeeded(plate, { ...o, ...out('-Z outline', '-Z edge', '-Z broken') }), rows = top.list.cuts.filter((c) => c.key.startsWith('-Z'));
+  assert.deepEqual([held(top), top.warnings.filter((w) => w === STAY).length, rows.every((c) => c.skip && !c.holding && /^BOTTOM UP: /.test(c.title)), rows.some((c) => c.key === '-Z broken')], ['Top vise', 1, true, true]);
+  assert.ok(top.warnings.every((w) => !/^\d+ edges? of it .* never on top/.test(w) || Number(w.split(' ')[0]) <= 5), top.warnings.join());
+  assert.equal(held(makeNeeded(plate, { ...o, over: Object.fromEntries(rows.map((c) => [c.key, { skip: false }])) })), 'Top vise,Bottom vise');
+  // where it is one holding with all of its cuts, it stays one
+  for (const more of [{ clamps: { size: [1.5, 1, 0.75] }, block: block(plate, 1.75) }, { block: block(plate, 1.25) }]) assert.equal(makeNeeded(plate, { ...o, ...more, ...out('broken') }).holdings, undefined);
+});
+
+test('a plate is turned for the edges of its underside however its first holding is chosen; held from its top alone, it is said that they stay', () => {
+  const o = { tools: TOOLS, name: 'PLATE', out: 'ngc' }, STAY = 'The edges of its underside stay sharp: break them with a file', plate = { ...upright([[0, 0], [4, 0], [4, 2.5], [3.5, 3], [0, 3]], 0.5), broken: 0.01 };
+  const top = makeNeeded(plate, { ...o, held: { '+Z': { grip: 0.2 } } });
+  assert.deepEqual([top.holdings.map((h) => [h.side, h.how.kind]), top.holdings[0].how.grip, top.check.done, top.warnings.includes(STAY)], [[['Top', 'vise'], ['Bottom', 'vise']], 0.2, true, false]);
+  for (const chosen of [{ begin: 'one' }, { without: ['-Z'] }]) assert.equal(makeNeeded(plate, { ...o, ...chosen }).warnings.filter((w) => w === STAY).length, 1);
+});
+
+test('what another cutter would do to a plate that is turned is worked out for both of its holdings', async () => {
+  const plate = { ...upright([[0, 0], [4, 0], [4, 3], [0, 3]], 0.5), broken: 0.01 }, o = { tools: TOOLS, name: 'PLATE', out: 'ngc', clock: true, machine: { rapid: 100, accel: 10, change: 2 } }, made = makeNeeded(plate, o), w = new PageWorker('/try_worker.js');
+  const now = await new Promise((ok, no) => { w.onerror = no; w.onmessage = ({ data }) => { if (data.error) no(new Error(data.error)); if (data.now) ok(data.now); }; w.postMessage({ id: 1, part: plate, o: { ...o, whole: 'own' }, key: '-Z broken', tools: [] }); });
+  w.terminate();
+  assert.deepEqual([made.holdings.length, now.ok], [2, true]);
+  assert.ok(Math.abs(now.minutes - made.clock.minutes) < 1e-6 && now.changes === made.clock.changes, `${JSON.stringify([now.minutes, now.changes])} ${JSON.stringify(made.clock)}`);
+});
+
+test('the program that the page makes, cut in metal: a plate turned over, with one cut left out, and one that stays one holding', async () => {
+  const m = await modules(new URL('../../..', import.meta.url).href), plate = { ...upright([[0, 0], [4, 0], [4, 2.5], [3.5, 3], [0, 3]], 0.5), broken: 0.01 }, tools = TOOLS.map((t) => ({ ...t, profile: parseToolCommentProfile(t.comment, t.diameter) }));
+  for (const [more, holdings, left] of [[{}, 2, false], [{ over: { '-Z outline': { skip: true } } }, 2, true], [{ clamps: { size: [1.5, 1, 0.75] }, block: block(plate, 1.75) }, undefined, false]]) {
+    // (how long the ring round a clamped plate goes through the air is not looked at here)
+    const o = { tools, name: 'PLATE', material: 'aluminum', ...more }, { made, finds, error } = checkPart(m, plate, o, { page: true, cell: 0.0125 });
+    assert.deepEqual([error, (made.holdings || []).length || undefined, finds.filter((f) => f.kind !== 'air').map(wordsOf)], [undefined, holdings, []]);
+    const { part, all } = ofNeeded(m, plate, made), r = cutSides(m, part, all, tools, { cell: 0.0125 });
+    assert.deepEqual([r.gouge, r.left > 0, r.rapid < 0.02], [0, left, true], JSON.stringify([holdings, r.gouge, r.gougeAt, r.left, r.leftAt, r.rapid]));
+  }
 });
 
 test('which parts no vise holds, and what a file may say', () => {

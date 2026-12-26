@@ -1,6 +1,6 @@
 /* next_whole.css - a program for a whole part: the ways to hold it, the headings in the list of cuts, the vise, and what to do at a turn (next_whole.js) */
 #holds h3 { font: 600 13px var(--sans); margin: 12px 0 2px; }
-.way-to-hold { display: block; width: 100%; min-height: 48px; margin: 6px 0 0; padding: 7px 12px; text-align: left; font-weight: 400; background: none; border: 1px solid var(--line); border-radius: 8px; }
+.way-to-hold { display: block; width: 100%; min-height: 48px; margin: 6px 0 0; padding: 7px 12px; text-align: left; white-space: normal; font-weight: 400; background: none; border: 1px solid var(--line); border-radius: 8px; }
 .way-to-hold.on { border-color: var(--sel); background: var(--raise); } .way-to-hold b { display: block; color: var(--text); font-size: 14px; font-weight: 600; }
 .way-to-hold em { display: block; font: 13px/1.35 var(--sans); color: var(--dim); } .way-to-hold em.warn { color: var(--amber, #fbbf24); }
 #holds p { margin: 8px 0 0; font-size: 13px; }

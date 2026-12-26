@@ -2,9 +2,9 @@
 // fast, in what order. It knows nothing of G-code or the conversational: part_post.js writes either
 // from this list. Lengths are inches (as the tool table), in the setup's program coordinates.
 import { ONLY, slantName, sharedNames, outlineSize, openSize } from './pockets/pocket_name.js';
-import { leftBy, rings, fence, bayOf, floorOf as bottomOf, afresh, kept, clearPath, wallPath, follow, outOfReach, ridgeLeft, clearedUnder, pen, layersOf } from './pockets/part_pockets.js';
+import { leftBy, rings, fence, bayOf, floorOf as bottomOf, afresh, kept, clearPath, wallPath, follow, outOfReach, ridgeLeft, clearedUnder, wentLow, pen, layersOf } from './pockets/part_pockets.js';
 import { outlinePath, tabsOf, tabPair, farthest, outOf } from './outside/part_outline.js';
-import { withBox, part as pieceOf, distance, at as along, lengthOf, least as leastOf, most as mostOf } from './pockets/part_offset.js';
+import { withBox, part as pieceOf, distance, at as along, lengthOf, least as leastOf, most as mostOf, DRAWN } from './pockets/part_offset.js';
 import { faceRegion, facePath, overAll } from './outside/part_face.js';
 import { chamferRuns, chamferPath } from './edges/part_chamfer.js';
 import { floorFillet, filletPath } from './edges/part_fillet.js';
@@ -25,6 +25,7 @@ import { insertOf, comesFlat, asInsert, limitsOf, layerFor, insertSpeeds, insert
 import { roundCuts, nearOnly } from './edges/part_forms.js';
 import { formUse, pilotIn } from './tools/tool_forms.js';
 import { MATERIALS, CARBIDE, materialOf } from './speeds-and-feeds/part_materials.js';
+import { clearBy } from './speeds-and-feeds/part_quicken.js';
 import { openAbove } from './grooves/part_vee.js';
 import { boreHook, reamsFor, widestHeld } from './tight-sizes/part_tight.js';
 import { Sum } from './part_shelf.js';
@@ -1319,7 +1320,14 @@ export function planHoles(found, tools, opts) {
     // (where a thin cutter's middle has to go still, when a thick one has been round it: tangent to the same wall it lies all inside of that one)
     const ways = new Map(), lefts = new Map(), leftOver = (t, wide, first) => {
       const k = `${t.diameter} ${wide.diameter} ${by(first).left}`, more = wide.diameter / 2 - t.diameter / 2 + 1e-4;
-      if (!lefts.has(k)) { const { reach } = goesAlong(wide, first); lefts.set(k, Object.assign((x, y) => distance(p.walls, x, y) < wide.diameter / 2 + 1e-4 && distance(reach, x, y, more + 1e-3) > more, { only: { R: wide.diameter / 2, reach } })); }
+      if (!lefts.has(k)) {
+        // (its last cut is a little longer than the pieces it was meant for, and goes further into a narrow place by that: all of its way counts)
+        const way = goesAlong(wide, first), { path } = finish(wide, first, wide, null, way).make(), reach = path ? [...way.reach, ...wentLow(path)] : way.reach, R = wide.diameter / 2, drawn = !!(q.traced && q.traced.yes), gap = drawn ? q.near : (x, y) => distance(p.walls, x, y), hair = drawn ? 2 * DRAWN + 5e-5 : 1e-4, d = 2e-5;
+        // How much stands on the wall itself beside this place. (Ways that are found place by place are drawn a hair beside where they should be, each in its own way: held against each other alone, there seemed
+        // to be something left at every bend, and a thin cutter went round all the teeth of a gear for that, over what was to size. In a corner there is no one wall beside it: that is never none)
+        const stands = (x, y) => { const g = gap(x, y), u = (gap(x + d, y) - gap(x - d, y)) / (2 * d), w1 = (gap(x, y + d) - gap(x, y - d)) / (2 * d), l = Math.hypot(u, w1); return l > 0.9 ? distance(reach, x - u / l * g, y - w1 / l * g) - R : Infinity; };
+        lefts.set(k, Object.assign((x, y) => distance(p.walls, x, y) < R + 1e-4 && distance(reach, x, y, more + 1e-3) > more && stands(x, y) > hair, { only: { R, reach } }));
+      }
       return lefts.get(k);
     };
     const inCorners = (t) => mat.step * t * shared(deep, mat.deep * t);
@@ -1353,7 +1361,7 @@ export function planHoles(found, tools, opts) {
         const before = been(fin), ok = (x, y) => distance(before, x, y, 3 * fin) < 1.6 * fin || (!!made && made(x, y, w.diameter / 2)), reach = [];
         let all = true;
         for (const e of been(0)) {
-          const n = Math.max(1, Math.ceil(lengthOf(e) / 0.02));
+          const n = Math.max(1, Math.ceil(lengthOf(e) / Math.min(0.02, 0.2 * w.diameter)));
           let from = -1;
           for (let i = 0; i <= n; i++) {
             const good = i < n && [0, 0.5, 1].every((t) => ok(...along(e, (i + t) / n)));
@@ -1374,7 +1382,8 @@ export function planHoles(found, tools, opts) {
       const t = tool.diameter, D = widthOf(r, tool), { left: fin, frame, o, foot } = by(first), near = frame ? { x0: b.x0 - fin, y0: b.y0 - fin, x1: b.x1 + fin, y1: b.y1 + fin } : stock;
       // a slot in from the side just as wide as the cutter is not cleared before: in thin layers
       const on = way && !way.all ? way : null, spare = !way && t <= p.narrow + 5e-4 ? (p.narrow - t) / 2 - 2e-4 : 1, own = spare < 5e-4 ? 0 : Math.min(foot && fin > 0.15 * t ? fin - foot : fin, spare), pass = passFor(tool, own ? 1.5 * t : mat.deep * t);
-      const w = { ...o, from, fin: own || fin, left: fin, tool: own ? t : Math.min(t, p.narrow) - 2e-4, rough: D, step: mat.step * t, deep: mat.deep * t, pass, touches: (x, y) => outOf(near, x, y) < t / 2 - 1e-3 && !(made && made(x, y, t / 2)) && (!wide || leftOver(tool, wide, first)(x, y)) && (!on || distance(on.reach, x, y, 0.01) < 5e-4), arcs: !!wide || !!made || !!on, only: wide ? leftOver(tool, wide, first).only : null, within: frame ? (x, y) => outOf(b, x, y) + t / 2 < fin + 1.4 * first.diameter - 2 * foot : null };
+      const off = wide ? clearBy(t, (stock.x1 - stock.x0) * (stock.y1 - stock.y0)) : 1;
+      const w = { ...o, aside: off < 0.02 ? off : 0, from, fin: own || fin, left: fin, tool: own ? t : Math.min(t, p.narrow) - 2e-4, rough: D, step: mat.step * t, deep: mat.deep * t, pass, near: (x, y) => outOf(near, x, y) < t / 2 - 1e-3 && !(made && made(x, y, t / 2)), touches: (x, y) => outOf(near, x, y) < t / 2 - 1e-3 && !(made && made(x, y, t / 2)) && (!wide || leftOver(tool, wide, first)(x, y)) && (!on || distance(on.reach, x, y, 0.01) < 5e-4), arcs: !!wide || !!made || !!on, only: wide ? leftOver(tool, wide, first).only : null, within: frame ? (x, y) => outOf(b, x, y) + t / 2 < fin + 1.4 * first.diameter - 2 * foot : null };
       return { pass, o: w, area: Math.max(D > t + 1e-6 ? inCorners(t) : 0, (foot ? own || fin : fin) * shared(deep, pass)), make: () => make(tool, `edge ${D} ${first.diameter} ${from}${wide ? ` ${wide.diameter}` : ''}${on ? ' most' : ''}`, (more) => wallPath(q, { ...w, tool: w.tool + more }), first) };
     };
     const inLeft = (t, big, first, cut) => ({ ...by(first).o, from: by(first).frame ? top : roof(), left: by(first).left, tool: t.diameter, ...(made ? { touches: inBlock(first, t.diameter) } : {}), rough: widthOf(big, t), bite: cut.bite, layer: cut.layer, quick: cut.quick,
@@ -1455,8 +1464,9 @@ export function planHoles(found, tools, opts) {
         if (!partly('outline')) follow(path, (m) => { const g = m.z < clear - 1e-6 && inWay(m.x, m.y, t / 2); if (g) throw new Error(inTheWay(g)); });
         return [{ ...v.at[0], path: Array(1 + again).fill(path).flat(), x: first.x, y: first.y }];
       };
-      // (a tight size is held by the one that makes the most of the outside: what is too narrow for it has none)
-      if (opts.tight && r.path) if (r.wide) e.toSize = sized(e, r.wide.f, null, r.wide.tool.diameter); else v.toSize = sized(v, f, r.cut, t);
+      // (a tight size is held by the one that makes the most of the outside. The thin one goes a little along those walls at the ends of its places: it comes after that then, and leaves as much: part_tight.js)
+      if (opts.tight && r.path) if (r.wide) { e.toSize = sized(e, r.wide.f, null, r.wide.tool.diameter); e.ahead = v.key; } else v.toSize = sized(v, f, r.cut, t);
+      if (opts.tight && r.wide && r.path && !none) v.again = (s) => sized(v, f, r.cut, t)(s, null);
       if (p.corner === 0) v.notes.add(`its sharp inside corners keep the cutter's radius, ${size(t / 2)}`);
       else if (t / 2 > p.corner + 1e-3) lacks(v, `its inside corners of radius ${size(p.corner)} need an end mill of ${size(2 * p.corner)} or less`, t / 2 - p.corner);
       if (deep > 4.5 * t) v.notes.add(`reaches ${size(deep)} down, over 4 times the tool's diameter`);

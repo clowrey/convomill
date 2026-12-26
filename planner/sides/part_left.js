@@ -139,7 +139,7 @@ export function checked(r, way, res, own, mm, leave = []) {
   const ways = [first.face, otherFace(first.face)].every((f) => holdings.some((h) => h.made.ok && h.face === f && (h.made.cuts || []).some((c) => /OUTLINE/.test(c.title || '')))), web = (p) => ways && !!p.against && !p.against[2][0] && !p.against[2][1] && p.core[2] < 0.25;
   for (const p of r.places) {
     if (left.length > 11) break;
-    const from = p.sides.filter(([a, w]) => !p.under || (a === 2 && w === (p.high ? 1 : -1))).map(faceOf), been = holdings.filter((h) => h.made.ok && from.includes(h.face)), side = (from[0] && sideOf(own, from[0])) || '', skip = been.some((h) => h.made.list && h.made.list.cuts.some((c) => c.skip && !c.error));
+    const from = p.sides.filter(([a, w]) => !p.under || (a === 2 && w === (p.high ? 1 : -1))).map(faceOf), been = holdings.filter((h) => h.made.ok && from.includes(h.face)), side = (from[0] && sideOf(own, from[0])) || '', skip = been.some((h) => h.made.list && h.made.list.cuts.some((c) => c.skip && !c.error)) || [...(way.bare || new Map()).values()].some((q) => from.includes(q.face));          // (way.bare: the cuts of a side that is not held, as all of them are left out)
     const not = been.flatMap((h) => h.made.warnings.filter((w) => /^Not made: |stays uncut|too long|no tool/i.test(w)));
     // (a sharp inside corner keeps the radius of the cutter that goes round there: that is said, with how big it is)
     let inCorner = false;

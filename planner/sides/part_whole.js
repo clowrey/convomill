@@ -30,7 +30,7 @@ import { SIDES } from '../read-files/step_design.js';
 import { leftOfWhole, checked, ROUNDER } from './part_left.js';
 import { cleanVise, pieceIn, inVise, touches, zeroFrom, liesOn, intoJaws, intoStop, roomFor, fitNotes, besideNote, bridgeNote, tallNote, barely, TIPS } from '../holding/part_hold.js';
 import { sawnOut } from './part_piece.js';
-import { neverOnTop, sharpWords } from '../edges/sharp_edges.js';
+import { neverOnTop, sharpWords, sharpUnder, UNDER_SHARP } from '../edges/sharp_edges.js';
 import { pieceBox, thickOf } from '../holding/piece_size.js';
 import { joinPrograms, ZEROS } from './part_whole_text.js';
 import { planJaws, jawsPart, barsBox, barsHeld, jawsWords, jawsFace, goesIn, cornersOpen, intoBars, SETUP } from '../holding/soft_jaws.js';
@@ -64,10 +64,10 @@ const sizeWords = (v, mm) => (mm ? `${+(v * 25.4).toFixed(1)} mm` : `${+v.toFixe
 // ------------------------------------------------------------------ the ways to hold it
 /** The orders of sides worth a thought: the one that begins with the part's own first side, and those that need fewer holdings.
  *  -> [{id, faces: as far as is known before anything is planned, words, never}] */
-export function waysOf(part, block, leave = []) {
+export function waysOf(part, block, leave = [], edges = false) {
   const first = part.setups[0], given = part.setups.slice(1).map((s) => s.face), bounds = boundsIn(part, first);
   const slab = (face) => { const setup = face === first.face ? first : { name: 'x', face, origin: 'corner' }, own = boundsIn(part, setup), b = stockIn(part, first, setup, block); return own.min[2] - b.min[2] > 0.002; };
-  const of = (face, given) => { const r = sidesNeeded(part, [face], { given, over: slab(face) }); return { faces: [face, ...r.sides.map((s) => s.face)].filter((f) => !leave.includes(f)), never: r.never }; };
+  const of = (face, given) => { const r = sidesNeeded(part, [face], { given, over: edges || slab(face) }); return { faces: [face, ...r.sides.map((s) => s.face)].filter((f) => !leave.includes(f)), never: r.never }; };
   const own = of(first.face, given), out = [{ id: 'own', ...own }], count = (w) => w.faces.length + (w.never.length ? 10 : 0);
   // (a side that comes first has to lie on the opposite one, and stand no higher than it is wide)
   const size = [0, 1, 2].map((a) => bounds.max[a] - bounds.min[a]);
@@ -135,7 +135,7 @@ function planWay(part, way, o, say) {
   const block0 = stockFor(boundsIn(part, own), o.block || null), given = first === own ? part.setups.slice(1) : part.setups;
   let block = first === own ? block0 : { ...stockIn(part, own, first, block0), own: block0.own }, bounds = boundsIn(part, first);
   const all = { ...part, everySide: true, setups: [first], holding: [...(part.holding || [])] }, plate = !!copies && copies.way === 'plate', leave = o.without || [];
-  const maps = [], now = [], holdings = [], used = new Set(), numbered = new Map();
+  const maps = [], now = [], holdings = [], bare = new Map(), used = new Set(), numbered = new Map();
   let later = way.faces.filter((f) => f !== first.face && !leave.includes(f));               // the sides that come after the one that is planned: what is behind a wall may be theirs (part_ends.js)
   let free = o.free ? [...o.free] : null, prefer = 'Y', told = 0, left = block, raised = false;          // left: the block as far as it is still round the part
   // (a tool that is in the shop's hands by now costs nothing to fetch, and one of the library has its number)
@@ -325,6 +325,8 @@ function planWay(part, way, o, say) {
     if (made.heights && (made.ok || !n)) { maps.push({ ...made.heights, setup, under: !!made.list && made.list.cuts.some((c) => c.kind === 'under' && !c.skip) }); now.push(maps[maps.length - 1]); }
     for (const t of made.take || []) { numbered.set(t.lib, t.tool); if (free) free = free.filter((q) => q !== t.tool); }
     for (const t of made.tools || []) used.add(t);
+    // (a side of which every cut is left out by hand is not held. Its cuts stay on the list, or nobody could have them cut again)
+    for (const c of none && made.list ? made.list.cuts : []) if (c.skip && !c.error) { const { at: _at, ...row } = c, key = keyIn(first.face, setup.face, c.key); bare.set(key, { face: setup.face, row: { ...row, key, title: `${sideOf(own, setup.face)} UP: ${c.title}`.toUpperCase() } }); }
     if (!none) holdings.push({ setup, face: setup.face, side: sideOf(own, setup.face), made, how, piece, times, bounds, opposite, before: made.ok || !n ? maps.length - 1 : maps.length, after: maps.length });
     return { made, none };
   };
@@ -335,7 +337,7 @@ function planWay(part, way, o, say) {
   raised = skim;
   onSide(1, total);
   const { made: m1, none } = leave.includes(first.face) && first === own ? { made: null, none: true } : hold(first, { copies, ...(o.bolt ? { partial: true } : {}), block: first === own ? o.block : block0.own ? null : block, clamps: first === own ? o.clamps : null }, { bounds, deep: half }, [0, 1 / total]);
-  if (m1 && !m1.ok && !none) return { first, all, holdings, maps, block, never: '' };
+  if (m1 && !m1.ok && !none) return { first, all, holdings, maps, block, never: '', bare };
   told = 1;
   // one of the parts of a plate, sawn out of it
   if (plate && m1 && m1.copies) block = outOfPlate(m1.copies, m1.block, bounds, false);
@@ -349,7 +351,7 @@ function planWay(part, way, o, say) {
     const back = { name: 'x', face: otherFace(first.face), origin: (setupFor({ setups: given }, own, otherFace(first.face))).origin }, { rows } = turnBetween(all, first, back), q = stockIn(all, first, back, m1.block), put = (v, m) => rows.slice(0, 2).map((r, a) => r[0] * v[0] + r[1] * v[1] - (m ? q.min[a] : 0));
     return { from: put(m1.copies.from, true), step: put([m1.copies.stepX, m1.copies.stepY], false).map((v) => v), plate: { min: [0, 0, q.min[2]], max: [q.max[0] - q.min[0], q.max[1] - q.min[1], q.max[2]] } };
   })() : null;
-  const { sides, never } = sidesNeeded(all, [first.face], { given: given.map((s) => s.face), over: is.needed });
+  const { sides, never } = sidesNeeded(all, [first.face], { given: given.map((s) => s.face), over: is.needed || !!o.edges });
   // (out of a block that is much bigger the part is taken before it is turned)
   left = is.block;
   const todo = sides.filter((s) => !leave.includes(s.face));
@@ -370,7 +372,7 @@ function planWay(part, way, o, say) {
     if (other && r.made.ok) left = { min: [is.block.min[0], is.block.min[1], bounds.min[2]], max: is.block.max };
     if (!r.made.ok) all.setups = all.setups.filter((s) => s !== setup);
   }
-  return { first, all, holdings, maps, block, never: neverWords(never), raised, noBolt, sawn: !!free1 };
+  return { first, all, holdings, maps, block, never: neverWords(never), raised, noBolt, sawn: !!free1, bare };
 }
 
 /** The way with a plate of its own under the part (bolted.js), for a flat part with a hole for a screw, else null. Nothing may have to come off under the washer: the block lies so that its underside is the part's */
@@ -399,7 +401,7 @@ export function makeWhole(part, { planned, ...o } = {}, say = () => {}) {
   const bounds = boundsIn(part, own), block = stockFor(bounds, o.block || null);
   if (o.block && block.own) return none(['The part does not fit in the block']);
   say(0.01, 'Looking from which sides it is cut');
-  const plate = !!o.copies && cleanCopies(o.copies) && cleanCopies(o.copies).way === 'plate', ways = waysOf(part, block, o.without || []).filter((w) => w.id === 'own' || !(o.clamps || plate));
+  const plate = !!o.copies && cleanCopies(o.copies) && cleanCopies(o.copies).way === 'plate', ways = waysOf(part, block, o.without || [], !!o.edges).filter((w) => w.id === 'own' || !(o.clamps || plate));
   // the first that finishes the part with the fewest holdings
   const order = o.begin && o.begin !== 'one' ? [...ways.filter((w) => w.id === o.begin), ...ways.filter((w) => w.id !== o.begin)] : [...ways];
   // (when there is another one with fewer, both are planned: a turn saved is no gain when the cutting takes much longer for it, or an ordinary vise can't hold it that way)
@@ -525,6 +527,7 @@ export function makeWhole(part, { planned, ...o } = {}, say = () => {}) {
     }
     return row;
   });
+  out.list.cuts.push(...[...best.bare.values()].map((q) => q.row).filter((c) => !out.list.cuts.some((q) => q.key === c.key)));
   // (a warning is said once, with the holding it is of)
   for (const w of new Set(soFar.map((q) => q[1]))) { const ns = [...new Set(soFar.filter((q) => q[1] === w).map((q) => q[0]))]; out.warnings.push(holdings.length > 1 && ns.length === 1 && ns[0] ? `${holdings[ns[0]].fixture ? 'Soft jaws' : `${holdings[ns[0]].side} up`}: ${w}` : w); }
   for (const r of out.holdings) for (const t of r.how.notes || []) out.warnings.push(`${r.words}: ${t.charAt(0).toLowerCase()}${t.slice(1)}`);
@@ -566,16 +569,31 @@ export function makeWhole(part, { planned, ...o } = {}, say = () => {}) {
 // ------------------------------------------------------------------ what the page asks for
 /** One program for all that has to be cut: makeWhole()'s when that takes more than one holding, or when somebody has chosen among them (o.begin, o.without, o.held);
  *  a part that is done from the top alone gets makeProgram()'s, as ever: no `holdings` then. But for one that would lie loose at the end, cut out of a block that is only a little bigger:
- *  that one is held in the vise twice, when the vise holds it both ways: what the jaws have in the first holding is cut away in the second. */
-export function makeNeeded(part, o = {}, say = () => {}) {
+ *  that one is held in the vise twice, when the vise holds it both ways: what the jaws have in the first holding is cut away in the second. So is one whose sharp edges are all to be broken (part.broken):
+ *  those of its underside are never on top otherwise. Where the vise can't hold it both ways it is said that they stay (o.edges: makeWhole() turns it for them, too).
+ *  Whether it is held twice is the part's business: a cut that is left out by hand, or gets another cutter, is only that cut (o.over) */
+export const makeNeeded = (part, o = {}, say = () => {}) => needed(part, o, say).made;
+/** -> {made, twice: it is held twice, although it could be made from its top alone} */
+function needed(part, o, say) {
   const chosen = (o.begin && o.begin !== 'own') || (o.without || []).length || Object.keys(o.held || {}).length;
   // (planned from the top alone first, and then for all of its sides: how far it is goes on through both)
   const told = say; let from = 0, size = 1, was = 0;
   say = (share, ...words) => { if (share < was - 0.5) { from += size * was; size = 1 - from; } was = share; told(from + size * share, ...words); };
-  if (part.nest) return makeProgram(part, o, say);
+  if (part.nest) return { made: makeProgram(part, o, say) };
   const p = freshPart(part), own = p.setups[0], bounds = boundsIn(p, own), block = stockFor(bounds, o.block || null);
-  if (o.block && block.own) return makeProgram(part, o, say);
+  if (o.block && block.own) return { made: makeProgram(part, o, say) };
   let top = null, planned = null;               // its program from the top alone, when it was planned
+  const under1 = otherFace(own.face), edges = sharpUnder(p, own);
+  /** ... with what stays sharp underneath, when nothing has that side on top: the others that stay so are counted without them */
+  const tell = (made) => {
+    const faces = (made.holdings || []).filter((h) => h.ok && !h.fixture).map((h) => h.face);
+    if (!edges || !made.ok || faces.includes(under1)) return made;
+    const others = sharpWords(neverOnTop(p, [...faces, under1]));
+    return { ...made, warnings: [...made.warnings.map((t) => (/never on top and stay/.test(t) ? others : t)).filter(Boolean), UNDER_SHARP] };
+  };
+  const turns = !(o.clamps || o.copies || o.cutFree || o.measure || o.sized || (p.holding || []).length), refused = (made) => [...new Set(made.warnings.filter((q) => /^Not made: /.test(q)))].map((q) => q.replace(/^Not made: /, ''));
+  // (with only some of it made nobody is content unless that was said)
+  const whole = ({ cutBy, ...made }) => { const errors = refused(made); return made.ok && !o.partial && errors.length && !made.check.done ? { ...made, ok: false, program: '', errors } : tell(made); };
   if (!chosen) {
     say(0.01, 'Looking from which sides it is cut');
     const under = bounds.min[2] - block.min[2] > 0.002;
@@ -587,24 +605,36 @@ export function makeNeeded(part, o = {}, say = () => {}) {
       planned = new Planned();
       planned.start(part, { ...o, heights: true, clock: true, paths: true }, all);
       top = o.heights ? made : plain;
-      if (made.ok ? !heights || !afterFirst(p, own, heights, block, Math.min(0.125, ...(o.tools || []).filter((t) => /end mill|\[BALL\]/i.test(t.comment || '')).map((t) => t.diameter)) / 2).needed : !made.errors.some((e) => /stays uncut/.test(e))) return twice(part, { ...o, vised: p.holding }, rest, say) || rest;
+      const does = made.ok ? !heights || !afterFirst(p, own, heights, block, Math.min(0.125, ...(o.tools || []).filter((t) => /end mill|\[BALL\]/i.test(t.comment || '')).map((t) => t.diameter)) / 2).needed : !made.errors.some((e) => /stays uncut/.test(e)), two = does && turns ? twice(part, o, rest, say, edges) : null;
+      if (two) return { made: two, twice: true };
+      if (turns && (edges || !block.own) && byHand(o.over)) {
+        const all = needed(freshPart(part), { ...o, over: {}, show: false }, (share, words) => say(0.95, words));
+        // (held as it is with all of its cuts: what is left out now is no reason to look for another way)
+        const w = all.twice ? makeWhole(part, { ...o, ...TWICE, edges, begin: all.made.ways.find((q) => q.taken).id }, (share, words, more) => say(0.95, words, more)) : null;
+        if (w && w.ok && inVises(w)) return { made: whole(whyTwice(w)), twice: true };
+      }
+      if (does) return { made: tell(rest) };
     }
   }
   // (what one side leaves the next ones may get: whether anything is missing is known at the end)
-  const w = makeWhole(part, { ...o, partial: true, ...(planned ? { planned } : {}) }, say), { cutBy, ...made } = w, undone = [...new Set(w.warnings.filter((q) => /^Not made: /.test(q)))];
-  if (!made.ok || o.partial || !undone.length || w.check.done) return made.ok && !chosen && made.holdings.length < 2 && made.check.done ? top || makeProgram(part, o, say) : made;
-  return { ...made, ok: false, program: '', errors: undone.map((q) => q.replace(/^Not made: /, '')) };
+  const w = makeWhole(part, { ...o, partial: true, ...(edges && chosen && turns ? { edges } : {}), ...(planned ? { planned } : {}) }, say);
+  return { made: w.ok && !chosen && w.holdings.length < 2 && w.check.done ? tell(top || makeProgram(part, o, say)) : whole(w) };
 }
+/** does somebody say what is cut, or with what? */
+const byHand = (over) => Object.values(over || {}).some((q) => q && (q.skip || q.tool));
+const TWICE = { partial: true, clock: true, noRim: true };           // (noRim: no cutter here leaves any)
+const whyTwice = (w) => { for (const q of w.ways) if (q.id === 'one') q.why = 'What the vise holds stays on, underneath'; return w; };
+const inVises = (w) => w.holdings.every((h) => h.how.kind === 'vise' && !barely(h.how.grip, h.how.over));
 
-/** The same part held twice, in the vise from both sides, instead of cut free where nothing holds it or where a ring takes ever so long as the rim is so narrow; null: as it is (also when the vise
+/** The same part held twice, in the vise from both sides, instead of cut free where nothing holds it or where a ring takes ever so long as the rim is so narrow, or with the edges of its underside left sharp; null: as it is (also when the vise
  *  would get hold of a high part by a low boss only: stuck down flat it is held better than that) */
-function twice(part, { vised, ...o }, made, say) {
+function twice(part, o, made, say, edges) {
   const loose = made.ok && made.warnings.some((t) => /^Nothing holds the part at the end/.test(t)), stuck = made.ok && !loose && made.warnings.some((t) => /^There is no room for clamps outside of the ring/.test(t));
-  if (!(loose || stuck) || o.clamps || o.copies || o.cutFree || o.measure || o.sized || (vised || []).length) return null;
-  const { cutBy, ...w } = makeWhole(part, { ...o, partial: true, clock: true, noRim: true }, say);          // (noRim: no cutter here leaves any)
-  if (!w.ok || !w.check.done || w.holdings.length < 2 || w.holdings.some((h) => h.how.kind !== 'vise' || barely(h.how.grip, h.how.over)) || w.warnings.some((t) => /^Not made: /.test(t)) || (stuck && !(made.clock && w.clock.minutes + TURN < made.clock.minutes))) return null;
-  for (const q of w.ways) if (q.id === 'one') q.why = 'What the vise holds stays on, underneath';
-  return w;
+  const free = made.ok && !loose && !stuck && made.cuts.some((c) => [...(c.notes || [])].some((t) => /tabs |A skin of|a skin of/.test(t)));
+  if (!(loose || stuck || (made.ok && edges && !free))) return null;
+  const { cutBy, ...w } = makeWhole(part, { ...o, ...TWICE, edges }, say);
+  if (!w.ok || !w.check.done || w.holdings.length < 2 || !inVises(w) || w.warnings.some((t) => /^Not made: /.test(t)) || (stuck && !(made.clock && w.clock.minutes + TURN < made.clock.minutes))) return null;
+  return whyTwice(w);
 }
 
 /** what the page keeps of how somebody wants it held (cleanHold() in part.js), as makeWhole() takes it */

@@ -187,3 +187,34 @@ test('a bore with a keyway is milled as one opening and then bored to its size: 
   assert.ok(t.some((x) => /^WINDOW/.test(x)) && t.some((x) => /^TO SIZE: BORE 0\.625/.test(x)), t.join(' | '));
   assert.ok(!t.some((x) => /^REAM/.test(x)), t.join(' | '));
 });
+
+test('with narrow slots near each other in one side, that side has its tight size all along: the thin cutter for the slots comes after the last cut', () => {
+  // (3 x 2 x 0.5 with five slots 0.2 wide, 0.4 apart. The thin cutter goes from one to the next along the wall: before the last cut it took there what was left for that, 0.0012 too much on 2.0025)
+  const table = fs.readFileSync(new URL('../../../linuxcnc/practice-machine/tool.tbl', import.meta.url), 'utf8').split('\n').map((l) => /^T(\d+) .*?D([\d.]+).*?;(.*)$/.exec(l)).filter(Boolean).map((q) => ({ tool: +q[1], diameter: +q[2], comment: q[3] })), wide = new Map(table.map((q) => [q.tool, q.diameter]));
+  const slots = { ...FIXTURE('part_slots_beside'), tight: [{ what: 'outside', size: 2, lo: 0.002, hi: 0.003, said: '+0.002 +0.003' }] }, o = { tools: table, material: 'aluminum', maxRpm: 3750, spindle: { hp: 5, full: 3750, low: 420 }, machine: { rapid: 60, accel: 10, change: 2 }, block: { min: [-1.6, -1.1, -0.75], max: [1.6, 1.1, 0.03] } };
+  /** how far it is over the part in Y at these places when the programs are done */
+  const sizes = (...programs) => {
+    const at = [-1.2, -0.69, -0.6, -0.51, -0.29, -0.2, -0.11, 0.11, 0.2, 0.29, 0.51, 0.6, 0.69, 1.2], back = at.map(() => 9), front = at.map(() => 9);
+    for (const program of programs) {
+      const rows = program.split('\n');
+      let line = 0, R = 0;
+      for (const q of readNgc(program)) {
+        for (; line < q.line; line++) { const t = /\bT(\d+) M6/.exec(rows[line] || ''); if (t) R = wide.get(+t[1]) / 2; }
+        if (q.type !== 'feed' || q.start[2] > -0.49 || q.end[2] > -0.49 || Math.abs(q.start[1] - q.end[1]) > 1e-6) continue;
+        at.forEach((x, i) => { if (x < Math.min(q.start[0], q.end[0]) || x > Math.max(q.start[0], q.end[0])) return; const y = Math.abs(q.start[1]) - R; if (y > 0.9) (q.start[1] > 0 ? back : front)[i] = Math.min((q.start[1] > 0 ? back : front)[i], y); });
+      }
+    }
+    return at.map((_x, i) => back[i] + front[i]);
+  };
+  for (const few of [false, undefined]) {
+    const r = make(slots, { ...o, few }), t = r.cuts.map((c) => c.title), last = t.findIndex((x) => /^TO SIZE: OUTLINE/.test(x));
+    assert.ok(r.ok, r.errors.join());
+    assert.ok(last > 0 && t.findIndex((x) => /ONLY NARROW PLACES$/.test(x)) > last, t.join(' | '));
+    for (const v of sizes(r.program)) same(v, 2.0025, 2.5e-4, 'to size');
+  }
+  const stop = make(slots, { ...o, measure: true }), stands = sizes(stop.program), rest = make(slots, { ...o, sized: { outside: [null, stands[0]] } });
+  assert.ok(stop.stop && rest.ok, [...stop.errors, ...rest.errors].join());
+  for (const v of stands) same(v, 2.0125, 2.5e-4, 'at the stop');
+  for (const v of sizes(stop.program, rest.program)) same(v, 2.0025, 2.5e-4, 'after it');
+  assert.ok(!stop.cuts.some((c) => /NARROW/.test(c.title)) && rest.cuts.some((c) => /NARROW/.test(c.title)));
+});

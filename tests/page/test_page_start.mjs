@@ -107,3 +107,13 @@ test('one logo: the file, the browser tab and the top of the page', () => {
   for (const f of ['page.html', 'login.html']) assert.equal(icon(read(f)), svg, f);
   assert.ok(read('page.html').includes(inner) && read('login.html').includes(inner));
 });
+
+test('the card of a part from Build says what the program that is there says, also when that is made again from the same Python', () => {
+  const text = readFileSync(new URL('../../page/page.js', import.meta.url), 'utf8'), at = text.indexOf('function builtHere('), js = text.slice(at, text.indexOf('\n}\n', at) + 3);
+  const part = { title: 'PLATE', script: 'part = plate(4, 3, 0.5)', cam: { name: 'plate', material: 'aluminum' }, notes: ['4 edges stay'] }, program = { title: 'PLATE' };
+  const built = new Function('part', 'program', 'state', 'drawing', 'buildBehind', 'rawBlock', 'renderCard', `let builtOf = { key: '', d: null };\n${js}\nreturn builtHere;`)(part, program, null, null, () => ({ units: 'inch' }), () => null, () => {});
+  const first = built('plate');
+  assert.deepEqual([first.notes, built('plate') === first], [['4 edges stay'], true]);
+  part.notes = ['The edges of its underside stay sharp'];
+  assert.deepEqual(built('plate').notes, part.notes);
+});

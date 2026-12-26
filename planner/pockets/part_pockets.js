@@ -798,13 +798,40 @@ function ringsAt(p, f, d) {
 /**
  * The parts of a closed curve where the cutter has something to do: [{pieces, closed}], in the curve's order,
  * each longer by about `more` at both ends to come down and go up beside the metal. on(x, y): true where it has.
+ * over: {long, may(x, y), bit: how finely it is looked at, 0.02, beside(pieces): the way in between, instead of the curve itself}: two of them no further apart than that are one, where it may go in between:
+ * it is there sooner along the wall than up, over and down again
  */
-export function runsOf(loop, on, more = 0) {
-  const bits = loop.flatMap((e, i) => { const n = Math.max(1, Math.ceil(lengthOf(e) / 0.02)); return Array.from({ length: n }, (_v, k) => ({ e, i, a: k / n, b: (k + 1) / n })); });
-  const yes = bits.map((b) => [b.a, (b.a + b.b) / 2, b.b].some((t) => on(...at(b.e, t))));
+export function runsOf(loop, on, more = 0, over = null) {
+  const bits = loop.flatMap((e, i) => { const n = Math.max(1, Math.ceil(lengthOf(e) / ((over && over.bit) || 0.02))); return Array.from({ length: n }, (_v, k) => ({ e, i, a: k / n, b: (k + 1) / n })); });
+  const yes = bits.map((b) => [b.a, (b.a + b.b) / 2, b.b].some((t) => on(...at(b.e, t)))), between = new Set();
   if (!yes.some(Boolean)) return [];
-  if (yes.every(Boolean)) return [{ pieces: loop, closed: true }];
+  if (over) {
+    const from = yes.indexOf(true), was = [...yes];
+    for (let i = 1, gap = []; i <= bits.length; i++) {
+      const k = (from + i) % bits.length;
+      if (!was[k]) { gap.push(k); continue; }
+      if (gap.length && gap.reduce((l, j) => l + lengthOf(bits[j].e) * (bits[j].b - bits[j].a), 0) < over.long && gap.every((j) => over.may(...at(bits[j].e, (bits[j].a + bits[j].b) / 2)))) for (const j of gap) { yes[j] = true; between.add(j); }
+      gap = [];
+    }
+  }
+  // (bits put together to pieces again. Between two places perhaps a hair beside the curve)
+  const joined = (list) => {
+    const out = [];
+    let run = [], over1 = false;
+    const put = () => {
+      const pieces = [];
+      for (const b of run) { const last = pieces[pieces.length - 1]; if (last && last.i === b.i && Math.abs(last.b - b.a) < 1e-9) last.b = b.b; else pieces.push({ ...b }); }
+      const mine = pieces.map((q) => part(q.e, q.a, q.b));
+      out.push(...((over1 && mine.length && over.beside(mine)) || mine));
+      run = [];
+    };
+    for (const b of list) { const is = !!(over && over.beside) && between.has(b.n); if (is !== over1) { put(); over1 = is; } run.push(b); }
+    put();
+    return out;
+  };
   const N = bits.length, first = yes.findIndex((v, i) => v && !yes[(i + N - 1) % N]);
+  bits.forEach((b, n) => { b.n = n; });
+  if (yes.every(Boolean)) { const k = bits.findIndex((_b, i) => between.has(i) && !between.has((i + N - 1) % N)); return [{ pieces: over && over.beside && k >= 0 ? joined([...bits.slice(k), ...bits.slice(0, k)]) : loop, closed: true }]; }
   const out = [];
   for (let i = 0; i < N;) {
     if (!yes[(first + i) % N]) { i += 1; continue; }
@@ -814,15 +841,37 @@ export function runsOf(loop, on, more = 0) {
     const long = (l) => l.reduce((s, b) => s + lengthOf(b.e) * (b.b - b.a), 0);
     while (long(before) < more && before.length + n < N) before.unshift(bits[(first + i - before.length - 1 + 2 * N) % N]);
     while (long(after) < more && before.length + after.length + n < N) after.push(bits[(first + i + n + after.length) % N]);
-    const pieces = [];
-    for (const b of [...before, ...Array.from({ length: n }, (_v, j) => bits[(first + i + j) % N]), ...after]) {
-      const last = pieces[pieces.length - 1];
-      if (last && last.i === b.i && Math.abs(last.b - b.a) < 1e-9) last.b = b.b; else pieces.push({ ...b });
-    }
-    out.push({ pieces: pieces.map((q) => part(q.e, q.a, q.b)), closed: false });
+    out.push({ pieces: joined([...before, ...Array.from({ length: n }, (_v, j) => bits[(first + i + j) % N]), ...after]), closed: false });
     i += n;
   }
   return out;
+}
+
+const ASIDE = 0.025;               // so long a way from the wall to beside it, and back
+/**
+ * A way h beside these pieces of a curve, on their open side (side: 1 its left), which comes off the curve and back onto it gently at its ends: along a wall that is made, where the cutter
+ * has nothing to do. free(x, y): may its middle be there. null: too short for that, or no room
+ */
+export function besideWall(pieces, h, side, free) {
+  const ends = [0];
+  for (const e of pieces) ends.push(ends[ends.length - 1] + lengthOf(e));
+  const L = ends[ends.length - 1], out = [];
+  if (L < 2 * ASIDE + 0.1) return null;                    // (0.1: SHORT in part_quicken.js, no shorter stretch gets faster)
+  const place = (s, off) => { let i = 0; while (i < pieces.length - 1 && ends[i + 1] < s) i += 1; const e = pieces[i], t = Math.min(1, Math.max(0, (s - ends[i]) / (lengthOf(e) || 1))), q = at(e, t), d = heading(e, t); return [q[0] - side * d[1] * off, q[1] + side * d[0] * off]; };
+  const line = (a, b) => { if (hypot(b[0] - a[0], b[1] - a[1]) > 1e-7) out.push({ x0: a[0], y0: a[1], x1: b[0], y1: b[1] }); }, N = 6, soft = (t) => h * t * t * (3 - 2 * t);
+  for (let i = 0; i < N; i++) line(place(ASIDE * i / N, soft(i / N)), place(ASIDE * (i + 1) / N, soft((i + 1) / N)));
+  for (const [i, e] of pieces.entries()) {
+    const l = ends[i + 1] - ends[i], a = Math.max(0, ASIDE - ends[i]), b = Math.min(l, L - ASIDE - ends[i]);
+    if (!(b > a + 1e-9)) continue;
+    const q = part(e, a / l, b / l), d = heading(q, 0), m = isArc(q) ? { ...q, r: q.r - h * side * Math.sign(q.sw) } : { x0: q.x0 - side * d[1] * h, y0: q.y0 + side * d[0] * h, x1: q.x1 - side * d[1] * h, y1: q.y1 + side * d[0] * h };
+    if (isArc(m) && m.r < h) return null;
+    const last = out[out.length - 1], from = at(last, 1), to = at(m, 0), gap = hypot(to[0] - from[0], to[1] - from[1]);
+    if (gap > 0.5 * h) return null;                        // (a sharp corner: no way beside it without a jerk)
+    if (gap > 1e-7) line(from, to);
+    out.push(m);
+  }
+  for (let i = N; i > 0; i--) { const to = place(L - ASIDE * (i - 1) / N, soft((i - 1) / N)), from = at(out[out.length - 1], 1); line(from, to); }
+  return out.every((e) => [0.25, 0.5, 0.75, 1].every((t) => free(...at(e, t)))) ? out : null;
 }
 
 /** is the cutter over one of the tabs when it is at height z? o as in trace, more: room round them */
@@ -1069,10 +1118,31 @@ export function leftBy(p, o) {
   const left = (q) => !beside(q, wide), bare = (q) => beside(q, R1 - R - 3e-4);
   const runs = (d) => rings(p, f, d).flatMap((loop) => {
     // (a little longer at both ends; where these meet it goes all the way round)
-    const more = Math.min(0.04, o.tool), some = runsOf(loop, (x, y) => (!o.touches || o.touches(x, y)) && left([x, y]), more), long = (l) => l.reduce((n, e) => n + lengthOf(e), 0);
+    // (round a part a thin cutter needs only half of that: the spaces between teeth are open there, and it comes down clear of the metal. In a window with teeth it came down in it, slower than the way is long)
+    const more = Math.min(0.04, p.outline ? o.tool / 2 : o.tool), over = p.outline ? { long: 2 * more + Math.min(0.05, 0.01 + R) / 0.4, may: o.near || o.touches || (() => true), bit: Math.min(0.02, more / 2) } : null;
+    const some = runsOf(loop, (x, y) => (!o.touches || o.touches(x, y)) && left([x, y]), more, over), long = (l) => l.reduce((n, e) => n + lengthOf(e), 0);
     return some.length && some.reduce((n, r) => n + long(r.pieces), 0) > 0.95 * long(loop) ? [{ pieces: loop, closed: true }] : some;
   });
   return { went, left, bare, runs, reach };
+}
+
+/** where a cutter's middle went on a path at its lowest, as lines and arcs: all over that is gone there */
+export function wentLow(path) {
+  let x, y, z, low = Infinity;
+  for (const m of path) if (m.g && m.z < low) low = m.z;
+  const out = [];
+  for (const m of path) {
+    const [x1, y1, z1] = [m.x ?? x, m.y ?? y, m.z ?? z];
+    if (m.g && z1 < low + 1e-6 && Math.abs(z1 - z) < 1e-9 && hypot(x1 - x, y1 - y) > 1e-7) {
+      if (m.g === 1) out.push(withBox({ x0: x, y0: y, x1, y1 }));
+      else {
+        const a0 = Math.atan2(y - m.cy, x - m.cx), way = m.g === 3 ? 1 : -1, sw = way * ((((way * (Math.atan2(y1 - m.cy, x1 - m.cx) - a0)) % TAU) + TAU) % TAU), e = { cx: m.cx, cy: m.cy, r: hypot(x - m.cx, y - m.cy), a0, sw };
+        out.push(withBox(sw < 0 ? flip(e) : e));
+      }
+    }
+    [x, y, z] = [x1, y1, z1];
+  }
+  return out;
 }
 
 /**
@@ -1081,7 +1151,8 @@ export function leftBy(p, o) {
  * o: as clearPath, and rough: the diameter that cleared it, deep: a layer in the corners, pass: a layer on the wall;
  *    left: what the bigger one left on the walls, when that isn't fin; rest: only what it left, not the walls (false: only the walls);
  *    for an outline touches(x, y): whether there is anything to cut there, the tabs (trace), and within(x, y): whether the cutter
- *    has room there in the slot round the part
+ *    has room there in the slot round the part; near(x, y): is the block there at all, so that it may go along from one place to the next; aside: so far off the wall it
+ *    goes between them, where part_quicken.js can hurry it
  */
 export function wallPath(p, o) {
   const R = o.tool / 2;
@@ -1098,7 +1169,9 @@ export function wallPath(p, o) {
   const thickest = (gone, pieces) => { let most = 0; for (const e of pieces) { const n = Math.ceil(lengthOf(e) / (0.5 * R)); for (let i = 0; i <= n; i++) most = Math.max(most, finds(gone, ...at(e, i / n))); } return most; };
   if (o.rough > o.tool + 1e-6 && o.rest !== false) {
     const runs = [], deepest = (o.rough / 2 - R) + o.step;
-    for (let d = R + o.fin + Math.floor(deepest / o.step) * o.step; d > R + o.fin - 1e-9; d -= o.step) { try { runs.push(...before1.runs(d).map((r) => ({ ...r, pieces: turned(r.pieces, o) }))); } catch { continue; } }
+    // (how much a way takes at the most. One that takes next to nothing, as where a big cutter went over the spaces between the teeth of a gear, is not gone: the next one nearer to the wall takes that with it)
+    const under = before1.reach.flat().map(withBox), apart = o.rough / 2 - R, takes = (pieces) => { let most = 0; for (const e of pieces) for (let i = 0, n = Math.ceil(lengthOf(e) / (0.5 * R)); i <= n; i++) most = Math.max(most, distance(under, ...at(e, i / n), apart + o.step) - apart); return most; };
+    for (let d = R + o.fin + Math.floor(deepest / o.step) * o.step; d > R + o.fin - 1e-9; d -= o.step) { try { runs.push(...before1.runs(d).filter((r) => !p.outline || d < R + o.fin + 1e-9 || takes(r.pieces) > 0.1 * o.step).map((r) => ({ ...r, pieces: turned(r.pieces, o) }))); } catch { continue; } }
     // place by place, each from the top down
     const spots = [];
     for (const r of runs) {
@@ -1139,6 +1212,8 @@ export function wallPath(p, o) {
     const arc = (e, t, way) => { for (const a of [0.1, 0.05, 0.025].map((v) => Math.min(v, R))) { const q = quarters(at(e, t), heading(e, t), a, side)[way]; if (clear(q)) return q; } return null; };
     return { come: arc(first, 0, 'come'), leave: arc(last, 1, 'leave') };
   };
+  // (between two narrow places: up, over and down again takes as long as a way at the wall's feed of the two ends that are longer than they need be, the two quarter circles, and down at 0.4 of that feed)
+  const more = Math.min(0.04, o.tool), near1 = o.only && o.near ? { long: 2 * more + Math.min(0.05, 0.01 + R) / 0.4 + Math.PI * Math.min(0.1, R), may: o.near, ...(o.aside ? { beside: (pieces) => besideWall(pieces, o.aside, side, free) } : {}) } : null;
   let before = o.from + o.gap;                 // what the layer before it left: down to there it is free
   for (const z of layersOf(o.from, zEnd, o.pass)) {
     const above = before;
@@ -1147,7 +1222,7 @@ export function wallPath(p, o) {
       let loop = whole;
       if (o.touches) {
         // stock that is to size already on some sides: only where it isn't
-        const some = runsOf(whole, o.touches, 0.04);
+        const some = runsOf(whole, o.touches, more, near1);
         if (!some.length) continue;
         if (!some[0].closed) { for (const r of some) { const { come, leave } = o.arcs ? besides(r.pieces, z) : {}, q = come ? at(come, 0) : at(r.pieces[0], 0), stands = !!o.stays || o.touches(...q) || (!!o.arcs && (!come || (!o.only && room(...q) < R + rest - 1e-6))); enter(q, z, stands, above); if (come) go.along(come, 'wall'); trace(go, r.pieces, 'wall', z, hold); if (leave) go.along(leave, 'wall'); } continue; }
         loop = some[0].pieces;

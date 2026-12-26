@@ -4,6 +4,7 @@
 //   MINUTES=11: no part is begun after that, and which ones that leaves out is said (gears and sprockets with very many teeth: one of them takes minutes). The next time those come first, so that two looks are
 //   one at all of them; MINUTES=0: all at once, however long it takes.
 //   HALF=1 and then HALF=2: all of them in two runs that take about as long as each other, under 15 minutes with 10 threads
+//   AIR=10: so many of the cuts that spend the most minutes in the air, too (OUT has all of them: `air` of each part)
 //   LIMIT=180: seconds that one part may take, 420 in a half, which begins with the longest ones. TIMES=file: where it keeps how long each took (FOLDER/times.json)
 //   HEAVY=150, in a half 60: a part that took longer than that the last time is planned without the search for fewer tools, which is more than half of its time (few: false), and looked at with cells a third bigger; how many is said. HEAVY=0: none
 // Each part is planned once, as the page does it (makeWhole(): all sides, a stop at each turn), and that one program goes through all three. What comes out, the worst first:
@@ -48,7 +49,7 @@ export function checkAll(m, { part, options }, tools, keep = null, coarse = fals
   // (the squares are looked at at scattered places, so that a rib thinner than they are is seen all the same)
   for (const q of ribsWhole(m, part, w, tools, coarse ? 0.011 : 0.008)) if (q.worst > 1e-3) add('DANGER', 'rib', 1 + q.worst / 0.05, `H${q.holding} a rapid move ${q.worst.toFixed(3)} deep into a rib, ${q.cells} squares, at ${q.at.join(' ')}`);
   lap();
-  return { minutes, rows, took, straight: r.cuts.filter((c) => c.straight > 0.01).map((c) => ({ title: c.title, tool: c.tool, holding: c.holding, long: +c.straight.toFixed(3), at: c.straightAt })), seconds: (performance.now() - t0) / 1000 };          // (took: planned, check_load, check_sides, check_ribs)
+  return { minutes, rows, took, air: r.cuts.filter((c) => c.minutes > 0.05).map((c) => ({ title: c.title, tool: c.tool, holding: c.holding, minutes: +c.minutes.toFixed(3), air: +c.air.toFixed(3) })), straight: r.cuts.filter((c) => c.straight > 0.01).map((c) => ({ title: c.title, tool: c.tool, holding: c.holding, long: +c.straight.toFixed(3), at: c.straightAt })), seconds: (performance.now() - t0) / 1000 };          // (took: planned, check_load, check_sides, check_ribs)
 }
 
 if (process.argv[2] === '--one') {          // (one of several workers: a name comes in, what was found goes out)
@@ -98,6 +99,11 @@ if (process.argv[2] === '--one') {          // (one of several workers: a name c
     if (how !== 'SLOW') bad += list.length;
     console.log(`${how}: ${list.length} of ${done.length} parts`);
     for (const r of list) for (const [i, q] of r.rows.slice(0, how === 'SLOW' ? 1 : 3).entries()) console.log(`  ${(i ? '' : r.name).padEnd(30)} ${q.kind.padEnd(8)} ${q.bad.toFixed(1).padStart(5)}  ${q.words.slice(0, 200)}${i === 2 && r.rows.length > 3 ? ` (and ${r.rows.length - 3} more)` : ''}`);
+  }
+  if (process.env.AIR) {
+    const cuts = done.flatMap((r) => (r.air || []).map((c) => ({ name: r.name, ...c }))), sum = (k) => cuts.reduce((n, c) => n + c[k], 0);
+    console.log(`IN THE AIR AT FEED: ${sum('air').toFixed(0)} of ${sum('minutes').toFixed(0)} minutes`);
+    for (const c of cuts.sort((a, b) => b.air - a.air).slice(0, +process.env.AIR)) console.log(`  ${c.name.padEnd(30)} ${c.air.toFixed(1).padStart(6)} of ${c.minutes.toFixed(1).padStart(6)}  H${c.holding} T${c.tool} ${c.title}`);
   }
   if (missed.length) console.log(`NOT LOOKED AT, no time was left (they come first the next time): ${missed.length}: ${missed.join(' ')}`);
   if (heavy.size) console.log(`${heavy.size} that take long were planned without the search for fewer tools and looked at with bigger cells (HEAVY=0: as the others)`);

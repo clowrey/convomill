@@ -152,6 +152,7 @@ export function leftNow({ res, whole, stations, segments, tools, cuts = [], with
     maps.push({ ...m, lo: m.lo.map((v, a) => v - (at[a] || 0)), setup: all.setups[i] });
   }
   const block = h0.copies && h0.copies.way === 'plate' ? outOfPlate(h0.copies, h0.block, bounds, false) : h0.box;
-  const way = { first, never: whole.never || '', holdings: whole.holdings.filter((h) => !h.fixture).map((h) => ({ face: h.face, side: h.side, opposite: h.face === otherFace(first.face) && h.n > 1, made: { ok: h.ok, errors: h.errors || [], warnings: (h.left || []).filter((w) => /leaves its radius in the inside corners/.test(w) || ROUNDER.test(w)), known: ((whole.check || {}).known || []).filter((q) => q.face === h.face).map(({ face: _f, ...q }) => q), list: { cuts: cuts.filter((c) => c.holding === h.n) } } })) };
+  const way = { first, never: whole.never || '', holdings: whole.holdings.filter((h) => !h.fixture).map((h) => ({ face: h.face, side: h.side, opposite: h.face === otherFace(first.face) && h.n > 1, made: { ok: h.ok, errors: h.errors || [], warnings: (h.left || []).filter((w) => /leaves its radius in the inside corners/.test(w) || ROUNDER.test(w)), known: ((whole.check || {}).known || []).filter((q) => q.face === h.face).map(({ face: _f, ...q }) => q), list: { cuts: cuts.filter((c) => c.holding === h.n) } } })),
+    bare: new Map(cuts.filter((c) => c.skip && !c.holding).map((c) => [c.key, { face: (/^[+-][XYZ](?= )/.exec(c.key) || [own.face])[0] }])) };
   return checked(leftOfWhole(all, first, block, maps), way, all, own, res.units === 'mm', without);
 }

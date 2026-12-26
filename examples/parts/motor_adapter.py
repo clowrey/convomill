@@ -65,4 +65,5 @@ break_edges(0.01)
 
 setup("top", origin="corner")
 # title: Motor adapter, put together on the page with Build: change its numbers with Change the part.
-# block: 0.25 0.06 0.05 aluminum
+# block: 0.25 0.075 0.05 aluminum
+# sides

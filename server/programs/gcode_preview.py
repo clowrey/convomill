@@ -386,6 +386,16 @@ def _arc_segments(
 
 
 MOST_PECKS = 500
+MOST_ROUNDS = 10000         # contours of a circle or a frame, in all its passes: each is drawn as LinuxCNC makes it. A pocket that needs more is milled for a day and longer; a slip of the keyboard (a pass a ten-thousandth deep) must not hold the page up
+WIDEST_STEP = 0.85          # of the cutter's diameter: LinuxCNC's cycles go out from round to round no further, whatever is typed
+
+
+def _own_feed(segs: list[Segment], since: int, args: list[float], place: int) -> None:
+    """The feed moves from `since` on go at the feed the call gives at args[place] (down a slope, or the last round), not at the cycle's own; with none given, they keep the cycle's."""
+    if len(args) > place and args[place] > 0:
+        for s in segs[since:]:
+            if s.kind == "feed":
+                s.finish_ipm = args[place]
 
 
 def _pecks(args: list[float], cyc: int, u: float) -> dict:
@@ -616,12 +626,17 @@ def _emit_capsule_pass(
     cw: bool,
     zp: float,
     line: int,
+    near_end: bool = False,
 ) -> tuple[float, float]:
+    """One round along a slot, from the far end of its first side; near_end: from that side's near end and back there, as the stadium bowl goes."""
     s_sign = -1.0 if cw else 1.0
     p1x, p1y = _rot_pt(cx, cy, hl, s_sign * rj, ca, sa)
     p2x, p2y = _rot_pt(cx, cy, -hl, s_sign * rj, ca, sa)
     p3x, p3y = _rot_pt(cx, cy, -hl, -s_sign * rj, ca, sa)
     p4x, p4y = _rot_pt(cx, cy, hl, -s_sign * rj, ca, sa)
+    if near_end and hl > 1e-4:
+        segs.append(_seg(px, py, zp, p1x, p1y, zp, "feed", line))
+        px, py = p1x, p1y
     if abs(p2x - px) > 1e-6 or abs(p2y - py) > 1e-6:
         segs.append(_seg(px, py, zp, p2x, p2y, zp, "feed", line))
     c1i, c1j = s_sign * rj * sa, -s_sign * rj * ca
@@ -630,6 +645,8 @@ def _emit_capsule_pass(
         segs.append(_seg(p3x, p3y, zp, p4x, p4y, zp, "feed", line))
     c2i, c2j = -s_sign * rj * sa, s_sign * rj * ca
     segs.extend(_arc_segments(p4x, p4y, zp, p1x, p1y, zp, c2i, c2j, 0.0, 17, cw, line))
+    if near_end:
+        return p1x, p1y
     if hl > 1e-4:
         segs.append(_seg(p1x, p1y, zp, p2x, p2y, zp, "feed", line))
     return p2x, p2y
@@ -647,12 +664,13 @@ def _preview_ext_subroutine(
 ) -> tuple[list[Segment], float, float, float] | None:
     segs: list[Segment] = []
     u = default_step / 0.20 if default_step > 1e-6 else 1.0
+    room = 25.0 if u > 2 else 1.0          # LinuxCNC's cycles stand clear of a wall by round figures: 0.05 in is 1.25 mm there
     eff_td = tool_dia if tool_dia > 1e-6 else 0.25 * u
     tr = 0.5 * eff_td
 
     if name == "dp_oval_bowl" and len(args) >= 7:
         cx, cy, ztop, zbot, lx, wy, dz = args[:7]
-        step = args[7] if len(args) > 7 and args[7] > 0 else 0.6 * tr
+        step = min(WIDEST_STEP * eff_td, args[7] if len(args) > 7 and args[7] > 0 else 0.6 * tr)
         rot = args[8] if len(args) > 8 else 0.0
         r2 = max(ztop, args[11] if len(args) > 11 else ztop + 0.5 * u)
         cw = bool(int(round(args[12]))) if len(args) > 12 else False
@@ -672,7 +690,7 @@ def _preview_ext_subroutine(
         if abs(za - pz) > 1e-6:
             segs.append(_seg(cx, cy, pz, cx, cy, za, "rapid", line))
             pz = za
-        nseg = 36
+        nseg = 48
         for k in range(1, nl + 1):
             zt = ztop - c * k / nl
             zc = ztop - (zt + tr)
@@ -708,7 +726,7 @@ def _preview_ext_subroutine(
 
     if name == "dp_stadium_bowl" and len(args) >= 7:
         cx, cy, ztop, zbot, slen, wid, dz = args[:7]
-        step = args[7] if len(args) > 7 and args[7] > 0 else 0.6 * tr
+        step = min(WIDEST_STEP * eff_td, args[7] if len(args) > 7 and args[7] > 0 else 0.6 * tr)
         rot = args[8] if len(args) > 8 else 0.0
         r2 = max(ztop, args[11] if len(args) > 11 else ztop + 0.5 * u)
         cw = bool(int(round(args[12]))) if len(args) > 12 else False
@@ -754,7 +772,7 @@ def _preview_ext_subroutine(
             if rw > 1e-4:
                 nr = max(1, math.ceil(rw / max(1e-4, step) - 1e-4))
                 for j in range(1, nr + 1):
-                    px, py = _emit_capsule_pass(segs, px, py, cx, cy, hl, rw * j / nr, ca, sa, cw, pz, line)
+                    px, py = _emit_capsule_pass(segs, px, py, cx, cy, hl, rw * j / nr, ca, sa, cw, pz, line, near_end=True)
                 segs.append(_seg(px, py, pz, cx, cy, pz, "feed", line))
         segs.append(_seg(cx, cy, pz, cx, cy, r2, "rapid", line))
         return segs, cx, cy, r2
@@ -824,11 +842,12 @@ def _preview_ext_subroutine(
                 segs.append(_seg(px, py, pz, cx + rout, cy, pz, "feed", line))
                 px = cx + rout
         segs.append(_seg(px, cy, pz, px, cy, r2, "rapid", line))
-        return segs, px, cy, r2
+        segs.append(_seg(px, cy, r2, cx, cy, r2, "rapid", line))
+        return segs, cx, cy, r2
 
     if name == "dp_cone_bore" and len(args) >= 7:
         cx, cy, ztop, zbot, tdia, bdia, dz = args[:7]
-        step = args[7] if len(args) > 7 and args[7] > 0 else 0.6 * tr
+        step = min(WIDEST_STEP * eff_td, args[7] if len(args) > 7 and args[7] > 0 else 0.6 * tr)
         mode = int(round(args[8])) if len(args) > 8 else 1
         r2 = max(ztop, args[11] if len(args) > 11 else ztop + 0.5 * u)
         cw = bool(int(round(args[12]))) if len(args) > 12 else False
@@ -865,7 +884,7 @@ def _preview_ext_subroutine(
         r2 = args[6] if len(args) > 6 else r1
         rot = args[7] if len(args) > 7 else 0.0
         dz = args[8] if len(args) > 8 else 0.0
-        step = args[9] if len(args) > 9 and args[9] > 0 else 0.6 * eff_td
+        step = min(WIDEST_STEP * eff_td, args[9] if len(args) > 9 and args[9] > 0 else 0.6 * eff_td)
         fin = args[10] if len(args) > 10 else 0.0
         cw = bool(int(round(args[14]))) if len(args) > 14 else False
         top = max(r1, r2)
@@ -888,6 +907,7 @@ def _preview_ext_subroutine(
         for k in range(1, nl + 1):
             zp = r1 - (r1 - z) * k / nl
             segs.append(_seg(px, py, pz, sx1, sy1, zp, "feed", line))
+            _own_feed(segs, len(segs) - 1, args, 12)           # (down along the slot)
             segs.append(_seg(sx1, sy1, zp, sx0, sy0, zp, "feed", line))
             pz, px, py = zp, sx0, sy0
             if r_rgh > 1e-4:
@@ -896,10 +916,13 @@ def _preview_ext_subroutine(
                     px, py = _emit_capsule_pass(segs, px, py, cx, cy, hl, r_rgh * j / nr, ca, sa, cw, pz, line)
                 segs.append(_seg(px, py, pz, sx0, sy0, pz, "feed", line))
                 px, py = sx0, sy0
+        last = len(segs)
         if fin > 1e-4 and r_fin > 1e-4:
             px, py = _emit_capsule_pass(segs, px, py, cx, cy, hl, r_fin, ca, sa, cw, pz, line)
-            segs.append(_seg(px, py, pz, cx, cy, pz, "feed", line))
-            px, py = cx, cy
+        segs.append(_seg(px, py, pz, cx, cy, pz, "feed", line))
+        if fin > 1e-4 and r_fin > 1e-4:
+            _own_feed(segs, last, args, 13)
+        px, py = cx, cy
         segs.append(_seg(px, py, pz, px, py, top, "rapid", line))
         return segs, px, py, top
 
@@ -924,7 +947,7 @@ def _preview_ext_subroutine(
         if top > r1 + 1e-6:
             segs.append(_seg(sx0, sy0, pz, sx0, sy0, r1, "rapid", line))
             pz = r1
-        nt = max(1, math.ceil(2.0 * hl / max(1e-4, step))) if hl > 1e-4 else 1
+        nt = max(1, math.ceil(2.0 * hl / max(1e-4, step) - 1e-4)) if hl > 1e-4 else 1
         px, py = sx0, sy0
         for k in range(1, nl + 1):
             zp = r1 - (r1 - z) * k / nl
@@ -937,8 +960,12 @@ def _preview_ext_subroutine(
             for m in range(nt + 1):
                 u_pos = -hl + (2.0 * hl * m / nt) if hl > 1e-4 else 0.0
                 tcx, tcy = _rot_pt(cx, cy, u_pos, 0.0, ca, sa)
-                px, py = _emit_full_circle(segs, px, py, tcx, tcy, r_loop, pz, cw, line)
-            px, py = _emit_capsule_pass(segs, px, py, cx, cy, hl, r_loop, ca, sa, cw, pz, line)
+                fx, fy = _rot_pt(tcx, tcy, r_loop, 0.0, ca, sa)          # (each loop begins at the slot's far side)
+                segs.append(_seg(px, py, pz, fx, fy, pz, "feed", line))
+                segs.extend(_arc_segments(fx, fy, pz, fx, fy, pz, tcx - fx, tcy - fy, 0.0, 17, cw, line))
+                px, py = fx, fy
+            if hl > 1e-4:
+                px, py = _emit_capsule_pass(segs, px, py, cx, cy, hl, r_loop, ca, sa, cw, pz, line)
             segs.append(_seg(px, py, pz, cx, cy, pz, "feed", line))
             px, py = cx, cy
         segs.append(_seg(px, py, pz, px, py, top, "rapid", line))
@@ -950,7 +977,7 @@ def _preview_ext_subroutine(
         rot = args[7] if len(args) > 7 else 0.0
         typ = int(round(args[8])) if len(args) > 8 else 0
         dz = args[9] if len(args) > 9 else 0.0
-        step = args[10] if len(args) > 10 and args[10] > 0 else 0.6 * eff_td
+        step = min(WIDEST_STEP * eff_td, args[10] if len(args) > 10 and args[10] > 0 else 0.6 * eff_td)
         fin = args[11] if len(args) > 11 else 0.0
         cw = bool(int(round(args[15]))) if len(args) > 15 else False
         top = max(r1, r2)
@@ -984,7 +1011,7 @@ def _preview_ext_subroutine(
             segs.append(_seg(stx, sty, pz, stx, sty, r1, "rapid", line))
             pz = r1
         px, py = stx, sty
-        nseg = 96
+        nseg = 48
         for k in range(1, nl + 1):
             zp = r1 - (r1 - z) * k / nl
             if typ == 0 and k > 1:
@@ -1003,6 +1030,7 @@ def _preview_ext_subroutine(
             if typ == 0:
                 segs.append(_seg(px, py, pz, cx, cy, pz, "feed", line))
                 px, py = cx, cy
+        last = len(segs)
         if fin > 1e-4:
             pts = ([_ell_pt(s_dir * 2.0 * math.pi * m / nseg, tr, 1.0) for m in range(nseg + 1)]
                    if typ == 2 else
@@ -1014,6 +1042,7 @@ def _preview_ext_subroutine(
             if typ == 0:
                 segs.append(_seg(px, py, pz, cx, cy, pz, "feed", line))
                 px, py = cx, cy
+            _own_feed(segs, last, args, 14)
         segs.append(_seg(px, py, pz, px, py, top, "rapid", line))
         return segs, px, py, top
 
@@ -1024,7 +1053,6 @@ def _preview_ext_subroutine(
         rot = args[8] if len(args) > 8 else 0.0
         typ = int(round(args[9])) if len(args) > 9 else 0
         dz = args[10] if len(args) > 10 else 0.0
-        step = args[11] if len(args) > 11 and args[11] > 0 else 0.6 * eff_td
         fin = args[12] if len(args) > 12 else 0.0
         cw = bool(int(round(args[16]))) if len(args) > 16 else False
         top = max(r1, r2)
@@ -1035,6 +1063,8 @@ def _preview_ext_subroutine(
         cr_r = (cr_f + fin) if typ == 2 else max(0.0, cr_f - fin)
         ha = 180.0 / sides
         cos_h = math.cos(math.radians(ha))
+        # (the corners go out further from round to round than the flats: in a triangle twice as far, so its rounds lie closer)
+        step = min(WIDEST_STEP * eff_td * cos_h, args[11] if len(args) > 11 and args[11] > 0 else 0.6 * eff_td)
         s_dir = -1.0 if cw else 1.0
         a0 = rot + ha
         nl = max(1, math.ceil((r1 - z) / dz - 1e-4)) if dz > 0 else 1
@@ -1091,8 +1121,13 @@ def _preview_ext_subroutine(
             if typ == 0:
                 segs.append(_seg(px, py, pz, cx, cy, pz, "feed", line))
                 px, py = cx, cy
+        last = len(segs)
         if fin > 1e-4:
             px, py = _poly_ring(px, py, ri_f, cr_f, pz, True)
+            if typ == 0:
+                segs.append(_seg(px, py, pz, cx, cy, pz, "feed", line))
+                px, py = cx, cy
+            _own_feed(segs, last, args, 15)
         segs.append(_seg(px, py, pz, px, py, top, "rapid", line))
         return segs, px, py, top
 
@@ -1105,7 +1140,7 @@ def _preview_ext_subroutine(
         cw = bool(int(round(args[13]))) if len(args) > 13 else False
         top = max(r1, r2)
         ca, sa = math.cos(math.radians(rot)), math.sin(math.radians(rot))
-        lead = tr + 0.05 * u
+        lead = tr + 0.05 * room
         woff = max(0.0, (wid - eff_td) * 0.5)
         w_rgh = max(0.0, woff - fin)
         s_dir = 1.0 if cw else -1.0
@@ -1139,11 +1174,13 @@ def _preview_ext_subroutine(
             segs.append(_seg(ex1, ey1, pz, ex0, ey0, pz, "feed", line))
             px, py = ex0, ey0
         if fin > 1e-4 and woff > 1e-4:
+            last = len(segs)
             p1x, p1y = _rot_pt(sx, sy, max(0.0, slen - tr), -s_dir * woff, ca, sa)
             p2x, p2y = _rot_pt(sx, sy, -lead, -s_dir * woff, ca, sa)
             p3x, p3y = _rot_pt(sx, sy, -lead, s_dir * woff, ca, sa)
             p4x, p4y = _rot_pt(sx, sy, max(0.0, slen - tr), s_dir * woff, ca, sa)
             px, py = _emit_pts_path(segs, [(ex0, ey0), (p2x, p2y), (p1x, p1y), (p4x, p4y), (p3x, p3y), (ex0, ey0)], pz, line)
+            _own_feed(segs, last, args, 12)
         segs.append(_seg(px, py, pz, px, py, top, "rapid", line))
         return segs, px, py, top
 
@@ -1152,12 +1189,12 @@ def _preview_ext_subroutine(
         r2 = args[6] if len(args) > 6 else r1
         rot = args[7] if len(args) > 7 else 0.0
         dz = args[8] if len(args) > 8 else 0.0
-        step = args[9] if len(args) > 9 and args[9] > 0 else 0.65 * eff_td
-        over = args[10] if len(args) > 10 and args[10] > 0 else 0.6 * eff_td
+        step = min(WIDEST_STEP * eff_td, args[9] if len(args) > 9 and args[9] > 0 else 0.65 * eff_td)
+        over = args[10] if len(args) > 10 else 0.0
         fin = args[11] if len(args) > 11 else 0.0
         top = max(r1, r2)
         ca, sa = math.cos(math.radians(rot)), math.sin(math.radians(rot))
-        hx, hy = w * 0.5 + over, max(0.0, h * 0.5 - tr * 0.5)
+        hx, hy = w * 0.5 + tr + over, max(0.0, h * 0.5 - tr * 0.5)
         npass = (1 + math.ceil((2.0 * hy) / max(1e-4, step) - 1e-4)) if hy > 1e-4 else 1
         z_rgh = z + fin if fin > 1e-4 and (r1 - z) > fin else z
         nl = max(1, math.ceil((r1 - z_rgh) / dz - 1e-4)) if dz > 0 else 1
@@ -1171,11 +1208,16 @@ def _preview_ext_subroutine(
             pz = top
         px, py = x0, y0
         for idx_z, zp in enumerate(zs):
-            rz = r1 if idx_z > 0 else top
-            if pz < rz - 1e-6:
-                segs.append(_seg(px, py, pz, px, py, rz, "rapid", line))
-            segs.append(_seg(px, py, rz, stx, sty, rz, "rapid", line))
-            segs.append(_seg(stx, sty, rz, stx, sty, zp, "feed", line))
+            if idx_z > 0:
+                segs.append(_seg(px, py, pz, px, py, r1, "rapid", line))
+                segs.append(_seg(px, py, r1, stx, sty, r1, "rapid", line))
+            else:
+                segs.append(_seg(px, py, pz, stx, sty, pz, "rapid", line))
+                if top > r1 + 1e-6:          # (with no second plane above the first, LinuxCNC feeds down from where the tool is)
+                    segs.append(_seg(stx, sty, pz, stx, sty, r1, "rapid", line))
+                    pz = r1
+            segs.append(_seg(stx, sty, pz if idx_z == 0 else r1, stx, sty, zp, "feed", line))
+            down = len(segs)
             px, py, pz = stx, sty, zp
             for row in range(npass):
                 yl = 0.0 if npass == 1 else (-hy + 2.0 * hy * row / (npass - 1))
@@ -1183,20 +1225,18 @@ def _preview_ext_subroutine(
                 ax0, ay0 = _rot_pt(cx, cy, u_s, yl, ca, sa)
                 ax1, ay1 = _rot_pt(cx, cy, u_e, yl, ca, sa)
                 px, py = _emit_pts_path(segs, [(px, py), (ax0, ay0), (ax1, ay1)], pz, line)
-            segs.append(_seg(px, py, pz, cx, cy, pz, "feed", line))
-            px, py = cx, cy
-            if idx_z + 1 < len(zs):
-                segs.append(_seg(px, py, pz, px, py, r1, "rapid", line))
-                pz = r1
+            if z_rgh > z + 1e-4 and idx_z == len(zs) - 1:
+                _own_feed(segs, down, args, 14)
         segs.append(_seg(px, py, pz, px, py, top, "rapid", line))
-        return segs, px, py, top
+        segs.append(_seg(px, py, top, cx, cy, top, "rapid", line))
+        return segs, cx, cy, top
 
     if name == "dp_rect_boss" and len(args) >= 9:
         cx, cy, bw, bh, cr, sw, sh, z, r1 = args[:9]
         r2 = args[9] if len(args) > 9 else r1
         rot = args[10] if len(args) > 10 else 0.0
         dz = args[11] if len(args) > 11 else 0.0
-        step = args[12] if len(args) > 12 and args[12] > 0 else 0.6 * eff_td
+        step = min(WIDEST_STEP * eff_td, args[12] if len(args) > 12 and args[12] > 0 else 0.6 * eff_td)
         fin = args[13] if len(args) > 13 else 0.0
         cw = bool(int(round(args[17]))) if len(args) > 17 else False
         top = max(r1, r2)
@@ -1241,7 +1281,7 @@ def _preview_ext_subroutine(
                 p_last = e2
             return p_last
 
-        stx, sty = _rot_pt(cx, cy, ao + 0.05 * u, 0.0, ca, sa)
+        stx, sty = _rot_pt(cx, cy, ao + 0.05 * room, 0.0, ca, sa)
         pz = z0
         if pz < top - 1e-6:
             segs.append(_seg(x0, y0, pz, x0, y0, top, "rapid", line))
@@ -1265,12 +1305,10 @@ def _preview_ext_subroutine(
                 by = bo - (bo - (bb + fin)) * t
                 rc_j = tr + t * ((cr + tr + fin) - tr)
                 px, py = _rbox(px, py, ax, by, rc_j, pz)
-            segs.append(_seg(px, py, pz, stx, sty, pz, "feed", line))
-            px, py = stx, sty
         if fin > 1e-4:
+            last = len(segs)
             px, py = _rbox(px, py, ab, bb, cr + tr, pz)
-            segs.append(_seg(px, py, pz, stx, sty, pz, "feed", line))
-            px, py = stx, sty
+            _own_feed(segs, last, args, 16)
         segs.append(_seg(px, py, pz, px, py, top, "rapid", line))
         return segs, px, py, top
 
@@ -1278,14 +1316,14 @@ def _preview_ext_subroutine(
         cx, cy, bdia, sdia, z, r1 = args[:6]
         r2 = args[6] if len(args) > 6 else r1
         dz = args[7] if len(args) > 7 else 0.0
-        step = args[8] if len(args) > 8 and args[8] > 0 else 0.6 * eff_td
+        step = min(WIDEST_STEP * eff_td, args[8] if len(args) > 8 and args[8] > 0 else 0.6 * eff_td)
         fin = args[9] if len(args) > 9 else 0.0
         cw = bool(int(round(args[13]))) if len(args) > 13 else False
         top = max(r1, r2)
         rb_fin, rb_rgh, r_out = bdia * 0.5 + tr, bdia * 0.5 + tr + fin, sdia * 0.5 + tr
         nr = max(1, math.ceil(max(0.0, r_out - rb_rgh) / max(1e-4, step) - 1e-4))
         nl = max(1, math.ceil((r1 - z) / dz - 1e-4)) if dz > 0 else 1
-        stx = cx + r_out + 0.05 * u
+        stx = cx + r_out + 0.05 * room
         pz = z0
         if pz < top - 1e-6:
             segs.append(_seg(x0, y0, pz, x0, y0, top, "rapid", line))
@@ -1309,8 +1347,10 @@ def _preview_ext_subroutine(
             segs.append(_seg(px, py, pz, stx, cy, pz, "feed", line))
             px, py = stx, cy
         if fin > 1e-4:
+            last = len(segs)
             px, py = _emit_full_circle(segs, px, py, cx, cy, rb_fin, pz, cw, line)
             segs.append(_seg(px, py, pz, stx, cy, pz, "feed", line))
+            _own_feed(segs, last, args, 12)
             px, py = stx, cy
         segs.append(_seg(px, py, pz, px, py, top, "rapid", line))
         return segs, px, py, top
@@ -1322,8 +1362,10 @@ def _preview_ext_subroutine(
         fin = args[7] if len(args) > 7 else 0.0
         cw = bool(int(round(args[11]))) if len(args) > 11 else False
         top = max(r1, r2)
-        r_fin = max(0.005, dia * 0.5 - tr)
-        r_rgh = max(0.005, r_fin - fin)
+        r_fin = max(0.001, dia * 0.5 - tr)
+        if r_fin - fin <= 0.001:          # (no room for the stock: the helix makes the wall)
+            fin = 0.0
+        r_rgh = r_fin - fin
         r_core = min(r_rgh, 0.85 * tr)
         nt = max(1, math.ceil((r1 - z) / max(1e-4, pitch) - 1e-4))
         pz = z0
@@ -1340,9 +1382,7 @@ def _preview_ext_subroutine(
             zt = r1 - (r1 - z) * it / nt
             segs.extend(_arc_segments(px, py, pz, px, py, zt, -r_core, 0.0, 0.0, 17, cw, line))
             pz = zt
-        if len(args) > 9 and args[9] > 0:
-            for s in segs[down:]:
-                s.finish_ipm = args[9]          # #<fp>: down the helix at its own feed
+        _own_feed(segs, down, args, 9)
         px, py = _emit_full_circle(segs, px, py, cx, cy, r_core, pz, cw, line)
         if r_rgh > r_core + 5e-4:
             nr = max(1, math.ceil((r_rgh - r_core) / max(1e-4, 0.65 * eff_td) - 1e-4))
@@ -1352,9 +1392,7 @@ def _preview_ext_subroutine(
         last = len(segs)
         if fin > 1e-4:
             px, py = _emit_full_circle(segs, px, py, cx, cy, r_fin, pz, cw, line)
-        if len(args) > 10 and args[10] > 0:
-            for s in segs[last:]:
-                s.finish_ipm = args[10]         # #<ff>
+        _own_feed(segs, last, args, 10)
         segs.append(_seg(px, py, pz, cx, cy, pz, "feed", line))
         segs.append(_seg(cx, cy, pz, cx, cy, top, "rapid", line))
         return segs, cx, cy, top
@@ -1368,7 +1406,7 @@ def _preview_ext_subroutine(
         top = max(r1, r2)
         th_h = 0.6134 * pitch
         nt = max(1, math.ceil((r1 - z) / max(1e-4, pitch) - 1e-4))
-        rsafe = (mdia * 0.5 + tr + 0.1 * u) if mode == 1 else 0.0
+        rsafe = (mdia * 0.5 + tr + 0.1 * room) if mode == 1 else 0.0
         cw_hand = bool(hand == 1)
         pz = z0
         if pz < top - 1e-6:
@@ -1420,9 +1458,9 @@ def _preview_ext_subroutine(
         depth = max(1e-4, ztop - z)
         z_exit = min(top, ztop + 0.5 * pitch)
         z_retract = max(r1, z_exit)
-        nseg = 36
+        nseg = 60
         nsteps = max(nseg, math.ceil((z_exit - z) / max(1e-4, pitch) * nseg - 1e-4))
-        rsafe = (mdia * 0.5 + tan_t * depth + tr + 0.1 * u) if mode == 1 else 0.0
+        rsafe = (mdia * 0.5 + tan_t * depth + tr + 0.1 * room) if mode == 1 else 0.0
         s_dir = -1.0 if hand == 1 else 1.0
         cw_hand = bool(hand == 1)
         min_rc = 0.005 * u
@@ -1524,7 +1562,7 @@ def _preview_ext_subroutine(
         umid = max(tip_r + 0.5 * cw + 0.002 * u, min(tr - 0.5 * cw - 0.002 * u, 0.25 * (tipd + eff_td)))
         ztip = (ztop - 0.5 * cw / tan_h) - (umid - tip_r) / tan_h
         rorb = (rpart + 0.5 * cw - umid) if mode == 0 else (rpart - 0.5 * cw + umid)
-        sx, sy = (cx, cy) if mode == 0 else (cx + rorb + 0.5 * cw + 0.04 * u, cy)
+        sx, sy = (cx, cy) if mode == 0 else (cx + rorb + cw + 0.04 * room, cy)
         segs.append(_seg(x0, y0, pz, sx, sy, pz, "rapid", line))
         if top > r1 + 1e-6:
             segs.append(_seg(sx, sy, pz, sx, sy, r1, "rapid", line))
@@ -1538,7 +1576,7 @@ def _preview_ext_subroutine(
     if name == "dp_tslot" and len(args) >= 10:
         x1, y1, x2, y2, wid, zbot, ztop, thk, r1, r2 = args[:10]
         entry = args[10] if len(args) > 10 else 0.4 * u
-        step = args[11] if len(args) > 11 and args[11] > 0 else 0.25 * eff_td
+        step = min(WIDEST_STEP * eff_td, args[11] if len(args) > 11 and args[11] > 0 else 0.25 * eff_td)
         top = max(r1, r2)
         slen = math.hypot(x2 - x1, y2 - y1)
         if slen <= 1e-4 or thk <= 1e-6:
@@ -1567,10 +1605,13 @@ def _preview_ext_subroutine(
                 ns = max(1, math.ceil(woff / max(1e-4, step) - 1e-4))
                 for j in range(1, ns + 1):
                     d = woff * j / ns
+                    last = len(segs)
                     _emit_pts_path(segs, [
                         (ex, ey), (ex + d * nx, ey + d * ny), (x2 + d * nx, y2 + d * ny),
                         (x2 - d * nx, y2 - d * ny), (ex - d * nx, ey - d * ny), (ex, ey),
                     ], pz, line)
+                    if j == ns:
+                        _own_feed(segs, last, args, 14)
         segs.append(_seg(ex, ey, pz, ex, ey, top, "rapid", line))
         return segs, ex, ey, top
 
@@ -1668,8 +1709,8 @@ def _preview_dp_subroutine(
             if ptype == 2:
                 r_hw, r_hh, r_cr = eff_hw + fin, eff_hh + fin, eff_cr + fin
             else:
-                r_hw = max(min(0.02, eff_hw), eff_hw - fin)
-                r_hh = max(min(0.02, eff_hh), eff_hh - fin)
+                r_hw = max(0.0, eff_hw - fin)
+                r_hh = max(0.0, eff_hh - fin)
                 r_cr = max(0.0, eff_cr - fin)
         else:
             r_hw, r_hh, r_cr = eff_hw, eff_hh, eff_cr
@@ -1679,8 +1720,8 @@ def _preview_dp_subroutine(
         if is_pocket and min_half > 1e-4:
             if tool_dia > 1e-6:
                 st_in = (0.6 * tool_dia) if (len(args) <= step_idx or abs(args[step_idx]) <= 1e-4) else abs(args[step_idx])
-                eff_step = max(0.05 * tool_dia, min(0.85 * tool_dia, st_in))
-                nk = max(1, min(32, int(math.ceil(min_half * math.sqrt(2.0) / eff_step - 1e-4))))
+                eff_step = max(0.05 * tool_dia, min(WIDEST_STEP * tool_dia, st_in))
+                nk = max(1, min(MOST_ROUNDS, int(math.ceil(min_half * math.sqrt(2.0) / eff_step - 1e-4))))
                 if ptype == 4 and min_half <= 0.85 * tool_dia:
                     nk = 1
             else:
@@ -1709,7 +1750,7 @@ def _preview_dp_subroutine(
 
         n_passes = 1
         if peck > 1e-6 and r1 > fz + 1e-6:
-            n_passes = max(1, min(32, math.ceil((r1 - fz) / peck - 1e-4)))
+            n_passes = max(1, min(MOST_ROUNDS // max(1, nk), math.ceil((r1 - fz) / peck - 1e-4)))
         prev_z = r1
         cur_x, cur_y = start_x, start_y
         for pass_idx in range(1, n_passes + 1):
@@ -1829,9 +1870,7 @@ def _preview_dp_subroutine(
                 segs, cx, cy, eff_hw, eff_hh, eff_cr, prev_z, rpt, cos_a, sin_a, line,
                 start_corner="lower_left", ccw=is_ccw,
             )
-            if len(args) > 14 and args[14] > 0:
-                for s in segs[finish_start:]:
-                    s.finish_ipm = args[14]  # #<ff> in dp_frame, scaled by _offset_segs
+            _own_feed(segs, finish_start, args, fin_idx + 1)
         segs.append(_seg(cur_x, cur_y, prev_z, cur_x, cur_y, z_clr, "rapid", line))
         if abs(x0 - cur_x) > 1e-6 or abs(y0 - cur_y) > 1e-6:
             segs.append(_seg(cur_x, cur_y, z_clr, x0, y0, z_clr, "rapid", line))
@@ -1864,15 +1903,16 @@ def _preview_dp_subroutine(
         else:
             eff_rad = rad
         if fin > 0.0:
-            r_rough = (eff_rad + fin) if ctype == 2 else max(min(0.02, eff_rad), eff_rad - fin)
+            # (the stock is left in a bore hardly wider than its cutter, too; where it leaves nothing at all to go round, LinuxCNC refuses the cycle)
+            r_rough = (eff_rad + fin) if ctype == 2 else eff_rad - fin if eff_rad - fin > 1e-6 else min(0.02, eff_rad)
         else:
             r_rough = eff_rad
         radii: list[float]
         if ctype == 3:
             if tool_dia > 1e-6:
                 st_in = (0.6 * tool_dia) if (len(args) <= 13 or abs(args[13]) <= 1e-4) else abs(args[13])
-                eff_step = max(0.05 * tool_dia, min(0.85 * tool_dia, st_in))
-                n_rings = max(1, min(16, int(math.ceil(r_rough / eff_step - 1e-4))))
+                eff_step = max(0.05 * tool_dia, min(WIDEST_STEP * tool_dia, st_in))
+                n_rings = max(1, min(MOST_ROUNDS, int(math.ceil(r_rough / eff_step - 1e-4))))
             else:
                 eff_step = max(r_rough / 16.0, raw_step)
                 n_rings = max(1, min(16, int(math.ceil(r_rough / eff_step))))
@@ -1899,19 +1939,24 @@ def _preview_dp_subroutine(
             segs.append(_seg(sx0, sy0, z_app, sx0, sy0, r1, "rapid", line))
         n_passes = 1
         if peck > 1e-6 and r1 > cz + 1e-6:
-            n_passes = max(1, min(32, math.ceil((r1 - cz) / peck - 1e-4)))
+            n_passes = max(1, min(MOST_ROUNDS // len(radii), math.ceil((r1 - cz) / peck - 1e-4)))
         prev_z = r1
         cur_x, cur_y = sx0, sy0
         for pass_idx in range(1, n_passes + 1):
             zp = cz if n_passes == 1 else (r1 - (r1 - cz) * (pass_idx / n_passes))
-            if pass_idx > 1:
+            if pass_idx > 1 and hel:          # (the next helix goes on from the floor of this pass)
+                if abs(cur_x - sx0) > 1e-6 or abs(cur_y - sy0) > 1e-6:
+                    segs.append(_seg(cur_x, cur_y, prev_z, sx0, sy0, prev_z, "feed", line))
+            elif pass_idx > 1:
                 if prev_z < r1 - 1e-6:
                     segs.append(_seg(cur_x, cur_y, prev_z, cur_x, cur_y, r1, "rapid", line))
                 if abs(cur_x - sx0) > 1e-6 or abs(cur_y - sy0) > 1e-6:
                     segs.append(_seg(cur_x, cur_y, r1, sx0, sy0, r1, "rapid", line))
                 prev_z = r1
             if hel and entry_r > 1e-4 and abs(prev_z - zp) > 1e-6:
+                down = len(segs)
                 segs.extend(_arc_segments(sx0, sy0, prev_z, sx0, sy0, zp, 0.0, entry_r, 0.0, 17, cw, line))
+                _own_feed(segs, down, args, 9)
                 segs.extend(_arc_segments(sx0, sy0, zp, sx0, sy0, zp, 0.0, entry_r, 0.0, 17, cw, line))
             else:
                 segs.append(_seg(sx0, sy0, prev_z, sx0, sy0, zp, "feed", line))
@@ -1936,9 +1981,7 @@ def _preview_dp_subroutine(
             if abs(cx - cur_x) > 1e-6 or abs(fin_y - cur_y) > 1e-6:
                 segs.append(_seg(cur_x, cur_y, prev_z, cx, fin_y, prev_z, "feed", line))
             segs.extend(_arc_segments(cx, fin_y, prev_z, cx, fin_y, prev_z, 0.0, eff_rad, 0.0, 17, cw, line))
-            if len(args) > 12 and args[12] > 0:
-                for s in segs[finish_start:]:
-                    s.finish_ipm = args[12]  # #<ff> in dp_circle
+            _own_feed(segs, finish_start, args, 12)
             cur_x, cur_y = cx, fin_y
         segs.append(_seg(cur_x, cur_y, prev_z, cur_x, cur_y, z_clr, "rapid", line))
         if abs(x0 - cur_x) > 1e-6 or abs(y0 - cur_y) > 1e-6:

@@ -1,7 +1,11 @@
 // sharp_edges.js - which sharp edges of a part no holding of its program has on top: only those round what lies on top are broken, and so an edge that stands upright each time stays
-// as it is, although the drawing says that all are broken. No page here (test_sharp_edges.mjs).
+// as it is, although the drawing says that all are broken. And whether the underside has some. No page here (test_sharp_edges.mjs).
 import { solidOf, dot, dirOf } from '../make-drawings/draw_views.js';
 import { inMetal } from '../make-drawings/draw_sizes.js';
+import { viewOf } from '../pockets/part_pockets.js';
+import { heightsAt } from '../holes/part_holes.js';
+import { otherFace } from '../part_geom.js';
+import { sharpEdges } from './part_edges.js';
 
 /** part: the built part, faces: the sides that are up in one holding or another ('+Z', ...) -> how many straight outside edges between two flat faces are on top in none of them */
 export function neverOnTop(part, faces) {
@@ -22,3 +26,11 @@ export function neverOnTop(part, faces) {
 }
 /** ... in words, '' when there are none */
 export const sharpWords = (n) => (n ? `${n} edge${n > 1 ? 's' : ''} of it ${n > 1 ? 'are' : 'is'} never on top and stay${n > 1 ? '' : 's'} sharp: break ${n > 1 ? 'them' : 'it'} with a file` : '');
+
+/** Are all sharp edges of this part to be broken (part.broken), and has its underside some, as it lies for this setup? They are on top only when it is turned over */
+export function sharpUnder(part, setup) {
+  if (!(part.broken > 0)) return false;
+  const back = { name: 'under', face: otherFace(setup.face), origin: 'corner' }, v = viewOf({ ...part, setups: [setup, back] }, back), wide = part.broken / (part.units === 'mm' ? 25.4 : 1);
+  return sharpEdges(v, wide, (x, y) => { const z = heightsAt(v.tri, x, y); return z.length ? Math.max(...z) : -Infinity; }).length > 0;
+}
+export const UNDER_SHARP = 'The edges of its underside stay sharp: break them with a file';

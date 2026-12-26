@@ -121,7 +121,7 @@ def one(b, file):
     zeros = zeros_of(b, p)
     ok(f"{name}: from the first press to the end ({time.time() - began:.0f} s)", good, said if not good else "")
     d = json.loads(told.read_text()) if told.exists() else {"stops": []}
-    d.update({"name": name, "ok": good, "zeros": zeros, "last_system": n, "box": box, "haste": float(os.environ.get("AIR_CHECK_HASTE") or 1), "accel": float(b.poll().max_acceleration) / K})
+    d.update({"name": name, "ok": good, "zeros": zeros, "last_system": n, "box": box, "haste": float(os.environ.get("AIR_CHECK_HASTE") or 1), "accel": float(b.poll().max_acceleration) / K, "unit": K})          # (unit: the way is in the machine's own, inches or mm)
     told.write_text(json.dumps(d))
     program = against(told, p, file.suffix == ".dp", way, name)
     d = json.loads(told.read_text())

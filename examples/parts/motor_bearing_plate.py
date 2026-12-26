@@ -60,4 +60,5 @@ break_edges(0.01)
 
 setup("top", origin="corner")
 # title: Mounting plate for a NEMA 23 motor, put together with Ready-made: its ring and its screws, and a bearing for its shaft in the middle.
-# block: 0.25 0.06 0.05 aluminum
+# block: 0.25 0.075 0.05 aluminum
+# sides

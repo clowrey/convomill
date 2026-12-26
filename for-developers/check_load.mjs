@@ -1,6 +1,7 @@
 // check_load.mjs - would a machinist let this program run? Every move of the G-code is held against the metal as it stands at that moment, over all holdings:
 // how much the cutter has to take, whether a tap has a hole to go into, what is cut in the air, and what is made twice.
 //   node check_load.mjs STATIC FOLDER [NAME ...]      FOLDER/NAME/job.json as for check_sides.mjs (a part that needs one side only is held once)
+//   PAGE=0.01, WITHOUT=...: the program that the page makes, as for check_sides.mjs
 //   TOOLS=tools.json: the tool table; OUT=out.json: all that was found; DP=1: the conversational program, through LinuxCNC's own interpreter (dp_moves.py; run it with linuxcnc/get-linuxcnc/lcnc-env.sh);
 //   ALL=1: the cuts too, with their minutes, their hardest moment, how long they cut nothing and how far an end mill goes straight down where most of what is under it is still metal
 // It knows nothing of the planner's reasons. What it takes from it are its tables: what a material and a cutter stand (part_materials.js, speedsOf()).
@@ -21,6 +22,7 @@ import v8 from 'node:v8';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { cutFree, sawnOut, wideAt } from './cut_free.mjs';
+import { ofNeeded, asPage } from './check_sides.mjs';
 
 const K = 1 / 25.4;
 /** the moves of a G-code program with their feed, speed and the cut they belong to: each(from, to, {rapid, tool, line, feed, rpm, title, arc}), inches */
@@ -343,10 +345,10 @@ export function holdingsOf(part, w, text = null) {
 const MODULES = ['planner/part_make.js', 'planner/part_program.js', 'planner/sides/part_whole.js', 'planner/grooves/part_undercut.js', 'planner/part_geom.js', 'planner/holes/part_holes.js', 'planner/part_cam.js', 'planner/speeds-and-feeds/part_materials.js', 'planner/tools/part_inserts.js', 'page/tools/tools.js', 'planner/tools/tool_forms.js'];
 export const modules = async (S) => Object.assign({}, ...await Promise.all(MODULES.map((f) => import(`${S.replace(/\/$/, '')}/${f}`))));
 /** plans a part from all sides and checks its program */
-export function checkPart(m, part, options, { dp = null, cell, made = null } = {}) {
-  const w = made || m.makeWhole(part, { ...options, out: dp ? 'dp' : 'ngc', partial: true });
+export function checkPart(m, part, options, { dp = null, cell, made = null, page = false } = {}) {
+  const w = made || (page ? m.makeNeeded : m.makeWhole)(part, { ...options, out: dp ? 'dp' : 'ngc', partial: true });
   if (!w.ok) return { made: w, finds: [], cuts: [], error: w.errors.join('; ') };
-  const { part: at, all } = holdingsOf(part, w, dp && dp(w.program));
+  const { part: at, all } = w.holdings ? holdingsOf(part, w, dp && dp(w.program)) : ofNeeded(m, part, dp ? { ...w, program: dp(w.program) } : w);
   return { made: w, ...checkLoad(m, at, all, options.tools, { material: options.material, spindle: options.spindle, maxRpm: options.maxRpm, cell }) };
 }
 export const wordsOf = (f) => `${f.kind.padEnd(7)} ${f.bad.toFixed(1).padStart(5)}  H${f.holding} T${f.tool} ${f.title}, line ${f.line}${f.at ? ` at ${f.at.join(' ')}` : ''}: ${f.words}`;
@@ -359,12 +361,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   for (const name of names.length ? names : fs.readdirSync(folder).sort()) {
     const file = fs.existsSync(folder) && fs.statSync(folder).isDirectory() ? path.join(folder, name, 'job.json') : folder;
     if (!fs.existsSync(file)) continue;
-    const { part, options = {} } = JSON.parse(fs.readFileSync(file).toString())[0], tools = (table || options.tools).map((t) => ({ ...t, comment: t.comment || '', profile: m.parseToolCommentProfile(t.comment || '', t.diameter) }));
+    const [job] = JSON.parse(fs.readFileSync(file).toString()), [part, options] = asPage(job.part, job.options || {}), tools = (table || options.tools).map((t) => ({ ...t, comment: t.comment || '', profile: m.parseToolCommentProfile(t.comment || '', t.diameter) }));
     const t0 = performance.now();
     let r;
     // KEEP=folder: the programs are kept there, so that they are not planned again
     const kept = process.env.KEEP && path.join(process.env.KEEP, `${name}.json`), made = kept && fs.existsSync(kept) ? JSON.parse(fs.readFileSync(kept).toString()) : null;
-    try { r = checkPart(m, part, { ...options, tools }, { dp, made, cell: Number(process.env.CELL) || undefined }); if (kept && !made) { const { cutBy, ...w } = r.made; fs.mkdirSync(process.env.KEEP, { recursive: true }); fs.writeFileSync(kept, JSON.stringify(w)); } } catch (e) { r = { finds: [], cuts: [], error: e.stack.split('\n').slice(0, 4).join(' | ') }; }
+    try { r = checkPart(m, part, { ...options, tools }, { dp, made, page: !!process.env.PAGE, cell: Number(process.env.CELL) || undefined }); if (kept && !made) { const { cutBy, ...w } = r.made; fs.mkdirSync(process.env.KEEP, { recursive: true }); fs.writeFileSync(kept, JSON.stringify(w)); } } catch (e) { r = { finds: [], cuts: [], error: e.stack.split('\n').slice(0, 4).join(' | ') }; }
     all[name] = { finds: r.finds, cuts: r.cuts, error: r.error, minutes: r.cuts.reduce((n, c) => n + c.minutes, 0) };
     console.log(`${r.error ? 'ERR ' : r.finds.length ? 'BAD ' : 'ok  '} ${name.padEnd(20)} ${r.error || `${r.cuts.length} cuts, ${all[name].minutes.toFixed(1)} min`} ${((performance.now() - t0) / 1000).toFixed(1)} s`);
     for (const f of r.finds) console.log(`     ${wordsOf(f)}`);

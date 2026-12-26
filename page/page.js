@@ -1843,7 +1843,8 @@ const asManyAs = (d) => !(part.cam.copies || {}).given && saysCopies(part.cam.co
 function builtHere(name) {
   if (part.title !== program.title) return null;                  // its script is still on its way
   if (drawing && drawing.form && !drawing.asks && drawing.name.toLowerCase() === name.toLowerCase() && drawing.script === part.script && asManyAs(drawing)) return drawing;
-  const key = JSON.stringify([program.title, state && state.prog_version, part.script]);
+  // (what its program says of itself is another matter when that is made again, with a cut left out: the Python is the same one then)
+  const key = JSON.stringify([program.title, state && state.prog_version, part.script, part.notes]);
   if (builtOf.key === key) return builtOf.d;
   const got = part.script && buildBehind(part.script, () => { builtOf = { key: '', d: null }; renderCard(); }), wp = rawBlock(), k = got && got.units === 'mm' ? 25.4 : 1, there = got && wp && !wp.estimated, bigger = there && /\nsetup\("top", origin=\(/.test(part.script), round = there && !bigger ? blockRound(part.script, plateSize(got), wp, got.units, part.cam.copies) : null, own = String(part.cam.name).toLowerCase() === name.toLowerCase();
   builtOf = { key, d: got && Object.assign(got, { name: own ? name : '', file: name, script: part.script, material: part.cam.material, notes: part.notes, ...(bigger ? { way: 'own', size: wp.max.map((v, i) => String(+((v - wp.min[i]) * k).toFixed(4))) } : round ? { way: 'own', size: [...round.size], round } : {}) }) };
@@ -1992,7 +1993,7 @@ let flatOf = { key: '', d: null };
 function flatBehind(o, name) {
   if (drawing && drawing.plate && drawing.name.toLowerCase() === name.toLowerCase() && drawing.script === part.script && asManyAs(drawing)) return drawing;
   if (!part.dxf || !part.script) return null;
-  const many = part.cam.copies || null, key = JSON.stringify([part.title, part.dxf.stamp, part.script, many, many && rawBlock()]);
+  const many = part.cam.copies || null, key = JSON.stringify([part.title, part.dxf.stamp, part.script, many, many && rawBlock(), part.notes]);
   if (flatOf.key === key) return flatOf.d;
   const mine = flatOf = { key, d: null }, script = part.script, wp = rawBlock();
   (async () => {

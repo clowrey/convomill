@@ -88,6 +88,11 @@ test('where a cutter goes straight at the metal it is slowed down for those few 
   let downs = 0;
   eased(comb, (path) => { downs = path.filter((q) => q.g && q.f === 'down').length; });
   assert.equal(downs, 0, 'one depth');
+  // (and each place counts by itself: six short slots, 0.3 apart, on one way are no longer slot than one of them, and six ways would not be cut in layers for them either. A long one is)
+  const into = (deep, n) => { eased(Array.from({ length: n }, (_v, k) => [{ g: 1, x: 1.2 + 0.3 * k, f: 'cut' }, { g: 1, y: deep - 0.125, f: 'cut' }, { g: 1, y: -0.2, f: 'cut' }]).flat(), (path) => { downs = path.filter((q) => q.g && q.f === 'down').length; }); return downs; };
+  assert.equal(into(0.105, 1), 0);
+  assert.equal(into(0.105, 6), 0);
+  assert.ok(into(0.25, 1) > 0, 'a slot');
 });
 
 test('it sees a tap that goes deeper than its hole, or without one, and what is cut twice', () => {

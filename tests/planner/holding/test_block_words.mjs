@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { squareAlready, worthSaying, plateSold, underBlock, boardWords, ofBoard, rawWords } from '../../../planner/holding/block_words.js';
 import { boardUnder } from '../../../planner/part_post.js';
-import { sharpWords } from '../../../planner/edges/sharp_edges.js';
+import { sharpWords, UNDER_SHARP } from '../../../planner/edges/sharp_edges.js';
 
 const box = (x, y, z) => ({ min: [0, 0, -z], max: [x, y, 0] }), inch = (v) => `${+v.toFixed(4)} in`, mm = (v) => `${+(v * 25.4).toFixed(2)} mm`;
 
@@ -20,6 +20,8 @@ test('the edges that stay sharp are said beside the cuts, with the drill that wo
   const drill = (n) => `There is no ${n} drill in the tool table. With one, the 4 holes take 3 minutes less`;
   assert.deepEqual(worthSaying(['Bottom up: The outside is cut in an earlier setup', sharpWords(2), drill(1), drill(2), drill(3)]), [drill(1), drill(2), '2 edges of it are never on top and stay sharp: break them with a file']);
   assert.deepEqual([worthSaying([sharpWords(1)]).length, worthSaying(undefined).length], [1, 0]);
+  // the edges of the underside, where the part is not turned
+  assert.deepEqual(worthSaying(['Not made: THREAD M6', UNDER_SHARP, sharpWords(4)]), [sharpWords(4), UNDER_SHARP]);
 });
 test('a thickness that nobody sells has the next one beside it', () => {
   assert.match(plateSold(box(100 / 25.4, 100 / 25.4, 19 / 25.4), true, mm), /^Plate is sold 20 mm thick, not 19 mm/);

@@ -35,8 +35,13 @@ export function plannedFeeds(text, planned) {
   return out;
 }
 
+/** in a cycle LinuxCNC says the lines of its subroutine, and not the program's own */
+const CALL = /^\s*o<\w+>\s*call\b/i;
+
 export function compare(told, program, text, { zeros = told.zeros, planned: asPlanned = '' } = {}) {
   const segs = program.segments, n = segs.length, lines = program.gcode.split(/\r?\n/), at = told.moves || [];
+  // where the line that LinuxCNC says tells nothing: in all of a conversational program, and in the cycles of any other. There the places alone are followed
+  const cycle = lines.map((l) => CALL.test(l)), unsaid = (j) => program.dp || (j < n && cycle[segs[j].line - 1]);
   // which zero is in force on each line
   const system = []; let now = 'G54';
   lines.forEach((l, i) => { const m = l.replace(/\([^)]*\)/g, '').match(/\bG5[4-9]\b(?!\.)/); if (m && !/G10/.test(l)) now = m[0]; system[i + 1] = now; });
@@ -65,7 +70,8 @@ export function compare(told, program, text, { zeros = told.zeros, planned: asPl
   };
   const zeroOf = (j) => zeros[system[segs[j].line] || 'G54'] || zeros.G54;
   const wrong = (j, line, go) => {
-    if (!program.dp && line > 0) return segs[j].line === line ? 0 : 0.01;
+    if (!unsaid(j) && line > 0) return segs[j].line === line ? 0 : 0.01;
+    if (!program.dp && unsaid(j) && line > 0 && line === segs[i].line) return 0.01;          // (it is still before the cycle)
     if (!go) return 0;
     const s = segs[j], dot = [0, 1, 2].reduce((v, a) => v + go[a] * (s.end[a] - s.start[a]), 0);
     return dot > 0 || (Math.abs(go[0]) + Math.abs(go[1]) + Math.abs(go[2]) < 1e-7) ? 0 : 0.001;
@@ -79,16 +85,16 @@ export function compare(told, program, text, { zeros = told.zeros, planned: asPl
   for (const row of text.split('\n')) {
     const v = row.trim().split(/\s+/);
     if (v.length !== 10) continue;
-    const [x, y, z, len, atLine, speed, runs, change, paused, seconds] = v.map(Number), STEP = clock === null ? 0 : Math.max(0, seconds - clock);
+    const [x, y, z, len, atLine, speed, runs, change, paused, seconds] = v.map((q, c) => (c < 4 || c === 5 ? Number(q) / (told.unit || 1) : Number(q))), STEP = clock === null ? 0 : Math.max(0, seconds - clock);
     clock = seconds;
     if (runs && !change && !paused) { runs_for += STEP; if (STEP > 0.012) blind += STEP; }
     if (!runs || change || paused) { if (begun && (change || paused)) waits += STEP; was = null; continue; }
     // off the way, whatever the move: the nearest one just ahead. Which move it is: LinuxCNC says its line; in a subroutine's own lines, which way it goes
     const zero = zeroOf(i), p = [x - zero[0], y - zero[1], z - zero[2] - len], go = was && [0, 1, 2].map((a) => p[a] - was[a]);
     // (LinuxCNC is never behind the line it says: taken for a later move that goes the same way back, it is put right)
-    if (!program.dp && atLine > 0 && segs[i].line > atLine) { let j = i; while (j > 0 && i - j < 60 && segs[j].line > atLine) j -= 1; if (segs[j].line === atLine) i = j; }
+    if (!unsaid(i) && !unsaid(i + 1) && atLine > 0 && segs[i].line > atLine) { let j = i; while (j > 0 && i - j < 60 && segs[j].line > atLine) j -= 1; if (segs[j].line === atLine) i = j; }
     const s0 = segs[i];
-    let [bd, bt] = from(p, i), best = i, bestScore = bd + wrong(i, atLine, go), ahead = !program.dp && s0.line < atLine ? 0 : (1 - bt) * long[i];          // (and no way is left on a line that LinuxCNC has done)
+    let [bd, bt] = from(p, i), best = i, bestScore = bd + wrong(i, atLine, go), ahead = !unsaid(i) && s0.line < atLine ? 0 : (1 - bt) * long[i];          // (and no way is left on a line that LinuxCNC has done)
     for (let j = i + 1; j < n && j < i + 600 && ahead < 0.1; j += 1) {
       if (zeroOf(j) !== zero) break;
       const [d, t] = from(p, j), score = d + wrong(j, atLine, go);
@@ -99,13 +105,16 @@ export function compare(told, program, text, { zeros = told.zeros, planned: asPl
     // (its line is the next one's as soon as it begins to round the corner: where it is in truth is one of the moves just before, as long as it is on that; and never one before the last look's, as a small loop ends where it began)
     let where = best, along = bt;
     { let d0 = from(p, best)[0]; for (let j = best - 1, far = 0; j >= 0 && j > best - 600 && far < 0.15 && zeroOf(j) === zero; j -= 1) { const [d, t] = from(p, j); if (d < bd) bd = d; if (j >= last && d < d0 - 1e-5 && t < 1 && !wrong(j, 0, go)) { where = j; along = t; d0 = d; } far += long[j]; } }
-    if (bd > 0.03 || (bd > 0.001 && !program.dp && atLine > 0 && segs[best].line !== atLine)) {          // not on its way (the first move comes from anywhere; after a turn too): is it further on?
+    if (bd > 0.03 || (bd > 0.001 && !unsaid(best) && atLine > 0 && segs[best].line !== atLine)) {          // not on its way (the first move comes from anywhere; after a turn too): is it further on?
       let found = -1;
-      for (let j = i + (begun ? 1 : 0), far = 0; j < n && far < (begun && program.dp ? 10 : 60) && j < i + 4000; j += 1) { const zj = zeroOf(j), [d, t] = from([x - zj[0], y - zj[1], z - zj[2] - len], j); if (d < 0.0005 && (!program.dp ? segs[j].line === atLine : begun || j < 40)) { found = j; bt = t; break; } far += long[j]; }
+      // (first where LinuxCNC says it is; into a cycle only if it says a line that is nowhere there, and into the next one)
+      const search = (may, room) => { for (let j = i + (begun ? 1 : 0), far = 0; j < n && far < room && j < i + 4000; j += 1) { const zj = zeroOf(j), [d, t] = from([x - zj[0], y - zj[1], z - zj[2] - len], j); if (d < 0.0005 && may(j)) { found = j; bt = t; break; } far += long[j]; } };
+      if (program.dp) search((j) => begun || j < 40, begun ? 10 : 60);
+      else { search((j) => !unsaid(j) && segs[j].line === atLine, 60); if (found < 0) search(unsaid, 10); }
       if (found >= 0) { best = where = found; along = bt; bd = 0; }
     }
     // (on a line that LinuxCNC has not come to it is not; and so far beside its way it is somewhere else)
-    const known = bd < 0.002 && (program.dp || !(atLine > 0) || segs[where].line <= atLine);
+    const known = bd < 0.002 && (unsaid(where) || !(atLine > 0) || segs[where].line <= atLine);
     if (known) last = where; else if (last > where) last = 0;
     if (bd > 0.03) { if (begun) lost += STEP; was = null; if (process.env.WAY_LOST) begun && console.log('lost', i, segs[i].line, atLine, p.map((q) => +q.toFixed(4)).join(), speed); continue; }
     if (best > 0) total += STEP;
@@ -118,7 +127,7 @@ export function compare(told, program, text, { zeros = told.zeros, planned: asPl
     // (nor is one that was looked at twice in the same moment, as a busy computer does)
     const again = go && Math.abs(go[0]) + Math.abs(go[1]) + Math.abs(go[2]) < 1e-7, sure = again ? 0 : Math.min(bd, 2 * before + 0.0003);
     if (!again) before = bd;
-    const own = program.dp || !(atLine > 0) || s.line === atLine;           // (else it is on a line that the page has no move for: the other branch of an if, high above)
+    const own = unsaid(i) || !(atLine > 0) || s.line === atLine;           // (else it is on a line that the page has no move for: the other branch of an if, high above)
     if (s.type !== 'rapid' && own && sure > worst.off) worst = { off: +sure.toFixed(5), line: s.line, type: s.type, at: p.map((q) => +q.toFixed(4)) };
     if (s.type !== 'rapid' && own && (i === 0 || segs[i - 1].type !== 'rapid' || bt > 0.02 / (long[i] || 1)) && sure > (tol[s.line] || 0.001) * 1.05 + 2e-5) tight.push([+sure.toFixed(5), s.line, tol[s.line]]);
     // too fast behind a bend, or already before one: three looks one after another at least, and all the way from the faster stretch: else it is only where short moves run into each other, a little faster than each of them

@@ -42,4 +42,5 @@ break_edges(0.01)
 
 setup("top", origin="corner")
 # title: Round cover with a window, put together with Ready-made: an O-ring groove goes round the window, and six sunk screws hold it.
-# block: 0.25 0.06 0.05 aluminum
+# block: 0.25 0.075 0.05 aluminum
+# sides

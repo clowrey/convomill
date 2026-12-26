@@ -29,3 +29,26 @@ test('a bit that is slow in time may still be faster than the program says: what
   assert.equal(fast(p, speed, PLANNED).count, 0);
   assert.equal(fast(p, speed).count, 1);          // (without the planned feeds that can't be told)
 });
+
+// the thread of a #4-40: five turns of a helix with a radius of 0.0185 in, 0.025 in apart, each turn in 24 pieces as the page has them; the machine at 2 in/min, a look every 5 ms
+const R = 0.0185, PITCH = 0.025, TURNS = 5;
+const helix = (gcode, line) => {
+  const on = (a) => [R * Math.cos(a), R * Math.sin(a), -0.15 + PITCH * a / 2 / Math.PI], segments = [{ type: 'feed', start: [R, 0, 0], end: on(0), line: line(0), feed_ipm: 2 }];
+  for (let k = 0; k < 24 * TURNS; k++) segments.push({ type: 'feed', start: on(k * Math.PI / 12), end: on((k + 1) * Math.PI / 12), line: line(1 + Math.floor(k / 24)), feed_ipm: 2, arc: [0, 0, R] });
+  return { gcode, segments };
+};
+/** its rows: said(turn): the line that LinuxCNC says; off(turn): how far out of its radius it is there */
+const turned = (said, off) => { const out = [], step = 2 / 60 * 0.005; let t = 0; for (let z = 0; z > -0.15; z -= step, t += 0.005) out.push([R, 0, z, 0, said(0), 2 / 60, 1, 0, 0, t]); for (let a = 0; a < 2 * Math.PI * TURNS; a += step / R, t += 0.005) { const turn = 1 + Math.floor(a / 2 / Math.PI), r = R + off(turn); out.push([r * Math.cos(a), r * Math.sin(a), -0.15 + PITCH * a / 2 / Math.PI, 0, said(turn), 2 / 60, 1, 0, 0, t]); } return out.map((r) => r.join(' ')).join('\n'); };
+
+test('a thread as small as a #4-40 that is made as planned is not taken for a stray, and one turn 0.0053 in beside it is found', () => {
+  const lines = helix(`G20\nG64 P0.001\nG1 Z-0.15 F2\n${'G3 X0.0185 Y0 I-0.0185 J0\n'.repeat(TURNS)}`, (turn) => 3 + turn), said = (turn) => 3 + turn;
+  const good = compare(told, lines, turned(said, () => 0)), bad = compare(told, lines, turned(said, (turn) => (turn === 3 ? 0.0053 : 0)));
+  assert.ok(good.off.off < 0.0003 && good.too_far.count === 0 && good.lost === 0, JSON.stringify(good.off));
+  assert.ok(bad.off.off > 0.005 && bad.off.off < 0.0056 && bad.off.line === 6 && bad.too_far.count > 100, JSON.stringify(bad.off));
+});
+test('the same in a cycle, where LinuxCNC says the lines of its subroutine', () => {
+  const cycle = helix('G20\nG64 P0.001\no<dp_thread_mill> call [0] [0] [0.112] [0.025] [-0.15] [0] [0] [0] [0] [1] [2] [2]\n', () => 3), said = (turn) => (turn ? 113 : 91);
+  const good = compare(told, cycle, turned(said, () => 0)), bad = compare(told, cycle, turned(said, (turn) => (turn === 3 ? 0.0053 : 0)));
+  assert.ok(good.off.off < 0.0003 && good.too_far.count === 0 && good.lost === 0, JSON.stringify(good));
+  assert.ok(bad.off.off > 0.005 && bad.off.off < 0.0056 && bad.too_far.count > 100, JSON.stringify(bad.off));
+});

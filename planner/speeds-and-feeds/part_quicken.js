@@ -35,11 +35,15 @@ const plain = (v) => (v >= 20 ? Math.floor(v / 5 + 1e-9) * 5 : v >= 5 ? Math.flo
 /** seconds won on so long a way with feed F when it goes at G, from F up and back to F with this acceleration */
 const wins = (long, F, G, accel) => { const [a, b] = [F / 60, G / 60], up = (b * b - a * a) / accel; if (up >= long) { const top = Math.sqrt(a * a + accel * long); return long / a - 2 * (top - a) / accel; } return long / a - 2 * (b - a) / accel - (long - up) / b; };
 
+/** how wide a square of the map is, for the thinnest end mill and a block of this area; and how far off what was cut a cutter's middle has to stay for its way to count as clear there */
+export const cellFor = (least, area) => Math.max(least / 48, Math.sqrt(area / 3e6), 0.0015);
+export const clearBy = (least, area) => 2 * (1.5 * cellFor(least, area) + 1e-3) + cellFor(least, area);
+
 export function quickenCuts(plan, o) {
   const cuts = plan.cuts.filter((c) => !c.skip && c.tool && c.at.length), won = { air: 0, light: 0, runs: 0 }, plate = !!plan.copies && plan.copies.way === 'plate';
   if (!cuts.length || !plan.now || plan.errors.length) return won;
   const { min, max } = plan.now, mills = cuts.filter((c) => MILLS.includes(c.use) && !(c.tool.profile || {}).tip_angle && c.at.some((p) => p.path)), least = mills.length ? Math.min(...mills.map((c) => c.tool.diameter)) : 0.5, area = (max[0] - min[0]) * (max[1] - min[1]);
-  const cell = Math.max(least / 48, Math.sqrt(area / 3e6), 0.0015), w = Math.max(1, Math.ceil((max[0] - min[0]) / cell)), h = Math.max(1, Math.ceil((max[1] - min[1]) / cell)), E = 1.5 * cell + 1e-3, X0 = min[0], Y0 = min[1], top = max[2];
+  const cell = cellFor(least, area), w = Math.max(1, Math.ceil((max[0] - min[0]) / cell)), h = Math.max(1, Math.ceil((max[1] - min[1]) / cell)), E = 1.5 * cell + 1e-3, X0 = min[0], Y0 = min[1], top = max[2];
   // (how high the metal may stand over each square at the most)
   const over = (w >> 3) + 1, tops = new Float32Array(over * h).fill(top + RAW), map = new Float32Array(w * h).fill(top + RAW),          // (tops: the highest of eight squares in a row)
     fast = AIR * o.machine.rapid, accel = o.machine.accel, found = [];

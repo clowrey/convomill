@@ -171,6 +171,7 @@ function makeOne(part, o, say) {
   let unheld = new Map();
   if (tight) hold(cam.over);
   const had = o.timed ? specialIn(plan, cam.over, cam.out === 'dp') : [];
+  const holdable = !o.piece || !!o.standing, how = { mat: forced(MATERIALS[cam.material] || MATERIALS.aluminum, cam.machine.force || 1), limit: cam.maxRpm, spindle: cam.spindle, machine: cam.machine, out: cam.out, standing: o.standing || null, finished: o.finished || 0 };
   // fewer tools, where that is done sooner with the changes counted in; not after a planning that was very much work: each try is another one
   // (one that has to be fetched is looked at also when it is the only one, and where changes take no time)
   const used = new Set(plan.cuts.filter((c) => !c.skip && c.tool).map((c) => c.tool)), far = [...used].some((t) => levelOf(t) !== 'here'), swap = o.swap ?? (SWAPS === true || (SWAPS === 'levels' && named.levels));
@@ -187,6 +188,12 @@ function makeOne(part, o, say) {
     // (how the planner would have it where a change costs nothing, and where it costs a lot)
     const offers = cam.second || cam.copies ? [] : [0, 4].map((k) => (over) => { try { return planWith({ ...cam, over, lazy, flat: true, machine: { ...cam.machine, change: Math.min(30, k * cam.machine.change) } }, b.watch); } catch (e) { if (b.broke(e)) return null; throw e; } });
     let r = fewerTools(plan, cam.over, { ...trying, offers, may: b.may, grow: () => b.grow(SEARCH.swap), again: o.twin ? twinOf(again) : again });
+    // (the search knows the feeds that were planned, not yet where a cutter has to go slower for what it takes, or goes faster where there is nothing. A thin one in deep narrow places can take half as long again by that: so what was found is held against
+    //  the plan it began with once more, as both will really be cut)
+    if (r.plan !== plan && !named.levels && holdable && trying.clock(r.plan).minutes > 10) {
+      const really = (p) => { const q = { ...p, cuts: p.cuts.map((c) => ({ ...c, at: c.at.map((e) => ({ ...e })) })) }; easeCuts(q, how); quickenCuts(q, how); return totalOf(q, trying.clock(q), trying); };
+      if (really(r.plan) > really(plan) + 0.05) r = { ...r, plan, over: cam.over, saved: 0, minutes: 0 };
+    }
     // the same from the other end: the program as it would be with all tools at hand, and what it needs of those that have to be fetched is tried without: what was picked cut by cut, the near one first, can take longer than that
     const total = named.levels ? totalOf(r.plan, trying.clock(r.plan), trying) : 0, nearest = named.levels ? Math.min(...tools.map((t) => fetchOf(t, cam.machine) || Infinity)) : Infinity;
     if (!(o.job || {}).first && total > cam.machine.change + nearest) {
@@ -223,8 +230,7 @@ function makeOne(part, o, say) {
     out.sizes = r.sizes; out.warnings.push(...r.warnings); plan.errors.push(...r.errors); Object.assign(out, r.ends ? { stop: true } : r.stop && !o.sized ? { mayStop: true } : {});
   }
   // the last look at what each cutter has to take (part_load.js). Where it is not known what earlier programs left, nothing is said of it
-  if (!o.piece || o.standing) {
-    const how = { mat: forced(MATERIALS[cam.material] || MATERIALS.aluminum, cam.machine.force || 1), limit: cam.maxRpm, spindle: cam.spindle, machine: cam.machine, out: cam.out, standing: o.standing || null, finished: o.finished || 0 };
+  if (holdable) {
     easeCuts(plan, how);
     // (and faster where there is nothing to cut, or next to nothing: part_quicken.js)
     if (o.steady !== true) quickenCuts(plan, { ...how, slices: o.steady !== 'slices' });

@@ -99,12 +99,15 @@ test('all plain holes at once: what to choose for each cut', () => {
 
 test('bigger cutters where the time goes: nothing gets worse, and the search is counted, not timed', () => {
   // (a pretend planner: a cut is as quick as its cutter is wide, and the widest leaves a rounder corner)
-  const tool = (n) => ({ tool: n, diameter: n / 8, use: 'mill' }), plan = (over) => { const t = tool((over.a || {}).tool || 1); return { cuts: [{ key: 'a', kind: 'pocket', title: 'A', tool: t, choices: [1, 2, 3, 4].map(tool), at: [{}], notes: t.tool === 4 ? ['less exact: it is'] : [] }], errors: [], left: [] }; };
+  let rough = 'less exact: it is';
+  const tool = (n) => ({ tool: n, diameter: n / 8, use: 'mill' }), plan = (over) => { const t = tool((over.a || {}).tool || 1); return { cuts: [{ key: 'a', kind: 'pocket', title: 'A', tool: t, choices: [1, 2, 3, 4].map(tool), at: [{}], notes: t.tool === 4 ? [rough] : [] }], errors: [], left: [] }; };
   const clock = (p) => { const n = p.cuts[0].tool.tool; return { minutes: 12 / n, changes: 1, by: new Map([[n, 12 / n]]), cuts: new Map([[`${n} A`, 12 / n]]) }; };
   let plans = 0;
   const go = (more) => fewerTools(plan({}), {}, { change: 1, clock, again: (over) => { plans += 1; return plan(over); }, ...more });
   assert.equal(go({ swap: true }).plan.cuts[0].tool.tool, 3);
   assert.ok(plans > 0 && plans < 12);
+  // (as the planner says it of a pocket's corners, and of those of the outline, as at the feet of a gear's teeth)
+  for (rough of ['its corners of radius 0.1250 in need an end mill of 0.2500 in or less', 'its inside corners of radius 0.0434 need an end mill of 0.087 or less']) assert.equal(go({ swap: true }).plan.cuts[0].tool.tool, 3, rough);
   assert.equal(go({}).plan.cuts[0].tool.tool, 1);
 });
 
