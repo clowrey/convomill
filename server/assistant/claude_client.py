@@ -16,6 +16,7 @@ import os
 import re
 import shutil
 import subprocess
+import threading
 import time
 from typing import Any, Callable
 
@@ -23,6 +24,7 @@ import requests
 
 import ai_costs
 import ai_keys
+import live_words
 import voice_assistant as va
 
 MODEL = "claude-opus-5-6"
@@ -145,9 +147,16 @@ class AssistantClient(va.GeminiPttClient):
     """Gemini, or Claude when the settings say so and the request is typed ("ai_provider": "claude" through Claude Code, "claude_key" with a key: claude_key.py)."""
 
     _proc: subprocess.Popen | None = None
+    _thinks_aloud = True                                   # this Claude Code knows --thinking-display
+
+    @staticmethod
+    def _tell(kind: str, **kw: Any) -> None:
+        """What goes to the page meanwhile; a turn puts its own here."""
+
     def __init__(self, *args: Any, **kw: Any) -> None:
         super().__init__(*args, **kw)
         self._pictures: dict[str, list] = {}               # chat -> [its last picture, the part made from it]
+        self._thoughts: list[str] = []
         self.spent = ai_costs.Spent()                      # what the key has cost
         self.chat, self.go_on = "", False                  # the chat the turn is in; it may go over the month's limit (this turn only)
 
@@ -218,34 +227,91 @@ class AssistantClient(va.GeminiPttClient):
         env = {k: v for k, v in os.environ.items() if not k.startswith(("ANTHROPIC_", "CLAUDE"))}
         cmd = [exe, "-p", "--model", str(self.cfg.get("claude_model") or MODEL), "--effort", str(self.cfg.get("claude_effort") or EFFORT),
                "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence",
-               "--json-schema", json.dumps(schema), "--system-prompt", SYSTEM]
-        prompt = f"<console>\n{system}\n</console>\n\n{prompt}"
+               "--json-schema", json.dumps(schema), "--system-prompt", SYSTEM,
+               "--output-format", "stream-json", "--verbose", "--include-partial-messages", *(["--thinking-display", "summarized"] if self._thinks_aloud else [])]
+        words = f"<console>\n{system}\n</console>\n\n{prompt}"
         if images:
-            # pictures only go in as a message of the streaming format, which also answers in it
-            cmd += ["--input-format", "stream-json", "--output-format", "stream-json", "--verbose"]
-            prompt = json.dumps({"type": "user", "message": {"role": "user", "content": [
+            # pictures only go in as a message of the streaming format
+            cmd += ["--input-format", "stream-json"]
+            words = json.dumps({"type": "user", "message": {"role": "user", "content": [
                 *({"type": "image", "source": {"type": "base64", "media_type": i["mime"], "data": i["data"]}} for i in images),
-                {"type": "text", "text": prompt}]}}) + "\n"
-        else:
-            cmd += ["--output-format", "json"]
-        self._proc = subprocess.Popen(cmd, cwd=ai_keys.empty_folder(), env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
+                {"type": "text", "text": words}]}}) + "\n"
+        proc = self._proc = subprocess.Popen(cmd, cwd=ai_keys.empty_folder(), env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace")
+        late, wrong = threading.Event(), []
+
+        def give() -> None:
+            try:
+                proc.stdin.write(words)
+                proc.stdin.close()
+            except (OSError, ValueError):
+                pass                                       # it ended before it had read all: what it said then counts
+
+        def end() -> None:
+            late.set()
+            proc.kill()
+        clock = threading.Timer(TIMEOUT_S, end)
+        clock.daemon = True
+        sides = [threading.Thread(target=f, daemon=True) for f in (give, lambda: wrong.append(proc.stderr.read()))]
         try:
-            if self._cancel_ev.is_set():               # pressed while it was starting
-                self._proc.kill()
-            out, err = self._proc.communicate(prompt, timeout=TIMEOUT_S)
+            for t in (clock, *sides):
+                t.start()
+            if self._cancel_ev.is_set():                   # pressed while it was starting
+                proc.kill()
+            out = self._read(proc.stdout)
+            proc.wait(10)
         except subprocess.TimeoutExpired:
-            self._proc.kill()
-            raise RuntimeError(f"No answer within {TIMEOUT_S:.0f} seconds") from None
+            proc.kill()
         finally:
-            proc, self._proc = self._proc, None
+            clock.cancel()
+            self._proc = None
+        sides[1].join(2)
+        err = "".join(wrong)
         if self._cancel_ev.is_set():
             raise va._CancelledError()
+        if late.is_set():
+            raise RuntimeError(f"No answer within {TIMEOUT_S:.0f} seconds")
+        if self._thinks_aloud and "thinking-display" in err + out:
+            self._thinks_aloud = False                     # an older Claude Code, which does not know that yet
+            return self._ask(system, prompt, schema, images)
         data = parse_answer(out)
+        if data is not None and data.get("type") not in (None, "result"):
+            data = None
         if data is None:
             raise RuntimeError((err or out or f"claude ended with {proc.returncode}").strip()[-300:])
         if data.get("is_error") or not isinstance(data.get("structured_output"), dict):
             raise RuntimeError(str(data.get("result") or data.get("subtype") or "no answer")[:300])
         return data["structured_output"]
+
+    def _read(self, lines: Any) -> str:
+        """The answer line by line as it is written: what is thought and made goes to the page at once. Returns what matters at the end: its result, or what it said instead."""
+        raw, told, rest = "", 0.0, []
+        for line in lines:
+            try:
+                d = json.loads(line)
+            except ValueError:
+                rest.append(line)
+                continue
+            if not isinstance(d, dict):
+                continue
+            if d.get("type") == "result":
+                rest = [line]
+            if d.get("subtype") == "thinking_tokens":          # what it thought comes in one go at the end of it; until then, how much it is
+                self._tell("doing", lines=[], reply="", words=int(d.get("estimated_tokens") or 0) * 3 // 4)
+            ev = d.get("event") or {}
+            delta = ev.get("delta") or {}
+            if delta.get("thinking"):
+                self._thoughts.append(str(delta["thinking"]))
+                self._tell("thought_delta", text=str(delta["thinking"]))
+            elif ev.get("type") == "content_block_start" and (ev.get("content_block") or {}).get("type") == "tool_use":
+                raw = ""
+            elif delta.get("partial_json"):
+                raw += str(delta["partial_json"])
+                if time.monotonic() - told > 0.15:
+                    self._tell("doing", **live_words.answer(raw))
+                    told = time.monotonic()
+            elif ev.get("type") == "content_block_stop" and raw:
+                self._tell("doing", **live_words.answer(raw))
+        return "".join(rest)
 
     def _claude_turn(self, text: str, path_mode: str, auto_load_cad: bool | None, on_progress, images: list[dict] = ()) -> dict[str, Any]:
         def tell(kind: str, **kw: Any) -> None:
@@ -256,6 +322,7 @@ class AssistantClient(va.GeminiPttClient):
                     pass
 
         self._cancel_ev.clear()
+        self._tell, self._thoughts = tell, []
         model = str(self.cfg.get("claude_model") or MODEL)
         out: dict[str, Any] = {"ok": False, "provider": "CLAUDE", "model": model, "transcript": text, "thoughts": [], "actions": [], "_streamed": callable(on_progress)}
         auto_load = bool(self.cfg.get("auto_load_cad", True) if auto_load_cad is None else auto_load_cad)
@@ -272,6 +339,8 @@ class AssistantClient(va.GeminiPttClient):
                 if self._cancel_ev.is_set():
                     raise va._CancelledError()
                 tell("sys", message="Claude is working on it" if not seen else "Claude is looking at the result")
+                if seen:
+                    tell("doing", lines=[], reply="", note="Looking at what came out")
                 ans = self._ask(system, prompt, answer_schema(allowed), *([images] if images else []))
                 if str(ans.get("reply") or "").strip():
                     replies.append(str(ans["reply"]).strip())
@@ -305,6 +374,7 @@ class AssistantClient(va.GeminiPttClient):
         if reply:
             tell("reply", text=reply)
         tell("turn_complete")
+        out["thoughts"] = ["".join(self._thoughts)] if self._thoughts else []
         done = [a for a in out["actions"]]
         return {**out, "ok": bool(reply or done) and (not done or bool(done[-1].get("ok"))), "reply": reply, "seconds": round(time.monotonic() - t0, 1)}
 

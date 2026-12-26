@@ -46,7 +46,8 @@ ConvoMill logic as the GTK console (ConsoleCore over lcnc_backend) and talks to 
   GET  /api/status          machine, motion, axis limits, CAN bridge, PLC log, faults
   POST /api/status          {"action": clear_errors|clear_log}
   GET  /api/ai              AI assistant state, sessions, turns, live stream, recordings
-  POST /api/ai              {"action": send|cancel|mode|ptt_start|ptt_stop|replay|new_session|switch_session|compact|undo, ...}
+                            ?live=1: only what it hears, thinks and makes at this moment (ai_now())
+  POST /api/ai              {"action": send|cancel|mode|dictate_start|dictate_stop|ptt_start|ptt_stop|replay|new_session|switch_session|compact|undo, ...}
                             and, after the login only, keys and cost: key|key_try {"which": claude|gemini}, key_model, key_limit (ai_keys.py, ai_costs.py)
   GET  /api/tools           tool table rows, path, units, spindle tool, loaded-program tools; levels, places, library: what is at hand (tool_levels.py)
   GET  /api/tools/library?rev=   the tools without a number, for a page that keeps them by their rev
@@ -1005,6 +1006,8 @@ class WebConsole:
         self._ai_events: list[dict] = []
         self._ai_live_thought = ""
         self._ai_live_reply = ""
+        self._ai_now: dict = {}                    # what it hears or makes at this moment (ai_now())
+        self._ai_told = 0.0                        # when the pages were last told that words came
         self._ai_rev = 0
         self._cad_rev = 0
         self._ai_cad_preview: dict | None = None
@@ -5469,7 +5472,14 @@ class WebConsole:
                 if not self._machine_idle(self.backend.poll()):
                     self._pending_load = True
         with self._ai_lock:
+            if kind == "level":                    # ten a second, and only for ai_now()
+                self._ai_now["level"] = round(float(ev.get("level") or 0.0), 2)
+                return
+            if kind in ("heard", "doing"):
+                self._ai_now.update({"heard": str(ev.get("text") or "")} if kind == "heard" else {k: ev.get(k) or v for k, v in (("lines", []), ("reply", ""), ("note", ""), ("words", 0))})
+                return
             if kind == "state":
+                self._ai_now = {}
                 st_name = str(ev.get("state") or "IDLE")
                 if st_name == "BUSY":
                     self._ai_live_thought = ""
@@ -5501,6 +5511,10 @@ class WebConsole:
                         self._ai_events = self._ai_events[-120:]
             if kind == "action":
                 WebConsole._preview_cache.clear()
+            if kind in ("thought_delta", "reply_delta"):
+                if time.monotonic() - self._ai_told < 0.4:          # each number makes every page ask for the whole chat
+                    return
+                self._ai_told = time.monotonic()
             self._ai_rev += 1
 
     def _ensure_ai(self):
@@ -5555,6 +5569,15 @@ class WebConsole:
         from plan_change import fresh  # noqa: E402
         p = fresh(getattr(svc.proxy, "plan", None))
         return {k: v for k, v in p.items() if k != "at"} if p else None
+
+    def ai_now(self, off: str = "") -> dict:
+        """What the assistant hears, thinks and makes at this moment: small, for a page that asks several times a second while it is at work."""
+        if off or self._ai_svc is None:
+            return {"state": "IDLE"}
+        with self._ai_lock:
+            now = self._ai_now
+            return {"state": self._ai_svc.state, "level": now.get("level"), "heard": now.get("heard", ""), "thought": self._ai_live_thought[-3000:], "lines": now.get("lines", []),
+                    "reply": (now.get("reply") or self._ai_live_reply)[-3000:], "note": now.get("note", ""), "words": now.get("words", 0)}
 
     def ai_dict(self, off: str = "") -> dict:
         """off: why this page may not use it, for who only looks"""
@@ -5745,6 +5768,11 @@ class WebConsole:
             msg = {"claude": "The assistant is Claude, on this computer's Claude login", "claude_key": "The assistant is Claude, with your own key"}.get(want, "The assistant is Gemini")
         elif act in AI_KEYS:
             ok, msg = self._ai_keys(svc, act, req)
+        elif act == "dictate_start":
+            ok, msg = svc.start_dictation()
+        elif act == "dictate_stop":
+            said, why = svc.stop_dictation()
+            return {"ok": bool(said), "said": said, "message": why or "Heard", "ai": self.ai_dict()}
         elif act == "ptt_start":
             ok = bool(svc.start_ptt())
             msg = "Listening..." if ok else "Microphone capture unavailable on this machine"
@@ -6232,7 +6260,8 @@ def make_handler(app: WebConsole, who: login.Login | None = None):
                     obj = app.status_dict()
                 return self._json(obj)      # serialised and sent with the lock released
             if path == "/api/ai":
-                return self._json(app.ai_dict("" if self.may_run() else "Log in to use the assistant"))
+                off = "" if self.may_run() else "Log in to use the assistant"
+                return self._json(app.ai_now(off) if "live=1" in urllib.parse.urlsplit(self.path).query.split("&") else app.ai_dict(off))
             if page_files.has_version(path):
                 got = files.of_version(path)
                 if got:

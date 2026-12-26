@@ -3188,6 +3188,9 @@ class VoiceAssistantService:
         self.proxy = _BridgeProxy(bridge=bridge, core=core, ai_url=ai_url)
         self.cfg = load_voice_config()
         self.recorder = AudioRecorder(sample_rate=16000)
+        self._dictation: Any = None
+        self._dictate_clock: Any = None
+        self._heard_level, self._late_wav = 0.0, b""
         from claude_client import AssistantClient  # it extends GeminiPttClient, so not at the top
 
         self.ptt_client = AssistantClient(self.proxy, self.cfg)
@@ -3347,6 +3350,71 @@ class VoiceAssistantService:
         else:
             self.emit("sys", message="Recording mic audio (PTT)...")
         return ok
+
+    # ---- dictation: what is said stands in the page's box while it is said, and the page sends it like typed words
+    DICTATE_S = 180.0
+
+    def start_dictation(self) -> tuple[bool, str]:
+        from dictation import Dictation  # noqa: E402  (it needs this module)
+        key = resolve_gemini_api_key()
+        if not key:
+            return False, "To talk, put in a Gemini key (Keys and cost)"
+        with self._lock:
+            if self.state != "IDLE":
+                return False, "The assistant is busy: wait for it, or stop it"
+            self.state = "REC"
+        self._heard_level, self._late_wav = 0.0, b""
+
+        def level(v: float) -> None:
+            self._heard_level = max(self._heard_level, v)
+            self.emit("level", level=v)
+        self.emit("state", state="REC")
+        mine = self._dictation = Dictation(key, lambda text: self.emit("heard", text=text))
+        if not self.recorder.start(on_chunk=mine.feed, on_level=level, on_error=self._on_rec_error):
+            mine.close()
+            self._dictation = None
+            self._to_idle("REC")
+            return False, self.recorder.last_error or "The microphone does not start"
+
+        def enough() -> None:
+            if self._dictation is mine and self.state == "REC":
+                self._late_wav = self.recorder.stop()
+                self._to_idle("REC")                       # (the page takes what was said until then)
+        self._dictate_clock = threading.Timer(self.DICTATE_S, enough)
+        self._dictate_clock.daemon = True
+        self._dictate_clock.start()
+        return True, "Listening"
+
+    def stop_dictation(self) -> tuple[str, str]:
+        """(all that was said, ""), or ("", why not)"""
+        with self._lock:
+            mine, self._dictation = self._dictation, None
+        if mine is None:
+            return "", "Nothing was recorded"
+        self._dictate_clock.cancel()
+        try:
+            if self.recorder.is_recording:
+                time.sleep(0.25)                           # the end of the last word
+            wav = self.recorder.stop() or self._late_wav
+            if not wav:
+                mine.close()
+                return "", self.recorder.last_error or "Nothing was heard"
+            said, why = mine.finish()
+            if not said and why:                           # no live link: the recording as a whole
+                from claude_client import hear  # noqa: E402
+                said, why = hear(wav, resolve_gemini_api_key(), str(self.cfg.get("ptt_model") or DEFAULT_PTT_MODEL))
+            if said:
+                return ai_keys.hide(said), ""
+            return "", "The microphone hears nothing. Is it on, and is it the one that this computer's sound settings use?" if self._heard_level < 0.012 else why or "Nothing was understood: say it again"
+        finally:
+            self._late_wav = b""
+            self._to_idle("REC")
+
+    def _to_idle(self, was: str) -> None:
+        with self._lock:
+            if self.state == was:
+                self.state = "IDLE"
+        self.emit("state", state=self.state)
 
     def _on_rec_error(self, err: str) -> None:
         with self._lock:
@@ -3597,6 +3665,11 @@ class VoiceAssistantService:
             self.ptt_client.cancel()
             return True
         if st == "REC":
+            with self._lock:
+                mine, self._dictation = self._dictation, None
+            if mine is not None:
+                self._dictate_clock.cancel()
+                mine.close()
             self.recorder.stop()
             with self._lock:
                 if self.state == "REC":

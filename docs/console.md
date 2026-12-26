@@ -397,9 +397,14 @@ How good each of them is at it is measured by `examples/ask-the-assistant/run_ex
 
 With a key this has not been done yet. Without one, `pretend_claude.py` stands in for the service of Claude (start the console with `ANTHROPIC_BASE_URL=http://127.0.0.1:8099`); it says nothing about how good Claude is.
 
-**Talk.** With a Gemini key the mill's own microphone records. Gemini answers it itself when it is the chosen assistant; with Claude, Gemini only writes down what was said and Claude does the rest. Without one, the browser writes down what is said, into the box, to be read before *Make* (`page/assistant/next_talk.js`). Most browsers
+**Talk.** With a Gemini key the mill's own microphone listens, and what is said stands in the box word by word (`server/assistant/dictation.py`, Gemini's live transcription; `page/assistant/next_live.js`). *Done talking*, Enter or *Make* sends it like typed words
+to whichever assistant is chosen; *Cancel* takes it out again. Nothing of the sound is kept. Without the live link the recording is written down as a whole, a few seconds later. After three minutes it ends by itself.
+Without one, the browser writes down what is said, into the box, to be read before *Make* (`page/assistant/next_talk.js`). Most browsers
 send the sound to their maker for that, which the page says before the first time; one that can do it on the computer itself is asked to. It works in Chrome, Edge and Safari, over the network only with HTTPS. Firefox can't, and the Chromium of
 most Linux systems, which the mill's own screen runs on, has no such service.
+
+**While it is at work** the page shows how much it has thought, what it thought (a summary; Claude gives it when it has thought to the end) and what it has put into the part so far: the block, each hole, pocket or named size as soon as its last number is written (`server/assistant/live_words.py`), then its
+answer. The page asks for it six times a second, and only then: `/api/ai?live=1`. It is not in the state that everybody gets, as chats are only for who may run the machine. Afterwards the thoughts are under *What it thought*. *Stop* puts what was asked back into the box.
 
 ## Layout: VIEW, G-CODE and the divider (`/current.html`)
 

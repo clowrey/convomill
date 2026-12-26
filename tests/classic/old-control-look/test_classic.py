@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import dataclasses
+import io
 import json
 import os
 import sys
@@ -418,15 +419,30 @@ class PictureTests(ClaudeTests):
         import claude_client
         seen = {}
 
+        class In(io.StringIO):
+            def close(self):
+                seen["in"] = self.getvalue()
+
+        def ev(**e):
+            return json.dumps({"type": "stream_event", "event": e}) + "\n"
+        answer = {"calls": [{"tool": "generate_cad_and_cam_part", "args": {"part_spec": {"stock": {"x": 4, "y": 3, "z": 0.5}, "features": []}}}], "reply": "ok", "done": True}
+        lines = (json.dumps({"type": "system"}) + "\n" + ev(type="content_block_delta", delta={"type": "thinking_delta", "thinking": "A plate."})
+                 + ev(type="content_block_start", content_block={"type": "tool_use"}) + ev(type="content_block_delta", delta={"type": "input_json_delta", "partial_json": json.dumps(answer)})
+                 + ev(type="content_block_stop") + json.dumps({"type": "result", "is_error": False, "structured_output": answer}) + "\n")
+
         class Proc:
-            returncode = 0
+            old = False
 
             def __init__(self, cmd, cwd=None, **_kw):
                 seen["cmd"], seen["cwd"] = cmd, Path(cwd)
+                no = Proc.old and "--thinking-display" in cmd
+                self.stdin, self.stdout, self.stderr = In(), io.StringIO("" if no else lines), io.StringIO("error: unknown option '--thinking-display'" if no else "")
 
-            def communicate(self, text, timeout=None):
-                seen["in"] = text
-                return json.dumps({"type": "system"}) + "\n" + json.dumps({"type": "result", "is_error": False, "structured_output": {"calls": [], "reply": "ok", "done": True}}) + "\n", ""
+            def wait(self, _s=None):
+                return 0
+
+            def kill(self):
+                pass
         self.addCleanup(setattr, claude_client.subprocess, "Popen", claude_client.subprocess.Popen)
         self.addCleanup(setattr, claude_client, "find_claude", claude_client.find_claude)
         claude_client.subprocess.Popen, claude_client.find_claude = Proc, lambda: "claude"
@@ -442,6 +458,16 @@ class PictureTests(ClaudeTests):
         self.assertLess(len(" ".join(seen["cmd"])), 8000)
         self.assertIn("system " * 9000, seen["in"])
         self.assertTrue(seen["in"].endswith("</console>\n\nwords"))
+        # what it thinks and makes is told while it is written
+        told = []
+        self.client._tell = lambda kind, **kw: told.append((kind, kw))
+        self.client._ask("system", "words", {"type": "object"})
+        self.assertEqual(told[0], ("thought_delta", {"text": "A plate."}))
+        self.assertEqual(told[-1], ("doing", {"lines": ["Block, 4 x 3 x 0.5 in"], "reply": "ok"}))
+        # an older Claude Code does not know how to show its thoughts: without them, then
+        Proc.old = True
+        self.assertEqual(self.client._ask("system", "words", {"type": "object"})["reply"], "ok")
+        self.assertNotIn("--thinking-display", seen["cmd"])
 
     def test_what_is_said_is_written_down_and_goes_to_claude(self):
         import claude_client

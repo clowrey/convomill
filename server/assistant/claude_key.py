@@ -26,6 +26,7 @@ from urllib.parse import urlsplit
 import requests
 
 import ai_keys
+import live_words
 import voice_assistant as va
 
 MODELS = {                                      # id -> what the page says; the first is taken when nothing was chosen
@@ -87,13 +88,14 @@ def why(status: int, kind: str, code: str, said: str) -> str:
 class Answer:
     """One answer as its stream brings it: content blocks as they have to go back, the stop reason, and the usage so far."""
 
-    def __init__(self, on_text: Callable[[str], None] | None = None):
+    def __init__(self, on_text: Callable[[str], None] | None = None, on_thought: Callable[[str], None] | None = None, on_call: Callable[[str, str], None] | None = None):
         self.model, self.stop, self.over, self.usage = "", "", False, {}
         self.explained = ""
         self._blocks: dict[int, dict] = {}
         self._parts: dict[int, list[str]] = {}
         self.bad: dict[str, str] = {}                      # id of a tool call -> its words, which are no JSON
         self._on_text = on_text or (lambda _t: None)
+        self._on_thought, self._on_call = on_thought or (lambda _t: None), on_call or (lambda _n, _raw: None)
 
     def feed(self, ev: dict) -> None:
         kind = ev.get("type")
@@ -110,8 +112,11 @@ class Answer:
                 self._on_text(d["text"])
             elif d.get("type") == "input_json_delta":
                 self._parts[ev["index"]].append(d.get("partial_json") or "")
+                self._on_call(str(b.get("name") or ""), "".join(self._parts[ev["index"]]))
             elif d.get("type") == "thinking_delta":
                 b["thinking"] = b.get("thinking", "") + (d.get("thinking") or "")
+                if d.get("thinking"):
+                    self._on_thought(d["thinking"])
             elif d.get("type") == "signature_delta":
                 b["signature"] = d.get("signature")
         elif kind == "content_block_stop":
@@ -265,6 +270,7 @@ def request_body(model: str, effort: str, system: str, tools: list[dict], prompt
     hour = {"cache_control": {"type": "ephemeral", "ttl": "1h"}}
     return {
         "model": model, "max_tokens": MAX_TOKENS, "output_config": {"effort": effort}, "fallbacks": "default",
+        "thinking": {"type": "adaptive", "display": "summarized"},          # in words that can be read, for the page
         "cache_control": {"type": "ephemeral"},                    # on what comes last, moving on with it
         "tools": [{"name": t["name"], "description": t["description"], "input_schema": t["parameters"], "eager_input_streaming": True} for t in tools],
         "system": [{"type": "text", "text": p, **(hour if i < 2 and len(parts) > 1 else {})} for i, p in enumerate(parts)],
@@ -292,6 +298,15 @@ def key_turn(client: Any, text: str, path_mode: str, auto_load_cad: bool | None,
             except Exception:  # noqa: BLE001  a page that went away must not stop the work
                 pass
 
+    def doing() -> Callable[[str, str], None]:
+        last = [0.0]
+
+        def on_call(name: str, raw: str) -> None:
+            if time.monotonic() - last[0] > 0.15 or raw.endswith("}"):
+                last[0] = time.monotonic()
+                tell("doing", lines=live_words.short(live_words.call(name, live_words.so_far(raw), raw)), reply="")
+        return on_call
+
     client._cancel_ev.clear()
     model = str(client.cfg.get("claude_key_model") or "")
     model = model if model in MODELS else MODEL
@@ -310,11 +325,14 @@ def key_turn(client: Any, text: str, path_mode: str, auto_load_cad: bool | None,
     past = cc.history_text(client._history)
     body = request_body(model, EFFORT, HOW + cc.RULES + told, list(tools.values()), (f"EARLIER\n{past}\n\n" if past else "") + f"OPERATOR: {text}", images)
     cost, reply, t0 = spent.none(), "", time.monotonic()
+    thoughts: list[str] = []
     seen: set[str] = set()
     try:
         for step in range(STEPS):
             tell("sys", message="Claude is working on it" if not step else "Claude is looking at the result")
-            answer = Answer(lambda t: tell("reply_delta", text=t))
+            if step:
+                tell("doing", lines=[], reply="", note="Looking at what came out")
+            answer = Answer(lambda t: tell("reply_delta", text=t), lambda t: (thoughts.append(t), tell("thought_delta", text=t)), doing())
             try:
                 ask(body, key, answer, client._cancel_ev, client._set_active_resp)
             finally:
@@ -356,6 +374,7 @@ def key_turn(client: Any, text: str, path_mode: str, auto_load_cad: bool | None,
         out.update(cancelled=True, error="Stopped by operator")
     except ApiError as exc:
         out["error"] = str(exc)
+    out["thoughts"] = ["".join(thoughts)] if thoughts else []
     done = out["actions"]
     if "error" not in out:
         out.update(ok=bool(reply or done) and (not done or bool(done[-1].get("ok"))), reply=re.sub(r"\*\*", "", reply))

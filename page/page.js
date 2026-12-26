@@ -107,6 +107,7 @@ import { createDoing, stopSaid } from './next_doing.js';
 import { inPlain } from './plain_texts.js';
 import { createKeys, overWords } from './assistant/next_keys.js';
 import { createTalk } from './assistant/next_talk.js';
+import { createLive } from './assistant/next_live.js';
 import { createHistory } from './library/next_history.js';
 import { createWaiting } from './next_waiting.js';
 import { createShelf, toKeep, toTell } from './shop/next_shelf.js';
@@ -837,7 +838,8 @@ const STARTERS = ['A 4 by 3 aluminum plate 0.5 thick with a 1.5 inch center bore
 const modelName = (id) => String(id).replace(/-(\d+)-(\d+)$/, ' $1.$2').replace(/-/g, ' ').replace(/\b[a-z]/g, (c) => c.toUpperCase());
 const keys = createKeys({ el, pick: $('ai-model'), before: $('ai-form'), ai: () => ai, send: sendAi, say, info, name: modelName, safe: window.isSecureContext });
 const talk = createTalk({ win: window, box: $('ai-text'), say, ask, redraw: () => renderAi(), safe: window.isSecureContext });
-let wanted = null;         // {text, at, url, example}: what this page asked the assistant for last
+const live = createLive({ el, box: $('ai-text'), before: $('ai-text'), ask: () => get('/api/ai?live=1'), send: sendAi, go: () => sendText(), redraw: () => renderAi(), hidden: () => document.hidden, gone: () => !$('ai-text').offsetParent });
+let wanted = null;         // {text, typed, at, url, example}: what this page asked the assistant for last
 let armed = false;         // the next check may send a part back to be corrected: once for each turn of ours
 let aiNo = 0, asked0 = null;       // asked0: the page of a new part was drawn with an assistant, or without
 async function loadAi() { const no = (aiNo += 1); const got = await get('/api/ai'); if (no !== aiNo) return; ai = got; if (seen === null) seen = lastTurn(); renderAi(); if (ai.change_plan && ai.state === 'IDLE') plans.take(ai.change_plan).catch((e) => say(e.message)); if (ai.model_part && ai.state === 'IDLE') makeModel(ai.model_part); else if (drawing && drawing.busy === CORRECTS && ai.state === 'IDLE') dropDrawing(); }
@@ -874,9 +876,10 @@ function renderAi() {
   if (!ai) return;
   const busy = ai.state !== 'IDLE';
   keys.menu(ai, busy);
-  $('ai-mic').textContent = ai.state === 'REC' || talk.on ? 'Done talking' : 'Talk';
-  $('ai-mic').classList.toggle('danger', ai.state === 'REC' || talk.on);
-  $('ai-mic').disabled = !ai.available || ai.state === 'BUSY';
+  live.watch(ai.state);
+  $('ai-mic').textContent = ai.state === 'REC' || talk.on || live.mine ? 'Done talking' : 'Talk';
+  $('ai-mic').classList.toggle('danger', ai.state === 'REC' || talk.on || !!live.mine);
+  $('ai-mic').disabled = !ai.available || ai.state === 'BUSY' || /^(starts|ends)$/.test(live.mine);
   $('ai-send').textContent = ai.state === 'BUSY' ? 'Stop' : 'Make';
   const canRead = (ai.providers || []).some((p) => p.ok && p.id === ai.provider);      // an AI is chosen, not the reader of simple commands
   const last = (ai.turns || []).at(-1);
@@ -914,6 +917,8 @@ function renderAi() {
     const echo = acts.length && t.reply && String(t.reply).includes(String(acts[0].message || '').slice(0, 30));
     const reply = String((t.type === 'summary' ? t.summary || t.reply : echo ? '' : t.reply) || '').replace(/\*\*/g, '');
     if (reply) d.append(el('div', 'ans', reply));
+    const thought = (t.thoughts || []).join('\n\n').replace(/\*\*/g, '').trim();
+    if (thought) { const b = el('details', 'thoughts'); b.append(el('summary', '', 'What it thought'), el('div', '', thought)); d.append(b); }
     if (acts.length) {
       const bad = acts.filter((a) => a.ok === false).length;
       const more = el('details');
@@ -941,9 +946,7 @@ function renderAi() {
     const d = el('div', 'turn');
     if (wanted) d.append(asked1(wanted.text, wanted.url));
     if (wanted && wanted.note) d.append(el('div', 'ans', wanted.note));
-    d.append(el('div', 'ans dim', `Making it${wanted ? `, ${Math.round((performance.now() - wanted.at) / 1000)} s` : ''}`));
-    clearTimeout(renderAi.tid);
-    renderAi.tid = setTimeout(renderAi, 1000);
+    d.append(live.row(wanted && wanted.at));
     rows.push(d);
   }
   if (fresh && !begun.sent) {
@@ -997,8 +1000,10 @@ document.addEventListener('dragenter', (e) => { if ([...(e.dataTransfer ? e.data
 for (const n of ['dragover', 'drop']) document.addEventListener(n, (e) => { if (![...(e.dataTransfer ? e.dataTransfer.types : [])].includes('Files')) return; e.preventDefault(); const f0 = e.dataTransfer.files[0]; if (n === 'drop' && nest.open && [...e.dataTransfer.files].some(isDrawing)) { nest.files([...e.dataTransfer.files].filter(isDrawing)); return; } if (n === 'drop' && openAll([...e.dataTransfer.files])) return; if (n === 'drop' && f0 && (isDrawing(f0) || /\.(dp|ngc|nc|tap|millpart)$/i.test(f0.name))) { openFile(f0); return; } if (n === 'drop' && view === 'make' && f0 && /^image\//.test(f0.type) && begun.on && begun.kind !== 'idea' && ai && ai.available) begun.is('idea'); if (n === 'drop' && view === 'make' && e.dataTransfer.files[0]) ownPic(e.dataTransfer.files[0], e.dataTransfer.files[0].name); });
 $('ai-form').onsubmit = (e) => { e.preventDefault(); sendText(); };
 async function sendText() {
-  if (ai && ai.state === 'BUSY') { sendAi({ action: 'cancel' }); return; }
+  // (what was asked is in the box again, to be put right)
+  if (ai && ai.state === 'BUSY') { if (wanted && wanted.typed && !$('ai-text').value) { $('ai-text').value = wanted.typed; lightMake(); } sendAi({ action: 'cancel' }); return; }
   if (!ai) return;
+  if (live.mine || ai.state === 'REC') { live.end(); return; }
   const typed0 = $('ai-text').value.trim(), first = begun.kind === 'idea' && !begun.sent, text = first && !(example && typed0 === (example.say[0] || '')) ? wordsFor(typed0 || (pic ? 'Make this part.' : ''), begun.said, hasCuts() && (ai.providers || []).some((p) => p.ok && p.id === ai.provider)) : typed0;
   // (nothing is typed: the sizes that are changed above the box are meant, else it is the place to type)
   if (!typed0 && !pic && !begun.on) { if (typedHere().length && !$('b-main').disabled) $('b-main').click(); else $('ai-text').focus(); return; }
@@ -1010,7 +1015,7 @@ async function sendText() {
   const mine = !!example && (next || text === (example.say[0] || ''));
   if (next) rest = rest.slice(1);
   if (!mine) { example = null; rest = []; }
-  wanted = { text: text || 'Make this part', at: performance.now(), url: pic && pic.url, example: mine };
+  wanted = { text: text || 'Make this part', typed: typed0, at: performance.now(), url: pic && pic.url, example: mine };
   fixes = 0;
   fixing = '';
   if (first) { keep.set('new.words', typed0); ideaPic = pic; sentWords = typed0; begun.sent = true; }          // (kept until the part is there)
@@ -1020,9 +1025,7 @@ $('ai-text').onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isC
 $('ai-mic').onclick = () => {
   const on = ai && ai.state === 'REC';
   if (!on && talk.takes(ai)) { talk.press(); return; }
-  if (!on && pic) { say('The picture can\'t go with speech: type a few words, or just press Make'); return; }
-  if (!on) letGo();
-  sendAi({ action: on ? 'ptt_stop' : 'ptt_start' });
+  if (on || live.mine) live.end(); else live.start();
 };
 
 // ------------------------------------------------------------------ examples: requests whose right answer is known

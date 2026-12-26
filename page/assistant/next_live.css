@@ -1,0 +1,10 @@
+/* The assistant at work (next_live.js): listening, over the box; thinking and making, under what was asked */
+#ai-hear { display: flex; align-items: center; gap: 10px; padding: 4px 4px 0 6px; font-size: 14px; } #ai-hear button { min-height: 36px; }
+#ai-hear .loud { display: inline-flex; align-items: center; gap: 3px; height: 18px; } #ai-hear .loud i { width: 4px; height: 5px; border-radius: 2px; background: #565962; }
+#ai-hear .loud i.on { background: var(--go); } #ai-hear .loud i:nth-child(2).on { height: 9px; } #ai-hear .loud i:nth-child(3).on { height: 13px; } #ai-hear .loud i:nth-child(n+4).on { height: 18px; }
+.at-work { padding: 10px 2px 0; }
+.at-work .phase { position: relative; padding-left: 24px; font-weight: 600; } .at-work .phase::before { content: ""; position: absolute; left: 1px; top: .3em; width: 12px; height: 12px; box-sizing: border-box; border: 2px solid #565962; border-top-color: var(--text); border-radius: 50%; animation: spin 1s linear infinite; }
+.at-work .thought { max-height: 9.5em; overflow: auto; margin: 8px 0 0 6px; padding-left: 16px; border-left: 2px solid var(--line); color: var(--dim); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.at-work ul { list-style: none; margin: 10px 0 0; padding: 0 0 0 24px; } .at-work li { position: relative; overflow-wrap: anywhere; } .at-work li::before { content: "\2713"; position: absolute; left: -23px; color: var(--go); }
+.at-work li.goes { color: var(--dim); } .at-work li.goes::before { content: "\2026"; color: var(--dim); } .at-work > .dim { padding: 4px 0 0 24px; font-size: 14px; }
+.turn .thoughts div { white-space: pre-wrap; overflow-wrap: anywhere; }

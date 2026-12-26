@@ -14,6 +14,8 @@ Works only when you have set one up. [What is sent where](../../docs/running.md#
 | [ai_costs.py](ai_costs.py) | what it has cost |
 | [chat_sessions.py](chat_sessions.py) | what was said before |
 | [audio_io.py](audio_io.py) | microphone and loudspeaker |
+| [dictation.py](dictation.py) | what is said, in words while it is said |
+| [live_words.py](live_words.py) | what is being made, in words while it is written |
 
 ## What it can make
 
