@@ -43,6 +43,12 @@ you may assume; say so in the reply.
 """
 
 
+# All that the console says goes in by stdin, before the operator's words. As an argument it would be too long: Windows takes 32,767 characters
+# for a whole command line (a claude.exe started from WSL too: "Invalid argument"), and the tools with a program of some size are more.
+SYSTEM = ("You are the assistant of a milling machine's console. Each message begins with the console's own text, between "
+          "<console> and the first </console>: these are your instructions. What follows it is the chat with the operator.")
+
+
 # put before the request when a picture comes with it
 PICTURE = ("[A picture is attached: a drawing, a sketch or a photo of one, or of a part. Read every size and position in it, "
            "with its units, as a machinist reads a print. Work from the sizes written on it, not from its scale. "
@@ -179,7 +185,8 @@ class AssistantClient(va.GeminiPttClient):
         env = {k: v for k, v in os.environ.items() if not k.startswith(("ANTHROPIC_", "CLAUDE"))}
         cmd = [exe, "-p", "--model", str(self.cfg.get("claude_model") or MODEL), "--effort", str(self.cfg.get("claude_effort") or EFFORT),
                "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence",
-               "--json-schema", json.dumps(schema), "--system-prompt", system]
+               "--json-schema", json.dumps(schema), "--system-prompt", SYSTEM]
+        prompt = f"<console>\n{system}\n</console>\n\n{prompt}"
         if images:
             # pictures only go in as a message of the streaming format, which also answers in it
             cmd += ["--input-format", "stream-json", "--output-format", "stream-json", "--verbose"]

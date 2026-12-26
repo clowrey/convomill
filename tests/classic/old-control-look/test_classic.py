@@ -435,8 +435,11 @@ class PictureTests(ClaudeTests):
         content = json.loads(seen["in"])["message"]["content"]
         self.assertEqual([c["type"] for c in content], ["image", "text"])
         self.assertEqual(seen["cmd"][seen["cmd"].index("--tools") + 1], "")          # none of Claude Code's own tools
-        self.client._ask("system", "words", {"type": "object"})
-        self.assertEqual(seen["in"], "words")
+        # the console's instructions go in by stdin: as an argument they are too long for Windows
+        self.client._ask("system " * 9000, "words", {"type": "object"})
+        self.assertLess(len(" ".join(seen["cmd"])), 8000)
+        self.assertIn("system " * 9000, seen["in"])
+        self.assertTrue(seen["in"].endswith("</console>\n\nwords"))
 
     def test_a_picture_reaches_gemini_and_the_built_in_reader_says_it_can_not_read_it(self):
         import voice_assistant as va
