@@ -9,6 +9,7 @@
        save     body: all of what is on it
        finish   it gets its number and its date, and stays as it is from then on
        state    to: sent | accepted | declined (a quote), cancelled (an invoice)
+       breakdown  on: is what the shop reckoned with shown below each part (also on a finished one: it changes no price)
        choose   chosen: [which of its numbers, for each part]: what the customer takes of a finished quote
        order    its parts go on today's jobs (jobs.py) | invoice  a new invoice with what was chosen
        paid     sum: cents, at: the day | unpaid  index
@@ -24,7 +25,7 @@ shows them in grey; "none" typed over one leaves it out. A paper finished while 
 is of a row of its own, and it can be thrown away.
 
 The files: papers.json, and beside it a file for each picture, papers_HASH.jpg. What the shop reckons with (minutes, what an hour costs, what is put on top) is in a
-part's "own": for the shop's page, and never on what is printed. A file that can't be read is left alone, and nothing is written over it.
+part's "own": for the shop's page, and on what is printed only where the paper's "breakdown" says so. A file that can't be read is left alone, and nothing is written over it.
 """
 from __future__ import annotations
 
@@ -142,7 +143,7 @@ def read_body(raw, picture: Callable[[str], str] = lambda v: "") -> tuple[dict, 
     who = raw["customer"] if isinstance(raw.get("customer"), dict) else {}
     out = {"customer": {"name": _line(who.get("name"), 160), "address": _text(who.get("address"), 400), "tax_no": _line(who.get("tax_no"), 80)}, "ref": _line(raw.get("ref"), 120),
            "date": _day(raw.get("date")), "until": _day(raw.get("until")), "sign": _sign(raw.get("sign")), "text": _text(raw.get("text"), 3000), "parts": [], "extras": [],
-           "tax_name": _line(raw.get("tax_name"), LINES["tax_name"]), "tax_rate": None}
+           "tax_name": _line(raw.get("tax_name"), LINES["tax_name"]), "tax_rate": None, "breakdown": raw.get("breakdown") is True}
     parts, extras = _list(raw, "parts"), _list(raw, "extras")
     if len(parts) > PARTS or len(extras) > EXTRAS or any(len(_list(p, "steps")) > STEPS for p in parts if isinstance(p, dict)):
         wrong = f"At the most {PARTS} parts, {STEPS} numbers for each, and {EXTRAS} other lines"
@@ -401,6 +402,9 @@ class Papers:
                 return (*self._finish(now, q, today), i)
             q["body"], wrong = read_body(req.get("body"), self._keep)
             return not wrong, wrong, i
+        if act == "breakdown":
+            q["body"]["breakdown"] = req.get("on") is True
+            return True, "", i
         if q["state"] == "draft":
             return False, "Finish it first", i
         if act == "state":

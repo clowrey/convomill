@@ -175,6 +175,13 @@ class Papers(Kept):
             self.assertIn("stays as it is", self.do(a, q, ok=False, body=body(part("X")))["message"])
         self.assertEqual(json.dumps(self.again().says(q["id"], "2027-05-05")["paper"]), before)
         self.assertEqual((q["pictures"][q["head"]["logo"]], q["pictures"][q["body"]["parts"][0]["picture"]]), (PNG, JPG))
+        # only whether the shop's costs are shown can still be said: nothing else of it changes
+        was = json.loads(before)
+        for on in (True, False):
+            now = self.do("breakdown", q, on=on)
+            self.assertEqual({**now, "rev": 0, "body": {**now["body"], "breakdown": None}}, {**was, "rev": 0, "body": {**was["body"], "breakdown": None}})
+            self.assertIs(now["body"]["breakdown"], on)
+            q = now
         # a new one like it can be changed, and has the head of now
         c = self.do("copy", q)
         self.assertEqual((c["state"], c["no"], c["head"]["name"], c["body"]["parts"], c["body"]["date"]), ("draft", "", "Other Shop", q["body"]["parts"], ""))

@@ -1852,9 +1852,10 @@ Nothing is sent anywhere by itself. It takes the password, like the prices: who 
 - **Parts**: from *Price*, the open program, any program of the list (its other sides are reckoned with it), or by hand. The open program brings its picture and its size. Several numbers (`1, 10, 50`) have a price each; the one that is ticked
   counts in the sum, the others are named below it. **Set-up once, on a line of its own** takes it out of the price of one. A price can be typed over; **Reckon again** goes back to the program and the prices of today.
 - **Extras and discounts** are free lines, an amount or a percentage of all that stands above it.
-- **Only for the shop**, folded up at each part, is what the price is made of: minutes, what an hour costs, what is on top, and by how much a typed price is another one. It is never on what is printed or in a CSV
-  (`paper_html.js` does not read it).
-- **Finish it** gives it its number and its date. From then on nothing on it changes, whatever happens to prices or to the shop's head. **Copy as a new one** is for changes. A paper that isn't finished has no number, so throwing one away leaves
+- **Only for the shop**, folded up at each part, is what the price is made of: minutes, what an hour costs, what is on top, and by how much a typed price is another one. It is not on what is printed, unless
+  **Show the cost breakdown on the quote** (or **invoice**) is ticked: then it stands below each part, and adds up to what the paper asks for it (`madeOf()`). A new one begins without it, an invoice has it as its quote had.
+  It changes no price, so it can be ticked on a finished one as well. A CSV never has it.
+- **Finish it** gives it its number and its date. From then on no price and no word on it changes, whatever happens to prices or to the shop's head. **Copy as a new one** is for changes. A paper that isn't finished has no number, so throwing one away leaves
   no gap; an invoice is never deleted, only cancelled, and keeps its number. Where the two rows of numbers begin can be said until the first one is given.
 - **From a quote**: Sent, Accepted, Not wanted; which of the numbers they take; **Make the invoice**, with what they take. The invoice can still be changed, and gets its number when it is finished. On an
   invoice is typed what was paid and when, and it says what is open.

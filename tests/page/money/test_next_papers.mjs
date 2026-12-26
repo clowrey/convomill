@@ -9,7 +9,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { costOf, createPrice } from '../../../page/money/next_price.js';
-import { centsIn, centsText, itemOf, numbersIn, ownLines, partOf, priced, reckon, setupOf, withNumbers } from '../../../page/money/quote_parts.js';
+import { centsIn, centsText, itemOf, madeOf, numbersIn, ownLines, partOf, priced, reckon, setupOf, withNumbers } from '../../../page/money/quote_parts.js';
 import { amount, dayWords, listCsv, paperCsv, paperHtml, standing } from '../../../page/money/paper_html.js';
 import { createPapers } from '../../../page/money/next_papers.js';
 import { createPage } from '../../helpers/fake_page.mjs';
@@ -95,6 +95,35 @@ test('the page to print has what the customer needs and nothing of what the shop
   const bad = paper();
   bad.pictures.a = 'data:image/jpeg;base64,AA"onerror="x';
   assert.doesNotMatch(paperHtml(bad), /onerror/);
+});
+
+test('with the cost breakdown each part says what its price is made of, and the lines add up to it', () => {
+  const p = paper();
+  p.body.breakdown = true;
+  p.body.parts.push({ ...p.body.parts[0], name: 'By <hand>', setup: 0, own: null });
+  p.sums.parts.push({ many: 10, one: 4774, goods: 47740, setup: 0, sum: 47740 });
+  const html = paperHtml(p), text = html.replace(/<style>[^]*?<\/style>/, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  for (const t of ['Cost breakdown: $507.40 for 10, at $91.75 an hour', 'Setting up, 20 minutes $30.58', 'Cutting, 1 h 41 min', '30 tool changes, 60 minutes $91.75', 'Clamping 9 more, 18 minutes', 'Material $26.55', '17.5 % on top']) assert.ok(text.includes(t), `${t}: ${text}`);
+  assert.equal(html.match(/class="made"/g).length, 1);                 // nothing is known of the one typed by hand
+  // after the set-up's own line: it is of both
+  assert.ok(html.indexOf('Set-up for ARM, once') < html.indexOf('class="made"') && html.indexOf('class="made"') < html.indexOf('By &lt;hand&gt;'));
+  assert.doesNotMatch(paperCsv(p), /91\.75|17\.5|breakdown/i);
+  // below the part's name, with pictures and without
+  assert.match(html, /class="made"><td class="pic"><\/td><td colspan="4">/);
+  p.pictures = {};
+  assert.match(paperHtml(p), /class="made"><td colspan="4">/);
+});
+
+test('the lines of a breakdown always add up to what the paper asks for: rounded, typed over, set-up apart, for nothing', () => {
+  const add = (made) => made.rows.reduce((n, r) => n + r[1], 0), last = (made) => made.rows.at(-1)[0];
+  for (const o of [own(), own({ percent: 0 }), own({ per: null, guess: true }), own({ sides: [{ minutes: 3.3, changes: 2, many: 4, plate: true, tools: 1.27, turns: 1, jaws: 1 }, { minutes: 7, changes: 1, many: 1, plate: false }] })]) for (const many of [1, 3, 7, 250]) {
+    const one = reckon(o, many).one, apart = reckon(o, many, true).one, setup = setupOf(o), at = (each, once = 0) => ({ many, one: each, goods: each * many, setup: once, sum: each * many + once });
+    const plain = madeOf(o, at(one), '$'), split = madeOf(o, at(apart, setup), '$');
+    for (const [made, sum] of [[plain, one * many], [split, apart * many + setup]]) { assert.equal(add(made), sum); assert.doesNotMatch(last(made), /agreed/); assert.ok(made.rows.every((r) => Number.isInteger(r[1]))); }
+    for (const each of [one + 500, Math.max(0, one - 500), 0]) { const made = madeOf(o, at(each), '$'); assert.equal(add(made), each * many); assert.equal(last(made), 'Adjusted to the price agreed'); }
+  }
+  assert.equal(madeOf(null, { many: 1, sum: 5 }, '$'), null);
+  assert.equal(madeOf(own(), null, '$'), null);
 });
 
 test('an invoice says how to pay, what was paid and what is open', () => {
@@ -236,7 +265,7 @@ test('from the first word to a paid invoice', async (t) => {
   assert.match(q.s.told.at(-1), /quote Q1001/);
   assert.match(q.s.sheets.at(-1), /<h1>Quote<\/h1>.*Q1001/);
   assert.match(q.sums(), /valid until January 22, 2027/);
-  assert.equal(q.box.querySelectorAll('input').length, 0);             // nothing to change on it
+  assert.deepEqual(q.box.querySelectorAll('input').map((e) => e.dataset.id), ['breakdown']);             // nothing to change on it, but for what is shown
   // they take 50 of the first
   const s = q.at('take0');
   s.choose('2');
@@ -272,6 +301,38 @@ test('from the first word to a paid invoice', async (t) => {
   assert.equal(q.s.files.at(-1)[1].trim().split('\r\n').length, 2);
 });
 
+test('the box for the cost breakdown: off at first, from the quote to its invoice, and on a finished one too', async (t) => {
+  const q = page(t), tick = async (on) => { const b = q.at('breakdown'); b.checked = on; b.fire('change'); await q.wait(); }, sheet = () => q.s.sheets.at(-1);
+  await q.p.load();
+  await q.press('New quote');
+  assert.equal(q.at('breakdown').checked, false);
+  assert.match(q.box.textContent, /Show the cost breakdown on the quote/);
+  assert.match(q.box.textContent, /Only for the shopThis is not on the quote\./);
+  await q.press('Look at it');
+  assert.doesNotMatch(sheet(), /Cost breakdown/);
+  await tick(true);
+  assert.match(sheet(), /Cost breakdown: \$[^]*Cutting, /);             // what is looked at goes along
+  assert.match(q.box.textContent, /Cost breakdownThe quote shows this too\./);
+  assert.doesNotMatch(q.box.textContent, /only its price/);
+  await q.press('Add by hand');
+  assert.match(q.box.textContent, /A part without a program has none: only its price\./);
+  const total = q.p.open.sums.total;
+  await q.press('Finish it');
+  assert.match(sheet(), /Cost breakdown/);
+  await tick(false);
+  assert.doesNotMatch(sheet(), /Cost breakdown/);
+  await tick(true);
+  assert.deepEqual([q.p.open.sums.total, q.p.open.state, q.at('breakdown').checked], [total, 'sent', true]);
+  await q.press('Make the invoice');
+  assert.equal(q.at('breakdown').checked, true);
+  assert.match(q.box.textContent, /cost breakdown on the invoice/);
+  // the next one for somebody else begins without
+  await q.press('All');
+  await q.press('New invoice');
+  assert.equal(q.at('breakdown').checked, false);
+  assert.deepEqual(q.s.said, []);
+});
+
 test('a part from Price goes on a new quote, or on one that is not finished', async (t) => {
   const q = page(t), item = { name: 'ARM', program: 'ARM.ngc', material: '6061', many: 10, sign: '$', without: true, own: own() };
   await q.p.add(item);
@@ -293,7 +354,7 @@ test('a part from Price goes on a new quote, or on one that is not finished', as
   q.at('p0-apart').fire('change');
   await q.wait();
   assert.equal(q.at('p0-one0').value, before);
-  assert.match(q.box.textContent, /This is not on the paper\..*Setting up, 20 minutes/);
+  assert.match(q.box.textContent, /This is not on the quote\..*Setting up, 20 minutes/);
 });
 
 test('fields that are left one after the other are all kept, and a refusal puts back what was there', async (t) => {

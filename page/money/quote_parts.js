@@ -1,5 +1,5 @@
 // quote_parts.js - a part on a quote: what one costs when so many are wanted, worked out as Price does it (next_price.js), for any number and without the program being
-// open again. A part keeps what the shop reckoned with in "own": minutes, what an hour costs, what is put on top. That is for the shop and never on the paper.
+// open again. A part keeps what the shop reckoned with in "own": minutes, what an hour costs, what is put on top. That is for the shop, and on the paper only where it says so (madeOf()).
 // Pure functions, no page (test_next_papers.mjs). What a whole paper comes to is worked out by the service (papers.py).
 import { changesIn, costOf, guessOf, handlingOf, heavyOf, money, numberIn, stuffOf, timeWords, withUsual } from './next_price.js';
 import { timeline } from '../../planner/read-program/next_steps.js';
@@ -64,9 +64,20 @@ export function itemOf(got, previews, shop, { machine, real }) {
   return { item: { name: got.name, program: got.sides[0].file, material: words ? stuff.name : '', many: kept.many || got.sides[0].many || 1, own, without: !!own && (per === null || !pounds) }, unread };
 }
 
-/** what the shop sees of a price, and the customer does not: [[words, money]]. at: the step that counts; apart: the set-up has a line of its own */
+/** what is on the paper below a part when the shop shows its costs there: {title, rows: [[words, cents]]}, or null: nobody has reckoned it. at: the part in the service's sums(). The rows
+ *  always add up to what the paper asks for it: cents that are rounded, and a price that somebody typed, have a row for the difference */
+export function madeOf(own, at, sign) {
+  if (!own || !at) return null;
+  const words = lineWords(own, at.many), rows = reckon(own, at.many).lines.filter((l) => l.what !== 'rounded').map((l) => [words[l.what](l), l.sum]), rest = at.sum - rows.reduce((n, r) => n + r[1], 0);
+  if (!rows.length) return null;
+  if (rest) rows.push([Math.abs(rest) < at.many + 5 ? 'Rounding' : 'Adjusted to the price agreed', rest]);
+  return { title: `Cost breakdown: ${money(at.sum, sign)} for ${at.many}${own.hour ? `, at ${money(Math.round(own.hour * 100), sign)} an hour` : ''}`, rows };
+}
+const lineWords = (own, many) => ({ ...timeWords(many), tools: () => 'Tools', material: () => 'Material', percent: () => `${own.percent} % on top`, rounded: () => 'Rounded up to a price for one' });
+
+/** what the shop sees of a price in the panel: [[words, money]]. at: the step that counts; apart: the set-up has a line of its own */
 export function ownLines(own, at, apart, sign) {
-  const c = reckon(own, at.many, false), words = { ...timeWords(at.many), tools: () => 'Tools', material: () => 'Material', percent: () => `${own.percent} % on top`, rounded: () => 'Rounded up to a price for one' };
+  const c = reckon(own, at.many, false), words = lineWords(own, at.many);
   const rows = c.lines.map((l) => [words[l.what](l), money(l.sum, sign)]), one = reckon(own, at.many, apart).one;
   rows.push([`Reckoned for ${at.many}${c.lines.length ? `, at ${money(Math.round((own.hour || 0) * 100), sign)} an hour` : ''}`, money(c.all, sign)]);
   if (at.one !== null && at.one !== one) rows.push([`The price on the paper is another one: ${at.one > one ? 'more' : 'less'} by`, money(Math.abs(at.one - one) * at.many, sign)]);

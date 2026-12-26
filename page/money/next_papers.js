@@ -189,15 +189,27 @@ export function createPapers(box, ctx) {
     if (p.own || p.program) b.append(ownBox(p, i, p.steps[p.pick], sign));
     return b;
   }
-  /** what is made of what: only here */
+  /** the shop's costs on what is printed, or only here. It changes no price, so a finished one can still have it, or not */
+  function breakdownBox() {
+    const l = el('label', 'keep'), q = el('input'), b = cur.body, out = [l];
+    q.setAttribute('type', 'checkbox');
+    q.checked = !!b.breakdown;
+    q.dataset.id = 'breakdown';
+    q.onchange = () => { if (cur.state === 'draft') change((d) => { d.breakdown = q.checked; }); else act({ action: 'breakdown', on: q.checked }); };
+    l.title = 'Below each part: set-up, cutting, tools, material and what is put on top';
+    l.append(q, `Show the cost breakdown on the ${cur.kind}`);
+    if (b.breakdown && b.parts.some((p) => !p.own)) out.push(say('A part without a program has none: only its price.'));
+    return out;
+  }
+  /** what is made of what: only here, unless the paper is to show it */
   function ownBox(p, i, at, sign) {
-    const inside = [say('This is not on the paper.')];
+    const on = !!cur.body.breakdown, inside = [say(on ? `The ${cur.kind} shows this too.` : `This is not on the ${cur.kind}.`)];
     if (p.own && at) inside.push(table(ownLines(p.own, at, p.setup > 0, sign), 'price-of'), ...(p.own.guess ? [say(`What ${p.material || 'the material'} costs is the usual number: put in what you pay under Price.`)] : []));
     if (p.program && cur.state === 'draft') inside.push(bar(button('Reckon again', async () => {
       const id = cur.id, n = await partFrom(p.program);
       if (n && n.own && cur && cur.id === id) change(() => { p.own = n.own; for (const s of p.steps) s.hand = false; if (p.setup > 0) p.setup = setupOf(p.own); priced(p); });
     }, 'With the program and your prices as they are today')));
-    return fold(`own${i}`, 'Only for the shop', ...inside);
+    return fold(`own${i}`, on ? 'Cost breakdown' : 'Only for the shop', ...inside);
   }
   function extraBox(x, i) {
     const r = el('div', 'paper-extra'), s = el('select');
@@ -263,7 +275,7 @@ export function createPapers(box, ctx) {
         if (picking) programs = ((await ctx.get('/api/catalog').catch(() => ({}))).items || []).filter((f) => !(f.origin || {}).other_side).map((f) => f.name);
         render();
       }, 'Another part of the library'), button('Add by hand', () => change((d) => d.parts.push(hand())), 'Something without a program')),
-      ...(picking ? [pickBox()] : []),
+      ...(picking ? [pickBox()] : []), ...(b.parts.length ? breakdownBox() : []),
       el('h3', '', 'Extras and discounts'), ...b.extras.map(extraBox), bar(button('Add a line', () => change((d) => d.extras.push({ text: '', less: false, sum: null, percent: null })), 'Shipping, deburring, a discount')),
       el('h3', '', 'Tax and dates'), field('tax-name', 'Tax is called', b.tax_name, (v) => { b.tax_name = v; save(); }, { hint: usual('paper', 'tax_name') }), field('tax-rate', 'Tax, %', b.tax_rate ?? '', (t) => { const v = percentIn(t.replace(/%$/, '')); if (Number.isNaN(v)) return false; b.tax_rate = v; save(); return true; }, { dec: true, hint: String(usual('paper', 'tax_rate')) }),
       field('sign', 'Currency', b.sign, (v) => { if (/\d/.test(v) || v.length > 6) return false; b.sign = v || '$'; return change(() => {}); }),
@@ -324,6 +336,7 @@ export function createPapers(box, ctx) {
       if (p.own) d.append(ownBox(p, i, at, b.sign));
       out.push(d);
     });
+    if (b.parts.some((p) => p.own)) out.push(...breakdownBox());
     drawSums();
     out.push(sumBox);
     if (quote) {

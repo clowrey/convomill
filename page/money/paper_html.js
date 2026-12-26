@@ -1,8 +1,8 @@
 // paper_html.js - a quote or an invoice as a page to print or to save as PDF with the browser's own printing, on letter paper as well as on A4, and as CSV for a bookkeeping
 // program. Pure functions: no page (test_next_papers.mjs). Every amount on it is the service's (papers.py): nothing is added up here. What a part's price is made
-// of ("own": minutes, what an hour costs, what is put on top) is never read here.
+// of ("own": minutes, what an hour costs, what is put on top) is on it only when the paper says so ("breakdown"), and never in a CSV.
 import { money } from './next_price.js';
-import { centsText } from './quote_parts.js';
+import { centsText, madeOf } from './quote_parts.js';
 import { usual } from '../../planner/usual.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -39,10 +39,11 @@ export function paperHtml(p, inside = false) {
   const pics = b.parts.some((q) => picture(q.picture)), logo = picture(h.logo), invoice = p.kind === 'invoice';
   const facts = [[invoice ? 'Invoice' : 'Quote', p.no], ['Date', dayWords(p.date)], [invoice ? 'Due' : 'Valid until', dayWords(p.until)], ['Your reference', b.ref]].filter(([, v]) => v);
   const row = (what, many, one, sum, img = '') => `<tr>${pics ? `<td class="pic">${img ? `<img src="${img}" alt="">` : ''}</td>` : ''}<td>${what}</td><td class="r">${many}</td><td class="r">${one}</td><td class="r">${sum}</td></tr>`;
+  const madeRow = (made) => (made ? [`<tr class="made">${pics ? '<td class="pic"></td>' : ''}<td colspan="4"><p>${esc(made.title)}</p><table><tbody>${made.rows.map(([k, c]) => `<tr><td>${esc(k)}</td><td class="r">${m(c)}</td></tr>`).join('')}</tbody></table></td></tr>`] : []);
   const rows = b.parts.flatMap((q, i) => {
     const at = s.parts[i], others = q.steps.filter((t, k) => k !== q.pick && t.one !== null);
     const what = `<b>${esc(q.name || partName(i))}</b>${[q.size, q.material].filter(Boolean).map((t) => `<br>${esc(t)}`).join('')}${q.note ? `<br>${lines(q.note)}` : ''}${others.length ? `<br><span class="dim">Other numbers: ${others.map((t) => `${t.many} at ${m(t.one)} each`).join(', ')}</span>` : ''}`;
-    return at ? [row(what, String(at.many), m(at.one), m(at.goods), picture(q.picture)), ...(at.setup ? [row(`Set-up for ${esc(q.name || partName(i))}, once`, '', '', m(at.setup))] : [])] : [row(what, '', '', 'not said', picture(q.picture))];
+    return at ? [row(what, String(at.many), m(at.one), m(at.goods), picture(q.picture)), ...(at.setup ? [row(`Set-up for ${esc(q.name || partName(i))}, once`, '', '', m(at.setup))] : []), ...madeRow(b.breakdown ? madeOf(q.own, at, sign) : null)] : [row(what, '', '', 'not said', picture(q.picture))];
   });
   b.extras.forEach((x, i) => rows.push(row(`${esc(x.text || (x.less ? 'Discount' : 'Extra'))}${x.percent === null ? '' : `, ${esc(x.percent)} % of ${m(s.extras[i].of)}`}`, '', '', m(s.extras[i].sum))));
   const paid = p.paid || [], total = [...(s.tax === null ? [] : [['Sum', m(s.net)], [esc(taxWords(b.tax_name, b.tax_rate)), m(s.tax)]]), ['Total', m(s.total), 'all'], ...paid.map((q) => [`Paid, ${dayWords(q.at)}`, m(-q.sum)]), ...(paid.length ? [['Still to pay', m(p.open), 'all']] : [])];
@@ -58,6 +59,7 @@ dl { display: grid; grid-template-columns: auto auto; gap: 2px 14px; margin: 0; 
 .for { margin: 30px 0 26px; } .band { margin: 0 0 18px; padding: 6px 10px; border: 2px solid #111; font-weight: 700; }
 table { width: 100%; border-collapse: collapse; } thead { display: table-header-group; } th { text-align: left; font-size: 12px; font-weight: 600; color: #555; } th.r { text-align: right; } th, td { padding: 7px 0 7px 12px; border-bottom: 1px solid #ccc; vertical-align: top; } th:first-child, td:first-child { padding-left: 0; } tr { break-inside: avoid; }
 .pic { width: 30mm; } .pic img { display: block; width: 28mm; height: 21mm; object-fit: cover; border-radius: 3px; }
+.made p { font-weight: 600; } .made table { width: auto; min-width: 60%; } .made td td { border: 0; padding: 1px 0 1px 18px; } .made, .made td td { font-size: 12.5px; color: #444; } tr:has(+ .made) { break-after: avoid; } tr:has(+ .made) > td { border-bottom: 0; } .made > td { padding-top: 0; }
 .sums { width: auto; min-width: 74mm; margin: 12px 0 0 auto; break-inside: avoid; } .sums td { border: 0; padding: 3px 0 3px 18px; } .sums .all td { font-size: 17px; font-weight: 700; border-top: 1px solid #111; padding-top: 6px; }
 .more { margin-top: 24px; break-inside: avoid-page; } .more b { display: block; } .sample { margin-top: 28px; font-size: 12px; color: #555; } button { font: 600 15px system-ui; padding: 10px 18px; margin-bottom: 18px; }
 @media (max-width: 560px) { .top { flex-direction: column; } .pic { width: 64px; } .pic img { width: 60px; height: 45px; } th, td { padding-left: 8px; } }
