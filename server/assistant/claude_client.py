@@ -16,7 +16,6 @@ import os
 import re
 import shutil
 import subprocess
-import tempfile
 import time
 from typing import Any, Callable
 
@@ -195,17 +194,20 @@ class AssistantClient(va.GeminiPttClient):
                 {"type": "text", "text": prompt}]}}) + "\n"
         else:
             cmd += ["--output-format", "json"]
-        with tempfile.TemporaryDirectory(prefix="console-ai-") as empty:
-            self._proc = subprocess.Popen(cmd, cwd=empty, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
-            try:
-                if self._cancel_ev.is_set():               # pressed while it was starting
-                    self._proc.kill()
-                out, err = self._proc.communicate(prompt, timeout=TIMEOUT_S)
-            except subprocess.TimeoutExpired:
+        # an empty folder, so that no files of anybody go along. Not in /tmp: a console in a room of its own has a /tmp that Windows does not see,
+        # and a claude.exe does not start in a folder that is not there for it ("Invalid argument")
+        empty = ai_keys.settings_dir() / "claude-empty"
+        empty.mkdir(parents=True, exist_ok=True)
+        self._proc = subprocess.Popen(cmd, cwd=empty, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
+        try:
+            if self._cancel_ev.is_set():               # pressed while it was starting
                 self._proc.kill()
-                raise RuntimeError(f"No answer within {TIMEOUT_S:.0f} seconds") from None
-            finally:
-                proc, self._proc = self._proc, None
+            out, err = self._proc.communicate(prompt, timeout=TIMEOUT_S)
+        except subprocess.TimeoutExpired:
+            self._proc.kill()
+            raise RuntimeError(f"No answer within {TIMEOUT_S:.0f} seconds") from None
+        finally:
+            proc, self._proc = self._proc, None
         if self._cancel_ev.is_set():
             raise va._CancelledError()
         data = parse_answer(out)

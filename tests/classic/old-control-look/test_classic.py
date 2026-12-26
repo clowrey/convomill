@@ -421,8 +421,8 @@ class PictureTests(ClaudeTests):
         class Proc:
             returncode = 0
 
-            def __init__(self, cmd, **_kw):
-                seen["cmd"] = cmd
+            def __init__(self, cmd, cwd=None, **_kw):
+                seen["cmd"], seen["cwd"] = cmd, Path(cwd)
 
             def communicate(self, text, timeout=None):
                 seen["in"] = text
@@ -435,6 +435,8 @@ class PictureTests(ClaudeTests):
         content = json.loads(seen["in"])["message"]["content"]
         self.assertEqual([c["type"] for c in content], ["image", "text"])
         self.assertEqual(seen["cmd"][seen["cmd"].index("--tools") + 1], "")          # none of Claude Code's own tools
+        self.assertEqual(list(seen["cwd"].iterdir()), [])                             # none of anybody's files
+        self.assertEqual(seen["cwd"].parent, claude_client.ai_keys.settings_dir())    # not in /tmp, which Windows may not see
         # the console's instructions go in by stdin: as an argument they are too long for Windows
         self.client._ask("system " * 9000, "words", {"type": "object"})
         self.assertLess(len(" ".join(seen["cmd"])), 8000)
