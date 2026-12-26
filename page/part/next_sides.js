@@ -3,6 +3,7 @@
 import { sidesNeeded, sideRows, chainFor, cutHeights, neverWords, sideOf, standWords } from '../../planner/sides/part_sides.js';
 import { otherFace } from '../../planner/part_geom.js';
 import { needAway } from '../../planner/background/make_away.js';
+import { askTill } from '../link.js';
 
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 const titleOf = (p) => String((p && (p.file || p.title)) || ''), stemOf = (p) => titleOf(p).replace(/\.[^.]*$/, '');
@@ -46,19 +47,28 @@ export function createSides(box, ctx) {
   const missing = () => rows().filter((r) => r.state === 'none' || r.state === 'old').map((r) => r.face);
 
   /** the program or its part has changed: what the service has of its other sides, and which it needs */
-  async function load() {
-    const mine = (no += 1), p = ctx.program();
-    if (!p || !p.title) { family = null; render(); return; }
-    const got = await get('/api/part/sides').catch(() => null);
-    if (mine !== no) return;
+  let newest = null, list = null;           // the last time it was asked: all of it, and the programs alone, which are known sooner
+  const load = () => { const mine = (no += 1); list = listNow(mine); return (newest = needsNow(mine, list)); };
+  async function listNow(mine) {
+    const p = ctx.program();
+    if (!p || !p.title) { family = null; render(); return null; }
+    const got = await askTill(() => get('/api/part/sides'), (r) => !!r && typeof r.title === 'string', () => mine === no);
+    if (mine !== no) return list;
     family = got;
     render();
     if (ctx.arrived) ctx.arrived();
+    return null;
+  }
+  async function needsNow(mine, its) {
+    await its;
+    if (mine !== no) return newest;
+    if (!family) return null;
     const made = part.made;
-    if (!made || !isOne() || needs.has(keyOf())) return;
+    if (!made || !isOne() || needs.has(keyOf())) return null;
     const key = keyOf(), face = made.setups[0].face, o = { given: made.setups.slice(1).map((s) => s.face), over: over() };
     const r = await needAway(made, [face], o, () => part.made === made).catch(() => sidesNeeded(made, [face], o));
     if (r) { if (needs.size > 12) needs.clear(); needs.set(key, r); render(); if (rows().length) ctx.changed(); }
+    return null;
   }
   const stateOf = (r) => ({ here: 'This one', old: 'Made for the part as it was', none: r.wait ? 'After the other side' : '' }[r.state] || '');
   function render() {
@@ -198,5 +208,5 @@ export function createSides(box, ctx) {
     if (ctx.one) return open.length ? `Still to be made: ${names(open)}.` : `Its other sides have programs of their own: ${names(list)}.`;
     return open.length ? `Still to be made: ${names(open)}. Each side is a program of its own, see Sides under Cuts.` : `Then come its other sides, each with a program of its own: ${names(list)}.`;
   }
-  return { load, render, before, make, said, todo, oneButton, get family() { return family; }, get missing() { return rows().filter((r) => r.state === 'none').map((r) => r.side); }, get shown() { return rows().length > 1; }, get busy() { return !!work; } };
+  return { load, known: () => list, render, before, make, said, todo, oneButton, get family() { return family; }, get missing() { return rows().filter((r) => r.state === 'none').map((r) => r.side); }, get shown() { return rows().length > 1; }, get busy() { return !!work; } };
 }

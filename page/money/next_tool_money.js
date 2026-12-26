@@ -16,7 +16,7 @@ const FROM = { guess: 'a guess', here: 'as they lasted here', said: 'as you said
 
 /**
  * ctx: {el, post, say, info, shop(): what /api/shop said last, took(shop), tools(): those of the table in inches, [{tool, diameter, comment, edge}], out(): numbers that are not in the shop, name(n): a tool's words, needs(): Map(tool -> minutes) of the loaded program,
- *  cutsOf(tool): its cuts, cutAt(line): {title, group}, material(), runs(): all of this machine, own(): those of the loaded program as it is now, real(minutes), program(), always(q, words): a speed for good, mine(tool, material, group): [rpm, feed] that somebody has said,
+ *  cutsOf(tool): its cuts as they are planned now, cutAt(line): {title, group}, material(), runs(): all of this machine, own(): those of the loaded program as it is now, real(minutes, mark), program(), always(q, words): a speed for good, mine(tool, material, group): [rpm, feed] that somebody has said,
  *  piece(minutes): what one piece has cost by then, or 0, measured(n): its length is known, prices(): shows the Tools page with its prices, redraw(): the list of tools, save(name, text), now(): only for tests}
  */
 export function createToolMoney(ctx) {
@@ -167,8 +167,8 @@ export function createToolMoney(ctx) {
   }
 
   // ---------------------------------------------------------------- in the price of a part
-  /** the cutters of one go of a program: needs: Map(tool -> minutes), here: it is the loaded one, whose cuts are known */
-  const cost = (needs, here) => (there() ? toolsCost(book(), usageOf(needs, here ? ctx.cutsOf : undefined, ctx.real), ctx.material() || '', { usual: worthOf(sign()) }) : null);
+  /** the cutters of one go of a program, open or not. work: of sideWork() (next_price.js), material: what it is cut from */
+  const cost = (work, material) => (there() ? toolsCost(book(), usageOf(work.needs, (n) => work.kinds.get(n) || [], (m) => ctx.real(m, work.mark)), material, { usual: worthOf(sign()) }) : null);
   /** what the line "Tools" is made of. sides: [[cost, how often]]; many: parts wanted. -> elements */
   function rows(sides, many) {
     const c = addCosts(sides), out = [], b = book(), allGuess = c.rows.every((r) => r.edge === null || (r.guess && r.work.every((w) => w.from === 'guess')));

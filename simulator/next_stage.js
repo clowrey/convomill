@@ -512,6 +512,8 @@ export function createStage(box, { onShare = () => {}, onCompare = () => {}, onF
     get canCompare() { return !!partView || !!viewer.away; },
     get hasPart() { return partView ? !!partView.active : !!viewer.away && !!placedNow; },
     get line() { return line; },
+    /** the moves it is of: the view may have the program later than the page, or another one for a while */
+    get timed() { return segs(); },
     /** the G-code line of the move that is shown while the view is taken back in time, 0: all of it is */
     get atLine() { const s = scrub == null ? null : segs()[segAtShare(line, show.from(scrub).share).idx]; return s ? Number(s.line) || 0 : 0; },
     get showing() { return showing; },

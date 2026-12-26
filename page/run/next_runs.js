@@ -153,18 +153,20 @@ export function createRuns(box, ctx) {
   let runs = [], mill = [], now = { program: '', mark: '' }, no = 0, open = false, drawn = '', busy = false;       // mill: those of a machine like this one
   const own = () => { const p = ctx.program(); return p && p.title && stemOf(p.file || p.title) === stemOf(now.program) ? mill.filter((r) => stemOf(r.program) === stemOf(now.program)) : []; };
   /** the program that is loaded has arrived, or a run has ended */
-  async function load() {
-    const mine = (no += 1);
+  let newest = null;
+  const load = () => (newest = loadNow(no += 1));
+  async function loadNow(mine) {
     let got = null;
     try { got = await ctx.get('/api/runs'); } catch { /* a service without a log */ }
-    if (mine !== no) return;
+    if (mine !== no) return newest;           // (whoever waits for this one waits for the answer that counts)
     runs = got && Array.isArray(got.runs) ? got.runs : [];
     mill = runs.filter((r) => !!r.sim === !!got.sim);              // what a simulated machine did says nothing about a real one
     now = (got && got.now) || { program: '', mark: '' };
     render();
     ctx.changed();
+    return null;
   }
-  const factor = () => realFactor(mill, now.mark);
+  const factor = (mark = now.mark) => realFactor(mill, mark);
   function button(text, act, title = '', cls = '') { const b = el('button', cls, text); b.title = title; b.onclick = act; return b; }
   function table(list, named) {
     const t = el('table', 'runs'), row = (tag, ...cells) => { const r = el('tr'); r.append(...cells.map((c) => { if (typeof c !== 'string') { const d = el(tag); d.append(c); return d; } return el(tag, '', c); })); return r; };
@@ -241,8 +243,8 @@ export function createRuns(box, ctx) {
       const said = [factorWords(factor()), changeRow()].filter(Boolean).map((x) => (typeof x === 'string' ? el('p', 'dim', x) : x));
       into.replaceChildren(...said, ...(runs.length ? [table(runs, true)] : [el('p', 'dim', 'Nothing was cut yet')]));
     },
-    /** planned minutes as they really turn out here */
-    real: (minutes) => minutes * factor(),
+    /** planned minutes as they really turn out here; mark: of a program that is not the open one */
+    real: (minutes, mark) => minutes * factor(mark),
     words: () => factorWords(factor()),
     /** what is planned from this line on, to be kept with the run that starts now */
     plan: (from) => { const p = ctx.program(); return +plannedFrom(ctx.line(), (p && p.result && p.result.segments) || [], from).toFixed(3); },

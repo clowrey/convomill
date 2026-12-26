@@ -26,7 +26,7 @@ export const noteWords = (x) => inPlain(x).replace(/^((?:Not made: )?)([A-Z][A-Z
  *  tries: {asked(changed, live), waits(), gentle(), worker()} as next_choices.js takes them, job(): the tools somebody named for this program, {first, only}, or null, levels(): what the service says of short lists: undefined: it has none, short(n): this tool goes on it} */
 export function createCuts(box, ctx) {
   const { el, part } = ctx;
-  let key = '';
+  let key = '', timed = false;         // timed: the minutes are those of its own moves
   let rows = [];             // [{cut, lines, minutes}]
   let holes = [];
   let over = {};             // key -> what is changed now: {tool, rpm, feed, skip}
@@ -58,18 +58,26 @@ export function createCuts(box, ctx) {
   /** a cut and those that are changed together with it */
   const withIt = (k) => (like.includes(k) ? like : [k]);
   function drop() { more = null; over = {}; threads = {}; said = new Map(); finish = free = ''; broken = text = null; job = undefined; render(); ctx.changed(); }
-  /** again: the times are other ones now */
+  const minutesFor = (lines) => (timed && lines.length ? minutesOf(lines, ctx.program().result.segments, ctx.line()) : null);
+  /** again: the times are other ones now. The view may take the program later than this list does: then it has no minutes until it is asked for them once more */
   async function load(again = false) {
     const p = ctx.program();
     await part.known().catch(() => {});
     if (p !== ctx.program()) return;
-    const c = part.cuts, now = p && p.title ? JSON.stringify([p.title, p.version, c]) : '';
-    if (now === key && !(again === true && !choices())) return;
+    const c = part.cuts, now = p && p.title ? JSON.stringify([p.title, p.version, c]) : '', was = timed;
+    timed = !!(p && p.result) && ctx.line().at.length === p.result.segments.length + 1;
+    if (now === key) {
+      if (again !== true && timed === was) return;
+      rows = rows.map((r) => ({ ...r, minutes: minutesFor(r.lines) }));
+      render();
+      if (ctx.loaded) ctx.loaded();
+      return;
+    }
     key = now;
     if (ctx.here) ctx.here.away();
     over = {}; threads = {}; said = new Map(); finish = free = ''; broken = text = null; job = undefined; open = ''; like = []; more = null;
     const list = (c && c.cuts) || [], lines = (ctx.linesOf || linesOfCuts)(list, ctx.sections());
-    rows = list.map((cut, i) => ({ cut, lines: lines[i], minutes: lines[i].length ? minutesOf(lines[i], p.result.segments, ctx.line()) : null }));
+    rows = list.map((cut, i) => ({ cut, lines: lines[i], minutes: minutesFor(lines[i]) }));
     // changed by hand so far that none of it is found: these are not its cuts any more
     if (!rows.some((r) => r.lines.length)) rows = [];
     holes = rows.length && !part.spec ? (c.holes || []) : [];

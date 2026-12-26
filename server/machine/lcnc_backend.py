@@ -578,6 +578,7 @@ class BaseBackend:
                 "units": str(res.get("units") or units),
                 "error": str(res.get("error") or ""),
                 "cad": cad_data,
+                "source_map": res.get("source_map") or {},
             }
         try:
             segs = parse_gcode_segments(txt, tool_diameters=td_map)

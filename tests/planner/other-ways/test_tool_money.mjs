@@ -270,8 +270,8 @@ test('in the price of a part: a line, what it is made of, what is missing, and w
   s.shop.costs.tools = { 7: { new: 30 } };
   s.needs = new Map([[7, 12], [9, 1]]);
   s.own = [{ id: 5, ended: 'finished', material: 'steel', start: 1, tools: [{ t: 7, cut: 18 }] }];
-  const program = { title: 'BRACKET.ngc', version: 1, result: { segments: [{ type: 'feed', tool: 7, line: 1 }, { type: 'feed', tool: 9, line: 2 }] } };
-  const p = createPrice(box, { el, get: async () => ({ ok: false }), post: async () => ({ ok: true }), say() {}, info() {}, shop: () => s.shop, took() {}, program: () => program, block: () => ({ min: [0, 0, -1], max: [1, 1, 0], material: 'steel' }), line: () => ({ at: [0, 12, 13], total: 13 }), machine: () => ({ change: 2 }), real: (v) => v, material: () => 'steel', family: () => null, missing: () => [], copies: () => null, mm: () => false, covered: () => false, tools: { cost: m.cost, rows: m.rows } });
+  const program = { title: 'BRACKET.ngc', version: 1, workpiece: { min: [0, 0, -1], max: [1, 1, 0], material: 'steel' }, result: { segments: [{ type: 'feed', tool: 7, line: 1 }, { type: 'feed', tool: 9, line: 2 }] } };
+  const p = createPrice(box, { el, get: async () => ({ ok: false }), post: async () => ({ ok: true }), say() {}, info() {}, shop: () => s.shop, took() {}, program: () => program, block: () => program.workpiece, line: () => ({ at: [0, 12, 13], total: 13 }), machine: () => ({ change: 2 }), real: (v) => v, kept: () => ({ material: 'steel' }), family: () => null, missing: () => [], copies: () => null, mm: () => false, covered: () => false, tools: { cost: m.cost, rows: m.rows } });
   p.render();
   const d = box.querySelector('details');
   d.open = true;

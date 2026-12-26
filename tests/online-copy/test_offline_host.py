@@ -72,6 +72,10 @@ class OfflineHostTest(unittest.TestCase):
         self.assertEqual(req("POST", "/api/nope", {})[0], 404)
         status, ctype, body = host.answer("GET", "/api/catalog/preview?name=bolt_circle.dp")      # what the page gets: bytes
         self.assertEqual((status, ctype, json.loads(body)), (200, "application/json", prev))
+        # and for a price: which cut makes which line (sideWork() in page/money/next_price.js)
+        self.assertNotIn("kept", prev)
+        priced = req("GET", "/api/catalog/preview?name=bearing_block.dp&cuts=1")[1]
+        self.assertTrue(priced["kept"]["cuts"] and priced["events"] and priced["dp_to_ngc"] and priced["gcode"])
 
     def test_the_examples_have_their_small_pictures(self):
         some = {f["name"]: f["small"] for f in req("GET", "/api/catalog")[1]["items"] if f["origin"]["example"]}

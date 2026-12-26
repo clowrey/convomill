@@ -1166,6 +1166,24 @@ class CatalogTests(unittest.TestCase):
             self.assertTrue(self.app.catalog_preview(dp[0]["name"])["lines"])
         self.assertFalse(self.app.catalog_preview("NOPE.DP")["ok"])
 
+    def test_a_price_gets_the_same_of_a_program_whether_it_is_open_or_not(self):
+        text = "(BLANKS)\n\nN1(T)POCKET 1$\nN2(9)M3S1000T1$\n\nN3(0)X1.Y1.Z0.5G0$\nN4(1)X2.Y1.F10.$\nN5(9)M30$\nEND\n"
+        (Path(self.tmp.name) / "BLANKS.dp").write_text(text, encoding="utf-8")            # (empty lines are not counted by the source map)
+        (Path(self.tmp.name) / "BLANKS.cad.json").write_text(json.dumps({"part_cam": {"material": "steel"}, "part_cuts": {"cuts": [{"title": "POCKET 1", "tool": 1, "group": "clear", "rpm": 1000, "choices": [1]}]}}), encoding="utf-8")
+        self.app.backend._catalog_cache = None
+        for name in ("SQUARE.NGC", "BLANKS.dp"):
+            plain, priced = self.app.catalog_preview(name), self.app.catalog_preview(name, True)
+            self.assertFalse({"kept", "gcode", "dp_to_ngc"} & set(plain), "the list gets no more than it needs")
+            self.assertTrue(self.app.catalog_action({"action": "load", "name": name})["ok"])
+            now = self.app.program_dict()
+            self.assertEqual(list(now["result"]["segments"]), list(priced["result"]["segments"]))
+            self.assertEqual(now["workpiece"], priced["workpiece"])
+            self.assertEqual({k: sorted(v) for k, v in now["dp_to_ngc"].items()}, {k: sorted(v) for k, v in priced["dp_to_ngc"].items()})
+            told = lambda p: {n: (e["event"], e["title"], [[k, v] for k, _, v in e["words"]]) for n, e in p["events"].items()}  # noqa: E731
+            self.assertEqual(told(now), told(priced))
+            self.assertEqual(self.app.runs_dict()["now"]["mark"], priced["kept"]["mark"])
+        self.assertEqual((priced["kept"]["material"], priced["kept"]["cuts"]), ("steel", [{"title": "POCKET 1", "tool": 1, "group": "clear", "rpm": 1000}]))
+
     def test_load_edit_and_refusals(self):
         r = self.app.catalog_action({"action": "load", "name": "SQUARE.NGC"})
         self.assertTrue(r["ok"], r["message"])
