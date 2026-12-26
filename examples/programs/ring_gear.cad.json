@@ -142,23 +142,23 @@
    },
    {
     "key": "pocket 0.000 0.000 0.250",
-    "title": "WINDOW 4.1995 \u00d7 4.1995",
+    "title": "WINDOW 4.1995 \u00d7 4.1995, ITS WIDE PLACES",
     "kind": "pocket",
     "n": 1,
     "z": -0.26999999999999996,
-    "tool": 7,
+    "tool": 118,
     "size": [
      4.19949,
      4.19949
     ],
-    "rpm": 3750,
-    "feed": 37.5,
+    "rpm": 2450,
+    "feed": 42,
     "skip": false,
     "must": false,
     "group": "clear",
     "plan": [
-     3750,
-     37.5
+     2450,
+     42
     ],
     "choices": [
      1,
@@ -243,15 +243,15 @@
     "kind": "rest",
     "n": 1,
     "z": -0.26999999999999996,
-    "tool": 105,
+    "tool": 107,
     "rpm": 3750,
-    "feed": 7,
+    "feed": 10.5,
     "skip": false,
     "must": false,
     "group": "clear",
     "plan": [
      3750,
-     7
+     10.5
     ],
     "choices": [
      1,
@@ -260,8 +260,20 @@
      4,
      5,
      6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
      16,
      17,
+     18,
+     19,
+     20,
      101,
      102,
      103,
@@ -278,6 +290,7 @@
      114,
      115,
      116,
+     117,
      133,
      134,
      135,
@@ -296,14 +309,20 @@
      148,
      149,
      150,
-     151
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
     ],
     "options": [
-     105,
-     137,
-     104,
-     103,
-     136
+     107,
+     140,
+     1,
+     139,
+     106
     ],
     "notes": [
      "only where the bigger one can't get"
@@ -312,23 +331,23 @@
    },
    {
     "key": "walls 0.000 0.000 0.250",
-    "title": "WALLS OF WINDOW 4.1995 \u00d7 4.1995",
+    "title": "WALLS OF WINDOW 4.1995 \u00d7 4.1995, AND NARROW PLACES",
     "kind": "walls",
     "n": 1,
     "z": -0.26999999999999996,
-    "tool": 137,
+    "tool": 103,
     "size": [
      4.19949,
      4.19949
     ],
     "rpm": 3750,
-    "feed": 8,
+    "feed": 4.7,
     "skip": false,
     "must": false,
-    "group": "light",
+    "group": "finish",
     "plan": [
      3750,
-     8
+     4.7
     ],
     "choices": [
      1,
@@ -398,13 +417,10 @@
      157
     ],
     "options": [
-     103,
-     104,
-     137
+     103
     ],
     "notes": [
-     "light, quick cuts: 0.135 deep and 0.0126 from the side. Its edges must be that long",
-     "its corners of radius 0.0347 need an end mill of 0.0694 or less"
+     "0.0007 stays on its walls, so as not to touch them"
     ],
     "holding": 1
    },
@@ -506,15 +522,15 @@
     "kind": "outline",
     "n": 1,
     "z": -0.2699999999999999,
-    "tool": 18,
+    "tool": 7,
     "rpm": 3750,
-    "feed": 45,
+    "feed": 37.5,
     "skip": false,
     "must": false,
     "group": "clear",
     "plan": [
      3750,
-     45
+     37.5
     ],
     "choices": [
      1,
@@ -599,15 +615,15 @@
     "kind": "edge",
     "n": 1,
     "z": -0.2699999999999999,
-    "tool": 18,
+    "tool": 7,
     "rpm": 3750,
-    "feed": 45,
+    "feed": 37.5,
     "skip": false,
     "must": false,
     "group": "finish",
     "plan": [
      3750,
-     45
+     37.5
     ],
     "choices": [
      1,
@@ -677,11 +693,11 @@
      157
     ],
     "options": [
-     18,
-     9,
-     153,
-     8,
-     152
+     7,
+     151,
+     116,
+     152,
+     6
     ],
     "notes": [],
     "holding": 1
@@ -1012,21 +1028,21 @@
     "say": ""
    },
    {
-    "tool": 7,
+    "tool": 118,
     "out": 0.35,
     "deep": 0.32,
     "wall": 0.27,
     "say": ""
    },
    {
-    "tool": 105,
+    "tool": 107,
     "out": 0.3,
     "deep": 0.32,
     "wall": 0.27,
-    "say": "it goes 0.27 in down beside a wall: its edges, or a neck no thicker than it, must be that long"
+    "say": ""
    },
    {
-    "tool": 137,
+    "tool": 103,
     "out": 0.3,
     "deep": 0.32,
     "wall": 0.27,
@@ -1047,7 +1063,7 @@
     "say": ""
    },
    {
-    "tool": 18,
+    "tool": 7,
     "out": 0.3,
     "deep": 0.32,
     "wall": 0.27,
@@ -1151,16 +1167,16 @@
       5.1375,
       0.6
      ],
-     "minutes": 67.99991364436109,
+     "minutes": 106.70520049648212,
      "changes": 7,
      "tools": [
       214,
-      7,
-      105,
-      137,
+      118,
+      107,
+      103,
       22,
       24,
-      18
+      7
      ],
      "ok": true,
      "errors": [],
@@ -1177,12 +1193,12 @@
       "bottom": -2.075,
       "jaws": "Y",
       "at": [
-       -0.4063262000449184,
-       5.343673799955082
+       -0.40626477131423666,
+       5.343735228685763
       ],
       "along": [
-       -0.5312153305918441,
-       5.468784669408156
+       -0.5312019577127298,
+       5.46879804228727
       ],
       "bar": [
        6,
@@ -1194,18 +1210,18 @@
       "loops": [
        [
         {
-         "cx": 2.4687898,
-         "cy": 2.4687066,
-         "r": 2.469905,
-         "a0": -3.0143633,
-         "sw": -4.9979133
+         "cx": 2.4687929,
+         "cy": 2.4687028,
+         "r": 2.4699037,
+         "a0": 0.1271853,
+         "sw": -4.9978353
         },
         {
-         "cx": 2.4687893,
-         "cy": 2.4687061,
-         "r": 2.4699045,
-         "a0": -1.7290911,
-         "sw": -1.2852723
+         "cx": 2.4687968,
+         "cy": 2.4687066,
+         "r": 2.4698994,
+         "a0": 1.4125365,
+         "sw": -1.2853526
         }
        ]
       ],
@@ -1225,12 +1241,12 @@
       "jaws": "Y",
       "grip": 1.75,
       "at": [
-       -0.4063262000449184,
-       5.343673799955082
+       -0.40626477131423666,
+       5.343735228685763
       ],
       "long": 6,
-      "from": -0.5312153305918441,
-      "to": 5.468784669408156,
+      "from": -0.5312019577127298,
+      "to": 5.46879804228727,
       "open": 5.75,
       "lies": {
        "z": -2.075,
@@ -1240,8 +1256,8 @@
       "parallels": 0,
       "touch": {
        "at": [
-        -0.5312153305918441,
-        5.343673799955082,
+        -0.5312019577127298,
+        5.343735228685763,
         -2.075
        ],
        "flat": [
@@ -1287,8 +1303,8 @@
        "G55"
       ],
       "add": [
-       -2.037534669408156,
-       -2.7749237999550815,
+       -2.0375480422872703,
+       -2.7749852286857632,
        0.025000000000000355
       ],
       "sure": {
@@ -1301,13 +1317,13 @@
      "times": 1,
      "box": {
       "min": [
-       -0.5312153305918441,
-       -0.4063262000449184,
+       -0.5312019577127298,
+       -0.40626477131423666,
        -2.075
       ],
       "max": [
-       5.468784669408156,
-       5.343673799955082,
+       5.46879804228727,
+       5.343735228685763,
        -0.07499999999999997
       ]
      },
@@ -1340,7 +1356,7 @@
       "why": "there are no two flat sides across from each other",
       "lies": {
        "z": -0.249999609375,
-       "share": 0.23958333333333334,
+       "share": 0.2361111111111111,
        "holds": true
       },
       "words": "In the soft jaws just cut, 0.125 in deep: an ordinary vise can't hold it, there are no two flat sides across from each other",
@@ -1377,8 +1393,8 @@
        "G56"
       ],
       "add": [
-       -2.037534669408156,
-       -2.7749237999550815,
+       -2.0375480422872703,
+       -2.7749852286857632,
        0.025000000000000355
       ],
       "sure": {
@@ -1423,7 +1439,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 75.48111986177568,
+     "minutes": 114.18640671389672,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1444,7 +1460,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 67.99991364436109,
+     "minutes": 106.70520049648212,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1463,17 +1479,17 @@
    3.0,
    "3 in face mill, 6 inserts, sim tool"
   ],
-  "7": [
-   0.5,
-   "1/2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  "118": [
+   1.25,
+   "1 1/4 end mill, 4 flute, carbide, sim tool"
   ],
-  "105": [
-   0.09375,
-   "3/32 end mill, 2 flute, carbide, sim tool"
+  "107": [
+   0.14062,
+   "9/64 end mill, 2 flute, carbide, sim tool"
   ],
-  "137": [
-   0.07874,
-   "2 mm end mill, carbide, sim tool"
+  "103": [
+   0.0625,
+   "1/16 end mill, 2 flute, carbide, sim tool"
   ],
   "22": [
    0.5,
@@ -1483,16 +1499,16 @@
    0.201,
    "[DRILL 118] #7 drill (1/4-20 tap drill), sim tool, length 0"
   ],
-  "18": [
-   0.6,
-   "0.6 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  "7": [
+   0.5,
+   "1/2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ],
   "156": [
    0.86614,
    "22 mm end mill, carbide, sim tool"
   ]
  },
- "made_text": "9427b6c7a0ea24d1fae7fd80eb57b6f0ec01e68807aeafdcb216cfbb7bdd25c9",
+ "made_text": "4acce177f84844cb3e613051315cd73ab2db4691b443b39727e677e0e3c5d4c0",
  "title": "Ring gear with teeth inside, and holes to screw it down: any size, module or diametral pitch",
  "example": true
 }

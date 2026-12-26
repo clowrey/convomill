@@ -566,6 +566,7 @@
      9
     ],
     "choices": [
+     1,
      2,
      3,
      4,
@@ -613,7 +614,7 @@
      109
     ],
     "notes": [
-     "all but what is too narrow for it: T106 cuts that"
+     "all but what is too narrow for it: T138 cuts that"
     ],
     "holding": 1
    },
@@ -623,15 +624,15 @@
     "kind": "edge",
     "n": 1,
     "z": -0.395,
-    "tool": 106,
+    "tool": 138,
     "rpm": 3750,
-    "feed": 8.5,
+    "feed": 6.9,
     "skip": false,
     "must": false,
     "group": "light",
     "plan": [
      3750,
-     8.5
+     6.9
     ],
     "choices": [
      1,
@@ -701,12 +702,15 @@
      157
     ],
     "options": [
-     106
+     138,
+     105,
+     137,
+     104,
+     103
     ],
     "notes": [
      "only where the bigger one can't get",
-     "light, quick cuts: 0.1975 deep and 0.0066 from the side. Its edges must be that long",
-     "its inside corners of radius 0.052 need an end mill of 0.104 or less"
+     "light, quick cuts: 0.1975 deep and 0.006 from the side. Its edges must be that long"
     ],
     "holding": 1
    },
@@ -883,7 +887,7 @@
     "say": ""
    },
    {
-    "tool": 106,
+    "tool": 138,
     "out": 0.425,
     "deep": 0.445,
     "wall": 0.395,
@@ -980,7 +984,7 @@
       1.075,
       0.725
      ],
-     "minutes": 34.662682470136104,
+     "minutes": 37.92821331478509,
      "changes": 8,
      "tools": [
       211,
@@ -990,7 +994,7 @@
       11,
       149,
       16,
-      106
+      138
      ],
      "ok": true,
      "errors": [],
@@ -1122,7 +1126,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 38.36465090318185,
+     "minutes": 41.63018174783083,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1132,7 +1136,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 34.662682470136104,
+     "minutes": 37.92821331478509,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1175,12 +1179,12 @@
    0.2,
    "0.2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ],
-  "106": [
-   0.10938,
-   "7/64 end mill, 2 flute, carbide, sim tool"
+  "138": [
+   0.09843,
+   "2.5 mm end mill, carbide, sim tool"
   ]
  },
- "made_text": "d94116e3573e3e83760df6ce0e819bf328165b376b6284630a3bd130e986a5f9",
+ "made_text": "cc8b4d735adbcc05cc9f90227b3e9add1092fe27a9b594ce2384a0d9b7efc938",
  "title": "Gear rack with holes to screw it on; its ends meet the next rack tooth for tooth",
  "example": true
 }

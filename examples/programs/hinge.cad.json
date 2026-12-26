@@ -544,8 +544,51 @@
     "holding": 1
    },
    {
-    "key": "edge",
+    "key": "edge wide",
     "title": "FINISH THE OUTLINE 40.00 \u00d7 46.00",
+    "kind": "edge",
+    "n": 1,
+    "z": -0.4924409488188976,
+    "tool": 7,
+    "rpm": 3750,
+    "feed": 37.5,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     3750,
+     37.5
+    ],
+    "choices": [
+     4,
+     5,
+     6,
+     7,
+     17,
+     114,
+     115,
+     116,
+     147,
+     148,
+     149,
+     150,
+     151
+    ],
+    "options": [
+     7,
+     151,
+     116,
+     6,
+     150
+    ],
+    "notes": [
+     "all but what is too narrow for it: T145 cuts that"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "edge",
+    "title": "FINISH THE OUTLINE 40.00 \u00d7 46.00, ONLY NARROW PLACES",
     "kind": "edge",
     "n": 1,
     "z": -0.4924409488188976,
@@ -634,6 +677,7 @@
      110
     ],
     "notes": [
+     "only where the bigger one can't get",
      "light, quick cuts: 12.51 deep and 1.12 from the side. Its edges must be that long"
     ],
     "holding": 1
@@ -1569,7 +1613,7 @@
       2.04724,
       0.75984
      ],
-     "minutes": 5.926937693500593,
+     "minutes": 5.415993613798103,
      "changes": 9,
      "tools": [
       218,
@@ -2207,7 +2251,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 16.25566328136804,
+     "minutes": 15.74471920166555,
      "why": "",
      "words": "Begun from its top, turned 2 times, all of it made"
     },
@@ -2217,7 +2261,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 5.926937693500593,
+     "minutes": 5.415993613798103,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2289,7 +2333,7 @@
    "6 mm H7 reamer, sim tool"
   ]
  },
- "made_text": "2ab4b71cf1f7f98703c0510000c95d7c9cb11ef1cef818b939769086bc8acfe8",
+ "made_text": "979b6f67ca8de608a9a27931672f16f87dcac3aa2a1de4238f971bf2ec0ce305",
  "title": "Hinge from solid metal: two leaves that go into one another, for a pin of a usual size, with sunk screws",
  "example": true
 }

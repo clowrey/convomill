@@ -3288,23 +3288,48 @@
     "holding": 2
    },
    {
+    "key": "-Z pilot 0.6563 0.748",
+    "title": "PILOT DRILL 16.67 FOR 19.00",
+    "kind": "drill",
+    "n": 15,
+    "z": -0.31496062992126017,
+    "tool": 341,
+    "rpm": 1150,
+    "feed": 11.5,
+    "skip": false,
+    "must": false,
+    "group": "drill",
+    "plan": [
+     1150,
+     11.5
+    ],
+    "choices": [
+     341
+    ],
+    "options": [
+     341
+    ],
+    "notes": [],
+    "holding": 2
+   },
+   {
     "key": "-Z bore 0.748",
     "title": "BORE 19.00",
     "kind": "bore",
     "n": 15,
     "z": -0.31496062992126017,
-    "tool": 6,
+    "tool": 9,
     "size": [
      0.74803
     ],
     "rpm": 3750,
-    "feed": 39.5,
+    "feed": 56.5,
     "skip": false,
     "must": false,
     "group": "bore",
     "plan": [
      3750,
-     39.5
+     56.5
     ],
     "choices": [
      1,
@@ -3360,7 +3385,7 @@
      154
     ],
     "options": [
-     6
+     9
     ],
     "notes": [],
     "holding": 2
@@ -3438,6 +3463,20 @@
     "out": 0.4831,
     "deep": 0.6893,
     "wall": 0.4531,
+    "say": ""
+   },
+   {
+    "tool": 341,
+    "out": 0.345,
+    "deep": 0.5512,
+    "wall": 0.315,
+    "say": ""
+   },
+   {
+    "tool": 9,
+    "out": 0.345,
+    "deep": 0.5512,
+    "wall": 0.315,
     "say": ""
    }
   ],
@@ -3654,11 +3693,13 @@
       3.0315,
       0.66929
      ],
-     "minutes": 13.270888024376012,
-     "changes": 2,
+     "minutes": 7.198889520503653,
+     "changes": 4,
      "tools": [
       214,
-      6
+      6,
+      341,
+      9
      ],
      "ok": true,
      "errors": [],
@@ -3672,7 +3713,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 21.070963585587876,
+     "minutes": 14.998965081715518,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -3735,9 +3776,17 @@
   "6": [
    0.4375,
    "7/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  ],
+  "341": [
+   0.65625,
+   "[DRILL 118] 21/32 drill, sim tool"
+  ],
+  "9": [
+   0.625,
+   "5/8 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ]
  },
- "made_text": "bff8a6af66b991ab52d5be3b20f9acbbd998ba47c208003c56a1153bb01bfe35",
+ "made_text": "843d0640569e7b112c404b27a1138e6ab4ac78b1a88977b106388522f168e4e0",
  "title": "Holder for round cells or tubes: 18650, 21700 and others in rows or like honeycomb, with slots for the links and holes for its posts",
  "example": true
 }

@@ -1790,7 +1790,7 @@
       1.31679,
       2.1
      ],
-     "minutes": 12.547110508101403,
+     "minutes": 11.751500986249836,
      "changes": 7,
      "tools": [
       217,
@@ -2009,7 +2009,7 @@
       2,
       2
      ],
-     "minutes": 2.8597105815159884,
+     "minutes": 2.1949115677106734,
      "changes": 3,
      "tools": [
       214,
@@ -2100,7 +2100,7 @@
       1.31679,
       2.05
      ],
-     "minutes": 6.316817875658191,
+     "minutes": 5.837484286190943,
      "changes": 5,
      "tools": [
       217,
@@ -2238,7 +2238,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 26.000264409617728,
+     "minutes": 24.060522284493597,
      "why": "",
      "words": "Begun from its top, turned 2 times, all of it made"
     },
@@ -2248,7 +2248,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 12.547110508101403,
+     "minutes": 11.751500986249836,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2332,7 +2332,7 @@
    "[CHAMFER 90] 1/8 90-deg spot drill, sim tool"
   ]
  },
- "made_text": "e6e14166b937223fd5fd688d190f5df3a07cacb8e140addeb68ad61411375973",
+ "made_text": "f705ce6494cc73b55ba412106daf1f048a679bcc10262bce51f6064c18d491e0",
  "title": "Rigid shaft coupling: joins two shafts from 1/4 to 1-1/2 in or 6 to 40 mm, also of two sizes. Clamping, or with set screws",
  "example": true
 }
