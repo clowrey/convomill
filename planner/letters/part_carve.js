@@ -8,6 +8,7 @@
 // every corner and out again, and the points at a distance d from the outline are on the way to it. No page here.
 import { boxTree, distance, inBoxes, withBox, least as leastOf, most as mostOf } from '../pockets/part_offset.js';
 import { clearPath, checkPath, follow } from '../pockets/part_pockets.js';
+import { wayDone } from '../part_tally.js';
 
 const TAU = 2 * Math.PI, HOP = 0.05, NEAR = 0.02;      // (as in part_engrave.js: how high it goes from stroke to stroke, and from where at feed)
 const FINE = 2.5e-4;                // how far a straight move may be from the middle line
@@ -299,7 +300,7 @@ function wayOf(strokes, lines, o) {
   for (let k = 1; k <= layers; k++) { const cut = o.z - o.pass * (k - 1); inTurn(strokes.flatMap((l) => deeper(l, cut, k === layers ? -Infinity : o.z - o.pass * k)), cut, false, 0); }
   inTurn(lines, o.z, true, 0.05);
   moves.push({ g: 0, z: o.clear });
-  return { path: moves, layers, why };
+  return { path: wayDone(moves), layers, why };
 }
 
 /** a last look at a finished way: throws when the tool would cut over the outline, or not at feed. t: {slope, tip} */

@@ -26,6 +26,7 @@ import { cleanFree, freeFor } from './holding/part_free.js';
 import { cleanNest } from './several-parts/part_nest.js';
 import { Shelf, Sum } from './part_shelf.js';
 import { levelOf } from './other-ways/part_cost.js';
+import { planDone } from './part_tally.js';
 
 const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ORIGIN = { model: 'X0 Y0 Z0 at the model\'s own zero', corner: 'X0 Y0 at the left front corner, Z0 on top', center: 'X0 Y0 in the middle, Z0 on top' };
@@ -323,6 +324,7 @@ export function planPart(res, setup, bounds, tools, cam, workpiece, say = () => 
   const plan = roundClamps((q) => planHoles({ ...found, holes: q.holes }, table, { ...opts, marks: q.marks, over: q.over, lost: q.lost, blocked: q.blocked }), { holes: found.holes, marks, over: cam.over, guard, stock: now, box: opts.outline ? opts.outline.box : null, where: (h) => placeOf(h, mmSaid), half: cam.half || false });
   plan.warnings.push(...late);
   plan.errors.push(...engravedNowhere(res));
+  planDone(plan);
   say(0.92, 'Checking what is left');
   const round = outsideOf(res, setup, k, 0).outline;
   // (only when a side comes after this one, which has that metal to cut; the look at the whole piece finds it when none did)

@@ -129,7 +129,7 @@ function makeOne(part, o, say) {
   const block = o.block ? { ...o.block, estimated: false } : null;
   const ringed = cam.cutFree !== false && !cam.copies && setup === part.setups[0] && !mainSetups(part.setups)[1] && !(part.holding || []).some((h) => h.kind === 'vise' && h.setup === setup.name);
   // with cuts to leave out it is planned again, faster: the bar goes on from where it is
-  let from = 0, size = o.partial ? 0.6 : 0.97;
+  let from = 0, size = o.partial || o.few !== false ? 0.6 : 0.97;
   const tell = (share, words) => say(from + size * share, words);
   // (each half is planned by itself, and once more without any clamps where the second places are looked for: the bar goes on through all of it)
   let tools = named.tools;
@@ -183,7 +183,7 @@ function makeOne(part, o, say) {
     const b = budget(Number(o.few) > 1 ? Number(o.few) : cam.second ? SEARCH.second : SEARCH.all), written = (p) => writeProgram(p, part, setup, { ...cam, out: 'ngc' });
     const lazy = !cam.second && !cam.copies, again = (over, peek = null) => { try { return planWith({ ...cam, over, lazy, peek: lazy ? giveUp(peek) : null }, b.watch); } catch (e) { if (b.broke(e)) return null; if (e instanceof GivenUp) return { given: true }; throw e; } };
     const twinOf = (again) => (over, peek) => { const p = again(over, peek); if (p && !p.given) o.twin(saidOf(p, written), saidOf(planWith({ ...cam, over }, () => {}, 0, freshPart(part)), written)); return p; };
-    const trying = { change: cam.machine.change, machine: cam.machine, levels: named.levels, swap, strict: cam.machine.change < 0.3, bored: !o.way || o.way === 'few' || o.way === 'quick', say: () => say(0.97, 'Trying it with fewer tools'), last: o.last, clock: (p) => timed(p, written(p)) };
+    const trying = { change: cam.machine.change, machine: cam.machine, levels: named.levels, swap, strict: cam.machine.change < 0.3, bored: !o.way || o.way === 'few' || o.way === 'quick', say: (q, n) => say(from + size + (0.97 - from - size) * q, `Trying it with fewer tools, try ${n}`), last: o.last, clock: (p) => timed(p, written(p)) };
     // (how the planner would have it where a change costs nothing, and where it costs a lot)
     const offers = cam.second || cam.copies ? [] : [0, 4].map((k) => (over) => { try { return planWith({ ...cam, over, lazy, flat: true, machine: { ...cam.machine, change: Math.min(30, k * cam.machine.change) } }, b.watch); } catch (e) { if (b.broke(e)) return null; throw e; } });
     let r = fewerTools(plan, cam.over, { ...trying, offers, may: b.may, grow: () => b.grow(SEARCH.swap), again: o.twin ? twinOf(again) : again });

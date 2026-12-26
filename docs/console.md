@@ -175,7 +175,7 @@ homing, probing, a command just sent), while it is pressed, on the pages to move
 
 | Where | What | Its element in `page.html` |
 |---|---|---|
-| over every section | the steps of a part that is being begun, with Back and Next at the bottom; what is being made, step by step with ticks; what came of the last change; one line for what is wrong or not made yet (a press leads to 1 Part) | `begin`, `begin-foot`, `doing`, `made`, `said` |
+| over every section | the steps of a part that is being begun, with Back and Next at the bottom; what is being made, step by step with ticks, how far it is, and how many moves, cuts and plans were worked out so far (`planner/part_tally.js`); what came of the last change; one line for what is wrong or not made yet (a press leads to 1 Part) | `begin`, `begin-foot`, `doing`, `made`, `said` |
 | New part | what there is to begin from; the last look before it is made, and what the assistant is told besides the words | `new`, `begin-in` |
 | 1 Part | a plate with several parts; the part with its check; block, material and how it is held; the piece of the shelf it is best cut from; sizes; how many; the parts in one file; the assistant's box, for changing this part; Python | `nest`, `card`, `block`, `shelf-piece`, `foreign`, `sizes`, `copies`, `bodies`, `ai-log`, `b-python`, `ai-form` |
 | 2 Cuts | the tools it takes, each with its cuts at a press; ways to make it; what would be quicker; how a whole part is held; how it is cut, under its holdings; sizes that must be right; sides (of programs that were made one for each side); how it is held (a line, changed in 1 Part); tools for this job | `cut-tools`, `ways`, `hints`, `holds`, `cuts`, `tight`, `sides`, `held`, `job` |

@@ -88,11 +88,15 @@ export function waysOf(part, o, made, tell = () => {}, make = makeProgram, money
 }
 
 /** For a shop that chooses by cost: the way that costs least, out of all that are worked out: what makeProgram() gave for it, with way: which one it is; made itself when that is it, when a way was picked by
- *  somebody (o.way), or when not all of the money is known. The same part, tools and prices give the same one */
+ *  somebody (o.way), or when not all of the money is known. The same part, tools and prices give the same one.
+ *  say(share, words): how far this is, from 0 to 1 */
 export function cheapestOf(part, o, made, make, money, say = () => {}) {
   if (!money || !made.ok || o.way || o.nest) return made;
+  // (each other way is planned as long as the first one was: how far it is goes on within each)
   let n = 0;
-  const most = waysToTry(made, o).length, rows = waysOf(part, o, made, () => { n += 1; say(0.9 + 0.1 * n / Math.max(1, most), 'Looking for what costs least'); }, make, money), mine = rows.find((r) => r.mine);
+  const most = waysToTry(made, o).length, at = (share) => { if (n < most) say((n + share) / most, `Looking for what costs least, ${n + 1} of ${most}`); };
+  at(0);
+  const rows = waysOf(part, o, made, () => { n += 1; at(0); }, (p, q) => make(p, q, at), money), mine = rows.find((r) => r.mine);
   if (!mine || rows.some((r) => !r.money)) return made;
   const best = rows.filter((r) => !told(mine.job, r.job).worse).reduce((a, b) => (cheaper(b, a) ? b : a), mine);          // (never one that is less good for it: that is somebody's choice)
   return best === mine ? made : { ...best.made, way: best.way };

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createPage } from '../helpers/fake_page.mjs';
 import { stepOf, lineFor, createTop, NOT_YET } from '../../page/next_sections.js';
-import { stepsWith, nameOf, createDoing } from '../../page/next_doing.js';
+import { stepsWith, nameOf, createDoing, farther, figuresOf } from '../../page/next_doing.js';
 import { moveAt, onLevel } from '../../planner/read-program/next_pick.js';
 import { startLogin } from '../../page/login.js';
 
@@ -118,6 +118,72 @@ test('what is being made: the seconds, a button to stop, and gone when it is don
   assert.equal($('doing').querySelectorAll('li').length, 0);
   doing.show(null);
   assert.deepEqual([$('doing').hidden, beat], [true, null]);
+});
+
+test('what is being made: how far it is never goes back, and what was worked out stands there in numbers', () => {
+  const { doc, $ } = page(), el = (tag, cls = '', text = '') => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const doing = createDoing($('doing'), { el, now: () => 0, every: () => 1, stop: () => {} }), one = (cls) => $('doing').querySelector(`.${cls}`), nums = () => one('nums').children.map((q) => q.textContent.trim());
+  let far = null;
+  const say = (words, share, count) => { if (share !== undefined) far = farther(far, share, words, count); doing.show({ job: 'a', title: 'Making it', words, far }); };
+  // (nothing is known yet of how far it is: no number for that is made up)
+  say('Loading Python, 30 %');
+  assert.deepEqual([one('bar1').hidden, one('pct').hidden, one('nums').hidden, $('doing').querySelector('.now').textContent], [true, true, true, 'Loading Python, 30 %']);
+  const count = { job: 1, moves: 12430, cuts: 9, plans: 1, side: 1, sides: 3 };
+  say('Planning its pockets, 3 of 12', 0.31, count);
+  assert.deepEqual([one('bar1').hidden, one('pct').textContent, one('bar1').children[0].style.width, $('doing').querySelector('.now').textContent], [false, '31 %', '31%', 'Planning its pockets, 3 of 12']);
+  assert.deepEqual(nums(), ['12,430 moves', '9 cuts', '1 plan', 'side 1 of 3']);
+  const row = $('doing').querySelector('.now');
+  say('Planning its pockets, 4 of 12', 0.2, { ...count, moves: 12431, side: 2 });
+  assert.equal($('doing').querySelector('.now'), row, 'the same step: only its number is another one');
+  assert.deepEqual([one('pct').textContent, row.textContent, nums()[0], nums()[3]], ['31 %', 'Planning its pockets, 4 of 12', '12,431 moves', 'side 2 of 3']);
+  // the next job for the same program counts from nothing, and what it is called is another title with no share of its own
+  say('Looking for what costs least', 0.9, { job: 2, moves: 69, cuts: 1, plans: 1, side: 0, sides: 0 });
+  assert.deepEqual(nums(), ['12,500 moves', '10 cuts', '2 plans', '']);
+  doing.show({ job: 'a', title: 'Loading the program', words: '' });
+  assert.deepEqual([one('pct').textContent, nums()[0]], ['90 %', '12,500 moves']);
+  // what changes all the time is not read out
+  for (const q of ['bar1', 'nums', 'pct', 'dim']) assert.equal(one(q).getAttribute('aria-hidden'), 'true', q);
+  assert.equal(row.children[0].getAttribute('aria-hidden'), 'true');
+  // another program begins at nothing
+  doing.show({ job: 'b', title: 'Making it', words: '' });
+  assert.deepEqual([one('bar1').hidden, one('nums').hidden], [true, true]);
+  assert.deepEqual([figuresOf(null), nameOf('Trying it with fewer tools, try 12'), nameOf('Planning its pockets, 3 of 12')], [[], 'Trying it with fewer tools', 'Planning its pockets']);
+});
+
+test('what is being made: the sides are told once, not again for each other way to hold it', () => {
+  const { doc, $ } = page(), el = (tag, cls = '', text = '') => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const doing = createDoing($('doing'), { el, now: () => 0, every: () => 1, stop: () => {} });
+  const side = (job, n, sides, moves) => { doing.show({ job: 'a', title: 'Making it', words: 'Planning its edges', far: { share: 0.5, words: '', count: { job, moves, cuts: 1, plans: 1, side: n, sides } } }); return $('doing').querySelector('.nums').children.map((q) => q.textContent.trim()).at(-1); };
+  assert.deepEqual([side(1, 0, 0, 1), side(1, 1, 2, 2), side(1, 2, 2, 3), side(1, 2, 2, 4)], ['', 'side 1 of 2', 'side 2 of 2', 'side 2 of 2']);
+  assert.deepEqual([side(1, 1, 2, 5), side(1, 2, 2, 6), side(2, 0, 0, 1), side(2, 1, 3, 2)], ['', '', '', '']);
+  assert.match($('doing').textContent, /8 moves/);
+  doing.show({ job: 'b', title: 'Making it', words: '' });
+  assert.equal($('doing').querySelector('.nums').children.length, 0);
+});
+test('what is being made: the box has its whole room at once, and nothing in it takes a line away or adds one', () => {
+  const { doc, $ } = page(), el = (tag, cls = '', text = '') => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const doing = createDoing($('doing'), { el, now: () => 0, every: () => 1, stop: () => {} }), lines = () => $('doing').querySelectorAll('li').map((q) => q.textContent), stop = () => $('doing').querySelector('button'), long = () => $('doing').classList.contains('long');
+  let stopped = 0;
+  const what = (words, more = {}) => ({ job: 'a', title: 'Making the program', words, buttons: [['Stop', '', () => { stopped += 1; }]], ...more });
+  doing.show(what('', { title: 'Reading the drawing', job: 'r' }));
+  assert.equal(long(), false, 'what is done in a moment needs no room for steps');
+  doing.show(what(''));
+  assert.equal(long(), true);
+  for (const s of ['One', 'Two', 'Three']) doing.show(what(s));
+  assert.deepEqual(lines(), ['One', 'Two', 'Three']);
+  for (const s of ['Four', 'Five', 'Six']) { doing.show(what(s)); assert.equal(lines().length, 3); }
+  assert.deepEqual(lines(), ['4 more', 'Five', 'Six']);
+  // no Stop from here on: its place stays, and it can't be pressed
+  doing.show(what('', { title: 'Loading the program', buttons: [] }));
+  assert.deepEqual([long(), stop().style.visibility, stop().disabled], [true, 'hidden', true]);
+  stop().click();
+  assert.equal(stopped, 0);
+  doing.show(what('One', { job: 'b' }));
+  stop().click();
+  assert.deepEqual([stop().style.visibility || '', stopped], ['', 1]);
+  // the next one has none of it, and what it says beside takes the room of the steps
+  doing.show({ job: 'c', title: 'Making it', words: 'Loading Python, 30 %', more: 'Only the first part takes this long' });
+  assert.deepEqual([stop(), $('doing').querySelector('.room .dim').textContent, $('doing').querySelector('.extras').children.length], [null, 'Only the first part takes this long', 0]);
 });
 
 test('a place in the view: the hole, the floor and the wall of a pocket, the last cut of two, nothing beside them', () => {

@@ -23,6 +23,7 @@ Finds what has to be cut, chooses the tools, and writes the program. Nothing her
 | [usual.js](usual.js) | what counts until somebody has said something else |
 | [length.js](length.js) | how long two or three numbers at right angles are, quicker |
 | [part_effort.js](part_effort.js) | how long it may look for something better |
+| [part_tally.js](part_tally.js) | how many moves, cuts and plans were worked out so far, for whoever waits |
 | [part_shelf.js](part_shelf.js) | keeps what was worked out, so that the next time is quicker |
 
 **Folders**

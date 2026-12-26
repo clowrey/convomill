@@ -18,7 +18,7 @@ import { createPart } from './part-engine/part.js';
 import { createProg2 } from './program/prog2.js';
 import { createGcodeText } from './program/gcode_text.js';
 import { madeJust } from './cuts/next_ways.js';
-import { needAway, makeAway, neededAway, cheapestAway, sidesAway, leftAway, whenLong, restNow } from '../planner/background/make_away.js';
+import { needAway, makeAway, bestAway, sidesAway, leftAway, whenLong, restNow } from '../planner/background/make_away.js';
 import { createSides } from './part/next_sides.js';
 import { createBodies } from './new-part/next_bodies.js';
 import { sideSaid, mainSetups, sideOf } from '../planner/sides/part_sides.js';
@@ -103,7 +103,7 @@ import { typesSpace } from '../simulator/simspeed.js';
 import { installDragScroll } from './dragscroll.js';
 import { startHelp } from './help/next_help.js';
 import { createTop, lineFor, NOT_YET } from './next_sections.js';
-import { createDoing, stopSaid } from './next_doing.js';
+import { createDoing, farther, stopSaid } from './next_doing.js';
 import { inPlain } from './plain_texts.js';
 import { createKeys, overWords } from './assistant/next_keys.js';
 import { createTalk } from './assistant/next_talk.js';
@@ -1091,7 +1091,7 @@ async function planFor(r, o, far, live) {
   if (o.piece || o.setup && o.setup !== r.setups[0].name || (old && (!drawing || drawing.name))) return makeAway(r, o, far, live);
   // (with choices for its cuts the same side stays first: they are named by it)
   const w = wholeNow(), taken = w && w.ways.find((q) => q.taken), begin = o.begin || (taken && Object.keys(o.over || {}).length && taken.id) || '';
-  const own = { ...o, ...(begin ? { begin } : {}) }, money = toolMoney.byCost && !o.way ? toolMoney.ways(o.material) : null, made = await neededAway(r, { ...own, show: true, clock: true }, far, live), best = money && made && made.ok ? await cheapestAway(r, own, made, true, money, far, live) : made;
+  const own = { ...o, ...(begin ? { begin } : {}) }, best = await bestAway(r, own, toolMoney.byCost && !o.way ? toolMoney.ways(o.material) : null, far, live);
   if (best) madeJust(r, own, best);
   return best;
 }
@@ -1398,11 +1398,11 @@ const sayDrawing = (d, busy, errors = []) => { d.busy = busy; d.errors = errors;
   // (a new part goes to the step where it is made, or where something has to be put right)
   if (begun.on && d === drawing && !d.compare) { if (/^(Making|Loading) /.test(busy)) begun.to(3, true); else if (errors.length && begun.step === 3) begun.to((d.plate && lacking(d).length) || (d.python !== undefined && !d.raw) ? 1 : errors.some((x) => /size of the block|clamps|machine reaches|vise/.test(x)) ? 2 : 3); }
   renderCard(); cuts.render(); sizes.render(); renderDock(state); };
-/** how far the planning is, on the card: {share, words} */
-const howFar = (d) => (share, words, more) => {
+/** how far the planning is, on the card: farther()'s */
+const howFar = (d) => (share, words, more, count) => {
   if (d !== drawing || !d.busy) return;
   if (more && more.first) showFirst(d, more.first);
-  d.far = { share: Math.max(share, d.far ? d.far.share : 0), words };
+  d.far = farther(d.far, share, words, count);
   renderDoing();
 };
 /** the first holding of a part as it is planned, while the others are still worked on */
@@ -3068,7 +3068,7 @@ function renderHints() {
 /** what is said in every section: what is being made, and in one line what is wrong or not made yet. A press on that leads to where it is said in full */
 let cardWrong = [], cardWarned = [], saidKey = '';
 function renderDoing() {
-  const d = drawing, job = d && d.busy ? { job: d, title: d.busy, words: d.far ? d.far.words : engineSays, buttons: [], ...(engineSays && !d.far ? { more: 'Only the first part takes this long. Tools and handbook can be opened meanwhile' } : {}) } : null;
+  const d = drawing, job = d && d.busy ? { job: d, title: d.busy, words: d.far ? d.far.words : engineSays, far: d.far, buttons: [], ...(engineSays && !d.far ? { more: 'Only the first part takes this long. Tools and handbook can be opened meanwhile' } : {}) } : null;
   if (job) {
     if (!d.model && d.busy !== 'Loading the program') {
       // (a flat drawing goes back to what was asked: a copy of it, so that what is being made ends)

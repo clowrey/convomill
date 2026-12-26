@@ -528,7 +528,7 @@ export function planHoles(found, tools, opts) {
   const ids = new Set();
   for (const [i, p] of (opts.pockets || []).entries()) {
     if (vees && vees.floors.has(p)) continue;
-    say(0.16 + 0.12 * i / opts.pockets.length, 'Planning its pockets');
+    say(0.16 + 0.12 * i / opts.pockets.length, `Planning its pockets${opts.pockets.length > 1 ? `, ${i + 1} of ${opts.pockets.length}` : ''}`);
     let id = `${dia((p.box.x0 + p.box.x1) / 2)} ${dia((p.box.y0 + p.box.y1) / 2)} ${dia(-p.z)}`;
     for (let n = 2; ids.has(id); n++) id = `${id.split('#')[0]}#${n}`;          // two round the same middle
     ids.add(id);

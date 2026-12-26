@@ -13,6 +13,7 @@ import { distance, withBox, least, most } from '../pockets/part_offset.js';
 import { outOf } from '../outside/part_outline.js';
 import { neckOf } from '../tools/part_reach.js';
 import { exact } from '../part_shelf.js';
+import { wayDone } from '../part_tally.js';
 
 const E = 1e-3, SAME = 1.5e-3;      // beside a face, and what counts as the same place
 const LEAST = 0.008, LOW = 0.028;   // what hangs over by less is no slot, and none is lower
@@ -402,6 +403,7 @@ function wayOf(res, v, q, c, w, o) {
     to(first.s, w.lines[0]);                          // up again where it came down: its last line is under the ledge
   }
   path.push({ g: 0, z: o.clear });
+  wayDone(path);
 
   // once more, all of it: against the finished part, against what still stands, and against clamps and jaws
   const cutAt = [];

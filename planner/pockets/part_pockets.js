@@ -5,6 +5,7 @@ import { skinOf, heightsAt } from '../holes/part_holes.js';
 import { distances } from '../surfaces/part_surface.js';
 import { at, lengthOf, heading, part, isArc, withBox, distance, offsetLoops, nearestOn, nearestOnLoop, startAt, flipLoop, circle, joinUp, traceLoops, DRAWN, boxTree, nearIndex, inBoxes, flip, least as leastOf, most as mostOf, within, justOver } from './part_offset.js';
 import { spend } from '../part_effort.js';
+import { moved } from '../part_tally.js';
 import { exact } from '../part_shelf.js';
 import { hypot, hypot3 } from '../length.js';
 
@@ -893,16 +894,16 @@ export function quarters(s, h, a, k = 1) {
 export function pen(moves) {
   const go = {
     pos: null, z: null,
-    up(z) { moves.push({ g: 0, z }); go.z = z; },
-    over(x, y) { moves.push({ g: 0, x, y }); go.pos = [x, y]; },
-    line(x, y, f, z) { moves.push({ g: 1, x, y, f, ...(z === undefined ? {} : { z }) }); go.pos = [x, y]; if (z !== undefined) go.z = z; },
-    down(z, f = 'down') { moves.push({ g: 1, z, f }); go.z = z; },
+    up(z) { moved(); moves.push({ g: 0, z }); go.z = z; },
+    over(x, y) { moved(); moves.push({ g: 0, x, y }); go.pos = [x, y]; },
+    line(x, y, f, z) { moved(); moves.push({ g: 1, x, y, f, ...(z === undefined ? {} : { z }) }); go.pos = [x, y]; if (z !== undefined) go.z = z; },
+    down(z, f = 'down') { moved(); moves.push({ g: 1, z, f }); go.z = z; },
     /** along a piece, ending at height z */
     along(e, f, z) {
       if (isArc(e) && Math.abs(e.sw) > Math.PI * 0.999) { const m = z === undefined ? undefined : (go.z + z) / 2; go.along(part(e, 0, 0.5), f, m); go.along(part(e, 0.5, 1), f, z); return; }
       const q = at(e, 1);
       // an arc of a hair's radius or length is nothing once its numbers are rounded, or comes out as a full turn: straight on
-      if (isArc(e) && e.r > 1e-3 && lengthOf(e) > 3e-4) { moves.push({ g: e.sw > 0 ? 3 : 2, x: q[0], y: q[1], cx: e.cx, cy: e.cy, f, ...(z === undefined ? {} : { z }) }); go.pos = q; if (z !== undefined) go.z = z; }
+      if (isArc(e) && e.r > 1e-3 && lengthOf(e) > 3e-4) { moved(); moves.push({ g: e.sw > 0 ? 3 : 2, x: q[0], y: q[1], cx: e.cx, cy: e.cy, f, ...(z === undefined ? {} : { z }) }); go.pos = q; if (z !== undefined) go.z = z; }
       else go.line(q[0], q[1], f, z);
     },
   };

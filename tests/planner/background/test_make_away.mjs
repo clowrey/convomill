@@ -33,6 +33,15 @@ test('a long planning says so once, and its worker ends when it is asked to; a s
   made[1].answer();
   await next;
 });
+test('what the worker has counted comes with how far it is, each job by its own number', async () => {
+  const heard = [], tell = (...q) => heard.push(q), w = () => made.at(-1), job = makeAway({}, {}, tell);
+  await soon(20);
+  const id = w().got.at(-1).id;
+  w().onmessage({ data: { id, share: 0.3, words: 'Planning its edges', count: { moves: 7, cuts: 2, plans: 1, side: 1, sides: 2 } } });
+  w().answer();
+  await job;
+  assert.deepEqual(heard, [[0.3, 'Planning its edges', undefined, { job: id, moves: 7, cuts: 2, plans: 1, side: 1, sides: 2 }]]);
+});
 test('after a long one it ends by itself, too', async () => {
   const long = makeAway({}, {});
   await soon(LONG_MS + 200);

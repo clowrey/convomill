@@ -10,7 +10,7 @@ import { createPrice, costOf } from '../../../page/money/next_price.js';
 import { timesOf } from '../../../planner/other-ways/part_fewer.js';
 import { PART } from '../../helpers/cuts_page.mjs';
 import { createPage } from '../../helpers/fake_page.mjs';
-import { cheapestAway } from '../../../planner/background/make_away.js';
+import { bestAway, cheapestAway } from '../../../planner/background/make_away.js';
 import { createWear } from '../../../page/tools/next_wear.js';
 import { createRuns } from '../../../page/run/next_runs.js';
 
@@ -149,6 +149,28 @@ test('each way has its money, the cheapest is called so when it is not the quick
   assert.ok(waysOf(part, wish, made, () => {}, makeProgram, { ...money, rates: {} }).every((r) => !r.money && !r.cheap));
   assert.equal(moneyFor(b, undefined, 'aluminum', numbers), null);
   assert.ok(!JSON.stringify([best.program, best.list, best.warnings]).includes('5000'));
+});
+
+test('how far it is, for a shop that chooses by cost: the first program has its part of the bar, each other way its own, and it is said from the beginning', async () => {
+  const { makeNeeded } = await import('../../../planner/sides/part_whole.js'), said = [], money = moneyFor(shop((t) => (/end mill/.test(t.comment) ? 5000 : 1)), 10, 'aluminum', numbers);
+  const best = await bestAway(PART('gauge'), wish, money, (share, words, _more, count) => said.push([share, words, count.job]));
+  assert.ok(best.ok);
+  const cost = said.filter(([, words]) => /^Looking for what costs least/.test(words)), first = said.slice(0, said.indexOf(cost[0]));
+  assert.ok(first.length > 3 && first.every(([share]) => share <= 0.3) && first.at(-1)[0] > 0.2, JSON.stringify(first.at(-1)));
+  const most = Number(cost[0][1].match(/, 1 of (\d+)$/)[1]);
+  assert.deepEqual([cost[0][0], cost.every(([share, , job]) => share >= 0.3 && share <= 1 && job === cost[0][2])], [0.3, true]);
+  assert.ok(most > 1);
+  for (let n = 0; n < most; n++) {
+    const its = cost.filter(([, words]) => words.endsWith(`, ${n + 1} of ${most}`));
+    // (within each way it goes on, too: not only when one is done)
+    assert.ok(its.length > 3 && its.every(([share]) => share >= 0.3 + 0.7 * n / most - 1e-9 && share <= 0.3 + 0.7 * (n + 1) / most + 1e-9), `${n} ${its.length}`);
+  }
+  // the same program as before anybody asked how far it is, and without prices all of the bar is the first one's
+  const plain = makeNeeded(PART('gauge'), { ...wish, show: true, clock: true });
+  assert.equal(best.program, (cheapestOf(PART('gauge'), wish, plain, makeNeeded, money)).program);
+  said.length = 0;
+  assert.equal((await bestAway(PART('gauge'), wish, null, (share, words) => said.push([share, words]))).program, plain.program);
+  assert.ok(said.at(-1)[0] > 0.6 && said.every(([, words]) => !/costs/.test(words)));
 });
 
 // ---------------------------------------------------------------- on the page

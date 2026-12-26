@@ -2,7 +2,7 @@
    green cuts metal, red stops, amber is what you picked or what needs you. */
 :root {
   --bg: #0f1012; --panel: #18191c; --raise: #232529; --line: #303238; --text: #ecebe6; --dim: #9b9da5;
-  --go: #2f9e5b; --stop: #dc3d43; --sel: #fbbf24; --bad: #ff9a94;
+  --go: #2f9e5b; --stop: #dc3d43; --sel: #fbbf24; --work: #5cc3ff; --bad: #ff9a94;
   --sans: "Segoe UI Variable Text", "Segoe UI", Inter, Roboto, "DejaVu Sans", sans-serif;
   --mono: "Cascadia Mono", "DejaVu Sans Mono", Consolas, monospace;
   --pw: 480px; font-size: 15px; color-scheme: dark;
