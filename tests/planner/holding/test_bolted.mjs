@@ -156,6 +156,11 @@ test('the plate as a part of its own, in its units, with the T-slots of the tabl
   // no screw is so long that it stands on the bottom of its thread
   for (const mm of [false, true]) for (const q of planBolts(res, setup, piece, { mm })) for (const b of q.bolts) { const { long } = screwLong(q, b), in1 = long - b.t - (b.z - q.pad.z); assert.ok(in1 >= 0.7 * b.d - 1e-6 && in1 < q.pad.z - q.plate.min[2] - 0.05, `${b.screw} ${long}`); }
   assert.deepEqual([cleanVise({ slots: 2.5 }).slots, cleanVise({}).slots], [2.5, undefined]);
+  // nobody has said it: a usual table, whose slots run from left to right, so the bolts at one end stand over each other in Y. The same table in mm
+  for (const [mm, line] of [[false, /^slots = 3\.75 /m], [true, /^slots = 95\.25 /m]]) {
+    const { res, setup, piece } = turned(), [b] = planBolts(res, setup, piece, { open: 2 });
+    assert.match(plateScript({ ...b, metric: mm }).python, line);
+  }
 });
 
 test('by itself: only where vise and soft jaws leave something; what they hold well stays as it is', () => {

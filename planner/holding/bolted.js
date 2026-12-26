@@ -16,6 +16,7 @@
 //   boltWords(shape, len)  -> how it is held, what to get ready, what to do, in words
 //   boltBoxes(shape)       -> what the 3D view draws: [{lo, hi, tone, mesh, off: true: it is off while the part comes and goes}]
 //   plateScript(shape, o)  -> the plate as a part of its own, in Python, for a program of its own: {python, units}
+import { usual } from '../usual.js';
 import { viewOf, follow } from '../pockets/part_pockets.js';
 import { setupFrame } from '../part_geom.js';
 import { ROOM } from './part_clamps.js';
@@ -34,7 +35,7 @@ const CLOSE = 0.001;               // the spigot and the pins are so much smalle
 const PIN = 0.25;                  // the loose pins
 const k0 = (mm) => (mm ? 6.35 / 6 : 1);          // 6 mm ones
 const WALL = 0.03;                 // so much is left of the spigot round the thread in it
-const SLOTS = 3, SLOTS_MM = 100 / 25.4;          // the table's T-slots, one to the next, as long as nobody has said it
+const SLOTS = usual('table', 'slots');          // the table's T-slots, which run from left to right: one to the next, as long as nobody has said it
 const WIDE = 1.75;                 // a bore wider than this is held at its edge, by screws inside of it
 
 /** the round holes right through the part, whatever cut them: [{x, y, d}], in the program of `setup` */
@@ -151,7 +152,7 @@ export function planBolts(res, setup, piece, { mm = false, most = 4, side = 'bac
     if (finds.length < 2 && !edge) continue;
     const high = mm ? 5 / 25.4 : 0.1875, e = mm ? 10 / 25.4 : 0.5, over1 = (q) => up(q, e), H = over1(h + 1), far1 = edge ? Math.abs(back - c.y) + 0.75 : 0, y0 = c.y - (behind ? H / 2 : Math.max(H / 2, over1(far1))), H1 = (behind ? Math.max(H / 2, over1(far1)) : H / 2) + c.y - y0, bottom = v.bottom - (b0 ? (mm ? 25 / 25.4 : 1) - tall : mm ? 20 / 25.4 : 0.75);          // (with its spigot as thick as plate is sold)
     // (wider than the vise opens: bolts at its two ends, so far out that the cutters pass between them and the part, and that they are under no corner of its raw block)
-    const onTable = Math.min(over1(w + 1), H1) > open - 0.01, bolt = screws.find((q) => q.name === (mm ? 'M10x1.5' : '3/8-16')), away = Math.max(w / 2 + 1.3, c.x - piece.min[0] + 0.6, piece.max[0] - c.x + 0.6), W = over1(onTable ? 2 * away + 1 : w + 1), rows = rowsOf(H1, slots, mm);
+    const onTable = Math.min(over1(w + 1), H1) > open - 0.01, bolt = screws.find((q) => q.name === (mm ? 'M10x1.5' : '3/8-16')), away = Math.max(w / 2 + 1.3, c.x - piece.min[0] + 0.6, piece.max[0] - c.x + 0.6), W = over1(onTable ? 2 * away + 1 : w + 1), rows = rowsOf(H1, slots);
     const table = onTable ? [-away, away].flatMap((x) => (rows ? [-rows / 2, rows / 2] : [0]).map((y) => ({ x: c.x + x, y: y0 + H1 / 2 + y, d: bolt.d, od: bolt.od, high: bolt.t + bolt.high }))) : null;
     out.push({ bolts, finds, edge, pad: { ...pad, z: v.bottom, high }, relief: [], table, plate: { min: [c.x - W / 2, y0, bottom], max: [c.x + W / 2, y0 + H1, v.bottom - high] }, bore: b0 ? { x: b0.x, y: b0.y, d: b0.d } : null, thick, metric: mm });
   }
@@ -159,7 +160,7 @@ export function planBolts(res, setup, piece, { mm = false, most = 4, side = 'bac
 }
 
 /** how far apart the two rows of bolts for the table stand on a plate that is H deep: as many T-slots as go in it; 0: one row */
-const rowsOf = (H, slots, mm) => { const s = slots || (mm ? SLOTS_MM : SLOTS); return Math.max(0, Math.floor((H - 1) / s + 1e-6)) * s; };
+const rowsOf = (H, slots) => { const s = slots || SLOTS; return Math.max(0, Math.floor((H - 1) / s + 1e-6)) * s; };
 /** The thread for a screw in the plate, from the pad down: {drill, deep}. The drill's point stays in the plate */
 const threadIn = (s, b) => { const all = s.pad.z - s.plate.min[2], drill = Math.min(2 * b.d + 0.1, all - 0.3 * b.d - 0.06); return { drill, deep: drill - Math.max(0.08, 0.2 * b.d) }; };
 const LONG = [0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3], LONG_MM = [6, 8, 10, 12, 16, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70];
@@ -270,7 +271,7 @@ export function plateScript(s, { name = 'the part', slots = 0 } = {}) {
   say(`thick = ${n(all)}`, 'Plate, with its pad');
   say(`pad = ${n(pad.high)}`, 'Pad: how high it stands over the plate');
   if (spigot) { say(`spigot = ${n(spigot.d)}`, 'Spigot: a sliding fit in the bore'); say(`spigot_high = ${n(spigot.high)}`, 'Its height'); }
-  if (table) say(`slots = ${n(slots || (mm ? SLOTS_MM : SLOTS))}`, `T-slots of the table, from one to the next${slots ? '' : ': measure yours'}`);
+  if (table) say(`slots = ${n(slots || SLOTS)}`, `T-slots of the table, from one to the next${slots ? '' : ': measure yours'}`);
   say('');
   say(`part = Pos(${mx}, ${my}, -pad) * Box(long, wide, thick - pad, ${down})`);
   if (pad.rect) say(`part += Pos(${X((pad.rect[0] + pad.rect[2]) / 2)}, ${Y((pad.rect[1] + pad.rect[3]) / 2)}, -pad) * Box(${n(pad.rect[2] - pad.rect[0])}, ${n(pad.rect[3] - pad.rect[1])}, pad, ${up})`);

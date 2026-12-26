@@ -1,5 +1,6 @@
 // next_whole.js - what the page shows of a program for a whole part (part_whole.js): the ways to hold it, a heading for each holding in the list of cuts, the vise of this
 // shop, what is still to do before the start and at a turn, and its pages on the setup sheet. How it is drawn: next_stage.js and whole_view.js.
+import { usual } from '../../planner/usual.js';
 import { KINDS } from '../../planner/holding/vise_body.js';
 import { typedLength, clock } from '../../planner/read-program/next_steps.js';
 import { cleanVise, fitsBlock, TIPS } from '../../planner/holding/part_hold.js';
@@ -118,7 +119,7 @@ export function viseForm(ctx, done = () => {}) {
   type('Its jaws are wide', 'wide', saidLength(now.wide, mm));
   type('Their height over its bed', 'high', saidLength(now.high, mm));
   type('Your parallels, their heights', 'parallels', now.parallels.map((p) => saidLength(p, mm)).join(', '), mm ? '30, 35, 40' : '1 1/4, 1 1/2, 1 5/8');
-  type('T-slots of the table, one to the next', 'slots', now.slots ? saidLength(now.slots, mm) : '', 'not needed');
+  type('T-slots of the table, left to right: one to the next', 'slots', now.slots ? saidLength(now.slots, mm) : '', saidLength(usual('table', 'slots'), mm));
   form.fields = fields;            // (for the drawing over it: vise_picture.js)
   const oops = el('p', 'verdict bad'), b = el('button', 'solid', 'Keep it');
   oops.hidden = true;

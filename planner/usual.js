@@ -43,6 +43,9 @@ const TABLE = {
     "stock_mm": [[["bar", "aluminum", [1000, 50, 15]], ["bar", "aluminum", [1000, 80, 25]], ["bar", "aluminum", [1000, 100, 25]], ["bar", "aluminum", [500, 150, 25]], ["plate", "aluminum", [600, 300, 6]], ["plate", "aluminum", [600, 300, 12]], ["bar", "steel", [1000, 50, 12]], ["bar", "steel", [1000, 80, 12]], ["bar", "steel", [500, 100, 25]], ["bar", "plastic", [500, 100, 25]]],
       "millimetres: the same in metric sizes"]
   },
+  "table": {
+    "slots": [3.75, "inches from the middle of one T-slot to the next: five of them, which run from left to right along the whole of a 48 x 20 table, as on many mills with 40 x 20 of travel"]
+  },
   "flat": {
     "inch": ["1/4", "how thick a plate is whose drawing does not say it: the most usual for brackets and covers"],
     "mm": ["6", "the same, in millimetres"],
