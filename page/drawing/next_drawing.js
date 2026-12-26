@@ -107,7 +107,7 @@ export function createDrawing(ctx) {
     p.pictures.able(false);
     bar.append(...p.pictures.buttons);
     p.other = b('Measuring report', 'The same drawing with its sizes numbered, and a list with a column for what is measured', () => { p.report = !p.report; p.mode = ''; pick(p, ''); settings(p); work(p); });
-    b('Close', 'Back to the part', close, 'quiet');
+    b('Close', 'Back to the part', close, 'out');
     const body = el('div', 'drawing-in');
     p.set = el('div', 'drawing-set');
     p.paper = el('div', 'drawing-paper');

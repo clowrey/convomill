@@ -256,7 +256,7 @@ export function createNewPart({ box, bar, foot, more, ...ctx }) {
     // (at the last step the page's big button makes it, and no other one says the same beside it)
     const next = button(at.kind === 'like' && at.step === 2 ? 'Open it to change' : at.step === 3 ? '' : `Next: ${names[at.step].charAt(0).toLowerCase()}${names[at.step].slice(1)}`, () => to(at.step + 1), 'solid');
     next.disabled = !can;
-    foot.replaceChildren(button('Back', back, 'quiet'), el('span', 'grow'), ...(at.kind !== 'like' && at.step === 3 ? [] : [next]));
+    foot.replaceChildren(button('Back', back, 'out goes'), el('span', 'grow'), ...(at.kind !== 'like' && at.step === 3 ? [] : [next]));
   }
   return {
     open, is, to, back, end, cancel, render, follow,

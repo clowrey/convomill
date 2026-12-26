@@ -19,6 +19,10 @@ button.solid { background: var(--text); color: #17181a; border-color: var(--text
 button.danger, button.solid.danger { background: var(--stop); border-color: var(--stop); color: #fff; }
 .quiet { background: none; border-color: transparent; color: var(--dim); padding: 0 10px; }
 .quiet:hover { color: var(--text); }
+/* the way out of a panel, at its top: to be seen at once */
+.out { background: #34373f; border-color: #8b909b; color: #fff; } .out:hover { background: #41454f; border-color: #b9bdc6; }
+.out.goes::before { content: "‹ "; }
+@media (max-width: 760px) { .out .roomy { display: none; } }
 :focus-visible { outline: 2px solid var(--sel); outline-offset: 1px; }
 input, textarea, select { font: 15px var(--sans); color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; min-height: 42px; padding: 0 12px; min-width: 0; }
 textarea { padding: 10px 12px; }

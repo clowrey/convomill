@@ -138,7 +138,7 @@
         <!-- the part's Python, from its button in 1 Part -->
         <div class="level" data-for="python" hidden>
           <div class="bar">
-            <button id="python-back" class="quiet">Back</button>
+            <button id="python-back" class="out" title="To the part, as it was. What is typed here stays">‹ Back<span class="roomy"> to the part</span></button>
             <span id="part-name" hidden></span><span id="part-valid" class="pill" hidden></span>
             <span id="part-dirty" class="amber" hidden title="Save keeps it with the program">Not saved</span>
             <span class="grow"></span>
@@ -205,7 +205,7 @@
 
       <!-- Get ready: only what is still missing before the cut, one thing at a time -->
       <section class="tab" data-for="ready" hidden>
-        <div class="bar"><h2>Get ready to cut</h2><span class="grow"></span><button id="ready-back" class="quiet">Back</button></div>
+        <div class="bar"><h2>Get ready to cut</h2><span class="grow"></span><button id="ready-back" class="out">‹ Back</button></div>
         <ol id="checks" class="scroll"></ol>
         <p class="dim">Experimental, and without any warranty. Simulate first, then run it in the air.</p>
       </section>
@@ -242,14 +242,14 @@
 
       <!-- The open project: opened from its name -->
       <section class="tab" data-for="project" hidden>
-        <div class="bar"><h2 id="own-name"></h2><span class="grow"></span><button id="own-close" class="quiet">Close</button></div>
+        <div class="bar"><h2 id="own-name"></h2><span class="grow"></span><button id="own-close" class="out">Close</button></div>
         <div class="own-line"><p id="own-saved"></p><button id="own-save" class="solid">Save</button><button id="own-file" title="The program with its part, its drawing and the programs of its other sides, to open on another computer or on the one at the mill">Save as a file (.millpart)</button></div>
         <div id="hist" hidden></div>
       </section>
 
       <!-- Library: all parts and programs, to open one -->
       <section class="tab" data-for="programs" hidden>
-        <div class="bar"><h2>Library</h2><input id="cat-find" placeholder="Find" autocomplete="off" spellcheck="false" aria-label="Find in the library"><button id="cat-day" data-day-list hidden class="quiet" title="Today's jobs: what is cut today, in which order, and what to get ready for it">Today</button><button id="cat-runs" class="quiet" title="What this machine has cut, and when" hidden>Runs</button><button id="cat-close" class="quiet">Close</button></div>
+        <div class="bar"><h2>Library</h2><input id="cat-find" placeholder="Find" autocomplete="off" spellcheck="false" aria-label="Find in the library"><button id="cat-day" data-day-list hidden class="quiet" title="Today's jobs: what is cut today, in which order, and what to get ready for it">Today</button><button id="cat-runs" class="quiet" title="What this machine has cut, and when" hidden>Runs</button><button id="cat-close" class="out">Close</button></div>
         <button id="cat-new">New part</button>
         <div id="cat-from" class="chips" role="group" aria-label="Where programs come from"></div>
         <div id="cat-list" class="scroll"></div>
@@ -258,7 +258,7 @@
 
       <!-- Tools: the whole table, and which of them this shop has -->
       <section class="tab" data-for="tools" hidden>
-        <div class="bar"><input id="tl-find" placeholder="Find a tool: 3/8, 10 mm, 1/4-20, T45" autocomplete="off" spellcheck="false" aria-label="Find a tool"><button id="tl-add" class="quiet" title="Add a tool to the table">Add</button><button id="tl-bring" class="quiet" title="Bring in a list of tools: a tool table, a CSV, or a CAM program's tool library">Bring in</button><button id="tl-prices" class="quiet" aria-pressed="false" title="What each tool costs, and how many are in the drawer: for many at once" hidden>Prices</button><button id="tl-cost" class="quiet" title="What tools cost this month, by tool and by job, and what to order" hidden>Costs</button><button id="tl-close" class="quiet">Close</button></div>
+        <div class="bar"><input id="tl-find" placeholder="Find a tool: 3/8, 10 mm, 1/4-20, T45" autocomplete="off" spellcheck="false" aria-label="Find a tool"><button id="tl-add" class="quiet" title="Add a tool to the table">Add</button><button id="tl-bring" class="quiet" title="Bring in a list of tools: a tool table, a CSV, or a CAM program's tool library">Bring in</button><button id="tl-prices" class="quiet" aria-pressed="false" title="What each tool costs, and how many are in the drawer: for many at once" hidden>Prices</button><button id="tl-cost" class="quiet" title="What tools cost this month, by tool and by job, and what to order" hidden>Costs</button><button id="tl-close" class="out">Close</button></div>
         <div id="tl-kinds" class="chips" role="group" aria-label="Kinds of tools"></div>
         <div class="bar"><span id="tl-info" class="dim cut"></span><button id="tl-all" class="quiet">Have all</button><button id="tl-none" class="quiet">Have none</button></div>
         <div id="tl-box" hidden></div><input type="file" id="tl-file" accept=".tbl,.csv,.txt,.json,.tools" hidden>
@@ -272,7 +272,7 @@
 
       <!-- This shop: what new programs go by, from the menu -->
       <section class="tab" data-for="shop" hidden>
-        <div class="bar"><h2>This shop</h2><span class="grow"></span><button id="shop-close" class="quiet">Close</button></div>
+        <div class="bar"><h2>This shop</h2><span class="grow"></span><button id="shop-close" class="out">Close</button></div>
         <div id="tl-shop" class="scroll">
         <div id="tl-took"></div>
         <label id="tl-change" class="two"><span class="lbl">A tool change</span><select aria-label="How long a tool change takes"><option value="0.15">A changer does it</option><option value="1">By hand, about 1 minute</option><option value="2">By hand, about 2 minutes</option><option value="4">By hand, about 4 minutes</option></select></label>
@@ -293,47 +293,47 @@
 
       <!-- The shelf: bars, plates and offcuts (next_shelf.js) -->
       <section class="tab" data-for="shelf" hidden>
-        <div class="bar"><h2>Shelf</h2><span class="grow"></span><button id="shelf-close" class="quiet">Close</button></div>
+        <div class="bar"><h2>Shelf</h2><span class="grow"></span><button id="shelf-close" class="out">Close</button></div>
         <div id="shelf-list" class="scroll"></div>
       </section>
 
       <!-- Set up this shop: step by step the first time, then one page with all of it (next_first.js) -->
       <section class="tab" data-for="first" hidden>
-        <div class="bar"><h2>Set up this shop</h2><span class="grow"></span><button id="first-close" class="quiet">Close</button></div>
+        <div class="bar"><h2>Set up this shop</h2><span class="grow"></span><button id="first-close" class="out">Close</button></div>
         <div id="first" class="scroll"></div>
       </section>
 
       <!-- Check the machine: how true the mill itself is (next_check.js) -->
       <section class="tab" data-for="check" hidden>
-        <div class="bar"><h2>Check the machine</h2><span class="grow"></span><button id="check-close" class="quiet">Close</button></div>
+        <div class="bar"><h2>Check the machine</h2><span class="grow"></span><button id="check-close" class="out">Close</button></div>
         <div id="check" class="scroll"></div>
       </section>
 
       <!-- Runs: what was cut before (next_runs.js) -->
       <section class="tab" data-for="toolcost" hidden>
-        <div class="bar"><h2>What tools cost</h2><span class="grow"></span><button id="tc-save" title="This month for a spreadsheet">Save as CSV</button><button id="tc-close" class="quiet">Close</button></div>
+        <div class="bar"><h2>What tools cost</h2><span class="grow"></span><button id="tc-save" title="This month for a spreadsheet">Save as CSV</button><button id="tc-close" class="out">Close</button></div>
         <div id="tc-all" class="scroll"></div>
       </section>
       <section class="tab" data-for="runs" hidden>
-        <div class="bar"><h2>What was cut</h2><span class="grow"></span><button id="runs-save" title="All of it for a spreadsheet">Save as CSV</button><button id="runs-close" class="quiet">Close</button></div>
+        <div class="bar"><h2>What was cut</h2><span class="grow"></span><button id="runs-save" title="All of it for a spreadsheet">Save as CSV</button><button id="runs-close" class="out">Close</button></div>
         <div id="runs-all" class="scroll"></div>
       </section>
 
       <!-- Today's jobs (next_jobs.js): hidden for now, switches.js -->
       <section class="tab" data-for="jobs" data-day-list hidden>
-        <div class="bar"><h2>Today’s jobs</h2><span class="grow"></span><button id="day-sheet" title="One page for the whole day: all tools and how far they stick out, the blocks, how they are held">Get these ready</button><button id="day-close" class="quiet">Close</button></div>
+        <div class="bar"><h2>Today’s jobs</h2><span class="grow"></span><button id="day-sheet" title="One page for the whole day: all tools and how far they stick out, the blocks, how they are held">Get these ready</button><button id="day-close" class="out">Close</button></div>
         <div id="day-list" class="scroll"></div>
       </section>
 
       <!-- Quotes and invoices (next_papers.js) -->
       <section class="tab" data-for="papers" hidden>
-        <div class="bar"><h2>Quotes and invoices</h2><span class="grow"></span><button id="papers-close" class="quiet">Close</button></div>
+        <div class="bar"><h2>Quotes and invoices</h2><span class="grow"></span><button id="papers-close" class="out">Close</button></div>
         <div id="papers" class="scroll"></div>
       </section>
 
       <!-- Examples: requests with a known answer -->
       <section class="tab" data-for="examples" hidden>
-        <div class="bar"><h2>Try an example</h2><span class="grow"></span><button id="ex-close" class="quiet">Close</button></div>
+        <div class="bar"><h2>Try an example</h2><span class="grow"></span><button id="ex-close" class="out">Close</button></div>
         <div id="ex-kind" class="seg"><button data-kind="words" class="on">In words</button><button data-kind="picture">From a picture</button></div>
         <div id="ex-list" class="scroll"></div>
       </section>
@@ -365,7 +365,7 @@
     </section>
     <!-- the setup sheet, over the 3D view: to look at, then print or save -->
     <section id="sheet" aria-label="Setup sheet" hidden>
-      <div class="bar"><h2 id="sheet-title">Setup sheet</h2><span class="grow"></span><button id="sheet-print">Print</button><button id="sheet-save" title="The page as one file (.html), to keep or send: every browser opens it">Save as web page</button><button id="sheet-close" class="quiet">Close</button></div>
+      <div class="bar"><h2 id="sheet-title">Setup sheet</h2><span class="grow"></span><button id="sheet-print">Print</button><button id="sheet-save" title="The page as one file (.html), to keep or send: every browser opens it">Save as web page</button><button id="sheet-close" class="out">Close</button></div>
       <iframe id="sheet-page" title="Setup sheet"></iframe>
     </section>
   </main>

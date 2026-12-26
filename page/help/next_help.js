@@ -56,7 +56,7 @@ export function startHelp(doc = document, win = window) {
       box = el('section');
       box.setAttribute('id', 'help');
       box.setAttribute('aria-label', 'Handbook');
-      const shut = el('button', 'quiet', 'Close'), bar = el('div', 'bar');
+      const shut = el('button', 'out', 'Close'), bar = el('div', 'bar');
       shut.type = 'button';
       shut.onclick = close;
       bar.append(el('span', 'grow'), shut);
