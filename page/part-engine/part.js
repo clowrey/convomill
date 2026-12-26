@@ -13,6 +13,7 @@ import { sideWork, mainSetups } from '../../planner/sides/part_sides.js';
 import { placesOf, allOf } from '../../planner/several-parts/part_copies.js';
 import { asOne } from '../../planner/several-parts/part_nest.js';
 import { cleanStop } from '../../planner/tight-sizes/part_tight.js';
+import { askTill } from '../link.js';
 import { levelsIn, libraryOf, freeNumbers, cleanJob, jobHere, jobNow } from '../../planner/tools/tool_levels.js';
 
 const num = (v, d = 4) => String(+Number(v).toFixed(d));
@@ -148,8 +149,7 @@ export function createPart(ctx) {
     return mine;
   }
   async function loadNow(no) {
-    const r = await fetch('/api/part');
-    const p = await r.json();
+    const p = await askTill(async () => (await fetch('/api/part')).json(), (r) => !!r && typeof r.title === 'string', () => no === asked);
     if (no !== asked) return newest;
     spec = p.spec || null;
     small = p.small || '';

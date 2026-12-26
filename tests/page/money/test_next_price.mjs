@@ -1,7 +1,7 @@
 // "Price" on the card (page/money/next_price.js): the numbers, what they are made of, and the box on a page made of nothing.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { guessOf, handlingOf, numberIn, money, roughOf, stuffOf, poundsOf, changesIn, programsOf, costOf, offerText, timeWords, createPrice } from '../../../page/money/next_price.js';
+import { guessOf, handlingOf, numberIn, money, roughOf, sideWork, stuffOf, poundsOf, changesIn, programsOf, costOf, offerText, timeWords, createPrice } from '../../../page/money/next_price.js';
 import { changeWords } from '../../../planner/speeds-and-feeds/machine_time.js';
 import { createPage } from '../../helpers/fake_page.mjs';
 
@@ -116,8 +116,8 @@ function page(more = {}) {
   const s = { asked: [], said: [], copied: [], shop: { price: {}, wear: null }, program: { title: 'BRACKET.ngc', version: 1, result: { segments: segs(1, 2) } }, block: block(4, 3, 0.5, { material: '6061 aluminum' }), minutes: 10, material: 'aluminum', family: null, missing: [], copies: null, mm: false, covered: false, factor: 1, previews: {}, machine: { change: 2 }, ...more };
   const merge = (a, b) => { for (const [k, v] of Object.entries(b)) if (v && typeof v === 'object' && !Array.isArray(v)) a[k] = merge(a[k] || {}, v); else if (v === null) delete a[k]; else a[k] = v; return a; };
   const box = document.getElementById('price');
-  const p = createPrice(box, { el, get: async (url) => { s.asked.push(url); return s.previews[decodeURIComponent(url.split('name=')[1])] || { ok: false }; }, post: async (url, { action, ...body }) => { s.asked.push([url, action, body]); s.shop = { ...s.shop, price: merge(structuredClone(s.shop.price), body) }; return { ok: true, shop: s.shop }; },
-    say: (t) => s.said.push(t), info: (t) => s.said.push(t), shop: () => s.shop, took: (q) => { s.shop = q; p.render(); }, program: () => s.program, block: () => s.block, line: () => ({ total: s.minutes }), machine: () => s.machine, real: (m) => m * s.factor, material: () => s.material, family: () => s.family, missing: () => s.missing, copies: () => s.copies, whole: () => s.whole || null, mm: () => s.mm, covered: () => s.covered,
+  const p = createPrice(box, { el, get: async (url) => { s.asked.push(url); return s.previews[new URL(url, 'http://x').searchParams.get('name')] || { ok: false }; }, post: async (url, { action, ...body }) => { s.asked.push([url, action, body]); s.shop = { ...s.shop, price: merge(structuredClone(s.shop.price), body) }; return { ok: true, shop: s.shop }; },
+    say: (t) => s.said.push(t), info: (t) => s.said.push(t), shop: () => s.shop, took: (q) => { s.shop = q; p.render(); }, program: () => ({ workpiece: s.block, gcode: s.whole ? '(HOLDING 1 OF 3: TOP UP)' : '', ...s.program }), block: () => s.block, line: () => ({ total: s.minutes, at: s.program.result.segments.concat(0).map((_, i, l) => s.minutes * i / (l.length - 1)) }), machine: () => s.machine, real: (m) => m * s.factor, kept: () => (s.early ? null : { cuts: s.cuts || null, whole: s.whole || null, material: s.material }), family: () => s.family, missing: () => s.missing, copies: () => s.copies, tools: s.tools, mm: () => s.mm, covered: () => s.covered,
     copy: async (t) => { s.copied.push(t); return s.canCopy !== false; } });
   const wait = () => new Promise((ok) => { setTimeout(ok, 5); }), field = (id) => box.querySelector(`[data-id="${id}"]`);
   return { s, p, box, field, wait, document, async open() { const d = box.querySelector('details'); d.open = true; d.fire('toggle'); await wait(); }, async type(id, text) { field(id).type(text); field(id).fire('change'); await wait(); }, out: () => box.querySelector('.price-out').textContent, table: () => box.querySelectorAll('.price-of tr').map((r) => r.children.map((c) => c.textContent)) };
@@ -233,6 +233,29 @@ test('a material that is not known is weighed, or left out', async () => {
   assert.match(q.out(), /^\$10\.57Cutting, 10 minutes.*0\.28 lb of steel/);
 });
 
+test('a price waits until all that it goes by is there', async () => {
+  const q = page({ early: true, tools: { cost: (work, material) => ({ sum: 1, rows: [], said: material }), rows: () => [] } });
+  q.p.render();
+  await q.open();
+  assert.match(q.out(), /^One moment$/);                    // not 0 minutes, nor cutters reckoned as in steel
+  assert.equal(q.p.item(), null);
+  q.s.early = false;
+  q.p.render();
+  assert.match(q.out(), /Tools\$1\.00/);
+  assert.equal(q.p.item().own.sides[0].minutes, 10);
+});
+
+test('what cutters cost goes by the kinds of work that the cuts are, whatever the view has by then', () => {
+  const move = (line, x, more = {}) => ({ type: 'feed', tool: 1, line, start: [0, 0, 0], end: [x, 0, 0], feed_ipm: 10, ...more });
+  const program = { gcode: '(T1 END MILL)\nT1 M6\n(POCKET 1)\nG1 X10\n(WALLS OF POCKET 1)\nG1 X5\n(LEFT OUT)\nG1 X5', tool_changes: [[2, 1]], result: { segments: [move(4, 10), move(6, 5), move(8, 5)] } };
+  const cuts = [{ title: 'POCKET 1', tool: 1, group: 'clear', rpm: 900 }, { title: 'WALLS OF POCKET 1', tool: 1, group: 'finish', rpm: 900 }, { title: 'LEFT OUT', tool: 1, group: 'finish', rpm: 900, skip: true }];
+  const is = sideWork(program, { cuts, material: 'steel', mark: 'm' }, null);
+  assert.deepEqual([is.minutes, [...is.needs], [...is.kinds], is.cut, is.mark], [2, [[1, 2]], [[1, [{ group: 'clear', minutes: 1 }, { group: 'finish', minutes: 0.5 }]]], 'steel', 'm']);
+  // a time line of other moves is not taken for its own
+  assert.equal(sideWork({ ...program }, { cuts }, null, { at: [0], total: 0 }).minutes, 2);
+  assert.equal(sideWork({ result: { segments: [] } }, null, null), null);
+});
+
 test('a program without a block is weighed too, whatever it is of', async () => {
   const q = page({ block: null, shop: { price: { hour: 60, per: { aluminum: [3, 'lb'] } } } });
   q.p.render();
@@ -249,7 +272,7 @@ test('all sides that have programs, however the part is held', async () => {
   q.p.render();
   await q.open();
   await q.wait();
-  assert.deepEqual(q.s.asked, ['/api/catalog/preview?name=BRACKET_B.ngc']);
+  assert.deepEqual(q.s.asked, ['/api/catalog/preview?name=BRACKET_B.ngc&cuts=1']);
   const minutes = q.table().find((r) => /^Cutting/.test(r[0]));
   // two plates of 10 minutes, six backs of 3, and all of it takes twice as long here; the block is the first side's
   assert.deepEqual(q.table().slice(0, 2), [['Setting up 2 sides, 30 minutes', '$30.00'], minutes]);
@@ -268,7 +291,7 @@ test('all sides that have programs, however the part is held', async () => {
   Object.assign(q.s, { program: { title: 'BRACKET_B.ngc', version: 2, result: { segments: feed } }, minutes: 3, copies: null, block: block(9, 9, 9), family: { ...q.s.family, title: 'BRACKET_B.ngc' } });
   q.p.render();
   await q.wait();
-  assert.equal(q.s.asked.at(-1), '/api/catalog/preview?name=BRACKET.ngc');
+  assert.equal(q.s.asked.at(-1), '/api/catalog/preview?name=BRACKET.ngc&cuts=1');
   assert.equal(q.field('many').value, '6');
   assert.match(q.table().find((r) => / of /.test(r[0]))[0], /^1\.2 lb of 6061$/);
   // nobody has said how many: as many as come out of one clamping

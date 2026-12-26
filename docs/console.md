@@ -175,7 +175,7 @@ homing, probing, a command just sent), while it is pressed, on the pages to move
 
 | Where | What | Its element in `page.html` |
 |---|---|---|
-| over every section | the steps of a part that is being begun, with Back and Next at the bottom; what is being made, step by step with ticks; what came of the last change; one line for what is wrong or not made yet (a press leads to 1 Part) | `begin`, `begin-foot`, `doing`, `made`, `said` |
+| over every section | the steps of a part that is being begun, with Back and Next at the bottom; what is being made, step by step with ticks, how far it is, and how many moves, cuts and plans were worked out so far (`planner/part_tally.js`); what came of the last change; one line for what is wrong or not made yet (a press leads to 1 Part) | `begin`, `begin-foot`, `doing`, `made`, `said` |
 | New part | what there is to begin from; the last look before it is made, and what the assistant is told besides the words | `new`, `begin-in` |
 | 1 Part | a plate with several parts; the part with its check; block, material and how it is held; the piece of the shelf it is best cut from; sizes; how many; the parts in one file; the assistant's box, for changing this part; Python | `nest`, `card`, `block`, `shelf-piece`, `foreign`, `sizes`, `copies`, `bodies`, `ai-log`, `b-python`, `ai-form` |
 | 2 Cuts | the tools it takes, each with its cuts at a press; ways to make it; what would be quicker; how a whole part is held; how it is cut, under its holdings; sizes that must be right; sides (of programs that were made one for each side); how it is held (a line, changed in 1 Part); tools for this job | `cut-tools`, `ways`, `hints`, `holds`, `cuts`, `tight`, `sides`, `held`, `job` |
@@ -1802,6 +1802,12 @@ this part cost to make here: "$47.74 each, $477.40 for 10", with what that is ma
 - **the block's weight**, from its size and its material (`DENSE` in `planner/speeds-and-feeds/part_materials.js`: aluminum 2.70 g/cm³, steel 7.85, titanium 4.43; other plastics, woods, aluminum bronze and carbon plate
   by their names). A material that isn't known asks what the block weighs, or is left out, and then the price says so.
 
+**A part has one price**, to the cent, whichever way it comes: open on the page, put on a quote from the library, reckoned again, or as another side of a part; on a phone and in the online copy as well. `sideWork()` in
+`page/money/next_price.js` is the only place where a program is turned into what its price goes by: its minutes, and for each tool the minutes by the kind of work its cuts are. For a program that is not open `/api/catalog/preview` gives that with
+`&cuts=1`; the list and the small views ask without it and get no more than before. As long as the shop's prices, the tools, or the part, the other sides or the runs of a program have not arrived there is no price
+("One moment"), and a quote waits for them; an answer that is lost is asked for again (`askTill()` in `page/link.js`, held by `tests/page/money/test_price_waits.mjs`).
+`tests/page/money/test_one_price.mjs` holds the one price for some examples, and with `ALL=1` for all of them.
+
 There is a price at once: as long as the shop has said none of its numbers it is reckoned with the usual ones of a small job shop (`USUAL` in `page/money/next_price.js`: 90 an hour, 20 minutes to set up, 2 to clamp the next one or turn one over, 10 % on top; what metal and cutters usually cost; aluminum where nobody has said what it is of), and the price says so. The first number of its own takes the others along, as its own. The shop says the rest once, under **This shop**: what an hour costs, what a pound or a kilogram of this material costs (one price for each material in the list, whatever
 the grade; by the part's units, and one typed by the pound is shown by the kilogram for a metric part), the minutes to set up, a percentage on top, the sign of the currency. When a part is clamped more than once or turned over there is also
 a field for the minutes to clamp the next one: empty, they are not counted. How many are wanted is kept for each part, under the name of its first program.
@@ -1855,11 +1861,12 @@ Nothing is sent anywhere by itself. It takes the password, like the prices: who 
   of the paper or on none of it.
 - **The customer** is typed; the name offers those of earlier papers and brings the address back.
 - **Parts**: from *Price*, the open program, any program of the list (its other sides are reckoned with it), or by hand. The open program brings its picture and its size. Several numbers (`1, 10, 50`) have a price each; the one that is ticked
-  counts in the sum, the others are named below it. **Set-up once, on a line of its own** takes it out of the price of one. A price can be typed over; **Reckon again** goes back to the program and the prices of today.
+  counts in the sum, the others are named below it. **Set-up once, on a line of its own** takes it out of the price of one. A price can be typed over; **Reckon again** goes back to the program and the prices of today. All of these reckon a program alike (see Price). A quote that is there already does not change by itself.
 - **Extras and discounts** are free lines, an amount or a percentage of all that stands above it.
 - **Only for the shop**, folded up at each part, is what the price is made of: minutes, what an hour costs, what is on top, and by how much a typed price is another one. It is not on what is printed, unless
-  **Show the cost breakdown on the quote** (or **invoice**) is ticked: then it stands below each part, and adds up to what the paper asks for it (`madeOf()`). A new one begins without it, an invoice has it as its quote had.
+  **Show the cost breakdown on the quote** (or **invoice**) is ticked: then it stands below each part, and adds up to what the paper asks for it (`madeOf()`). A set-up that somebody typed has a row of its own there. A new one begins without it, an invoice has it as its quote had.
   It changes no price, so it can be ticked on a finished one as well. A CSV never has it.
+- **Without a connection** what is typed stays on the page, and is kept before the paper is finished or left; when that can't be, nothing is finished.
 - **Finish it** gives it its number and its date. From then on no price and no word on it changes, whatever happens to prices or to the shop's head. **Copy as a new one** is for changes. A paper that isn't finished has no number, so throwing one away leaves
   no gap; an invoice is never deleted, only cancelled, and keeps its number. Where the two rows of numbers begin can be said until the first one is given.
 - **From a quote**: Sent, Accepted, Not wanted; which of the numbers they take; **Make the invoice**, with what they take. The invoice can still be changed, and gets its number when it is finished. On an

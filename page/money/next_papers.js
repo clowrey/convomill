@@ -2,10 +2,11 @@
 // works out every sum, number and date (papers.py); a part's price comes from quote_parts.js; what is printed is paper_html.js. While one is written every field is
 // kept when it is left. Finished, it stays as it is, and from a quote come today's jobs and the invoice. Nothing is sent anywhere from here: it is printed or saved.
 // Nothing has to be typed for that: what nobody has said stands there in grey, as it will be on the paper (usual.js), and what is typed takes its place.
-import { money, numberIn, withUsual } from './next_price.js';
+import { money, numberIn, previewOf, withUsual } from './next_price.js';
 import { byHand, centsIn, centsText, itemOf, madeUp, numbersIn, ownLines, partOf, priced, setupOf, withNumbers } from './quote_parts.js';
 import { amount, dayWords, fileOf, listCsv, nameOf, paperCsv, paperHtml, partName, standing, taxWords, whoOf } from './paper_html.js';
 import { usual } from '../../planner/usual.js';
+import { askTill } from '../link.js';
 
 /** a picture made smaller: a data: address -> another one, or '' */
 export function shrink(url, w, h, type = 'image/jpeg') {
@@ -27,7 +28,7 @@ export function shrink(url, w, h, type = 'image/jpeg') {
 const dayNow = () => { const d = new Date(), two = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
 
 /**
- * ctx: {el, get(url), post(url, body), say, info, ask(question, yes): Promise, show(): its page, price(): what the shop said of its prices, machine(): of the Tools page, real(minutes): as they turn out here, here(): the open program, {name: its file, size, picture()}, or
+ * ctx: {el, get(url), post(url, body), say, info, ask(question, yes): Promise, show(): its page, price(): what the shop said of its prices, machine(): of the Tools page, real(minutes, mark), tools(work, material): as Price has them (next_price.js), ready(): Promise of all that a price goes by, false: it did not come; here(): the open program, {name: its file, size, picture()}, or
  *  null, sheet({title, file, html(inside)}): a page to look at and print, shown(that): it is still there, save(name, text, type), changed(): today's jobs are other ones, dayList: false: that list is hidden; item(): the open part as Price has it, or null; toPrice(): to where the shop says what an hour costs; today(), shrink(): only for tests}
  */
 export function createPapers(box, ctx) {
@@ -36,7 +37,7 @@ export function createPapers(box, ctx) {
   if (head0) { const css = el('link'); css.rel = 'stylesheet'; css.href = new URL('./next_papers.css', import.meta.url); head0.append(css); }
   let all = null, cur = null, wrong = '';                     // the service's last answer; the paper that is open; why there is none
   let coming = null, find = '', kind = '';  // a part that waits to be put on one
-  let no = 0, saving = null, again = false, whole = false, look = null, programs = null, picking = false, rows = null;
+  let no = 0, saving = null, unsent = false, again = false, whole = false, beginning = false, look = null, programs = null, picking = false, rows = null;
   const opened = new Set();                                   // boxes that somebody has opened
 
   // ------------------------------------------------------------------ the service
@@ -55,6 +56,9 @@ export function createPapers(box, ctx) {
   /** something is done to the open paper, or a new one is made; what comes back is open */
   async function act(body) {
     if (saving && !(await saving)) return false;
+    // (typed while the service could not be reached: that is kept first, or nothing is done with the paper)
+    if (unsent && cur && cur.state === 'draft' && body.action !== 'drop' && !(await save())) return false;
+    unsent = false;
     no += 1;
     const r = await ctx.post('/api/papers', { ...(cur && !['new', 'head'].includes(body.action) ? { id: cur.id, rev: cur.rev } : {}), today: today(), ...body });
     took(r);
@@ -76,6 +80,7 @@ export function createPapers(box, ctx) {
         const r = await ctx.post('/api/papers', { action: 'save', id: cur.id, rev: cur.rev, body: cur.body, today: today() });
         took(r);
         ok = r.ok;
+        unsent = !r.paper;
         if (!r.ok) { ctx.say(r.message); again = false; if (r.paper) { cur = r.paper; whole = true; } break; }
         if (again) cur.rev = r.paper.rev; else if (whole) cur = r.paper; else { for (const k of ['rev', 'sums', 'date', 'until', 'open', 'sample', 'who']) cur[k] = r.paper[k]; }
       }
@@ -88,8 +93,20 @@ export function createPapers(box, ctx) {
   const change = (fn) => { fn(cur.body); return save(true); };
   /** a new one has the open program on it already, else a part to type over: so there is something to look at */
   async function begin(kind1) {
-    const h = ctx.here(), part = (h && h.name && await openPart(h)) || hand();
-    return act({ action: 'new', kind: kind1, body: { sign: (ctx.price() || {}).sign || '$', parts: [part] } });
+    if (beginning) return false;
+    beginning = true;
+    try {
+      if (!(await sure())) return false;
+      const h = ctx.here(), part = (h && h.name && await openPart(h)) || hand();
+      return await act({ action: 'new', kind: kind1, body: { sign: (ctx.price() || {}).sign || '$', parts: [part] } });
+    } finally { beginning = false; }
+  }
+  /** a price that is not worked out from all it takes would stay on the paper: so it is waited for */
+  async function sure() {
+    const slow = setTimeout(() => ctx.info('One moment: what the price goes by is on its way'), 1000), ok = !ctx.ready || await ctx.ready();
+    clearTimeout(slow);
+    if (!ok) ctx.say('The tools and prices of this shop have not arrived yet: try it again in a moment');
+    return ok;
   }
   /** the open program, at the price that Price says */
   const openPart = async (h) => { const item = ctx.item && ctx.item(); return item ? partOf(await seen(item, h)) : partFrom(h.name); };
@@ -98,11 +115,14 @@ export function createPapers(box, ctx) {
   // ------------------------------------------------------------------ parts
   /** a program of the list as a part; null: it can't be */
   async function partFrom(name) {
+    if (!(await sure())) return null;
     const got = await ctx.get(`/api/papers?program=${encodeURIComponent(name)}`).catch(() => ({ ok: false, message: 'No connection to the machine service' }));
     if (!got.ok) { ctx.say(got.message); return null; }
-    const previews = [];
-    for (const q of got.sides) previews.push(await ctx.get(`/api/catalog/preview?name=${encodeURIComponent(q.file)}`).catch(() => null));
-    const { item, unread } = itemOf(got, previews, ctx.price(), { machine: ctx.machine(), real: ctx.real }), h = ctx.here();
+    const previews = [], until = Date.now() + 5000;
+    // (one that is lost on its way is no program that can't be read)
+    for (const q of got.sides) previews.push(await askTill(() => ctx.get(previewOf(q.file)), (r) => !!r, () => Date.now() < until));
+    if (previews.includes(null)) { ctx.say('No connection to the machine service'); return null; }
+    const { item, unread } = itemOf(got, previews, ctx.price(), { machine: ctx.machine(), real: ctx.real, tools: ctx.tools }), h = ctx.here();
     if (unread.length) ctx.say(`${unread.join(' and ')} can't be read: type its price`);
     return partOf(await seen(item, h && got.sides.some((q) => q.file === h.name) ? h : null));
   }
@@ -111,7 +131,8 @@ export function createPapers(box, ctx) {
   /** from Price: the open part goes on a quote, on one that is not finished yet if there is one */
   async function add(item) {
     if (saving) await saving;
-    const part = partOf(await seen(item, ctx.here())), r = await ctx.get(`/api/papers?today=${today()}`).catch(() => null);
+    if (!(await sure())) return;
+    const part = partOf(await seen((ctx.item && ctx.item()) || item, ctx.here())), r = await ctx.get(`/api/papers?today=${today()}`).catch(() => null);
     if (!r || !r.ok) { ctx.say((r && r.message) || 'Quotes and invoices are there after the login'); return; }
     took(r);
     cur = null;
@@ -195,7 +216,8 @@ export function createPapers(box, ctx) {
     q.setAttribute('type', 'checkbox');
     q.checked = !!b.breakdown;
     q.dataset.id = 'breakdown';
-    q.onchange = () => { if (cur.state === 'draft') change((d) => { d.breakdown = q.checked; }); else act({ action: 'breakdown', on: q.checked }); };
+    // (on a finished one: until the service has answered, and it is drawn anew with what is so then)
+    q.onchange = () => { if (cur.state === 'draft') { change((d) => { d.breakdown = q.checked; }); return; } q.disabled = true; act({ action: 'breakdown', on: q.checked }); };
     l.title = 'Below each part: set-up, cutting, tools, material and what is put on top';
     l.append(q, `Show the cost breakdown on the ${cur.kind}`);
     if (b.breakdown && b.parts.some((p) => !p.own)) out.push(say('A part without a program has none: only its price.'));
@@ -203,11 +225,11 @@ export function createPapers(box, ctx) {
   }
   /** what is made of what: only here, unless the paper is to show it */
   function ownBox(p, i, at, sign) {
-    const on = !!cur.body.breakdown, inside = [say(on ? `The ${cur.kind} shows this too.` : `This is not on the ${cur.kind}.`)];
-    if (p.own && at) inside.push(table(ownLines(p.own, at, p.setup > 0, sign), 'price-of'), ...(p.own.guess ? [say(`What ${p.material || 'the material'} costs is the usual number: put in what you pay under Price.`)] : []));
+    const on = !!cur.body.breakdown, shown = p.steps[p.pick], inside = [say(!on ? `This is not on the ${cur.kind}.` : at === shown ? `The ${cur.kind} shows this too.` : `The ${cur.kind} shows it for ${shown.many}, not for the ${at.many} they take.`)];
+    if (p.own && at) inside.push(table(ownLines(p.own, at, p.setup, sign), 'price-of'), ...(p.own.guess ? [say(`What ${p.material || 'the material'} costs is the usual number: put in what you pay under Price.`)] : []));
     if (p.program && cur.state === 'draft') inside.push(bar(button('Reckon again', async () => {
-      const id = cur.id, n = await partFrom(p.program);
-      if (n && n.own && cur && cur.id === id) change(() => { p.own = n.own; for (const s of p.steps) s.hand = false; if (p.setup > 0) p.setup = setupOf(p.own); priced(p); });
+      const id = cur.id, h = ctx.here(), n = await (h && h.name === p.program ? openPart(h) : partFrom(p.program));
+      if (n && n.own && cur && cur.id === id) change(() => { p.own = n.own; for (const s of p.steps) s.hand = false; if (p.setup > 0) p.setup = setupOf(p.own) || p.setup; priced(p); });
     }, 'With the program and your prices as they are today')));
     return fold(`own${i}`, on ? 'Cost breakdown' : 'Only for the shop', ...inside);
   }
@@ -428,7 +450,7 @@ export function createPapers(box, ctx) {
     if (!all) { box.replaceChildren(say(wrong || 'One moment', 'empty')); return; }
     if (cur) {
       const s = standing(cur, today()), top = el('div', 'paper-bar');
-      top.append(button('All', () => { cur = null; picking = false; load(0); }, 'The list of quotes and invoices', 'quiet'), el('h3', '', nameOf(cur)), el('span', `pill ${s.tone}`, s.word));
+      top.append(button('All', async () => { if (unsent && cur.state === 'draft' && !(await save())) return; unsent = false; cur = null; picking = false; load(0); }, 'The list of quotes and invoices', 'quiet'), el('h3', '', nameOf(cur)), el('span', `pill ${s.tone}`, s.word));
       const inside = cur.state === 'draft' ? draftBox() : finishedBox();
       drawSums();
       box.replaceChildren(top, ...inside);

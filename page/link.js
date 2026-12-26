@@ -13,6 +13,16 @@ export const DOUBT_MS = 3000;
 const MOVING = new Set(['t', 'pos_work', 'pos_mach', 'dtg', 'feed_rate', 'spindle_rpm', 'line', 'ngc_line', 'live_seg']);
 const onlyMoves = (now, change) => Object.keys(change).every((k) => MOVING.has(k) || (k === 'sim' && !!now && ['on', 'active', 'held', 'done', 'run_id'].every((q) => now.sim[q] === change.sim[q])));
 
+/** an answer that something is reckoned with, a price say: it is asked for again until it has come. good(answer): it is one; still(): it is wanted yet, else null comes back */
+export async function askTill(ask, good = (r) => !!r, still = () => true, pause = 1000) {
+  while (still()) {
+    const r = await Promise.resolve().then(ask).catch(() => null);
+    if (good(r)) return r;
+    await new Promise((done) => { setTimeout(done, pause); });
+  }
+  return null;
+}
+
 /** known(on): whether the state is that of this moment, for what has to be sure of it. true comes after that state, false at once */
 export function listen(url, { state, lost, known = () => {}, now = () => performance.now(), every = setInterval }) {
   let es, tid = 0, heard = now(), pings = false, down = false;

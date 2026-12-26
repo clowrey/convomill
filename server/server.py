@@ -14,7 +14,7 @@ ConvoMill logic as the GTK console (ConsoleCore over lcnc_backend) and talks to 
                             plain G-code: {"action": check_gcode|set_gcode, "title", "text", "base": what it was typed over, "mends": true: it may still stop at another fault that was there before}
                             PROG 2 (the text editor): {"action": check_text|set_text, "text": ..., "base": what it was typed over, "over": as in /api/editor}
   GET  /api/catalog         program files: name, kind, size, date, title, event/line count
-  GET  /api/catalog/preview?name=  a file's listing and toolpath, translated without loading it
+  GET  /api/catalog/preview?name=  a file's listing and toolpath, translated without loading it; &cuts=1: and what its cuts are, for its price (page/money/next_price.js)
   GET  /api/catalog/small?name=&v=  the small picture of its finished part (small_pictures.py); without v: whether there is one, and which is wanted
   POST /api/catalog         {"action": load|edit|delete, "name": ...} | {"action": "small", "name", "v", "data"}: that picture, as the page drew it
   GET  /api/runs?program=   what was cut, the newest first (run_log.py): {sim, now: the loaded program {program, mark}, runs}; without program: all
@@ -739,7 +739,7 @@ def workpiece_for(sidecar: dict | None, segs: list[dict], margin: float = 0.0, b
     top = 0.0 if lo[2] < 0 else hi[2]
     # (a little under the deepest cut: its floor is to be seen, and is not taken for a way through)
     return {"min": [lo[0], lo[1], min(lo[2] - 0.05, top - 0.01)], "max": [hi[0], hi[1], top], "edges": [],
-            "estimated": True, "source": "", "material": ""}
+            "estimated": True, "source": "", "material": (sidecar or {}).get("material") or ""}
 
 
 def machine_state_label(st: MachineState, *, in_sim: bool, sim_active: bool, sim_held: bool) -> tuple[str, str]:
@@ -3585,28 +3585,30 @@ class WebConsole:
         info = self.backend.program_info()
         return {"folder": str(self.backend.program_dir), "loaded": str(info.get("title") or ""), "items": items}
 
-    def catalog_preview(self, name: str) -> dict:
+    def catalog_preview(self, name: str, cuts: bool = False) -> dict:
         p = self._catalog_path(name)
         if p is None:
             return {"ok": False, "error": f"{name} is not in the library"}
-        return self.preview_file(p)
+        return self.preview_file(p, cuts)
 
-    def preview_file(self, p: Path) -> dict:
-        """A program file's listing and moves, wherever it is (one of an earlier state is in no list)"""
+    def preview_file(self, p: Path, cuts: bool = False) -> dict:
+        """A program file's listing and moves, wherever it is (one of an earlier state is in no list). cuts: as /api/program has it, with "kept", what
+        is kept of its part: a price asks which cut makes which of its lines (sideWork() in next_price.js). For nobody else, as it is more to send"""
         st = p.stat()
         side = p.with_name(f"{p.stem}.cad.json")
         key = (str(p), st.st_mtime_ns, st.st_size, side.stat().st_mtime_ns if side.is_file() else 0, self.tools_version())
-        found = WebConsole._preview_cache.get(key)
+        found, more = WebConsole._preview_cache.get(key) or (None, None)
         if found is None:
             res = self.backend.preview_program_file(p)
             gcode = str(res.get("gcode") or "")
             changes = tool_changes(gcode)
-            pv = _segments_result(res.get("segments") or [], changes=changes, gcode=gcode)
+            pv = _segments_result(res.get("segments") or [], changes=changes, gcode=gcode, max_ips=max_linear_ips(getattr(self.backend, "ini_path", None)))         # (as program_moves() has it: the same minutes)
             segs = pv["segments"]
             try:
-                lines = p.read_text(encoding="utf-8", errors="replace").splitlines()[:2000]
+                written = p.read_text(encoding="utf-8", errors="replace")
             except OSError:
-                lines = []
+                written = ""
+            lines = written.splitlines()[:2000]
             try:
                 made = json.loads(side.read_text(encoding="utf-8")) if side.is_file() else {}
             except (OSError, ValueError):
@@ -3654,8 +3656,28 @@ class WebConsole:
                 "notes": self._notes(made if isinstance(made, dict) else {}),
                 **({"whole": whole, "gcode": gcode} if isinstance(whole, dict) else {}),
             }
-            WebConsole._preview_cache = {key: found}
-        return found
+            more = self._cuts_of(made, written, is_dp, gcode, res.get("source_map") or {})
+            WebConsole._preview_cache = {key: (found, more)}
+        return {**found, **more} if cuts else found
+
+    @staticmethod
+    def _cuts_of(made, text: str, is_dp: bool, gcode: str, source_map: dict) -> dict:
+        """What a preview has besides for a price: {gcode, is_dp, lines, events, dp_to_ngc: as in program_dict(), kept: {cuts, whole, material: what its part was planned with, mark: of its text, as in the log of runs}}"""
+        part, cam = ((made.get(k) if isinstance(made, dict) and isinstance(made.get(k), dict) else {}) for k in ("part_cuts", "part_cam"))
+        lines = [ln.strip() for ln in text.splitlines() if ln.strip()] if is_dp else []          # (counted as the source map does it; those of G-code are in it)
+        events: dict[int, dict] = {}
+        dp_to_ngc: dict[int, list[int]] = {}
+        for n, line in enumerate(lines, start=1):
+            blk = _parse_single_dp_line(line)
+            if blk:
+                spec, cyc = AUTH_EVENT_BY_ID.get(blk.event_id), _x_cycle_for_fields(blk.fields) if blk.event_id == "X" else None
+                events[n] = {"seq": blk.seq or str(n), "event": blk.event_id, "title": f"X{cyc.g} {cyc.name}" if cyc else spec.screen_title if spec else f"EVENT {blk.event_id}", "words": [[k, "", v] for k, v in blk.fields.items()],
+                             **({"cycle_name": cyc.name} if cyc else {})}
+        for ngc, dp in source_map.items():
+            dp_to_ngc.setdefault(int(dp), []).append(int(ngc))
+        kept = {"cuts": [{k: c[k] for k in ("title", "tool", "group", "rpm", "skip", "holding") if k in c} for c in part.get("cuts") or [] if isinstance(c, dict)], "whole": part.get("whole"), "material": str(cam.get("material") or ""),
+                "mark": program_mark(text, is_dp)[:16] if text.strip() else ""}
+        return {"gcode": gcode, "is_dp": is_dp, "lines": lines, "events": events, "dp_to_ngc": dp_to_ngc, "kept": kept}
 
     # after END, where nothing counts any more: how the program is read (saved by the page, see page.js)
     READ_WITH = re.compile(r"^\(READ WITH((?: --units (?:mm|inch)| --offset E\d{1,2}=[-\d.,]+)+)\)\s*$", re.M)
@@ -6153,13 +6175,14 @@ def make_handler(app: WebConsole, who: login.Login | None = None):
                     obj = app.catalog_list()
                 return self._json(obj)      # serialised and sent with the lock released
             if path == "/api/catalog/preview":
-                name = (urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("name") or [""])[0]
+                q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+                name = (q.get("name") or [""])[0]
                 with self.turn() as go:
                     if not go:
                         return self._json({"ok": False, "error": "Too many programs are being looked at: try again in a minute, or log in"})
                     # (G-code is only read: seconds for a long one, and the console goes on meanwhile. The conversational kind goes through the translator)
                     with app._previews if name.lower().endswith((".ngc", ".nc", ".tap")) else app._lock:
-                        obj = app.catalog_preview(name)
+                        obj = app.catalog_preview(name, "cuts" in q)
                 return self._json(obj)      # serialised and sent with the lock released
             if path == "/api/catalog/small":
                 q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).items()}

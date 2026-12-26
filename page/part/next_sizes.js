@@ -1,5 +1,6 @@
 // next_sizes.js - the sizes of the loaded part as fields under its card. A new number makes the part, its program and
 // the check of the one against the other anew: no assistant and no code. What the fields are: part_sizes.js.
+import { farther } from '../next_doing.js';
 import { heldAs } from '../../planner/sides/part_whole.js';
 import { guessAt, guessWords } from './gear_time.js';
 import { longTime } from '../../planner/read-program/next_steps.js';
@@ -178,12 +179,12 @@ export function createSizes(box, ctx) {
   const changes = () => (ctx.choices ? ctx.choices() : null);
   /** -> (): is it still the loaded program, with the same part? The page reads it anew when the tool table has changed, and that is no other one */
   const staying = () => { const p = ctx.program(), script = part.script; return () => { const q = ctx.program(); return p === q || (!!p && !!q && p.title === q.title && p.version === q.version && part.script === script); }; };
-  let planned = null;          // how far the planning is: {share, words}
+  let planned = null;          // how far the planning is: farther()'s
   function say(now, wrong = []) { busy = now; errors = aside ? [] : wrong; planned = null; if (aside) aside(now, wrong, null); render(); }
-  const far = (share, words, more) => {
+  const far = (share, words, more, count) => {
     if (!busy) return;
     if (more && more.first && ctx.first) ctx.first(more.first);
-    planned = { share: Math.max(share, planned ? planned.share : 0), words };
+    planned = farther(planned, share, words, count);
     if (ctx.far) ctx.far();
   };
 
@@ -426,5 +427,5 @@ export function createSizes(box, ctx) {
     render();
     return true;
   } };
-  return { load, render, make, waiting, drop, type, /** the check has come to something else */ told() { if (back && !busy) render(); }, /** what is typed, in words */ get called() { return !typed.has(MATERIAL) ? 'the new sizes' : typed.size > 1 ? 'the new sizes and material' : 'the new material'; }, /** the fields as they are: [{id, text: as it is made, now: as it is typed, label, title, name, words}] */ get cells() { return cells.filter((c) => c.id !== MATERIAL).map(({ input, ...c }) => ({ ...c, now: typed.get(c.id) ?? c.text })); }, beside, several, again, asked, take, held, /** a size is typed that is not made yet */ get typed() { return typed.size > 0; }, get dirty() { return typed.size > 0 || !!changes(); }, get busy() { return !!busy; }, /** what is being made: {job, title, words}, or null */ get working() { return busy ? { job: 'sizes', title: busy, words: planned ? planned.words : '' } : null; } };
+  return { load, render, make, waiting, drop, type, /** the check has come to something else */ told() { if (back && !busy) render(); }, /** what is typed, in words */ get called() { return !typed.has(MATERIAL) ? 'the new sizes' : typed.size > 1 ? 'the new sizes and material' : 'the new material'; }, /** the fields as they are: [{id, text: as it is made, now: as it is typed, label, title, name, words}] */ get cells() { return cells.filter((c) => c.id !== MATERIAL).map(({ input, ...c }) => ({ ...c, now: typed.get(c.id) ?? c.text })); }, beside, several, again, asked, take, held, /** a size is typed that is not made yet */ get typed() { return typed.size > 0; }, get dirty() { return typed.size > 0 || !!changes(); }, get busy() { return !!busy; }, /** what is being made: {job, title, words}, or null */ get working() { return busy ? { job: 'sizes', title: busy, words: planned ? planned.words : '', far: planned } : null; } };
 }

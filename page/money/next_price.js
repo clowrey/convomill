@@ -3,8 +3,12 @@
 // pure functions, then the box. Every number is shown with what it is made of. Nothing of it is on the setup sheet or in a program.
 import { materialOf } from '../../planner/part_cam.js';
 import { DENSE, MATERIALS, ROUGH, kindOf, wordOf } from '../../planner/speeds-and-feeds/part_materials.js';
-import { longTime, timeline } from '../../planner/read-program/next_steps.js';
+import { longTime, programSteps, timeline } from '../../planner/read-program/next_steps.js';
+import { linesOfCuts } from '../../planner/read-program/part_cuts.js';
+import { holdingsIn } from '../../planner/read-program/holdings.js';
+import { linesByHolding } from '../part/next_whole.js';
 import { needsOf } from '../tools/next_wear.js';
+import { askTill } from '../link.js';
 import { usual as usualOf } from '../../planner/usual.js';
 
 const POUND = 0.45359237, CUBE = 0.0361273;       // kilograms; pounds a cubic inch for 1 g/cm³
@@ -67,6 +71,45 @@ export function handlingOf(whole) {
   const made = ((whole && whole.holdings) || []).filter((h) => h.ok), own = made.filter((h) => !h.fixture), each = (h) => (h.times > 1 ? h.times : h.copies && h.copies.way === 'vises' ? h.copies.count || 1 : 1);
   return { turns: own.slice(1).reduce((n, h) => n + each(h), 0), jaws: made.length - own.length };
 }
+const worked = new WeakMap();
+/**
+ * What one go of a program asks for, the one way to know it: open or not, on this side of the part or another, its price is the same. program: as /api/program has it, or /api/catalog/preview with &cuts=1;
+ * kept: what is kept of its part, {cuts, whole, material, mark}; machine: how fast it is; line: its time line, where somebody has it already
+ * -> {minutes, changes, stays: changesIn()'s, turns, jaws: handlingOf()'s, needs: Map(tool -> minutes at a feed), kinds: Map(tool -> [{group: the kind of work, minutes}]) (usageOf() in tool_money.js), wp: its block, cut: the planner's word for its metal or '', mark}, or null: it has no moves
+ */
+export function sideWork(program, kept, machine, line = null) {
+  const segs = ((program || {}).result || {}).segments || [], { cuts = null, whole = null, material = '', mark } = kept || {}, had = worked.get(segs), pace = JSON.stringify(machine || null);
+  if (!segs.length) return null;
+  if (had && had.cuts === cuts && had.pace === pace && had.material === material && had.program === program) return had.is;
+  const time = line && line.at && line.at.length === segs.length + 1 ? line : timeline(segs, machine), list = cuts || [], holdings = whole ? holdingsIn(program.gcode) : [], sections = list.length ? programSteps(program) : [];
+  const by = new Map(), minutes = list.map(() => 0), kinds = new Map();
+  (holdings.length ? linesByHolding(list, sections, holdings, linesOfCuts) : linesOfCuts(list, sections)).forEach((lines, i) => { for (const n of new Set(lines)) { if (!by.has(n)) by.set(n, []); by.get(n).push(i); } });
+  segs.forEach((s, i) => { for (const c of by.get(s.line) || []) minutes[c] += time.at[i + 1] - time.at[i]; });
+  list.forEach((c, i) => { if (c.skip || !c.rpm) return; if (!kinds.has(c.tool)) kinds.set(c.tool, []); kinds.get(c.tool).push({ group: c.group || '', minutes: minutes[i] }); });
+  const is = { minutes: time.total, ...changesIn(segs), ...handlingOf(holdings.length ? whole : null), needs: needsOf(time, segs), kinds, wp: program.workpiece || null, cut: material, mark };
+  worked.set(segs, { cuts, pace, material, program, is });
+  return is;
+}
+/** a side as costOf() takes it. o: sideWork()'s; q: {many, plate}; real(minutes, mark): as they turn out here; tools(o, material): what its cutters cost, toolsCost()'s, or null */
+export function sideFor(o, q, real, tools) {
+  const { minutes, changes, stays, turns, jaws, wp, cut, mark } = o, cutters = tools ? tools(o, cut || (wp && wp.material && materialOf(wp.material)) || '') : null;
+  return { cutters, minutes: real(minutes, mark), changes, ...(stays ? { stays } : {}), turns, jaws, many: q.many || 1, plate: !!q.plate, tools: cutters ? cutters.sum : 0 };
+}
+/** and as a quote keeps it: only what there is */
+export const plainSide = ({ minutes, changes, stays, many, plate, turns, jaws, tools }) => ({ minutes, changes, many, plate: !!plate, ...(stays ? { stays } : {}), ...(tools > 0 ? { tools } : {}), ...(turns ? { turns } : {}), ...(jaws ? { jaws } : {}) });
+/** What the first side's block is of: stuffOf()'s, {rough: a pound of it, roughly, taken: nobody has said it: aluminum, and that is said, strange: a metal that nobody knows here. A program whose block nobody knows has to be weighed}. wp: that block, cut: the planner's word for its metal */
+export function blockOf(wp, cut, sign) {
+  const words = wp && wp.material, taken = !words && !cut, of = cut || (taken ? 'aluminum' : ''), stuff = { ...stuffOf(words, of), rough: guessOf(words, of, sign), taken };
+  if (!(volumeOf(wp) > 0)) stuff.density = 0; else if (!stuff.density) stuff.strange = true;
+  return stuff;
+}
+/** {per: what a pound of it costs, null: nobody knows, guess, pounds: of a block, 0: not known}. cost: [money, 'lb' or 'kg'] as the shop has said it, weight: the same of the block, or null */
+export function blockCosts(stuff, wp, cost, weight) {
+  const guess = cost ? 0 : stuff.rough;
+  return { per: cost ? perPound(cost) : guess || null, guess: !!guess, pounds: stuff.density ? poundsOf(wp, stuff.density) : weight ? pounds(weight) : stuff.strange ? heavyOf(wp, 0) : 0 };
+}
+/** its name on a quote */
+export const stuffName = (stuff) => (stuff.density || stuff.name !== 'material' ? stuff.name : '');
 /** the programs a part is made with, one for each side. family: the service's part_sides(); loaded: the open program's name -> [{name, file, at, many, plate, stale}], the first side first */
 export function programsOf(family, loaded) {
   const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase(), by = new Map();
@@ -96,6 +139,10 @@ export function costOf(price, job) {
   if (all > plain + more) lines.push({ what: 'rounded', minutes: 0, count: 0, sum: all - plain - more });
   return { lines, all, one, goes, weight };
 }
+/** the block and the planner's word for its metal, of the first side that has them. works: sideWork()'s, the first side first */
+export const firstOf = (works) => ({ wp: (works.find((o) => o.wp) || {}).wp || null, cut: (works.find((o) => o.cut) || {}).cut || '' });
+/** where the service gives a program that is not open, with what its price goes by */
+export const previewOf = (file) => `/api/catalog/preview?name=${encodeURIComponent(file)}&cuts=1`;
 const often = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 /** what the lines of costOf() that take time are for, in words; many: how many parts they are for */
 export const timeWords = (many) => ({
@@ -123,8 +170,8 @@ async function copyText(text) {
 
 /**
  * box: under the card of the loaded program. ctx: {el, get(url), post(url, body), say, info, shop(): what /api/shop said last, took(shop), program(), block(): its workpiece, line(): its time line, machine(): of the Tools page,
- *  real(minutes): as they turn out here, whole(): what is kept with a program for a whole part, or null, material(): the planner's word for it, '' when nobody has said, family(): of next_sides.js, missing(): sides without a program, quote(item): puts it on a quote (partOf() in quote_parts.js), copies(): {count, way} or null, mm(), covered(), copy(text): only for tests,
- *  tools: {cost(needs, here), rows(sides, many)}: what its cutters cost (next_tool_money.js); none: they are not counted}
+ *  real(minutes, mark): as they turn out here, for the open program or the one of that mark, kept(): what is kept of the open program's part, {cuts, whole, material: the planner's word for it, '' when nobody has said}, or null: not all of that has arrived yet, family(): of next_sides.js, missing(): sides without a program, quote(item): puts it on a quote (partOf() in quote_parts.js), copies(): {count, way} or null, mm(), covered(), copy(text): only for tests,
+ *  tools: {cost(work: sideWork()'s, material), rows(sides, many)}: what its cutters cost (next_tool_money.js); none: they are not counted}
  */
 export function createPrice(box, ctx) {
   const { el } = ctx, stem = (p) => String((p && (p.file || p.title)) || '').replace(/\.[^.]*$/, ''), same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
@@ -144,28 +191,25 @@ export function createPrice(box, ctx) {
     const { by } = others, want = list.filter((q) => !q.here && !by.has(q.file + q.at));
     for (const q of want) by.set(q.file + q.at, 'wait');
     for (const q of want) {
-      const got = await ctx.get(`/api/catalog/preview?name=${encodeURIComponent(q.file)}`).catch(() => null);
-      const segs = got && got.ok && got.result ? got.result.segments : null;
-      by.set(q.file + q.at, segs && segs.length ? { minutes: timeline(segs, ctx.machine()).total, ...changesIn(segs), ...handlingOf(got.whole), wp: got.workpiece || null, needs: needsOf(timeline(segs, ctx.machine()), segs) } : 'none');
+      const got = await askTill(() => ctx.get(previewOf(q.file)), (r) => !!r, () => others.by === by);
+      by.set(q.file + q.at, (got && got.ok && sideWork(got, got.kept, ctx.machine())) || 'none');
     }
     if (want.length && mine === no) draw();
   }
-  /** all that is known now: {list, sides, wait, unread: names, wp, stuff, many} */
+  /** all that is known now: {list, sides, wait: '' or what is waited for, unread: names, wp, stuff, many} */
   function known() {
-    const list = programs(), sides = [], unread = [];
-    let wait = false, wp = null;
+    const list = programs(), sides = [], unread = [], works = [], kept = ctx.kept();
+    let wait = '';
     for (const q of list) {
-      const o = q.here ? { minutes: ctx.line().total, ...changesIn(((ctx.program() || {}).result || {}).segments), ...handlingOf(ctx.whole && ctx.whole()), wp: ctx.block() } : others.by.get(q.file + q.at);
-      if (!o || o === 'wait') { wait = true; continue; }
+      const o = q.here ? kept && (sideWork(ctx.program(), kept, ctx.machine(), ctx.line()) || 'none') : others.by.get(q.file + q.at);
+      if (!o || o === 'wait') { wait ||= q.here ? 'One moment' : 'Looking at its other sides'; continue; }
       if (o === 'none') { unread.push(q.name); continue; }
-      if (!sides.length) wp = o.wp;
-      const segs = ((ctx.program() || {}).result || {}).segments || [], line = q.here && ctx.tools ? ctx.line() : null, needs = o.needs || (line && line.at && line.at.length === segs.length + 1 ? needsOf(line, segs) : null), cutters = ctx.tools && needs ? ctx.tools.cost(needs, !!q.here) : null;
-      sides.push({ ...o, cutters: cutters && { ...cutters, here: !!q.here }, tools: cutters ? cutters.sum : 0, minutes: ctx.real(o.minutes), many: q.many || 1, plate: q.plate });
+      const side = sideFor(o, q, ctx.real, ctx.tools && ctx.tools.cost);
+      works.push(o);
+      sides.push({ ...side, cutters: side.cutters && { ...side.cutters, here: !!q.here } });
     }
-    // (where nobody has said what it is cut from: aluminum, and that is said)
-    const w = wp || ctx.block() || null, taken = !(w && w.material) && !ctx.material(), of = ctx.material() || (taken ? 'aluminum' : ''), stuff = { ...stuffOf(w && w.material, of), rough: guessOf(w && w.material, of, typed.sign || price().sign), taken };
-    if (!(volumeOf(w) > 0)) stuff.density = 0; else if (!stuff.density) stuff.strange = true;            // (strange: a metal that nobody knows here. A program whose block nobody knows: it has to be weighed)
-    return { list, sides, wait, unread, wp: w, stuff };
+    const { wp, cut } = works.length ? firstOf(works) : { wp: ctx.block() || null, cut: (kept || {}).material || '' };
+    return { list, sides, wait, unread, wp, stuff: blockOf(wp, cut, typed.sign || price().sign) };
   }
   async function tell(body) {
     const r = await ctx.post('/api/shop', { action: 'price', ...body });
@@ -210,14 +254,14 @@ export function createPrice(box, ctx) {
   /** the numbers as they count now: what is kept, and over it what is being typed */
   function numbers(k) {
     const p = usual(), t = (id, kept) => (typed[id] !== undefined && !(typed[id] === null && p.assumed.includes(id)) ? typed[id] : kept), per = (p.per || {})[k.stuff.key], kept = part(k.list), weight = typed.weight !== undefined ? typed.weight && [typed.weight, unit()] : kept.weight;
-    const cost = typed.per !== undefined ? (typed.per === null ? null : [typed.per, unit()]) : per, sign = t('sign', p.sign) || '$', guess = cost ? 0 : k.stuff.rough;
-    return { assumed: p.assumed.filter((k) => typed[k] === undefined || typed[k] === null), hour: t('hour', p.hour) ?? usualIn(sign).hour, setup: t('setup', p.setup), next: t('next', p.next), percent: t('percent', p.percent), sign, guess: !!guess, many: t('many', kept.many) || k.list[0].many || 1, per: cost ? perPound(cost) : guess || null, pounds: k.stuff.density ? poundsOf(k.wp, k.stuff.density) : weight ? pounds(weight) : k.stuff.strange ? heavyOf(k.wp, 0) : 0 };
+    const cost = typed.per !== undefined ? (typed.per === null ? null : [typed.per, unit()]) : per, sign = t('sign', p.sign) || '$';
+    return { assumed: p.assumed.filter((k) => typed[k] === undefined || typed[k] === null), hour: t('hour', p.hour) ?? usualIn(sign).hour, setup: t('setup', p.setup), next: t('next', p.next), percent: t('percent', p.percent), sign, many: t('many', kept.many) || k.list[0].many || 1, ...blockCosts(k.stuff, k.wp, cost, weight) };
   }
   /** as a quote takes it: with all that the shop reckoned with, so that other numbers of it can be worked out there */
   function forQuote() {
     const k = known(), n = numbers(k), p = ctx.program();
-    return { name: partName(k.list), program: k.list[0].file || p.file || p.title, material: k.stuff.density || k.stuff.name !== 'material' ? k.stuff.name : '', many: n.many, sign: n.sign, without: !(n.pounds > 0) || n.per === null,
-      own: { hour: n.hour, setup: n.setup || 0, next: n.next || 0, percent: n.percent || 0, change: (ctx.machine() || {}).change ?? 2, per: n.per, pounds: n.pounds, guess: n.guess, sides: k.sides.map(({ minutes, changes, stays, many, plate, turns, jaws, tools }) => ({ minutes, changes, many, plate: !!plate, ...(stays ? { stays } : {}), ...(tools > 0 ? { tools } : {}), ...(turns ? { turns } : {}), ...(jaws ? { jaws } : {}) })) } };
+    return { name: partName(k.list), program: k.list[0].file || p.file || p.title, material: stuffName(k.stuff), many: n.many, sign: n.sign, without: !(n.pounds > 0) || n.per === null,
+      own: { hour: n.hour, setup: n.setup || 0, next: n.next || 0, percent: n.percent || 0, change: (ctx.machine() || {}).change ?? 2, per: n.per, pounds: n.pounds, guess: n.guess, sides: k.sides.map(plainSide) } };
   }
   const heavy = (lb) => { const v = ctx.mm() ? lb * POUND : lb; return `${v < 1 ? +v.toPrecision(2) : +v.toFixed(v < 100 ? 1 : 0)} ${unit()}`; };
   /** the price and what it is made of; the fields stay as they are */
@@ -228,9 +272,10 @@ export function createPrice(box, ctx) {
     const goes = k.sides.map((s) => Math.ceil(n.many / s.many));
     fields.next.r.hidden = !goes.some((g) => g > 1) && !k.sides.some((s) => s.turns);
     fields.weight.r.hidden = !!k.stuff.density;
+    fields.hour.r.parentElement.hidden = !ctx.shop();           // (its numbers are not known yet)
     const said = [`${money(Math.round(n.hour * 100), n.sign)} an hour`, n.per === null ? '' : `${n.guess ? 'about ' : ''}${money(Math.round((ctx.mm() ? n.per / POUND : n.per) * 100), n.sign)} a ${unitWord()}`, n.setup ? `${n.setup} min to set up` : '', n.percent ? `${n.percent} % on top` : ''].filter(Boolean).join(', ');
     shopSays.textContent = `${n.assumed.includes('hour') ? 'By usual numbers' : 'This shop'}: ${said}. Change`;
-    if (k.wait) say('Looking at its other sides', 'verdict wait');
+    if (k.wait) say(k.wait, 'verdict wait');
     else {
       const c = costOf(n, { many: n.many, change: (ctx.machine() || {}).change ?? 2, sides: k.sides, pounds: n.pounds, per: n.per }), lacks = !(n.pounds > 0) || n.per === null;
       rows.push(el('p', 'price-one', n.many > 1 ? `${money(c.one, n.sign)} each, ${money(c.all, n.sign)} for ${n.many}` : money(c.all, n.sign)));
@@ -251,7 +296,7 @@ export function createPrice(box, ctx) {
       const bar = el('div', 'extras'), b = el('button', '', 'Copy as text');
       b.title = 'For an offer: the part, how many, and what they cost';
       b.onclick = async () => {
-        const text = offerText({ name: partName(k.list), material: k.stuff.density || k.stuff.name !== 'material' ? k.stuff.name : '', many: n.many, one: c.one, all: c.all, sign: n.sign, without: lacks });
+        const text = offerText({ name: partName(k.list), material: stuffName(k.stuff), many: n.many, one: c.one, all: c.all, sign: n.sign, without: lacks });
         if (await (ctx.copy || copyText)(text)) { ctx.info('Copied'); return; }
         const t2 = el('textarea');
         t2.value = text;

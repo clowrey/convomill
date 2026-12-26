@@ -18,7 +18,7 @@ import { createPart } from './part-engine/part.js';
 import { createProg2 } from './program/prog2.js';
 import { createGcodeText } from './program/gcode_text.js';
 import { madeJust } from './cuts/next_ways.js';
-import { needAway, makeAway, neededAway, cheapestAway, sidesAway, leftAway, whenLong, restNow } from '../planner/background/make_away.js';
+import { needAway, makeAway, bestAway, sidesAway, leftAway, whenLong, restNow } from '../planner/background/make_away.js';
 import { createSides } from './part/next_sides.js';
 import { createBodies } from './new-part/next_bodies.js';
 import { sideSaid, mainSetups, sideOf } from '../planner/sides/part_sides.js';
@@ -97,13 +97,13 @@ import { createToolList, createPlaces, createJob, loadStep, shelfOf, facts } fro
 import { toolUse as kindUse, threadIn } from '../planner/part_cam.js';
 import { centerField } from './tools/next_inserts.js';
 import { createCutButton } from './run/cut_button.js';
-import { listen } from './link.js';
+import { askTill, listen } from './link.js';
 import { startLogin } from './login.js';
 import { typesSpace } from '../simulator/simspeed.js';
 import { installDragScroll } from './dragscroll.js';
 import { startHelp } from './help/next_help.js';
 import { createTop, lineFor, NOT_YET } from './next_sections.js';
-import { createDoing, stopSaid } from './next_doing.js';
+import { createDoing, farther, stopSaid } from './next_doing.js';
 import { inPlain } from './plain_texts.js';
 import { createKeys, overWords } from './assistant/next_keys.js';
 import { createTalk } from './assistant/next_talk.js';
@@ -568,6 +568,7 @@ async function loadProgram() {
   if (left && dropped && dropped.name === left.name && dropped.set !== undefined) waiting.other(left.name, dropped.set).catch(() => {});          // (Don't save: what was set up for it and never saved goes with it)
   if (!begun.on) dropped = null;
   program = beside.now.take(got);
+  const here = arrived = { part: false, runs: false, sides: false }, came = (what) => () => { if (here !== arrived) return; here[what] = true; price.render(); };
   if (other && had) before1.was(left && left.name, left && left.place, program.file || program.title);
   useTools(toolsOf(((program || {}).result || {}).segments));
   if (hasCuts()) keep.set('opened', JSON.stringify([program.file || program.title, ...openedBefore().filter((n) => n !== (program.file || program.title))].slice(0, 12)));
@@ -606,7 +607,9 @@ async function loadProgram() {
   renderAi();
   bringEarlier();
   checkCut();
-  const of1 = program, own = [sizes.load(), copies.load()].map((q) => q.catch(() => {}));
+  const of1 = program;
+  part.known().then(came('part')).catch(() => {});
+  const own = [sizes.load(), copies.load()].map((q) => q.catch(() => {}));
   nest.load().catch(() => {});
   measure.load().catch(() => {});
   photos.onState(state);
@@ -615,8 +618,9 @@ async function loadProgram() {
   // (all that is on its card is there: then what was set up for it and not made yet, and what is new about this state of it)
   Promise.all(own).then(() => { if (program !== of1) return null; if (!lying || lying.asIsOf !== of1.version) renderCard(); return Promise.all([waiting.arrived(), history.arrived()]); }).catch((e) => console.warn('earlier states:', e));
   sides.load().catch(() => {});
+  sides.known().then(came('sides')).catch(() => {});
   bodies.load().catch(() => {});
-  runs.load().catch(() => {});
+  runs.load().then(came('runs')).catch(() => {});
   if (jobs.any) jobs.load();           // (it may be one of today's jobs that was made again)
   if (!had) { bringBuild(); setTimeout(() => window.dispatchEvent(new Event('page-stands')), 0); }          // (online-copy/offline.js begins with its Python then)
   // nothing is there to be cut yet: a new part, or one that was open last
@@ -631,6 +635,7 @@ function useProgram() {
   stage.goHome();
   if (asThen) seeAgain(asThen);          // (its holdings are known a moment later than the program)
   hudAt = -1;
+  cuts.load().catch(() => {});           // (their minutes are read off the view)
   renderBands();
   showFrom();
 }
@@ -1104,7 +1109,7 @@ async function planFor(r, o, far, live) {
   if (o.piece || o.setup && o.setup !== r.setups[0].name || (old && (!drawing || drawing.name))) return makeAway(r, o, far, live);
   // (with choices for its cuts the same side stays first: they are named by it)
   const w = wholeNow(), taken = w && w.ways.find((q) => q.taken), begin = o.begin || (taken && Object.keys(o.over || {}).length && taken.id) || '';
-  const own = { ...o, ...(begin ? { begin } : {}) }, money = toolMoney.byCost && !o.way ? toolMoney.ways(o.material) : null, made = await neededAway(r, { ...own, show: true, clock: true }, far, live), best = money && made && made.ok ? await cheapestAway(r, own, made, true, money, far, live) : made;
+  const own = { ...o, ...(begin ? { begin } : {}) }, best = await bestAway(r, own, toolMoney.byCost && !o.way ? toolMoney.ways(o.material) : null, far, live);
   if (best) madeJust(r, own, best);
   return best;
 }
@@ -1411,11 +1416,11 @@ const sayDrawing = (d, busy, errors = []) => { d.busy = busy; d.errors = errors;
   // (a new part goes to the step where it is made, or where something has to be put right)
   if (begun.on && d === drawing && !d.compare) { if (/^(Making|Loading) /.test(busy)) begun.to(3, true); else if (errors.length && begun.step === 3) begun.to((d.plate && lacking(d).length) || (d.python !== undefined && !d.raw) ? 1 : errors.some((x) => /size of the block|clamps|machine reaches|vise/.test(x)) ? 2 : 3); }
   renderCard(); cuts.render(); sizes.render(); renderDock(state); };
-/** how far the planning is, on the card: {share, words} */
-const howFar = (d) => (share, words, more) => {
+/** how far the planning is, on the card: farther()'s */
+const howFar = (d) => (share, words, more, count) => {
   if (d !== drawing || !d.busy) return;
   if (more && more.first) showFirst(d, more.first);
-  d.far = { share: Math.max(share, d.far ? d.far.share : 0), words };
+  d.far = farther(d.far, share, words, count);
   renderDoing();
 };
 /** the first holding of a part as it is planned, while the others are still worked on */
@@ -2330,7 +2335,8 @@ async function always(q, words) {
 }
 
 const runs = createRuns($('runs'), {
-  el, get, post,
+  el, post,
+  get: (url) => askTill(() => get(url), (r) => !!r && Array.isArray(r.runs)),
   program: () => program,
   idle: () => !!state && !isLive(state) && !sizes.busy,
   covered: () => !hasCuts() || onCard(),
@@ -2373,8 +2379,8 @@ function tookShop(got) {
 }
 async function loadShop() {
   const no = (shopNo += 1);
-  let got = await get('/api/shop').catch(() => null);
-  if (!got || !got.price || no !== shopNo) return;
+  let got = await askTill(() => get('/api/shop'), (r) => !!(r && r.price), () => no === shopNo);
+  if (!got || no !== shopNo) return;
   const kept = state && state.backend === 'mock' && !Object.keys(got.price).length ? keep.get('shop-price', '') : '';
   if (kept && kept !== '{}') try { got = (await post('/api/shop', { ...JSON.parse(kept), action: 'price' })).shop || got; } catch { /* nothing that can be read */ }
   if (state && state.backend === 'mock' && login.may() === 'run') for (const body of toTell(got, (k) => keep.get(k, ''))) got = (await post('/api/shop', body)).shop || got;
@@ -2385,10 +2391,20 @@ async function loadShop() {
 const wear = createWear({ el, post, say, info, ask, shop: () => shop, took: tookShop, program: () => program, line: () => stage.line, from: () => (lengths().from || {}).line || 0, real: (m) => runs.real(m), measured: (n) => knows(n), why: (n, done) => toolMoney.why(n, done) });
 // what the tools cost, what wears and what breaks (next_tool_money.js)
 const toolMoney = createToolMoney({ el, post, say, info, shop: () => shop, took: tookShop, tools: () => tools.tools.map((t) => ({ tool: t.tool, diameter: t.diameter / (tools.units === 'mm' ? 25.4 : 1), comment: t.comment, edge: tools.mills })), out: () => tools.out || [], name: (n) => toolInfo(n),
-  needs: () => { const segs = ((program || {}).result || {}).segments || []; return stage.line.at.length === segs.length + 1 ? needsOf(stage.line, segs) : new Map(); }, cutsOf: (n) => cuts.madeBy(n), cutAt: (line) => cuts.cutAt(line), material: cutsNow, runs: () => runs.mill, own: () => runs.own, real: (m) => runs.real(m), program: () => program,
+  needs: () => { const segs = ((program || {}).result || {}).segments || []; return stage.line.at.length === segs.length + 1 ? needsOf(stage.line, segs) : new Map(); }, cutsOf: (n) => cuts.madeBy(n), cutAt: (line) => cuts.cutAt(line), material: cutsNow, runs: () => runs.mill, own: () => runs.own, real: (...a) => runs.real(...a), program: () => program,
   always, mine: (n, material, group) => ((tools.machine || {}).mine || {})[`${n} ${material} ${group}`] || null, piece: (m) => price.piece(m), measured: (n) => knows(n), prices: () => { $('tl-find').value = ''; toolOpen = null; showView('tools'); }, redraw: () => { if (view === 'tools') keepScroll(renderTools); } });
-const price = createPrice($('price'), { el, get, post, say, info, shop: () => shop, took: tookShop, program: () => program, block, line: () => stage.line, machine: () => tools.machine, real: (m) => runs.real(m), material: soldAs,
-  family: () => sides.family, missing: () => sides.missing, quote: (item) => papers.add(item), copies: () => copies.now, whole: wholeNow, mm, covered: () => !hasCuts() || onCard(), tools: { cost: (...a) => toolMoney.cost(...a), rows: (...a) => toolMoney.rows(...a) } });
+/** what a price goes by comes in several answers: until all of them are there, none is said. arrived: which of them are, for the program that was opened last (one that gets a design meanwhile is still the same) */
+let arrived = { part: false, runs: false, sides: false };
+const keptNow = () => (program && Object.values(arrived).every(Boolean) && 'machine' in tools && shop ? { ...keptOf(program), material: soldAs() } : null);
+const keptOf = (p) => (part.title === p.title ? { cuts: (part.cuts || {}).cuts || null, whole: wholeNow() } : { cuts: null, whole: null });
+/** all of it is there: the shop's own numbers, too. false: it did not come */
+async function priceReady() {
+  const there = () => 'machine' in tools && !!shop && !!program && (!hasCuts() || !!keptNow());
+  for (const until = Date.now() + 20000; !there(); await new Promise((r) => { setTimeout(r, 60); })) if (Date.now() > until) return false;
+  return true;
+}
+const price = createPrice($('price'), { el, get, post, say, info, shop: () => shop, took: tookShop, program: () => program, block, line: () => (stage.timed === ((program || {}).result || {}).segments ? stage.line : null), machine: () => tools.machine, real: (...a) => runs.real(...a), kept: keptNow,
+  family: () => sides.family, missing: () => sides.missing, quote: (item) => papers.add(item), copies: () => copies.now, mm, covered: () => !hasCuts() || onCard(), tools: { cost: (...a) => toolMoney.cost(...a), rows: (...a) => toolMoney.rows(...a) } });
 // ---- the shelf: bars, plates and offcuts (next_shelf.js), and the piece that the part on the card is best cut from
 const inUnit = (d) => (d.units === 'mm' ? 25.4 : 1);
 const stockShelf = createShelf({ piece: $('shelf-piece'), done: $('shelf-done'), list: $('shelf-list') }, {
@@ -2438,7 +2454,7 @@ function firstTime() {
 }
 // ---- quotes and invoices (papers.py), from Price and from the menu
 let papersFrom = 'make';
-const papers = createPapers($('papers'), { el, get, post, say, info, ask, save: saveFile, show: () => showView('papers'), price: () => (shop || {}).price || {}, machine: () => tools.machine, real: (m) => runs.real(m),
+const papers = createPapers($('papers'), { el, get, post, say, info, ask, save: saveFile, show: () => showView('papers'), price: () => (shop || {}).price || {}, machine: () => tools.machine, real: (...a) => runs.real(...a), tools: (...a) => toolMoney.cost(...a), ready: priceReady,
   here: () => (program && program.title ? { name: program.file || program.title, size: part.title === program.title && part.own && !nest.on ? sizeText(part.own.bounds, mm()) : '', picture: () => wholePicture(() => ($('stage').getClientRects().length ? stage.picture() : (part.title === program.title && part.small) || '')) } : null),          // (on a phone the paper covers the view)
   sheet: (own) => ownSheet(own), shown: (own) => !!sheet && sheet.own === own, changed: () => jobs.load(), dayList: DAY_LIST, item: () => price.item(), toPrice: () => { showView('make'); go('gcode'); showLines('sum'); price.change(); } });
 $('b-papers').onclick = () => showView('papers');
@@ -3081,7 +3097,7 @@ function renderHints() {
 /** what is said in every section: what is being made, and in one line what is wrong or not made yet. A press on that leads to where it is said in full */
 let cardWrong = [], cardWarned = [], saidKey = '';
 function renderDoing() {
-  const d = drawing, job = d && d.busy ? { job: d, title: d.busy, words: d.far ? d.far.words : engineSays, buttons: [], ...(engineSays && !d.far ? { more: 'Only the first part takes this long. Tools and handbook can be opened meanwhile' } : {}) } : null;
+  const d = drawing, job = d && d.busy ? { job: d, title: d.busy, words: d.far ? d.far.words : engineSays, far: d.far, buttons: [], ...(engineSays && !d.far ? { more: 'Only the first part takes this long. Tools and handbook can be opened meanwhile' } : {}) } : null;
   if (job) {
     if (!d.model && d.busy !== 'Loading the program') {
       // (a flat drawing goes back to what was asked: a copy of it, so that what is being made ends)

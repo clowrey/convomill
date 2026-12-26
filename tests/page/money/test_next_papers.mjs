@@ -51,7 +51,7 @@ test('a part that is turned over: the turns are in every piece, the soft jaws in
   assert.deepEqual(five.lines.filter((l) => /setup|jaws|turns|next/.test(l.what)).map((l) => [l.what, l.minutes]), [['setup', 20], ['jaws', 20], ['turns', 30], ['next', 12]]);
   assert.deepEqual([setupOf(o), apart.all + setupOf(o)], [4000, five.all]);
   assert.match(ownLines(o, { many: 5, one: five.one }, false, '$').flat().join(' '), /Making soft jaws, 20 minutes .*Turning them over 10 times, 30 minutes/);
-  const seg = { type: 'feed', tool: 1, line: 1, start: [0, 0, 0], end: [50, 0, 0], feed_ipm: 10 }, h = { ok: true, times: 1 }, pre = { ok: true, workpiece: { min: [0, 0, -1], max: [1, 1, 0] }, result: { segments: [seg] }, whole: { holdings: [h, { ...h, fixture: true }, h] } };
+  const seg = { type: 'feed', tool: 1, line: 1, start: [0, 0, 0], end: [50, 0, 0], feed_ipm: 10 }, h = { ok: true, times: 1 }, pre = { ok: true, workpiece: { min: [0, 0, -1], max: [1, 1, 0] }, result: { segments: [seg] }, gcode: '(HOLDING 1 OF 3: TOP UP)', kept: { whole: { holdings: [h, { ...h, fixture: true }, h] } } };
   const { item } = itemOf({ ok: true, name: 'ARM', material: '', sides: [{ name: 'ARM', file: 'ARM.ngc', many: 1 }] }, [pre], {}, { machine: {}, real: (m) => m });
   assert.deepEqual([item.own.sides[0].turns, item.own.sides[0].jaws], [1, 1]);
 });
@@ -126,6 +126,31 @@ test('the lines of a breakdown always add up to what the paper asks for: rounded
   assert.equal(madeOf(own(), null, '$'), null);
 });
 
+test('a set-up that somebody has typed is called one, on the paper and in the panel', () => {
+  const sum = (made) => made.rows.reduce((n, r) => n + r[1], 0), at = (o, many, setup, one = reckon(o, many, true).one) => ({ many, one, goods: one * many, setup, sum: one * many + setup });
+  const bare = own({ setup: 0 }), with20 = own();
+  for (const [o, many, setup, words] of [[bare, 1, 5000, 'Set-up, once'], [bare, 600, 500, 'Set-up, once'], [with20, 1, 10000, 'More for the set-up, as agreed'], [with20, 7, 100, 'Less for the set-up, as agreed']]) {
+    const once = setupOf(o), a = at(o, many, setup), made = madeOf(o, a, '$'), row = made.rows.find((r) => r[0] === words), said = ownLines(o, a, setup, '$');
+    assert.deepEqual([row[1], sum(made)], [setup - once, a.sum], words);
+    assert.ok(made.rows.every((r) => !/Adjusted/.test(r[0]) && (r[0] !== 'Rounding' || Math.abs(r[1]) <= many + 1)), JSON.stringify(made.rows));
+    assert.ok(said.some((r) => r[0] === words && r[1] === amount(setup - once, '$')), JSON.stringify(said));
+    assert.ok(said.every((r) => !/another one/.test(r[0])));
+  }
+  // and a price typed beside it is still that
+  const a = at(bare, 1, 5000, 99999), made = madeOf(bare, a, '$');
+  assert.deepEqual([made.rows.at(-1)[0], made.rows.at(-2)[0], sum(made)], ['Adjusted to the price agreed', 'Set-up, once', a.sum]);
+  // as reckoned: neither
+  assert.ok(madeOf(with20, at(with20, 3, setupOf(with20)), '$').rows.every((r) => !/set-up, as|once/.test(r[0])));
+});
+
+test('in print a part stays with its set-up and its breakdown', () => {
+  const p = paper();
+  p.body.breakdown = true;
+  const html = paperHtml(p);
+  assert.match(html, /<tr class="setup"><td/);
+  assert.match(html, /tr:has\(\+ \.made\), tr:has\(\+ \.setup\) \{ break-after: avoid; \}/);
+});
+
 test('an invoice says how to pay, what was paid and what is open', () => {
   const p = paper({ kind: 'invoice', no: '1001', paid: [{ at: DAY, sum: 10000 }], paid_sum: 10000, open: 42481 }), text = paperHtml(p).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   for (const t of ['Invoice 1001', 'Due January 22, 2027', 'How to pay By check', 'Paid, December 23, 2026 \u2212$100.00', 'Still to pay $424.81']) assert.ok(text.includes(t), t);
@@ -164,12 +189,13 @@ function page(t, more = {}) {
   const seg = (tool, x) => ({ type: 'feed', tool, line: 1, start: [0, 0, 0], end: [x, 0, 0], feed_ipm: 10, rpm: 1000 });
   const s = { said: [], told: [], posts: [], sheets: [], files: [], asked: [], yes: true, shown: null, shows: 0, jobs: 0, price: { hour: 60, setup: 10, per: { aluminum: [4, 'lb'] } }, open: { name: 'ARM.ngc', size: '4 \u00d7 3 \u00d7 0.5 in', picture: async () => PIC }, ...more };
   const box = document.getElementById('papers'), p = createPapers(box, { el, today: () => DAY, shrink: async (u) => { if (typeof u !== 'string') throw new Error('no picture'); return u; }, say: (x) => s.said.push(x), info: (x) => s.told.push(x), ask: async (q) => { s.asked.push(q); return s.yes; }, show: () => { s.shows += 1; }, price: () => s.price, machine: () => ({ change: 1 }), real: (m) => m, here: () => s.open,
-    sheet: (o) => { s.shown = o; s.sheets.push(o.html(true)); }, shown: (o) => s.shown === o, save: (...f) => s.files.push(f), changed: () => { s.jobs += 1; },
-    post: async (url, body) => { assert.equal(url, '/api/papers'); s.posts.push(body.action); const text = JSON.stringify(body); await null; return ask({ post: JSON.parse(text) }); },
+    sheet: (o) => { s.shown = o; s.sheets.push(o.html(true)); }, shown: (o) => s.shown === o, save: (...f) => s.files.push(f), changed: () => { s.jobs += 1; }, ready: s.ready, tools: s.tools,
+    post: async (url, body) => { assert.equal(url, '/api/papers'); if (s.off) return { ok: false, message: 'No connection to the machine service' }; s.posts.push(body.action); const text = JSON.stringify(body); await null; return ask({ post: JSON.parse(text) }); },
     get: async (url) => {
       const u = new URL(url, 'http://x'), q = Object.fromEntries(u.searchParams);
       if (s.shut) throw new Error('not logged in');
       if (u.pathname === '/api/catalog') return { items: [{ name: 'ARM.ngc', origin: {} }, { name: 'ARM_B.ngc', origin: { other_side: true } }, { name: 'ROD.ngc' }] };
+      if (u.pathname === '/api/catalog/preview' && s.lost) { s.lost -= 1; throw new Error('no link'); }
       if (u.pathname === '/api/catalog/preview') return { ok: true, workpiece: { min: [0, 0, -1], max: [1, 1, 0], material: 'steel' }, result: { segments: [seg(1, 50)] } };
       if (q.program) return /^(ARM|ROD)/.test(q.program) ? { ok: true, name: q.program.slice(0, 3), material: '', sides: [{ name: q.program.slice(0, 3), file: q.program, many: 1, plate: false }] } : { ok: false, message: 'not in the list' };
       return ask({ get: { wanted: q.id || '', today: q.today } });
@@ -199,6 +225,15 @@ test('with nothing typed it goes to the end, and says that it is a sample', asyn
     }
     assert.equal(q.box.querySelectorAll('.paper-row').length, 2);
   }
+});
+
+test('a program whose answer is lost on its way is asked for again: it can be read', async (t) => {
+  const q = page(t, { lost: 1 });
+  await q.p.load();
+  q.btn('New quote').click();
+  for (let i = 0; i < 300 && !q.at('p0-one0'); i += 1) await new Promise((r) => { setTimeout(r, 10); });
+  const [part] = q.kept().papers[0].body.parts;
+  assert.deepEqual([q.s.lost, q.s.said, part.own.sides[0].minutes, part.steps[0].one > 0], [0, [], 5, true]);
 });
 
 test('what is typed takes the place of what is made up, and stays', async (t) => {
@@ -399,13 +434,75 @@ test('who only looks is told so', async (t) => {
   assert.equal(q.box.textContent, 'Quotes and invoices are there after the login');
 });
 
+test('what is typed while the service is not there is kept before the quote is finished, and else it is not', async (t) => {
+  const q = page(t);
+  await q.p.load();
+  await q.press('New quote');
+  q.s.off = true;
+  await q.type('p0-one0', '77');
+  q.at('breakdown').checked = true;
+  q.at('breakdown').fire('change');
+  await q.wait();
+  assert.match(q.s.said.at(-1), /No connection/);
+  await q.press('Finish it');                               // still not there: nothing is finished
+  assert.equal(q.kept().papers[0].state, 'draft');
+  await q.press('All');                                     // and nobody goes away from it without knowing
+  assert.equal(q.at('p0-one0').value, '77.00');
+  q.s.off = false;
+  await q.press('Finish it');
+  const [p] = q.kept().papers;
+  assert.deepEqual([p.state, p.body.parts[0].steps[0].one, p.body.breakdown], ['sent', 7700, true]);
+});
+
+test('on a finished quote: the box is pressed once at a time, and the panel says what the paper shows', async (t) => {
+  const q = page(t);
+  await q.p.load();
+  await q.press('New quote');
+  await q.type('p0-many', '1, 10, 50');
+  await q.press('Finish it');
+  const box = q.at('breakdown');
+  box.checked = true;
+  box.fire('change');
+  assert.equal(box.disabled, true);                         // until it is known what is so now
+  await q.wait();
+  assert.deepEqual([q.at('breakdown').checked, !!q.at('breakdown').disabled, q.kept().papers[0].body.breakdown], [true, false, true]);
+  assert.match(q.box.textContent, /The quote shows this too\./);
+  q.at('take0').choose('2');
+  await q.wait();
+  assert.match(q.box.textContent, /The quote shows it for 1, not for the 50 they take\./);
+  assert.doesNotMatch(q.box.textContent, /The quote shows this too/);
+});
+
+test('nothing is put on a quote before the tools and the prices have arrived', async (t) => {
+  let there = false;
+  const q = page(t, { open: null, ready: async () => { if (there) q.s.open = { name: 'ARM.ngc', size: '', picture: async () => PIC }; return there; } });          // (the program comes late as well)
+  await q.p.load();
+  await q.press('New quote');
+  assert.match(q.s.said.at(-1), /have not arrived yet/);
+  assert.deepEqual(q.s.posts, []);
+  there = true;
+  q.btn('New quote').click();
+  await q.press('New quote');                               // pressed twice while it is waited for: one quote
+  assert.deepEqual([q.at('p0-name').value, q.s.posts], ['ARM', ['new']]);
+});
+
+test('an added part and Reckon again have the cost of its cutters', async (t) => {
+  const q = page(t, { tools: (work, material) => ({ sum: material === 'steel' ? [...work.needs.values()].reduce((a, b) => a + b, 0) : 99 }) });
+  await q.p.load();
+  await q.press('New quote');
+  const first = q.at('p0-one0').value, tools = () => q.p.open.body.parts[0].own.sides[0].tools;
+  assert.equal(tools(), 5);
+  await q.press('Reckon again');
+  assert.deepEqual([q.at('p0-one0').value, tools()], [first, 5]);
+});
+
 test('the button in Price hands over what the shop reckoned with', async () => {
   const { document } = createPage('<html><body><div id="price"></div></body></html>'), got = [];
   globalThis.document = document;
   const el = (tag, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== '') e.textContent = text; return e; }, box = document.getElementById('price');
   const seg = (tool) => ({ type: 'feed', tool, line: 1, start: [0, 0, 0], end: [1, 0, 0] });
-  const p = createPrice(box, { el, get: async () => ({ ok: false }), post: async () => ({ ok: true }), say() {}, info() {}, shop: () => ({ price: { hour: 90, setup: 20, per: { aluminum: [4, 'lb'] }, parts: { ARM: { many: 5 } } } }), took() {}, program: () => ({ title: 'ARM.ngc', result: { segments: [seg(1), seg(2)] } }), block: () => ({ min: [0, 0, -0.5], max: [4, 3, 0], material: '6061 aluminum' }),
-    line: () => ({ total: 10 }), machine: () => ({ change: 2 }), real: (m) => m, material: () => 'aluminum', family: () => null, missing: () => [], copies: () => null, mm: () => false, covered: () => false, quote: (i) => got.push(i) });
+  const p = createPrice(box, { el, get: async () => ({ ok: false }), post: async () => ({ ok: true }), say() {}, info() {}, shop: () => ({ price: { hour: 90, setup: 20, per: { aluminum: [4, 'lb'] }, parts: { ARM: { many: 5 } } } }), took() {}, program: () => ({ title: 'ARM.ngc', workpiece: { min: [0, 0, -0.5], max: [4, 3, 0], material: '6061 aluminum' }, result: { segments: [seg(1), seg(2)] } }), block: () => null,
+    line: () => ({ total: 10, at: [0, 5, 10] }), machine: () => ({ change: 2 }), real: (m) => m, kept: () => ({ material: 'aluminum' }), family: () => null, missing: () => [], copies: () => null, mm: () => false, covered: () => false, quote: (i) => got.push(i) });
   const d = (p.render(), box.querySelector('details'));
   d.open = true;
   d.fire('toggle');

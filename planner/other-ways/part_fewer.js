@@ -117,7 +117,7 @@ export const toolsIn = (plan) => [...new Map(plan.cuts.filter((c) => !c.skip && 
 /**
  * plan: a finished one; over: what was chosen for its cuts (those with a tool of somebody's own choice stay);
  * again(over, peek) -> a plan with these choices, or null when that was too much work: then it was the last. peek(cuts): asked once, when all but the curved faces is planned: true: it is given up, and {given: true} comes back; clock(plan) -> {minutes, changes, by: minutes by tool, for swap}; change: minutes a tool change takes;
- * most: how many plans may be made for it; may() -> is there work left for another one, asked before each (never a clock: part_effort.js); say(share)
+ * most: how many plans may be made for it; may() -> is there work left for another one, asked before each (never a clock: part_effort.js); say(share, tries)
  * machine: with levels, what fetching takes; levels: some tools are not at hand; swap: end mills are tried for the drilled holes, and bigger cutters where most of the time goes;
  * strict: fewer tools may cost nothing at all either: where changes take next to no time; bored: false: the drilled holes stay with their drills; offers: [(over) -> the plan as it would be if a tool change took longer, or no time at all, with these choices, or null]: other tools worth a try; last: the number of the tool that is in the spindle when it begins (clock() counts no change for it); grow(): called once before that: there is work left for it, however much was done until then
  * -> {plan, over, saved: tool changes less, minutes: less of all it takes, tries: plans that were made, why: Map(tool -> {saves: minutes more without it} or {needed: true, cut}) of those that are fetched}
@@ -159,7 +159,7 @@ export function fewerTools(plan, over, { again, clock, change, most = 30, may = 
     if (tries >= most || !may()) return null;
     seen.set(id, NaN);
     tries += 1;
-    say(tries / most);
+    say(tries / most, tries);
     // (halfway through its planning it is looked at once: when it is lost by then the rest is not planned)
     let lost = null;
     const p = again(next, (cuts) => { lost = known.lost(best, next, cuts, (list) => roundest({ cuts: list })); return !!lost && !(levels && lost.about); });

@@ -1,11 +1,8 @@
 // quote_parts.js - a part on a quote: what one costs when so many are wanted, worked out as Price does it (next_price.js), for any number and without the program being
 // open again. A part keeps what the shop reckoned with in "own": minutes, what an hour costs, what is put on top. That is for the shop, and on the paper only where it says so (madeOf()).
 // Pure functions, no page (test_next_papers.mjs). What a whole paper comes to is worked out by the service (papers.py).
-import { changesIn, costOf, guessOf, handlingOf, heavyOf, money, numberIn, stuffOf, timeWords, withUsual } from './next_price.js';
-import { timeline } from '../../planner/read-program/next_steps.js';
+import { blockCosts, blockOf, costOf, firstOf, money, numberIn, plainSide, sideFor, sideWork, stuffName, timeWords, withUsual } from './next_price.js';
 import { usual } from '../../planner/usual.js';
-
-const POUND = 0.45359237;              // kilograms
 
 /** an amount as somebody types it, in cents; null: nothing was typed, NaN: it is none */
 export function centsIn(text) {
@@ -46,40 +43,43 @@ export const madeUp = (p, s) => !p.own && !s.hand && s.one !== null;
 export const partOf = (item) => priced({ name: item.name || '', program: item.program || '', picture: item.picture || '', size: item.size || '', material: item.material || '', note: item.without ? 'Without the material' : '', steps: [{ many: item.many || 1, one: item.one ?? null, hand: false }], pick: 0, setup: 0, own: item.own || null });
 
 /**
- * the item for a program that is not open. got: of /api/papers?program=; previews: of /api/catalog/preview, one for each of got.sides, or null; shop: its prices (shop_facts.py); how: {machine: how fast it is, real(minutes)}
+ * the item for a program that is not open, at the price it has when it is. got: of /api/papers?program=; previews: of previewOf(), one for each of got.sides, or null; shop: its prices (shop_facts.py); how: {machine: how fast it is, real(minutes, mark), tools(work, material): as createPrice() has them}
  * -> {item, unread: programs that can't be read}
  */
-export function itemOf(got, previews, shop, { machine, real }) {
-  const price = shop || {}, sides = [], unread = [], kept = (price.parts || {})[got.name.slice(0, 120)] || {};
-  let wp = null;
+export function itemOf(got, previews, shop, { machine, real, tools = null }) {
+  const price = shop || {}, sides = [], works = [], unread = [], kept = (price.parts || {})[got.name.slice(0, 120)] || {};
   got.sides.forEach((q, i) => {
-    const r = previews[i], segs = r && r.ok && r.result ? r.result.segments : null;
-    if (!segs || !segs.length) { unread.push(q.name); return; }
-    if (!wp) wp = r.workpiece || null;
-    sides.push({ minutes: real(timeline(segs, machine).total), ...changesIn(segs), many: q.many || 1, plate: !!q.plate, ...handlingOf(r.whole) });
+    const r = previews[i], o = r && r.ok ? sideWork(r, r.kept, machine) : null;
+    if (!o) { unread.push(q.name); return; }
+    works.push(o);
+    sides.push(plainSide(sideFor(o, q, real, tools)));
   });
-  const words = (wp && wp.material) || got.material, stuff = stuffOf(words, ''), cost = (price.per || {})[stuff.key], guess = cost ? 0 : guessOf(words, '', price.sign), heavy = kept.weight;
-  const per = cost ? (cost[1] === 'kg' ? cost[0] * POUND : cost[0]) : guess || null, pounds = (stuff.density ? heavyOf(wp, stuff.density) : 0) || (heavy ? (heavy[1] === 'kg' ? heavy[0] / POUND : heavy[0]) : 0) || heavyOf(wp, 0);
-  const shop1 = withUsual(price), own = !sides.length || unread.length ? null : { hour: shop1.hour, setup: shop1.setup || 0, next: shop1.next || 0, percent: shop1.percent || 0, change: (machine || {}).change ?? 2, per, pounds, guess: !!guess, sides };
-  return { item: { name: got.name, program: got.sides[0].file, material: words ? stuff.name : '', many: kept.many || got.sides[0].many || 1, own, without: !!own && (per === null || !pounds) }, unread };
+  const { wp, cut } = firstOf(works), stuff = blockOf(wp, cut, price.sign), { per, pounds, guess } = blockCosts(stuff, wp, (price.per || {})[stuff.key], kept.weight);
+  const shop1 = withUsual(price), own = !sides.length || unread.length ? null : { hour: shop1.hour, setup: shop1.setup || 0, next: shop1.next || 0, percent: shop1.percent || 0, change: (machine || {}).change ?? 2, per, pounds, guess, sides };
+  return { item: { name: got.name, program: got.sides[0].file, material: stuffName(stuff), many: kept.many || got.sides[0].many || 1, own, without: !!own && (per === null || !pounds) }, unread };
 }
 
 /** what is on the paper below a part when the shop shows its costs there: {title, rows: [[words, cents]]}, or null: nobody has reckoned it. at: the part in the service's sums(). The rows
  *  always add up to what the paper asks for it: cents that are rounded, and a price that somebody typed, have a row for the difference */
 export function madeOf(own, at, sign) {
   if (!own || !at) return null;
-  const words = lineWords(own, at.many), rows = reckon(own, at.many).lines.filter((l) => l.what !== 'rounded').map((l) => [words[l.what](l), l.sum]), rest = at.sum - rows.reduce((n, r) => n + r[1], 0);
+  const words = lineWords(own, at.many), rows = [...reckon(own, at.many).lines.filter((l) => l.what !== 'rounded').map((l) => [words[l.what](l), l.sum]), ...setupRow(own, at.setup)], rest = at.sum - rows.reduce((n, r) => n + r[1], 0);
   if (!rows.length) return null;
-  if (rest) rows.push([Math.abs(rest) < at.many + 5 ? 'Rounding' : 'Adjusted to the price agreed', rest]);
+  if (rest) rows.push([at.one === reckon(own, at.many, at.setup > 0).one || Math.abs(rest) < 5 ? 'Rounding' : 'Adjusted to the price agreed', rest]);
   return { title: `Cost breakdown: ${money(at.sum, sign)} for ${at.many}${own.hour ? `, at ${money(Math.round(own.hour * 100), sign)} an hour` : ''}`, rows };
+}
+/** a set-up on a line of its own that somebody has typed: [[words, cents: over what is reckoned for it]], or [] */
+function setupRow(own, setup) {
+  const once = setupOf(own), more = setup ? setup - once : 0;
+  return more ? [[once ? `${more > 0 ? 'More' : 'Less'} for the set-up, as agreed` : 'Set-up, once', more]] : [];
 }
 const lineWords = (own, many) => ({ ...timeWords(many), tools: () => 'Tools', material: () => 'Material', percent: () => `${own.percent} % on top`, rounded: () => 'Rounded up to a price for one' });
 
-/** what the shop sees of a price in the panel: [[words, money]]. at: the step that counts; apart: the set-up has a line of its own */
-export function ownLines(own, at, apart, sign) {
-  const c = reckon(own, at.many, false), words = lineWords(own, at.many);
-  const rows = c.lines.map((l) => [words[l.what](l), money(l.sum, sign)]), one = reckon(own, at.many, apart).one;
-  rows.push([`Reckoned for ${at.many}${c.lines.length ? `, at ${money(Math.round((own.hour || 0) * 100), sign)} an hour` : ''}`, money(c.all, sign)]);
+/** what the shop sees of a price in the panel: [[words, money]]. at: the step that counts; setup: what stands on a line of its own for it, 0: it is in the price */
+export function ownLines(own, at, setup, sign) {
+  const c = reckon(own, at.many, false), words = lineWords(own, at.many), typed = setupRow(own, setup), cash = (v) => (v < 0 ? `\u2212${money(-v, sign)}` : money(v, sign));
+  const rows = [...c.lines.map((l) => [words[l.what](l), l.sum]), ...typed].map(([k, v]) => [k, cash(v)]), one = reckon(own, at.many, setup > 0).one;
+  rows.push([`Reckoned for ${at.many}${c.lines.length ? `, at ${money(Math.round((own.hour || 0) * 100), sign)} an hour` : ''}`, cash(c.all + typed.reduce((n, r) => n + r[1], 0))]);
   if (at.one !== null && at.one !== one) rows.push([`The price on the paper is another one: ${at.one > one ? 'more' : 'less'} by`, money(Math.abs(at.one - one) * at.many, sign)]);
   return rows;
 }

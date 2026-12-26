@@ -13,7 +13,7 @@ The page has three steps, **1 Part**, **2 Cuts** and **3 Program**. Each has a f
 | [page.js](page.js) | puts all parts of the page together. The big button, and *Simulate* (`play()`), are decided here |
 | [page.css](page.css) | how it looks: colors, sizes, the phone |
 | [next_sections.js](next_sections.js)<br>[next_sections.css](next_sections.css) | the bar at the top, the three steps, the menu |
-| [next_doing.js](next_doing.js) | what is being made just now, step by step, with ticks |
+| [next_doing.js](next_doing.js) | what is being made just now, step by step, with ticks, how far it is and what was worked out so far |
 | [next_waiting.js](next_waiting.js) | what you have changed and not made yet |
 | [next_back.js](next_back.js) | the way back to where you were |
 | [switches.js](switches.js) | what is built and not shown for now |
@@ -25,7 +25,7 @@ The page has three steps, **1 Part**, **2 Cuts** and **3 Program**. Each has a f
 
 | | |
 |---|---|
-| [link.js](link.js) | the stream of the machine's state |
+| [link.js](link.js) | the stream of the machine's state, and an answer that is asked for until it has come |
 | [later.js](later.js)<br>[next_later.js](next_later.js) | what is fetched after the first picture, so that the page opens fast |
 | [first_look.js](first_look.js) | the part in the view before all the rest is there: only in the online copy |
 | [breath.js](breath.js) | long work in steps, so that the page answers in between |

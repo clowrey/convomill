@@ -10,7 +10,7 @@ import { createPrice, costOf } from '../../../page/money/next_price.js';
 import { timesOf } from '../../../planner/other-ways/part_fewer.js';
 import { PART } from '../../helpers/cuts_page.mjs';
 import { createPage } from '../../helpers/fake_page.mjs';
-import { cheapestAway } from '../../../planner/background/make_away.js';
+import { bestAway, cheapestAway } from '../../../planner/background/make_away.js';
 import { createWear } from '../../../page/tools/next_wear.js';
 import { createRuns } from '../../../page/run/next_runs.js';
 
@@ -151,6 +151,28 @@ test('each way has its money, the cheapest is called so when it is not the quick
   assert.ok(!JSON.stringify([best.program, best.list, best.warnings]).includes('5000'));
 });
 
+test('how far it is, for a shop that chooses by cost: the first program has its part of the bar, each other way its own, and it is said from the beginning', async () => {
+  const { makeNeeded } = await import('../../../planner/sides/part_whole.js'), said = [], money = moneyFor(shop((t) => (/end mill/.test(t.comment) ? 5000 : 1)), 10, 'aluminum', numbers);
+  const best = await bestAway(PART('gauge'), wish, money, (share, words, _more, count) => said.push([share, words, count.job]));
+  assert.ok(best.ok);
+  const cost = said.filter(([, words]) => /^Looking for what costs least/.test(words)), first = said.slice(0, said.indexOf(cost[0]));
+  assert.ok(first.length > 3 && first.every(([share]) => share <= 0.3) && first.at(-1)[0] > 0.2, JSON.stringify(first.at(-1)));
+  const most = Number(cost[0][1].match(/, 1 of (\d+)$/)[1]);
+  assert.deepEqual([cost[0][0], cost.every(([share, , job]) => share >= 0.3 && share <= 1 && job === cost[0][2])], [0.3, true]);
+  assert.ok(most > 1);
+  for (let n = 0; n < most; n++) {
+    const its = cost.filter(([, words]) => words.endsWith(`, ${n + 1} of ${most}`));
+    // (within each way it goes on, too: not only when one is done)
+    assert.ok(its.length > 3 && its.every(([share]) => share >= 0.3 + 0.7 * n / most - 1e-9 && share <= 0.3 + 0.7 * (n + 1) / most + 1e-9), `${n} ${its.length}`);
+  }
+  // the same program as before anybody asked how far it is, and without prices all of the bar is the first one's
+  const plain = makeNeeded(PART('gauge'), { ...wish, show: true, clock: true });
+  assert.equal(best.program, (cheapestOf(PART('gauge'), wish, plain, makeNeeded, money)).program);
+  said.length = 0;
+  assert.equal((await bestAway(PART('gauge'), wish, null, (share, words) => said.push([share, words]))).program, plain.program);
+  assert.ok(said.at(-1)[0] > 0.6 && said.every(([, words]) => !/costs/.test(words)));
+});
+
 // ---------------------------------------------------------------- on the page
 function page(more = {}) {
   const { document } = createPage('<html><body></body></html>'), el = (tag, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== '') e.textContent = text; return e; };
@@ -248,8 +270,8 @@ test('in the price of a part: a line, what it is made of, what is missing, and w
   s.shop.costs.tools = { 7: { new: 30 } };
   s.needs = new Map([[7, 12], [9, 1]]);
   s.own = [{ id: 5, ended: 'finished', material: 'steel', start: 1, tools: [{ t: 7, cut: 18 }] }];
-  const program = { title: 'BRACKET.ngc', version: 1, result: { segments: [{ type: 'feed', tool: 7, line: 1 }, { type: 'feed', tool: 9, line: 2 }] } };
-  const p = createPrice(box, { el, get: async () => ({ ok: false }), post: async () => ({ ok: true }), say() {}, info() {}, shop: () => s.shop, took() {}, program: () => program, block: () => ({ min: [0, 0, -1], max: [1, 1, 0], material: 'steel' }), line: () => ({ at: [0, 12, 13], total: 13 }), machine: () => ({ change: 2 }), real: (v) => v, material: () => 'steel', family: () => null, missing: () => [], copies: () => null, mm: () => false, covered: () => false, tools: { cost: m.cost, rows: m.rows } });
+  const program = { title: 'BRACKET.ngc', version: 1, workpiece: { min: [0, 0, -1], max: [1, 1, 0], material: 'steel' }, result: { segments: [{ type: 'feed', tool: 7, line: 1 }, { type: 'feed', tool: 9, line: 2 }] } };
+  const p = createPrice(box, { el, get: async () => ({ ok: false }), post: async () => ({ ok: true }), say() {}, info() {}, shop: () => s.shop, took() {}, program: () => program, block: () => program.workpiece, line: () => ({ at: [0, 12, 13], total: 13 }), machine: () => ({ change: 2 }), real: (v) => v, kept: () => ({ material: 'steel' }), family: () => null, missing: () => [], copies: () => null, mm: () => false, covered: () => false, tools: { cost: m.cost, rows: m.rows } });
   p.render();
   const d = box.querySelector('details');
   d.open = true;

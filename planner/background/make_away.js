@@ -7,6 +7,7 @@ import { sideChoice } from '../read-files/step_design.js';
 import { sidesNeeded } from '../sides/part_sides.js';
 import { withLibrary, nameOnly } from '../tools/tool_levels.js';
 import { cheapestOf } from '../other-ways/part_ways.js';
+import { tally, begin } from '../part_tally.js';
 
 const cheapest = (part, { cheap: { made, whole, money }, ...o }, say) => cheapestOf(part, o, made, whole ? HERE.makeNeeded : HERE.makeProgram, money, say);
 const HERE = { makeCheapest: cheapest, makeProgram: withLibrary(makeProgram), makeWhole: withLibrary(makeWhole), makeNeeded: withLibrary(makeNeeded), sideChoice: (res) => sideChoice(res), sidesNeeded: (res, done, o) => sidesNeeded(res, done, o), leftNow: (o) => leftNow(o) };
@@ -34,7 +35,7 @@ function start() {
     const j = jobs.get(data.id);
     if (!j) return;
     j.heard = true;
-    if (data.share !== undefined) { j.say(data.share, data.words, data.more); return; }
+    if (data.share !== undefined) { j.say(data.share, data.words, data.more, data.count && { job: data.id, ...data.count }); return; }
     jobs.delete(data.id);
     if (data.error) j.no(new Error(data.error)); else j.ok(data.done);
   };
@@ -44,7 +45,7 @@ function start() {
 }
 /** The worker ends now, if it has nothing to do and its last job was a long one: what it kept of that is some hundred megabytes */
 export function restNow() { if (worker && !jobs.size && slow) end(); }
-/** what: one of HERE; say(share, words): how far it is; live(): false when nobody waits for it any more -> its answer, or null then */
+/** what: one of HERE; say(share, words, more, count): how far it is, and what it has done so far (part_tally.js; job: another one counts from nothing); live(): false when nobody waits for it any more -> its answer, or null then */
 async function away(what, args, say = () => {}, live = () => true) {
   const w = start();
   if (w) {
@@ -70,13 +71,21 @@ async function away(what, args, say = () => {}, live = () => true) {
     }
   }
   await new Promise((r) => { setTimeout(r, 40); });
-  return HERE[what](...args, say);
+  const job = (ids += 1);
+  begin();
+  return HERE[what](...args, (share, words, more) => say(share, words, more, { job, ...tally }));
 }
 export const makeAway = (part, o, say, live) => away('makeProgram', [part, o], say, live);
 /** one program for the whole part, makeWhole()'s (part_whole.js); neededAway: makeProgram()'s when one holding does all of it */
 export const neededAway = (part, o, say, live) => away('makeNeeded', [part, o], say, live);
 /** the way that costs least, for a shop that chooses by cost (part_ways.js): made: what neededAway() (whole) or makeAway() gave for o, money: moneyFor() of tool_money.js */
 export const cheapestAway = (part, o, made, whole, money, say, live) => away('makeCheapest', [part, { ...o, cheap: { made, whole, money } }], say, live);
+const FIRST = 0.3;             // of the bar: the first program, when up to four others are planned after it
+/** neededAway(), and where money is known (else null) cheapestAway() after it, with one share for both */
+export async function bestAway(part, o, money, say = () => {}, live) {
+  const made = await neededAway(part, { ...o, show: true, clock: true }, money ? (share, ...q) => say(FIRST * share, ...q) : say, live);
+  return money && made && made.ok ? cheapestAway(part, o, made, true, money, (share, ...q) => say(FIRST + (1 - FIRST) * share, ...q), live) : made;
+}
 export const wholeAway = (part, o, say, live) => away('makeWhole', [part, o], say, live);
 /** what a program for a whole part leaves uncut as its moves are now (whole_now.js) */
 export const leftAway = (o, live) => away('leftNow', [o], undefined, live);

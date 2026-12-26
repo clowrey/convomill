@@ -1,6 +1,7 @@
 // part_engrave.js - letters and lines cut into a flat face, as a part's Python declares them (engrave() and engrave_lines() in
 // mill.py; the shapes of its carve() come the same way, and are cut by part_carve.js): where they are in a setup's program, which tool of the table cuts them, its way along them, and how deep COMPARE
-// lets a program cut there. Lengths are inches in the setup's program coordinates. No page here, and nothing imported.
+// lets a program cut there. Lengths are inches in the setup's program coordinates. No page here.
+import { wayDone } from '../part_tally.js';
 
 const HOP = 0.05;                  // between two strokes it travels this far over the face
 const NEAR = 0.02;                 // from here down it goes at feed
@@ -96,7 +97,7 @@ function wayOf(e, o) {
   }
   moves.push({ g: 0, z: o.clear });
   if (moves.some((m) => m.z < (m.g ? bottom : e.z + NEAR) - 1e-9)) throw new Error('an engraving went too deep');
-  return { path: moves };
+  return { path: wayDone(moves) };
 }
 
 /**

@@ -1,6 +1,7 @@
 // next_nest.js - different parts out of one plate, on the page: which parts, how many of each, the plate, and a picture of how they lie. A new plate takes the
 // card; under a program that is one its numbers can be changed and it is made again. How they are laid: part_nest.js, the program: part_nest_make.js.
 import { joined, nestScript, nestBehind, asOne, layOut, boxesOf, drawn, laidOut, eachOf, whereIs, nestWords, namesOf, sidesSaid, RIM, LEAST } from '../../planner/several-parts/part_nest.js';
+import { farther } from '../next_doing.js';
 import { placePart } from '../../planner/part_geom.js';
 import { makeAway } from '../../planner/background/make_away.js';
 import { typedLength } from '../../planner/read-program/next_steps.js';
@@ -295,7 +296,7 @@ export function createNest(box, ctx) {
       const cam = { out: d.out, material: d.material, over: again ? own.over : {}, ...(again ? { finish: own.finish, partial: own.partial } : {}), threads: Object.assign({}, ...d.items.map((q) => (q.own || {}).threads), own.threads), ...(d.partial ? { partial: true } : {}), ...(choices ? choices.cam : {}), job: (again && ctx.job && ctx.job()) || undefined }, shop = await part.shop(cam.job);
       cam.over = cutsNow(cam.over);
       const made = await makeAway(res, { ...cam, nest, own: d.items.map((q) => (q.at === undefined && q.own ? q.own : null)), ...shop, name: d.name || 'PLATE', ...(d.clamps ? { clamps: { size, at: again && now() && now().clamps ? now().clamps.map((c) => [c.x, c.y]) : null } } : {}),
-        ...(Object.values(cam.over).some((q) => q.skip) ? { partial: true } : {}) }, (share, words) => { if (here()) { far = { share: Math.max(share, far ? far.share : 0), words }; foot(); } }, here);
+        ...(Object.values(cam.over).some((q) => q.skip) ? { partial: true } : {}) }, (share, words, _more, count) => { if (here()) { far = farther(far, share, words, count); foot(); } }, here);
       if (!made || !here()) return null;
       if (!made.ok) { const r = stop(...made.errors); ask = made.sides || null; partly = !ask && !made.need && !cam.partial && made.errors.every((x) => namesOf(d.items.map((q) => q.name)).some((n) => x.startsWith(`${n}: `))); foot(); return r; }
       const big = ctx.fits(made.block);
@@ -386,7 +387,7 @@ export function createNest(box, ctx) {
     get inside() { return d && d.name && now() ? d.items.map((q, i) => ({ name: q.name, count: now().parts[i].count })).filter((q) => q.count) : null; },
     get busy() { return !!busy; },
     /** what is being made: {job, title, words, buttons}, or null */
-    get working() { return busy ? { job: 'nest', title: busy, words: far ? far.words : '', buttons: [['Stop', '', () => { no += 1; busy = ''; far = null; if (aside) { aside = null; } render(); if (ctx.far) ctx.far(); }]] } : null; },
+    get working() { return busy ? { job: 'nest', title: busy, words: far ? far.words : '', far, buttons: [['Stop', '', () => { no += 1; busy = ''; far = null; if (aside) { aside = null; } render(); if (ctx.far) ctx.far(); }]] } : null; },
     /** the main button of the page, while a new plate is on the card */
     get main() { const n = d ? d.items.reduce((s, q) => s + (Number(q.count) || 0), 0) : 0; return { kind: 'tap', text: busy ? 'One moment' : `Make ${n || 'them'}`, act: () => make(), off: !!busy || !able() }; },
     /** begins one: list as put() takes it, or a promise of that; with nothing it is empty. go: these go into the one that was begun before, if there is one */
