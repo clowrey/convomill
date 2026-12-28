@@ -11,8 +11,17 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from pathlib import Path
 
-from . import Options, __version__, translate
+from . import Options, translate
+
+
+def _version():
+    """the number of all of ConvoMill: the file VERSION at the top"""
+    try:
+        return (Path(__file__).resolve().parents[2] / "VERSION").read_text(encoding="utf-8").strip()
+    except OSError:
+        return "without a number"
 
 
 class _Parser(argparse.ArgumentParser):
@@ -55,7 +64,7 @@ def build_parser():
     ap.add_argument("--no-progress", action="store_true", help="no FILTER_PROGRESS lines")
     ap.add_argument("-v", "--verbose", action="store_true",
                     help="print every error, warning and note on stderr")
-    ap.add_argument("--version", action="version", version="dp2ngc " + __version__)
+    ap.add_argument("--version", action="version", version="dp2ngc of ConvoMill " + _version())
     return ap
 
 

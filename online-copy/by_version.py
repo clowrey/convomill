@@ -28,7 +28,7 @@ from page_files import imports_of, tags  # noqa: E402
 from smaller import smaller  # noqa: E402
 
 STAYS = {"offline.js", "offline_host.js", "offline_worker.js"}         # asked for by the page itself, beside bundle.json
-MOVES = (".js", ".css", ".py", ".jpg")
+MOVES = (".js", ".css", ".py", ".jpg", ".ngc")           # (.ngc: the subroutines, which go along in a program that is saved: page/program/take_along.js)
 SOON = ("mill.py", "stick_font.py", "sign_text.py", "gear_teeth.py", "machine_parts.py", "prebuilt.json")    # the page reads them one after the other before it asks for its first part, which is after its first picture (part_kept.js)
 LESS = ' fetchpriority="low"'
 HEADERS = "/v/*\n  Cache-Control: public, max-age=31536000, immutable\n"

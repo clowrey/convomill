@@ -266,6 +266,8 @@ export function createPart(ctx) {
     const k = t.units === 'mm' ? 1 / 25.4 : 1;
     const out = new Set(t.out || []), level = levelsIn(t);         // this shop has not got them
     tools = t.tools.filter((q) => !out.has(q.tool)).map((q) => ({ ...q, diameter: q.diameter * k, profile: { ...q.profile, ...Object.fromEntries(['tip_dia', 'corner_radius', 'head_height', 'neck_dia'].map((w) => [w, (q.profile[w] || 0) * k])) }, edge: t.mills || '', level: level(q.tool) }));
+    // (its top speed too: typed after the program was opened it was not planned with, and "make it again" made the same program)
+    maxRpm = Number(t.max_rpm) || 0;
     spindle = t.spindle || null;
     machine = t.machine || null;
     cam = camOf(cam, '', maxRpm, spindle, machine);

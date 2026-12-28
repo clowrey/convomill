@@ -14,14 +14,14 @@ export function banner(air, show, live) {
 export const topOf = (clamps) => (clamps.length ? Math.max(...clamps.map((c) => c.z + c.h)) : null);
 
 /** ctx: {el, box: the line's element, mm(), show(inches), post(url, body), say(text), state(), version(): of the program the page shows, clamps(): all of the program's, from(): the
- *  G-code line the next start begins at, live(s), redraw()} */
+ *  G-code line the next start begins at, live(s), redraw(), places(): where zero and tool lengths are: with others there is another room over it} */
 export function createAir(ctx) {
   const { el } = ctx;
   let chosen = false, plan = null, key = '', text = '', why = '', asked = 0;
   const of = (s) => (s && s.air) || { h: 0, shift: 0, done: null };
   /** the run in the air was ended to measure a tool: the rest of it is no start for real */
   const only = (s) => !!of(s).from;
-  const now = () => JSON.stringify([ctx.version(), ctx.from(), topOf(ctx.clamps()), ctx.mm()]);
+  const now = () => JSON.stringify([ctx.version(), ctx.from(), topOf(ctx.clamps()), ctx.mm(), ctx.places ? ctx.places() : 0]);
   const wants = (s) => chosen || only(s), on = (s) => wants(s) && !!plan && key === now();
   const unit = () => (ctx.mm() ? 25.4 : 1), short = (v) => String(+(v * unit()).toFixed(ctx.mm() ? 1 : 3));
 

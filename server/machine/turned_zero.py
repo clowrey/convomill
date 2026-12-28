@@ -20,10 +20,12 @@ from __future__ import annotations
 import re
 import time
 
+from ai_bridge import read_axis_limits
 from tool_lengths import stops as tool_stops
 
 ZEROS = ("G54", "G55", "G56", "G57", "G58", "G59", "G59.1", "G59.2", "G59.3")
 NEAR = 2e-4                 # inch: zeros this close are the same
+FAR = 100.0                 # inches past the end of the travel: where nothing can go
 _HOLDING = re.compile(r"^\s*\(HOLDING (\d+) OF (\d+): (.*?)(?:, PART (\d+) OF (\d+))?\)\s*$")
 _ZERO = re.compile(r"^\s*\(ZERO (G5\d(?:\.\d)?) IS (G5\d(?:\.\d)?) X(-?[\d.]+) Y(-?[\d.]+) Z(-?[\d.]+)\)\s*$")
 _WAIT = re.compile(r"^\s*(?:N\d+\s*)?M0?0(?!\d)", re.I)
@@ -119,6 +121,7 @@ class Turns:
         self._set: dict[str, dict] = {}         # a work offset -> {at: inches, by: "stop" | "found" | "open": nobody has said yet}: set for this program
         self._base: dict[str, tuple] = {}       # the first holding's zeros when that was found
         self._for = None                        # the turns they are for: what is cut may change, and they stay
+        self._wrote: dict[str, tuple] = {}      # what stands in an offset because of a turn: nobody else's zero is lost when it is written over
 
     # ---- what the program has
     def found(self, info: dict) -> list[dict]:
@@ -192,9 +195,42 @@ class Turns:
         while time.monotonic() < end:
             now = self._read_zero(name)
             if now and all(abs(a - b) < NEAR for a, b in zip(now, at)):
+                self._wrote[name] = tuple(now)
                 return True
             time.sleep(0.02)
         return False
+
+    def ours(self, n: int, row: dict, k: float) -> bool:
+        """Does this offset (1: G54) hold what was written there for a turn? row: {x, y, z}, the machine's units"""
+        was = self._wrote.get(ZEROS[n - 1])
+        return bool(was) and all(abs(float(row[a]) / k - v) < NEAR for a, v in zip("xyz", was))
+
+    def writes(self, line: int = 0) -> list[int]:
+        """The offsets that a start at this line writes: those of all holdings that come after a turn, but for the ones that were found"""
+        found = self.found(self.app.backend.program_info())
+        return sorted({ZEROS.index(z) + 1 for h in found if len(found) > 1 and h["stop"] and h["line"] >= line for z in self._own(h) if z in ZEROS and self._by(z) not in ("found", "open")})
+
+    def unknown(self) -> set[int]:
+        """The offsets of holdings whose zero is found only when the machine waits there"""
+        found = self.found(self.app.backend.program_info())
+        return {ZEROS.index(z) + 1 for h in found if len(found) > 1 and h["stop"] for z in self._own(h) if z in ZEROS and self._by(z) not in ("stop", "found")}
+
+    def shut(self, st, line: int = 0) -> str:
+        """Right before a start. The page lets nobody go on at a turn whose zero is not known, but LinuxCNC's own screen has a Resume as well: with a zero from some other job the tool would
+        go anywhere. So such an offset lies outside of the travel until its zero is found: LinuxCNC refuses the first move there, and ends the run. '' or what is wrong"""
+        found = self.found(self.app.backend.program_info())
+        if len(found) < 2 or not self.app._is_real(st):
+            return ""
+        limits, k, first = read_axis_limits(getattr(self.app.backend, "ini_path", None)), self._k(), holding_at(found, line) or found[0]
+        far = tuple(float(limits[a][1]) / k + FAR for a in "XYZ")
+        names = [ZEROS[n - 1] for n in sorted(self.unknown()) if ZEROS[n - 1] not in self._own(first)]
+        for name in names:
+            now = self._read_zero(name)
+            if (now is None or any(abs(a - b) > NEAR for a, b in zip(now, far))) and not self._write_zero(name, far):
+                return f"{name} could not be set"
+        if names:
+            self._read_zero(first["wcs"] or "G54")
+        return ""
 
     def _compute(self, st, found, fresh: bool, own: list[str] = ()) -> str:
         """Sets the zeros of all holdings against the stop, but for those that were found. fresh: the first one is about to begin, maybe with another zero than when they were found.
@@ -324,6 +360,7 @@ class Turns:
                 if name in computed and (base := self._read_zero(computed[name][0])):
                     off = tuple(a - b - c for a, b, c in zip(now, base, computed[name][1]))
                 self._set[name] = {"at": now, "by": "found"}
+                self._wrote[name] = tuple(now)
             self._read_zero(h["wcs"])
             said = off_words(off, str(st.program_units or "").lower().startswith("mm")) if off else ""
             far = off and max(abs(v) for v in off) > 0.1

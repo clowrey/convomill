@@ -5,6 +5,7 @@ import dataclasses
 import os
 import sys
 import tempfile
+import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -17,6 +18,7 @@ import folders  # noqa: E402
 folders.import_all(tests=True)
 
 import server  # noqa: E402
+from ai_bridge import read_axis_limits  # noqa: E402
 import tool_table_io  # noqa: E402
 from ini_file import homes_by_switch, ini_is_mm, ini_value, loops_back, missing_subs, unfit  # noqa: E402
 from lcnc_backend import make_backend  # noqa: E402
@@ -68,6 +70,19 @@ class OwnMachine(unittest.TestCase):
         self.assertEqual(be.program_dir, (self.dir / "programs").resolve())
         self.assertAlmostEqual(max_linear_ips(self.ini), 2.0)
         self.assertEqual(ini_value(self.ini, "JOINT_2", "HOME_SEARCH_VEL"), "25")
+
+    def test_a_table_in_mm_is_drawn_in_inches_as_the_moves_are(self):
+        # (a 6 mm end mill was 6 in wide in the view, which then had the block stuck on a board, and in no vise)
+        be = make_backend(demo=True, ini_path=self.ini)
+        table = self.dir / "mm.tbl"
+        table.write_text("T1 P1 D6.0 ;6 mm end mill\nT2 P2 D10.0 ;10 mm spot drill\n")
+        be._explicit_tool_table_path, be._tool_tbl_cache = table, None
+        app = server.WebConsole(be)
+        self.addCleanup(app.stop)
+        self.assertEqual({n: round(d * 25.4, 6) for n, d in app._tool_table().items()}, {1: 6.0, 2: 10.0})
+        self.assertEqual([round(app._tool_dia_in_units(1, u), 4) for u in ("mm", "inch")], [6.0, 0.2362])
+        profiles = app._infer_profiles_for_gcode("")
+        self.assertEqual({n: round(p["diameter"], 6) for n, p in profiles.items()}, {str(n): round(d, 6) for n, d in app._tool_table().items()})
 
     def test_inch_stays_inch(self):
         self.ini.write_text(MILL.replace("= mm", "= inch"))
@@ -124,11 +139,34 @@ class OwnMachine(unittest.TestCase):
         self.assertIn("Z 0 is below the tool", r["message"])
         app.core.press("H") if hasattr(app.core, "press") else None
         self.assertEqual(sent, [])
+        # a mill whose INI still has a word of the simulator that it was copied from is a mill all the same
+        app = self.app(MILL.replace("[RS274NGC]", "[HAL]\nHALFILE = sim_spindle_encoder.hal\nHALFILE = my-card.hal\n[RS274NGC]"), pos_mach=(10.0, 10.0, 100.0))
+        self.assertIn("Z 0 is below the tool", app.jog_action({"action": "go_home"})["message"])
         # the top of the travel is 0, as on most mills: as before
         app = self.app(pos_mach=(10.0, 10.0, -40.0))
         app.backend.run_mdi = lambda line: (sent.append(line), (True, ""))[1]
         self.assertTrue(app.jog_action({"action": "go_home"})["ok"])
         self.assertEqual(sent, list(server.GO_HOME_MDI))
+        # Z can't go to 0 at all: LinuxCNC would refuse the way up, and then go across as low as the tool stands
+        sent.clear()
+        app = self.app(MILL + "\n[AXIS_Z]\nMIN_LIMIT = -400\nMAX_LIMIT = -5\n", pos_mach=(10.0, 10.0, -100.0))
+        app.backend.run_mdi = lambda line: (sent.append(line), (True, ""))[1]
+        self.assertIn("Z 0 is outside of this machine's travel", app.jog_action({"action": "go_home"})["message"])
+        self.assertEqual(sent, [])
+
+    def test_no_axis_is_homed_while_it_moves(self):
+        app = self.app()
+        app.backend.poll()
+        self.assertTrue(app.command("home")["need_confirm"])
+        app._stood = ((0.0, 0.0, 0.0), time.monotonic())            # (somebody jogs it on LinuxCNC's own screen)
+        self.assertIn("The machine is moving", app.command("home", {"confirm": True})["message"])
+        app._stood = ((0.0, 0.0, 0.0), time.monotonic() - 1)
+        self.assertTrue(app.command("home", {"confirm": True})["ok"])
+
+    def test_limits_are_read_as_linuxcnc_reads_them(self):
+        self.ini.write_bytes((MILL + "\n# Fr\u00e4se\n[AXIS_Z]\nMIN_LIMIT = -400\n MAX_LIMIT = 5.0   # mm\n[JOINT_0]\nMIN_LIMIT = 0\nMAX_LIMIT = 300\n[AXIS_X]\nMIN_LIMIT = -10\nMAX_LIMIT = 310\n").encode("latin-1"))
+        got = read_axis_limits(self.ini)
+        self.assertEqual((got["Z"], got["X"]), ((-400.0, 5.0), (0.0, 300.0)))           # (axis and motor: the narrower counts)
 
     def test_a_program_whose_subroutines_would_not_be_found(self):
         call = "G20\no<dp_frame> call [1] [2]\no<other> call\nM2\n"
@@ -155,6 +193,24 @@ class OwnMachine(unittest.TestCase):
         self.assertIn("does not wait at a tool change", r["message"])
         self.assertTrue(app.backend.load_program_text(two.replace("T2", "T1").replace("H2", "H1"), "one.ngc")[0])
         self.assertNotIn("does not wait", go()["message"])
+
+    def test_where_linuxcnc_itself_asks_for_the_tool_the_page_says_so(self):
+        app = self.app(tool_change=True, tool_change_number=2, interp_state="READING", machine_on=True, estop=False)
+        app.backend.tool_change_here = False
+        r = app.command("cycle_start", {"resume": True})
+        self.assertFalse(r["ok"])
+        self.assertIn("press Continue or OK there", r["message"])
+
+    def test_no_run_begins_while_axis_is_still_opening_a_program(self):
+        app = self.app()
+        app.command("home", {"confirm": True})
+        self.assertTrue(app.backend.load_program_text("G20 G90\nG0 X1\nM2\n", "one.ngc")[0])
+        app.backend.axis_opens = True
+        r = app.command("cycle_start", {"prog_version": app.backend.program_version()})
+        self.assertFalse(r["ok"])
+        self.assertIn("still opening", r["message"])
+        app.backend.axis_opens = False
+        self.assertNotIn("still opening", app.command("cycle_start", {"prog_version": app.backend.program_version()})["message"])
 
     def test_the_first_change_keeps_the_shops_tool_table_and_who_may_read_it(self):
         table = self.dir / "tool.tbl"

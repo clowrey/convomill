@@ -158,6 +158,13 @@ export function createLoad({ scale, band, button }, ctx) {
     },
     /** the words for the list of cuts: {text, colour}, or null */
     says(ngc) { const w = cutWords(sumFor(ngc)); return w && { text: w.text, colour: LOAD_COLOURS[w.kind] }; },
+    /** the tools that somewhere take more than they stand, or than the spindle should give: [{tool, load, spun, line: of the G-code, where it is the worst}] */
+    tooMuch() {
+      const out = new Map(), all = segs();
+      if (!me.found || found.first.length < all.length + 1) return [];
+      all.forEach((s, i) => { if (s.type !== 'rapid') for (let p = found.first[i]; p < found.first[i + 1]; p++) if (found.kind[p] === TOO_MUCH && !(out.has(s.tool) && out.get(s.tool).load >= found.load[p])) out.set(s.tool, { tool: s.tool, load: found.load[p], spun: !!found.spun[p], line: s.line }); });
+      return [...out.values()];
+    },
     /** while it plays: the step of the scale that it is on now; share: of the cutting time, null: at rest */
     now(share) {
       if (!on || !found || !rows) return;

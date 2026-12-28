@@ -35,6 +35,24 @@ function setup(first, html = '<html><head></head><body><header id="top"><b>x</b>
   return { doc, win, s, sent, news, changes, login, post, key, panel, reply, who: () => doc.getElementById('who') };
 }
 
+test('every order says when this page last heard of the machine, so that one that comes too late is refused there', async () => {
+  const heads = [], before = globalThis.EventSource;
+  let es;
+  globalThis.EventSource = class { constructor() { this.on = {}; es = this; } addEventListener(n, f) { this.on[n] = f; } close() {} };
+  try {
+    const { listen } = await import('../../page/link.js');
+    listen('/x', { state: () => {}, lost: () => {}, every: () => {} });
+    es.onmessage({ data: '{"t":77.5}' });
+    const doc = createPage('<html><head></head><body><header id="top"></header></body></html>').document, win = { addEventListener() {}, dispatchEvent() {}, fetch: async (url, o) => { heads.push([url, (o || {}).headers || null]); return { status: 200, ok: true, json: async () => RUNS }; } };
+    doc.head = doc.querySelector('head');
+    startLogin({ at: doc.getElementById('top'), win, doc });
+    await win.fetch('/api/cmd', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"cmd":"cycle_start"}' });
+    await win.fetch('/api/part');
+    await win.fetch('https://elsewhere.example/x', { method: 'POST', body: '' });
+    assert.deepEqual(heads.filter(([u]) => u !== '/api/login'), [['/api/cmd', { 'Content-Type': 'application/json', 'X-Seen': '77.5' }], ['/api/part', null], ['https://elsewhere.example/x', null]]);
+  } finally { globalThis.EventSource = before; }
+});
+
 test('where nothing is asked the page stays as it is', async () => {
   for (const first of [null, { ...LOOKS, set: false, real: false, may: 'run' }]) {
     const p = setup(first), before = p.doc.documentElement.outerHTML;

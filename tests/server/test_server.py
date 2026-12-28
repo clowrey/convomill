@@ -1519,7 +1519,7 @@ class WorkpieceAndToolTests(unittest.TestCase):
         req = {"title": "frame_mill.dp", "script": "part = Box(6, 4, 1)", "setup": "top", "cam": {"out": "ngc", "name": "plate_holes"}, "make": make}
         r = self.app.set_part(req)
         self.assertTrue(r["ok"], r["message"])
-        self.assertEqual((folder / "plate_holes.ngc").read_text(encoding="utf-8"), gcode)
+        self.assertEqual((folder / "plate_holes.ngc").read_text(encoding="utf-8"), server.app_version.stamped(gcode))          # (with the version that made it)
         self.assertEqual((r["part"]["title"], r["part"]["script"], r["part"]["setup"], r["part"]["cam"]["name"]),
                          ("plate_holes.ngc", "part = Box(6, 4, 1)", "top", "plate_holes"))
         wp = self.app.program_dict()["workpiece"]
@@ -1682,6 +1682,19 @@ class ToolLengthTests(unittest.TestCase):
 
     def start(self, **kw):
         return self.svc.command("cycle_start", {"prog_version": self.state()["prog_version"], "tools": True, **kw})
+
+    def test_the_raw_top_is_touched_and_z_is_where_the_program_has_it(self):
+        self.be._state.pos_mach = (0.0, 0.0, -3.0)
+        self.be._update_work()
+        self.assertTrue(self.svc.setup_action({"action": "tool_zero", "tool": 7, "at": 0.02})["ok"])
+        s = self.state()
+        self.assertEqual((s["lengths"]["known"], s["pos_work"][2]), ([7], 0.02))
+        # the same for the zero of another vise, which is not in use
+        self.assertTrue(self.svc.setup_action({"action": "zero_axis", "axis": "Z", "index": 2, "at": 0.02})["ok"])
+        rows = self.svc._read_wcs_table(self.be.poll())
+        self.assertAlmostEqual(rows[1]["z"], rows[0]["z"], places=4)
+        self.assertEqual(self.state()["wcs"], "G54")
+        self.assertFalse(self.svc.setup_action({"action": "zero_axis", "axis": "Z", "at": "x"})["ok"])
 
     def test_the_whole_way(self):
         act = lambda **r: self.svc.setup_action(r)  # noqa: E731
@@ -2313,7 +2326,10 @@ class ToolsTests(unittest.TestCase):
             ini.write_text("[TRAJ]\nMOTOR_HP = 99\n[SPINDLE_0]\nMAX_FORWARD_VELOCITY = 6000\n")
             self.assertIsNone(self.app.spindle())
             ini.write_text("[SPINDLE_0]\n# the plate\nMOTOR_HP = 5\nMOTOR_HP_RPM = 3750\nLOW_GEAR_RPM = 420\n[EMCIO]\nLOW_GEAR_RPM = 1\n")
-            self.assertEqual(self.app.spindle(), {"hp": 5, "full": 3750, "low": 420})
+            self.assertEqual(self.app.spindle(), {"hp": 5, "full": 3750, "low": 420, "assumed": True})          # (a pretended machine's: on a mill its file is taken at its word)
+            poll = self.app.backend.poll
+            with unittest.mock.patch.object(self.app.backend, "poll", lambda: dataclasses.replace(poll(), backend_name="linuxcnc")):
+                self.assertEqual(self.app.spindle(), {"hp": 5, "full": 3750, "low": 420})
             self.assertEqual(self.app.part_dict()["spindle"]["hp"], 5)
             self.assertEqual(self.app.tools_action({"action": "spindle", "hp": 10, "full": 6000, "low": 0})["tools"]["spindle"], {"hp": 10, "full": 6000, "low": 0})
             for bad in ({"hp": 5}, {"hp": 5, "full": 400, "low": 420}, {"hp": "x", "full": 400}):

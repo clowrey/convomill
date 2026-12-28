@@ -4,9 +4,9 @@
 
 import { shareAtSeg } from '../../planner/read-program/next_steps.js';
 
-/** LinuxCNC gave the run up in the middle: a fault has come since it began (faults: how many there had been), and the last place it was seen at is well before the end. was, s: the state before and
+/** The run was given up in the middle. The service says so (run_over: had it come to its end?), also while nobody has heard yet of an E-stop or a fault. Or a fault has come since it began (faults: how many there had been), and the last place it was seen at is well before the end. was, s: the state before and
  *  this one, in which nothing runs any more. Such a run is no finished part */
-export const gaveUp = (was, s, faults, line) => !!was && s.fault_count > faults && !!was.live_seg && was.prog_version === s.prog_version && line.total * (1 - shareAtSeg(line, was.live_seg.idx, was.live_seg.t)) > 0.05;
+export const gaveUp = (was, s, faults, line) => !!was && was.prog_version === s.prog_version && (s.run_over === false || (s.fault_count > faults && !!was.live_seg)) && (s.run_over === false || line.total * (1 - shareAtSeg(line, was.live_seg.idx, was.live_seg.t)) > 0.05);
 
 /** the first move at or after this line of the G-code */
 export function moveAtLine(segments, line) {

@@ -189,6 +189,9 @@ test('what to measure on the finished part', () => {
   assert.deepEqual(sizesToCheck(list, { min: [0, 0, -0.5], max: [4, 3, 0] }, (v) => v.toFixed(3)).map((q) => `${q.what}: ${q.size}`), ['Length, X: 4.000', 'Width, Y: 3.000', 'Height, Z: 0.500',
     '4 holes, thread: 1/4-20', '2 holes, reamed: \u23000.250', '1 hole: \u23000.500', '2 pockets: 2.000 \u00d7 1.000, 0.250 deep', 'Step: 1.000 \u00d7 0.500, 0.100 deep', 'Window: 1.000 \u00d7 0.500']);
   assert.equal(sizesToCheck(null, { min: [0, 0, 0], max: [1, 1, 1] }, String).length, 3);
+  // a side of the bar that nothing cuts says nothing of the mill, and a step all round is not as big as the whole bar
+  const bar = { cuts: [{ kind: 'pocket', title: 'OPEN POCKET 3.000 \u00d7 2.000', z: -0.15 }] }, plate = { min: [0, 0, -0.48], max: [3, 2, 0] };
+  assert.deepEqual(sizesToCheck(bar, plate, (v) => v.toFixed(3), { min: [0, 0, -0.48], max: [3, 2, 0.02] }).map((q) => `${q.what}: ${q.size}`), ['Height, Z: 0.480', 'Step: 0.150 deep']);
 });
 test('a program of the control loses no name to a #, and the page finds its cut again', async () => {
   const { wrapped, inLines } = await import('../../../planner/sides/part_whole_text.js'), { plainWords } = await import('../../../planner/read-program/next_steps.js'), { linesOfCuts: find } = await import('../../../planner/read-program/part_cuts.js');

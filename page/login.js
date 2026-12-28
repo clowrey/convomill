@@ -6,6 +6,8 @@
 // a second time after logging in: what moves a machine is pressed again. The panel covers no E-stop, it has one of its own. What is typed in
 // it is seen by nothing else on the page (Classic takes every key for the control's).
 // Where nothing is asked, in the simulator and in the online copy, there is no sign and no panel.
+import { seen } from './link.js';
+
 const JUST_NOW = 5000;       // ms after a touch or a key that a refusal belongs to
 const STOP = /"(?:cmd":"(?:estop|motion_stop)|action":"cont_stop)"/;
 
@@ -163,6 +165,8 @@ export function startLogin({ at, before = null, runs = null, dress = '', changed
   win.addEventListener('login', (e) => isNow(e.detail));           // the service says it in the stream of states
   win.fetch = async (...a) => {
     const from = now();
+    // (when this page last heard of the machine: an order to move that comes too late is refused)
+    if (seen() && a[1] && a[1].method === 'POST' && typeof a[0] === 'string' && a[0].startsWith('/api/')) a[1] = { ...a[1], headers: { ...a[1].headers, 'X-Seen': seen() } };
     // the service ends a connection that was quiet for a minute. A stop that is sent at that very moment is lost, so it goes out once more, at once
     const r = await plain.call(win, ...a).catch((err) => { if (a[1] && STOP.test(String(a[1].body)) && now() - from < 1000) return plain.call(win, ...a); throw err; });
     if (r.status === 401) {

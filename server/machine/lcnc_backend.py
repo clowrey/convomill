@@ -42,7 +42,7 @@ from dp_model import (  # noqa: E402
 )
 from gcode_preview import load_program_segments, parse_dp_sidecar_args, parse_gcode_segments  # noqa: E402
 import settings  # noqa: E402
-from ini_file import ini_is_mm, ini_path_value, loops_back, missing_subs  # noqa: E402
+from ini_file import ini_is_mm, ini_path_value, ini_value, loops_back, missing_subs  # noqa: E402
 from sim_timing import max_linear_ips, segment_speeds  # noqa: E402
 from dp_to_gcode import Options, translate  # noqa: E402
 from dp_to_gcode.executor import Executor as _DpExecutor  # noqa: E402
@@ -187,6 +187,11 @@ def is_subroutine(path: str) -> bool:
     return name.startswith("dp_") and (folders.SUBROUTINES / name).is_file()
 
 
+def is_splash(path: str) -> bool:
+    """The picture that LinuxCNC's screen Axis opens with is a program too, in mm: nobody has opened that"""
+    return os.path.realpath(path or "").endswith("/axis/images/axis.ngc")
+
+
 def resolve_main_exec_line(
     raw_line: int,
     *,
@@ -254,6 +259,9 @@ class BaseBackend:
         self.last_status_note: str = ""
 
     tool_change_waits = True      # False: the machine's HAL answers a tool change by itself, at once
+    _axis_waits = ""              # a program that Axis was not given, as some of its tools are not in the tool table (axis_again())
+    axis_opens = False            # True: LinuxCNC's screen Axis is still opening the program that was loaded here
+    tool_change_here = True       # False: somebody else's window asks for the tool, and only that one can say that it is in
 
     @property
     def program_dir(self) -> Path:
@@ -348,6 +356,9 @@ class BaseBackend:
         table in effect (0: none)."""
         return False, "Not available"
 
+    def axis_again(self) -> None:
+        """Before a start: a program that LinuxCNC's screen Axis was not given is given to it now"""
+
     def shift_z(self, z: float) -> tuple[bool, str]:
         """From now on everything is this much higher than the zeros say (machine units), whatever the work offset and the tool's
         length; 0: as they say. In effect, and seen in the machine's own numbers, when this returns (server/machine/air_run.py)."""
@@ -438,10 +449,12 @@ class BaseBackend:
         return 0.0
 
     def _tool_diameter_map(self) -> dict[int, float]:
+        """{tool: its width in inches}, as the moves are, also on a machine whose table is in mm"""
         out: dict[int, float] = {}
+        k = 25.4 if self.ini_is_metric else 1.0
         for e in self.read_tool_table():
             if int(e.tool) > 0 and float(e.diameter) > 0.0:
-                out[int(e.tool)] = float(e.diameter)
+                out[int(e.tool)] = float(e.diameter) / k
         return out
 
     def program_lines_slice(self, start: int, count: int) -> tuple[list[str], int, int]:
@@ -1260,9 +1273,13 @@ class LinuxCNCBackend(BaseBackend):
         self._last_opened_mtime: int = -1
         self._failed_sync_key: tuple[str, int] | None = None
         self._pending_program_open: bool = False
+        self._axis_lock, self._axis_next = threading.Lock(), ""
+        self._guard: subprocess.Popen | None = None         # stops a held jog when this service is gone (jog_guard.py)
+        self._jogging: set[int] = set()
         self._hal = None
         self._hal_tc = None
         self._hal_tc_name = ""
+        self._homes: threading.Thread | None = None          # homes the axes one after the other (home_all())
         self._hal_tc_can_write = False
         # Detect active INI on first poll if caller didn't force one
         try:
@@ -1273,12 +1290,35 @@ class LinuxCNCBackend(BaseBackend):
             pass
         self._init_toolchange_hal()
 
+    def guard_jogs(self) -> None:
+        """The program that stops a held jog when this one has ended or crashed. It has a session of its own: what ends this one does not end it first"""
+        if self._guard is None or self._guard.poll() is not None:
+            try:
+                self._guard = subprocess.Popen([sys.executable, "-B", str(Path(__file__).with_name("jog_guard.py"))], stdin=subprocess.PIPE, start_new_session=True)
+                os.set_blocking(self._guard.stdin.fileno(), False)
+            except OSError as exc:
+                self._guard = None
+                self._record_error(f"jog guard: {exc}")
+
+    def jog_beat(self) -> None:
+        """Said all the while a jog is held, and once when it is let go. Never waits."""
+        if self._guard is not None:
+            try:
+                os.write(self._guard.stdin.fileno(), b"h" if self._jogging else b"-")
+            except OSError:
+                pass
+
+    def _let_go(self, axes) -> None:
+        if self._jogging:
+            self._jogging -= {int(a) for a in axes}
+            self.jog_beat()
+
     def _lost_subs(self, gcode: str) -> str:
         lost = missing_subs(self.ini_path, gcode)
         if not lost:
             return ""
         return (f"LinuxCNC would not find the subroutine {lost[0]}. In the machine's INI, under [RS274NGC], add this folder to "
-                f"SUBROUTINE_PATH and restart LinuxCNC: {folders.REPO / "linuxcnc/subroutines"}")
+                f"SUBROUTINE_PATH and restart LinuxCNC: {folders.REPO / 'linuxcnc/subroutines'}")
 
     def _init_toolchange_hal(self) -> None:
         """Attach an in-process HAL component to handle M06 without a Tk popup."""
@@ -1324,7 +1364,7 @@ class LinuxCNCBackend(BaseBackend):
             self._hal = hal
             self._hal_tc = h
             self._hal_tc_name = comp_name
-            self._hal_tc_can_write = can_write
+            self._hal_tc_can_write = self.tool_change_here = can_write
             self_ref = weakref.ref(self)
             atexit.register(lambda: (b := self_ref()) is not None and b.close())
         except Exception:
@@ -1497,21 +1537,39 @@ class LinuxCNCBackend(BaseBackend):
         except OSError:
             pass
 
+        # (Axis would stop at a tool that is not in the table, with a box, and while that is open it takes no other program: it went on showing this one while the next one ran)
+        asks = {int(t) for t in re.findall(r"^\s*(?:N\d+\s*)?T(\d+)\s+M0?6\b", getattr(self, "_gcode_text", "") or "", re.M | re.I)}
+        self._axis_waits = ngc_path if asks and asks - {int(e.tool) for e in self.read_tool_table()} else ""
+        if self._axis_waits:
+            return
         ready_path = Path(str(sync_path) + ".ready")
         if not ready_path.is_file() and os.environ.get("DISPLAY") and shutil.which("axis-remote"):
-            def _run_remote() -> None:
-                try:
-                    subprocess.run(
-                        ["axis-remote", abs_path],
-                        stdout=subprocess.DEVNULL,
-                        stderr=subprocess.DEVNULL,
-                        timeout=2,
-                        check=False,
-                    )
-                except Exception:
-                    pass
+            with self._axis_lock:
+                self._axis_next = abs_path
+                if self.axis_opens:
+                    return
+                self.axis_opens = True
+            threading.Thread(target=self._axis_remote, daemon=True).start()
 
-            threading.Thread(target=_run_remote, daemon=True).start()
+    def axis_again(self) -> None:
+        """Before a start: the tools may be in the table by now"""
+        if self._axis_waits and self._axis_waits == self._ngc_path:
+            self._notify_axis_open(self._axis_waits)
+
+    def _axis_remote(self) -> None:
+        """Axis opens the program too, for its picture, and gives it to LinuxCNC once more. While it draws a long one, or asks something, the next one waits. So one at a
+        time, the newest last, and no run begins meanwhile (server.py): else Axis could give LinuxCNC an older one just as it starts. It hands it over first and draws
+        then: after half a minute only its window is still busy."""
+        while True:
+            with self._axis_lock:
+                path, self._axis_next = self._axis_next, ""
+                if not path:
+                    self.axis_opens = False
+                    return
+            try:
+                subprocess.run(["axis-remote", path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30, check=False)
+            except (OSError, subprocess.SubprocessError):
+                pass
 
     def _call(self, fn, *args, wait: bool = False, timeout: float = 0.25) -> bool:
         with self._lock:
@@ -1572,7 +1630,7 @@ class LinuxCNCBackend(BaseBackend):
                     break
                 kind, text = ev
                 clean_txt = str(text or "").strip()
-                if clean_txt:
+                if clean_txt and "EMC_TASK_PLAN_SYNCH" not in clean_txt:        # (Axis asks for that whenever it opens a program: refused, and nothing is amiss)
                     if kind in (_lcnc.NML_ERROR, _lcnc.OPERATOR_ERROR):
                         prefix = "ERROR: " if kind == _lcnc.NML_ERROR else "OP ERR: "
                         self._record_error(prefix + clean_txt)
@@ -1642,6 +1700,8 @@ class LinuxCNCBackend(BaseBackend):
             gcodes_t = tuple(int(g) for g in getattr(s, "gcodes", ()) if int(g) >= 0)
             prog_units_str = "mm" if s.program_units == 2 else "inch"
 
+        if is_splash(s_file):
+            s_file = ""
         if call_level > 0 or is_subroutine(s_file):
             s_file = self._last_opened_file         # (while a subroutine runs LinuxCNC can name its file: that is not the program)
         # Lock order: _lock -> _stat_lock -> _err_lock. Sync outside _stat_lock.
@@ -1811,9 +1871,11 @@ class LinuxCNCBackend(BaseBackend):
             try:
                 if kind == "estop":
                     self._stop_cmd.state(_lcnc.STATE_ESTOP)
+                    self._let_go((0, 1, 2))
                     return True
                 if kind == "abort":
                     self._stop_cmd.abort()
+                    self._let_go((0, 1, 2))
                     return True
                 s = self._stop_stat
                 s.poll()
@@ -1827,6 +1889,7 @@ class LinuxCNCBackend(BaseBackend):
                 jjog = 0 if all(bool(s.homed[i]) for i in range(3)) else 1
                 for a in axes:
                     self._stop_cmd.jog(_lcnc.JOG_STOP, jjog, int(a))
+                self._let_go(axes)
                 return True
             except Exception as exc:
                 # _record_error takes self._lock, which may be held for a while: record it later
@@ -1844,20 +1907,30 @@ class LinuxCNCBackend(BaseBackend):
         target = _lcnc.STATE_ESTOP if on else _lcnc.STATE_ESTOP_RESET
         return self._call(self.cmd.state, target, wait=True)
 
+    def _comes_to(self, state, seconds: float = 1.5) -> bool:
+        end = time.monotonic() + seconds
+        while True:
+            with self._stat_lock:
+                self.stat.poll()
+                if state(self.stat):
+                    return True
+            if time.monotonic() > end:
+                return False
+            time.sleep(0.02)
+
     def machine_on(self, enable: bool = True) -> bool:
         with self._lock:
             with self._stat_lock:
                 self.stat.poll()
                 is_estop = bool(self.stat.estop)
             if enable:
+                # (LinuxCNC's own screen may give it commands at the same moment, and then the answer to this one is not seen: what counts is the state that it comes to)
                 if is_estop:
-                    if not self._call(self.cmd.state, _lcnc.STATE_ESTOP_RESET, wait=True, timeout=0.5):
+                    if not self._call(self.cmd.state, _lcnc.STATE_ESTOP_RESET) or not self._comes_to(lambda s: not s.estop):
                         return False
-                if not self._call(self.cmd.state, _lcnc.STATE_ON, wait=True, timeout=0.5):
+                if not self._call(self.cmd.state, _lcnc.STATE_ON):
                     return False
-                with self._stat_lock:
-                    self.stat.poll()
-                    ok = (not bool(self.stat.estop)) and (self.stat.task_state == _lcnc.STATE_ON)
+                ok = self._comes_to(lambda s: not s.estop and s.task_state == _lcnc.STATE_ON)
                 if not ok:
                     self._record_error("MACHINE OFF / ESTOP STILL LATCHED")
                 return ok
@@ -1881,7 +1954,41 @@ class LinuxCNCBackend(BaseBackend):
             if not self._ensure_mode(_lcnc.MODE_MANUAL):
                 return False
             self._call(self.cmd.teleop_enable, 0, wait=True)
-            return self._call(self.cmd.home, -1)
+            # (LinuxCNC's own "home all" passes over a joint without a HOME_SEQUENCE, and says nothing. That is how StepConf writes a mill without home switches)
+            left = [j for j in (2, 0, 1) if not ini_value(self.ini_path, f"JOINT_{j}", "HOME_SEQUENCE").strip()]
+            if not left:
+                return self._call(self.cmd.home, -1)
+            if self._homes is not None and self._homes.is_alive():
+                return True
+            self._homes = threading.Thread(target=self._home_each, args=(left,), name="home-each", daemon=True)
+            self._homes.start()
+            return True
+
+    def _home_each(self, left: list[int]) -> None:
+        """Those that LinuxCNC homes together, then the others one after the other, Z first: out of the way before X and Y move to their switches"""
+        for j in ([-1] if len(left) < 3 else []) + left:
+            mine = [j] if j >= 0 else [i for i in range(3) if i not in left]
+            if not self._call(self.cmd.home, j) or not self._homed(mine):
+                self._record_error(f"{' and '.join('XYZ'[i] for i in mine)} was not homed. Home each axis in LinuxCNC's own window: it says there what is wrong")
+                return
+
+    def _homed(self, joints: list[int], begins: float = 1.5, most: float = 300.0) -> bool:
+        """It has come to its end, with these homed; False: it never began, or was stopped"""
+        at, seen = time.monotonic(), False
+        while time.monotonic() - at < most:
+            time.sleep(0.05)
+            with self._stat_lock:
+                self.stat.poll()
+                moves, done = any(self.stat.joint[i]["homing"] for i in joints), all(self.stat.homed[i] for i in joints)
+                off = self.stat.task_state != _lcnc.STATE_ON
+            seen = seen or moves
+            if off:
+                return False
+            if not moves and done and (seen or time.monotonic() - at > 0.4):
+                return True
+            if not moves and not done and (seen or time.monotonic() - at > begins):
+                return False
+        return False
 
     def jog_continuous(self, axis_idx: int, direction: int, vel_ips: float = 0.5) -> bool:
         with self._lock:
@@ -1892,6 +1999,10 @@ class LinuxCNCBackend(BaseBackend):
                 all_homed = all(bool(self.stat.homed[i]) for i in range(3))
             jjog = 0 if all_homed else 1
             self._call(self.cmd.teleop_enable, 1 if all_homed else 0, wait=True)
+            if self._guard is not None:
+                self.guard_jogs()               # (should it have ended)
+            self._jogging.add(int(axis_idx))
+            self.jog_beat()
             return self._call(self.cmd.jog, _lcnc.JOG_CONTINUOUS, jjog, int(axis_idx), float(direction) * abs(vel_ips))
 
     def jog_stop(self, axis_idx: int) -> bool:
@@ -1904,7 +2015,9 @@ class LinuxCNCBackend(BaseBackend):
                     return True
                 all_homed = all(bool(self.stat.homed[i]) for i in range(3))
             jjog = 0 if all_homed else 1
-            return self._call(self.cmd.jog, _lcnc.JOG_STOP, jjog, int(axis_idx))
+            ok = self._call(self.cmd.jog, _lcnc.JOG_STOP, jjog, int(axis_idx))
+            self._let_go((axis_idx,))
+            return ok
 
     def jog_increment(self, axis_idx: int, distance: float, vel_ips: float = 0.5) -> bool:
         if abs(distance) < 1e-9:
@@ -1983,7 +2096,7 @@ class LinuxCNCBackend(BaseBackend):
                 if self.confirm_tool_change():
                     return True
                 if not self._hal_tc_can_write:
-                    self._record_error("TOOL CHANGE OWNED BY EXTERNAL HAL")
+                    self._record_error("LinuxCNC's own window asks for this tool: press Continue or OK there")
                 return False
             with self._stat_lock:
                 self.stat.poll()
@@ -2016,6 +2129,12 @@ class LinuxCNCBackend(BaseBackend):
             if not self._source_lines:
                 self._record_error("Cannot run cycle: no program loaded")
                 return False
+            # (a run that was ended in the middle of a tap leaves the overrides off, M49: the slider for the feed would be dead in this one)
+            with self._stat_lock:
+                self.stat.poll()
+                dead = [q for q, on in ((self.cmd.set_feed_override, getattr(self.stat, "feed_override_enabled", True)), (self.cmd.set_spindle_override, self.stat.spindle[0].get("override_enabled", True))) if not on]
+            for switch in dead:
+                self._call(switch, 1)
             if single_block:
                 return self._call(self.cmd.auto, _lcnc.AUTO_STEP)
             return self._call(self.cmd.auto, _lcnc.AUTO_RUN, 0)

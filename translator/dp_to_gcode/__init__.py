@@ -20,8 +20,7 @@ from .emit import cancel_crc, comment_text
 from .executor import Executor, SourceRef
 from .parser import parse
 
-__version__ = "0.1.0"
-__all__ = ["translate", "Options", "Result", "Message", "SourceRef", "__version__"]
+__all__ = ["translate", "Options", "Result", "Message", "SourceRef"]
 
 
 @dataclass
@@ -90,8 +89,8 @@ def translate(text: str, options: Options | None = None) -> Result:
         out.append(line)
         refs.append(ref)
 
-    add("(ConvoMill program %s, translated by convomill %s)"
-        % (comment_text(options.name or "unnamed"), __version__))
+    add("(ConvoMill program %s, translated to G-code)"
+        % comment_text(options.name or "unnamed"))
     if options.messages_in_output:
         for m in sorted(diag.errors + diag.warnings, key=lambda m: (m.line is None, m.line or 0)):
             ref = SourceRef(m.block, m.line, m.seq) if m.line is not None else None

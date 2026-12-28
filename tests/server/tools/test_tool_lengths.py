@@ -107,6 +107,8 @@ class Rest(unittest.TestCase):
         text, why = rest_of(PROGRAM, 15, at=(1, 2, .1), lift=1.5)
         self.assertEqual((why, text.splitlines()[8:14]), ("", ["G43 H2", "G90 G94", "G0 Z[[#5422 + 38.1 + ABS[#5422 - 38.1]] / 2]", "G0 X25.4 Y50.8", "G0 Z2.54", "M8 S2300"]))
         self.assertIsNone(rest_of("T1 M6\nG0 X1\nT2 M6\nG0 X1", 3, at=(0, 0, 0))[0])          # no room
+        way = [ln for ln in rest_of(PROGRAM, 15, at=(1, 2, .1), lift=1.5, longest=7)[0].splitlines() if ln]
+        self.assertIn("G43 H7", way[:way.index(next(ln for ln in way if ln.startswith("G0 X1 Y2") or ln.startswith("G0 X25.4")))])          # the tool that is still in is longer: the way there counts with it
 
     def test_from_the_first_tool_is_the_whole(self):
         self.assertEqual(rest_of(PROGRAM, 4, at=(0, 0, 1))[0].splitlines(), PROGRAM.splitlines())

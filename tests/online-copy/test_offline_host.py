@@ -268,7 +268,7 @@ class OfflineBuildTest(unittest.TestCase):
         code = (
             "import sys, json\n"
             f"for m in {blocked!r}: sys.modules[m] = None\n"
-            f"sys.path.insert(0, {str(folders.REPO / "online-copy")!r})\n"
+            f"sys.path.insert(0, {str(folders.REPO / 'online-copy')!r})\n"
             "import host\n"
             "host.boot()\n"
             "assert json.loads(host.tick())['sim']['on'], 'opens in SIMULATE'\n"

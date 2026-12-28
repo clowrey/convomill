@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>ConvoMill</title>
+<meta name="convomill-version" content="">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='3' y='3' width='58' height='58' rx='13' fill='%23fbbf24'/%3E%3Cpath d='M43 19.7a16.5 16.5 0 1 0 0 24.6' fill='none' stroke='%2318191c' stroke-width='11.5' stroke-linecap='round'/%3E%3Ccircle cx='43' cy='44.3' r='7.6' fill='%23ecebe6' stroke='%2318191c' stroke-width='2.6'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="page.css">
 <link rel="stylesheet" href="help/next_help.css">
@@ -64,15 +65,16 @@
     <div id="menu-kind" class="two"><span class="lbl">New programs are</span><div class="seg"><button data-kind="ngc">G-code</button><button data-kind="dp">Conversational</button></div><small id="menu-kind-says"></small></div>
     <button id="b-papers">Quotes and invoices</button>
     <button id="b-help" aria-expanded="false" title="From a drawing to a finished piece, and what the words mean">Handbook</button>
+    <button id="b-report" title="What went wrong, with what helps to find it: you see all of it before anything is sent">Report a problem</button>
     <button id="b-full" hidden>Full screen</button>
     <div id="menu-login"></div>
     <!-- what this is, and where it comes from -->
     <details id="about">
       <summary>About ConvoMill</summary>
+      <p id="about-version"></p>
       <p>From a drawing to a checked milling program for LinuxCNC, in your browser. Free and open source, under the GNU GPL, version 3 or later.</p>
       <p>Experimental: it has never run a real machine, and there is no warranty.</p>
       <a href="https://github.com/clowrey/convomill" target="_blank" rel="noopener noreferrer">Source code on GitHub</a>
-      <a href="https://github.com/clowrey/convomill/issues" target="_blank" rel="noopener noreferrer">Say what went wrong, or what is missing</a>
       <a href="https://convomill.pages.dev" target="_blank" rel="noopener noreferrer">convomill.pages.dev: the page to try it</a>
     </details>
   </div>

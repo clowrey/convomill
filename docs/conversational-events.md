@@ -99,7 +99,7 @@ rotation, repeat shifts), block-delete switch.
 
 ## Translator output contract
 
-- Line 1: `(ConvoMill program <file name>, translated by convomill <version>)`.
+- Line 1: `(ConvoMill program <file name>, translated to G-code)`.
 - Preamble: `G17 G40 G49 G80 G90 G91.1 G94`, units from the config (`G20` default), then the
   program. Tool length comes from LinuxCNC's tool table: every tool change is written as
   `T<n> M6 G43 H<n>`, so the table must hold the lengths the original control kept.

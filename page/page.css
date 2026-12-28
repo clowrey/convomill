@@ -272,7 +272,7 @@ div.setter { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 4
 /* Dock */
 #dock { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "status status status acts" "play tl time acts"; gap: 6px 14px; align-items: center; padding: 10px 12px 12px; }
 #status { grid-area: status; display: flex; gap: 12px; align-items: center; min-height: 32px; min-width: 0; }
-#msg { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); } #msg.warn { color: var(--sel); } #msg.err { color: var(--bad); cursor: pointer; } #ask { display: flex; gap: 6px; }
+#msg { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); } #msg.warn { color: var(--sel); } #msg.err { color: var(--bad); cursor: pointer; } #msg.warn, #msg.err { white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; font-size: 14px; line-height: 1.25; } #ask { display: flex; gap: 6px; }
 #status.asking #msg { white-space: normal; color: var(--text); }
 #tl { grid-area: tl; position: relative; height: 40px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 8px; overflow: hidden; background: var(--panel); }
 #tl-bands { position: absolute; inset: 0; } #tl-bands div { position: absolute; top: 0; bottom: 0; border-right: 2px solid var(--bg); background: color-mix(in srgb, var(--c) 24%, #18191c); border-top: 3px solid var(--c); font-size: 12px; line-height: 35px; padding: 0 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -375,6 +375,9 @@ table.price-of { width: 100%; border-collapse: collapse; font-size: 13px; color:
 /* what is at hand (next_levels.js) */
 #tl-list .row button:is(.star, .res) { flex: none; width: auto; justify-content: center; padding: 0; color: var(--dim); } #tl-list .row button.star { width: 44px; font-size: 20px; } #tl-list .row button.star.on { color: var(--sel); }
 #tl-list .row button.res { min-height: 30px; margin: 0 2px; padding: 0 8px; border: 1px solid var(--line); border-radius: 15px; font-size: 12px; } #tl-list .row button.res.on { background: var(--raise); color: var(--text); border-color: #565962; }
+#tl-made { flex-wrap: wrap; } @media (max-width: 480px) { #tl-list .row button em { display: none; } }
+#tl-made .seg button { flex: 1 0 auto; padding: 0 12px; } .tab[data-for="tools"] > .bar:first-child { flex-wrap: wrap; } #tl-find { flex: 1 1 100%; }
+#tl-list .row button:not(.star, .res) { overflow: hidden; } #tl-list .row button:not(.star, .res) > * { flex: none; } #tl-list .row button:not(.star, .res) > :first-child:not(:last-child) { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #tl-list h3 { margin: 6px 4px 2px; font-size: 13px; font-weight: 600; color: var(--dim); } #tl-list > p { margin: 8px 4px; font-size: 13px; } #tl-list .extras { padding: 2px 4px 10px; } #tl-list .extras p { flex: 1 1 100%; margin: 0; font-size: 13px; } #tl-list .short button { min-height: 32px; padding: 0 6px; font-size: 13px; }
 :is(#tl-holds, #tl-fetch) { padding: 0 4px; } :is(#tl-holds, #tl-fetch)[hidden] { display: none; } :is(#tl-holds, #tl-fetch) .says { font-size: 13px; line-height: 40px; } :is(#tl-holds, #tl-fetch) input { width: 54px; min-width: 0; min-height: 36px; text-align: right; }
 #tl-places { flex: none; max-height: 45%; overflow: auto; border-bottom: 1px solid var(--line); padding: 0 4px 6px; } #tl-places[hidden] { display: none; } #tl-places > summary { min-height: 40px; align-content: center; cursor: pointer; font-size: 13px; color: var(--dim); } #tl-places > p { margin: 6px 0 0; font-size: 12px; } #tl-places-says { color: var(--text); }

@@ -26,6 +26,7 @@ import time
 from pathlib import Path
 
 import pretend_block
+from hal_pins import driven
 
 FAST, SLOW, GO = 10.0, 2.0, 30.0       # inches a minute: to find something, for the touch that counts, from place to place
 BACK = 0.05                            # the step back from a touch
@@ -132,11 +133,7 @@ class Rig:
     @staticmethod
     def connected() -> bool:
         """False when nothing in HAL drives motion.probe-input. What can't be found out counts as connected: the finger test follows."""
-        try:
-            import hal
-            return bool(hal.pin_has_writer("motion.probe-input"))
-        except Exception:
-            return True
+        return driven("motion.probe-input") is not False
 
     def look(self):
         self.stat.poll()

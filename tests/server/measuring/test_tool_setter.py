@@ -362,7 +362,10 @@ class ConsoleTests(unittest.TestCase):
         self.zero()
         self.place()
         self.measure(1, "tie")
-        self.app.command("home", True)
+        end = time.monotonic() + 5
+        while self.app._home_block_reason(self.be.poll()) and time.monotonic() < end:         # (not while it moves still)
+            time.sleep(0.02)
+        self.assertTrue(self.app.command("home", True)["ok"])
         end = time.monotonic() + 5
         while not self.be.poll().all_homed and time.monotonic() < end:
             time.sleep(0.02)

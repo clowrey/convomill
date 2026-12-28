@@ -12,7 +12,7 @@ import ipaddress
 import socket
 import sys
 
-ONLY_HERE = "This console answers on its own computer only. For a phone it has to be started for the shop's network (DP_WEB_HOST), with a password set"
+ONLY_HERE = "This console answers on its own computer only. For a phone set a password, and start it for the shop's network: DP_WEB_HOST=0.0.0.0 in front of the command (docs/security.md)"
 IN_BROWSER = "This copy runs in your browser and has no machine. A phone that opens it gets a machine of its own"
 
 

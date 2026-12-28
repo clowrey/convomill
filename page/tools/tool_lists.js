@@ -3,6 +3,7 @@
 // in the table's own unit, and words the planner can choose by ("1/2 end mill, 3 flute, carbide, 1.25 loc"). A tool that can't be said in
 // such words is left out, and said to be: a tool that is taken for another one breaks.
 import { splitLengths, withLengths } from '../../planner/tools/part_reach.js';
+import { NUMBERS, LETTERS } from '../../planner/tools/drill_sizes.js';
 
 const MOST = 900;                    // tools of one list that can all get a number in the tool table
 const LONG = 20000;                  // and of one that goes into the library (tool_levels.py)
@@ -30,18 +31,29 @@ function inMm(words, d) {
 const mostMm = (list) => { const [yes, no] = [true, false].map((w) => list.filter((q) => q === w).length); return yes === no ? null : yes > no; };
 
 // ---------------------------------------------------------------- a tool table
+/** how wide a tool is by its own words, for a line of the table that has no D: {d, mm}; null: they don't say one size, or not surely */
+function widthSaid(words) {
+  const first = [...String(words).matchAll(SAID)][0], drill = /^\s*(?:(?:#|no\.?\s*)(\d{1,2})|([a-z]))\s+(?:\w+\s+)?drill/i.exec(words);
+  if (drill) { const d = drill[1] ? NUMBERS[drill[1] - 1] : LETTERS[drill[2].toUpperCase().charCodeAt(0) - 65]; if (d) return { d, mm: false }; }
+  return first && num(first[1]) > 0 ? { d: num(first[1]), mm: !!first[2] } : null;
+}
+/** The numbers stay those of the machine: a tool that can't have its own here is left out, never given another */
 function fromTable(text, mm) {
-  const tools = [], left = [];
+  const tools = [], left = [], guessed = [], seen = new Set();
   for (const line of text.split(/\r?\n/)) {
     const [body, ...rest] = line.split(';'), words = body.toUpperCase();
     const t = words.match(/(?:^|\s)T\s*(\d+)(?=\s|$)/), d = words.match(/(?:^|\s)D\s*([+-]?\d*\.?\d+)/), p = words.match(/(?:^|\s)P\s*(\d+)(?=\s|$)/);
-    if (!t) continue;
-    if (!d || !(Number(d[1]) > 0)) { left.push(`T${t[1]}: no diameter`); continue; }
-    tools.push({ tool: Number(t[1]), pocket: p ? Number(p[1]) : undefined, d: Number(d[1]), comment: clean(rest.join(' ')) });
+    if (!t || !Number(t[1])) continue;                 // (T0 is the empty spindle)
+    const no = Number(t[1]), comment = clean(rest.join(' ')), pocket = p ? Number(p[1]) : undefined, said1 = d && Number(d[1]) > 0 ? null : widthSaid(comment);
+    if (seen.has(no)) { left.push(`T${no}: it is in the table twice, and the first one counts`); continue; }
+    if (!said1 && (!d || !(Number(d[1]) > 0))) { left.push(`T${no}: no diameter`); continue; }
+    seen.add(no);
+    if (said1) guessed.push(`T${no} ${sizeWords(said1.d, said1.mm)}`);
+    tools.push({ tool: no, pocket, d: said1 ? said1.d : Number(d[1]), comment, ...(said1 ? { mm: said1.mm } : {}) });
   }
   // the file doesn't say its unit, but the words of its tools do; without them: cutters over 1 1/2 in are rare, those over 1.5 mm are not
-  const said = tools.map((t) => inMm(t.comment, t.d)), wide = tools.filter((t) => t.d > 1.5).length, most = mostMm(said) ?? (wide > tools.length / 2 || (mm && tools.some((t) => t.d > 4)));
-  return { tools: tools.map((t, i) => ({ ...t, mm: said[i] ?? most })), left };
+  const said = tools.map((t) => t.mm ?? inMm(t.comment, t.d)), wide = tools.filter((t) => t.d > 1.5).length, most = mostMm(said) ?? (wide > tools.length / 2 || (mm && tools.some((t) => t.d > 4)));
+  return { tools: tools.map((t, i) => ({ ...t, mm: said[i] ?? most })), left, guessed, table: true };
 }
 
 // ---------------------------------------------------------------- a spreadsheet
@@ -159,7 +171,8 @@ export async function unzipped(bytes) {
 // ---------------------------------------------------------------- all of them
 /**
  * name, bytes: the file; mm: is the table in millimetres. -> {error} or {tools: [{tool, diameter, comment}], left: why others are not in it, metric}
- * Tools without a number, or with one that the list has twice, get the next that is free in it. A list too long for the tool table: tools are those that have
+ * From a tool table: table: true, guessed: the tools whose width is only in their words. numbered: the numbers that were given here. Its numbers are the machine's, and stay.
+ * Of the others: tools without a number, or with one that the list has twice, get the next that is free in it. A list too long for the tool table: tools are those that have
  * a number of their own, and more all others, [{diameter, comment}], for the library.
  */
 export async function readTools(name, bytes, mm = false) {
@@ -177,11 +190,13 @@ export async function readTools(name, bytes, mm = false) {
   }
   if (tools.length + late.length > LONG) return { error: `It has ${tools.length + late.length} tools: a list can have ${LONG}` };
   if (tools.length + late.length > MOST) return { tools: tools.sort((a, b) => a.tool - b.tool), more: late.map(({ diameter, comment }) => ({ diameter, comment })), left, look: got.look || [], unread: got.unread || [], given: 0, renumbered: 0 };
+  if (got.table) for (const q of late.splice(0)) left.push(`T${q.tool}: numbers here go to 999`);
+  const own = new Set(seen);
   let n = 1;
   for (const q of late) { while (seen.has(n)) n++; seen.add(n); tools.push({ ...q, tool: n, was: q.tool || undefined }); }
   tools.sort((a, b) => a.tool - b.tool);
   if (!tools.length) return { error: left.length ? `None of its tools can be used here. ${left[0]}` : 'No tools are found in it' };
-  return { tools, left, look: got.look || [], unread: got.unread || [], given: late.filter((t) => !t.tool).length, renumbered: tools.filter((t) => t.was).length };
+  return { tools, left, ...(got.table ? { table: true, guessed: got.guessed } : {}), look: got.look || [], unread: got.unread || [], given: late.filter((t) => !t.tool).length, renumbered: tools.filter((t) => t.was).length, numbered: tools.filter((t) => !own.has(t.tool)).map((t) => t.tool) };
 }
 /** what came of a list, in plain words. table: so many are in the tool table now, added: so many in the library, had: so many of the others were there already */
 export function wentWhere({ table = 0, added = 0, had = 0 }) {

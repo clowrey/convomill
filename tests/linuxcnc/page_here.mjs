@@ -28,7 +28,7 @@ class Events {
       for (let i = buf.indexOf('\n\n'); i >= 0; i = buf.indexOf('\n\n')) {
         const m = buf.slice(0, i);
         buf = buf.slice(i + 2);
-        if (m.startsWith('data: {')) this.onmessage({ data: m.slice(6) }); else if (m.startsWith('event: change\n') && this.heard.change) this.heard.change({ data: m.slice(20) }); else if (this.heard.ping) this.heard.ping({});
+        if (m.startsWith('data: {')) this.onmessage({ data: m.slice(6) }); else if (m.startsWith('event: change\n') && this.heard.change) this.heard.change({ data: m.slice(20) }); else if (this.heard.ping) this.heard.ping({ data: m.replace(/^event: ping\ndata: /, '') });
       }
     }
   }

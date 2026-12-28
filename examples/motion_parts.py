@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "server"))
 import folders  # noqa: E402
 
 folders.import_all(tests=True)
+from make_parts import gentle_of  # noqa: E402
 from makers import built  # noqa: E402
 
 M = 1 / 25.4
@@ -232,7 +233,7 @@ def job(kind: str, name: str, part: dict, tools: list) -> list:
     s, m = [(b - a) / k for a, b in zip(lo, hi)], float(side) / k
     at = [s[0] / 2, s[1] / 2] if part["setups"][0]["origin"] == "center" else [0, 0]
     block = {"min": [-at[0] - m, -at[1] - m, -s[2] - float(under) / k], "max": [s[0] - at[0] + m, s[1] - at[1] + m, float(top) / k]}
-    return [{"name": name, "part": part, "options": {"tools": tools, "material": material, "maxRpm": 3750, "spindle": {"hp": 5, "full": 3750, "low": 420}, "machine": {"rapid": 60, "accel": 10, "change": 2}, "out": "ngc", "name": name, "block": block},
+    return [{"name": name, "part": part, "options": {"tools": tools, "material": material, "maxRpm": 3750, "spindle": {"hp": 5, "full": 3750, "low": 420}, "machine": {"rapid": 60, "accel": 10, "change": 2}, "out": "ngc", "name": name, "block": block, **gentle_of(head)},
              "whole": bool(re.search(r"^# sides$", head, re.M))}]
 
 

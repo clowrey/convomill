@@ -120,6 +120,6 @@ test('the card: words in its lines, none in where the program comes from, and on
 test('the lines in next.html and page.js that bring it in', () => {
   assert.match(next, /<link rel="stylesheet" href="[^"]*next_help\.css">/);
   const js = fs.readFileSync(new URL('../../../page/page.js', import.meta.url), 'utf8');
-  assert.match(js, /\nstartHelp\(\);\n/);
+  assert.match(js, /\n(const help = )?startHelp\(\);\n/);
   assert.match(fs.readFileSync(new URL('../../../online-copy/build.py', import.meta.url), 'utf8'), /"handbook"/);          // the online copy has it too
 });

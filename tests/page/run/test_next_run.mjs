@@ -253,4 +253,8 @@ test('a run that LinuxCNC gave up in the middle is no finished part', opt, () =>
   assert.equal(N.gaveUp(was(1, 0.5), s, 2, line), false, 'nothing has come since it began');
   assert.equal(N.gaveUp(was(2, 0.99), s, 1, line), false, 'it was at its end');
   assert.equal(N.gaveUp({ prog_version: 5, live_seg: null }, s, 1, line), false);
+  // the service knows whether it came to its end: LinuxCNC stands still before it says that the E-stop is on, and no fault comes with that
+  assert.equal(N.gaveUp({ prog_version: 5, live_seg: null }, { ...s, run_over: false }, 2, line), true);
+  assert.equal(N.gaveUp(was(1, 0.5), { ...s, run_over: true }, 2, line), false);
+  assert.equal(N.gaveUp({ ...was(1, 0.5), prog_version: 4 }, { ...s, run_over: false }, 2, line), false, 'another program');
 });

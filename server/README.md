@@ -16,6 +16,7 @@ A small web server in Python, with nothing to install. It hands out the page, ta
 | [long_work.py](long_work.py) | long programs, without anybody having to wait |
 | [phone_address.py](phone_address.py) | the address for a phone |
 | [usual.py](usual.py) | reads [planner/usual.js](../planner/usual.js) |
+| [app_version.py](app_version.py) | which version this is, out of [VERSION](../VERSION), and the comment that says it in a saved G-code file |
 | [folders.py](folders.py) | **where everything lies:** the folders behind the page's addresses, of the Python modules, of the programs |
 | [settings.py](settings.py) | where a shop's settings are |
 | [switches.py](switches.py) | reads [page/switches.js](../page/switches.js) |

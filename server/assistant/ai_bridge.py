@@ -44,6 +44,7 @@ from gcode_preview import (  # noqa: E402
     segment_in_machine_space,
     segment_in_work_space,
 )
+from ini_file import ini_value  # noqa: E402
 from lcnc_backend import BaseBackend, _looks_like_dp  # noqa: E402
 
 _TOOL_WORD_RE = re.compile(r"(?:^|[^A-Z])T(\d+)", re.IGNORECASE)
@@ -51,25 +52,25 @@ DEFAULT_AI_PORT = 8074
 
 
 def read_axis_limits(ini_path: Path | None) -> dict[str, tuple[float, float]]:
-    """Read [AXIS_X/Y/Z] MIN_LIMIT and MAX_LIMIT from the active LinuxCNC INI."""
+    """Read [AXIS_X/Y/Z] and [JOINT_0/1/2] MIN_LIMIT and MAX_LIMIT from the active LinuxCNC INI, as LinuxCNC reads it."""
     defaults = {"X": (-15.0, 15.0), "Y": (-15.0, 15.0), "Z": (-12.0, 2.0)}
     if not ini_path or not ini_path.is_file():
         return defaults
-    cp = configparser.ConfigParser(interpolation=None, strict=False)
-    try:
-        cp.read(ini_path, encoding="utf-8")
-    except Exception:
-        return defaults
-    out = dict(defaults)
-    for ax in ("X", "Y", "Z"):
-        sec = f"AXIS_{ax}"
-        if cp.has_section(sec):
-            try:
-                lo = float(cp.get(sec, "MIN_LIMIT", fallback=str(out[ax][0])))
-                hi = float(cp.get(sec, "MAX_LIMIT", fallback=str(out[ax][1])))
-                out[ax] = (min(lo, hi), max(lo, hi))
-            except ValueError:
-                pass
+    k = 25.4 if read_ini_is_metric(ini_path) else 1.0
+    out = {a: (lo * k, hi * k) for a, (lo, hi) in defaults.items()}
+
+    def said(section: str, key: str) -> float | None:
+        try:
+            return float(ini_value(ini_path, section, key).split()[0])
+        except (ValueError, IndexError):
+            return None
+
+    # LinuxCNC holds to both, the axis' and its motor's
+    for n, ax in enumerate("XYZ"):
+        lo = [v for s in (f"AXIS_{ax}", f"JOINT_{n}") if (v := said(s, "MIN_LIMIT")) is not None]
+        hi = [v for s in (f"AXIS_{ax}", f"JOINT_{n}") if (v := said(s, "MAX_LIMIT")) is not None]
+        a, b = max(lo) if lo else out[ax][0], min(hi) if hi else out[ax][1]
+        out[ax] = (min(a, b), max(a, b))
     return out
 
 
@@ -77,10 +78,8 @@ def read_ini_is_metric(ini_path: Path | None) -> bool:
     """Return True if the active LinuxCNC INI uses mm as LINEAR_UNITS."""
     if not ini_path or not ini_path.is_file():
         return False
-    cp = configparser.ConfigParser(interpolation=None, strict=False)
     try:
-        cp.read(ini_path, encoding="utf-8")
-        u = cp.get("TRAJ", "LINEAR_UNITS", fallback="inch").strip().lower()
+        u = ini_value(ini_path, "TRAJ", "LINEAR_UNITS", "inch").lower()
         return u in ("mm", "metric", "millimeter", "millimeters")
     except Exception:
         return False
@@ -440,7 +439,7 @@ class CamJobInbox:
         try:
             for te in self.backend.read_tool_table():
                 if int(te.tool) > 0 and float(te.diameter) > 0.0:
-                    td_map[int(te.tool)] = float(te.diameter)
+                    td_map[int(te.tool)] = float(te.diameter) / (25.4 if getattr(self.backend, "ini_is_metric", False) else 1.0)
         except Exception:
             td_map = {}
 

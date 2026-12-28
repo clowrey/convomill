@@ -16,7 +16,7 @@ const tick = () => new Promise((done) => { setTimeout(done, 5); });
 function page(more = {}) {
   const p = { at: { version: 7, clamps: [], from: 0, mm: false, live: false, ...more }, asked: [], said: [], drawn: 0, answer: { ok: true, plan: { why: '', h: 0.75, least: 0.35, most: 3 } }, s: { air: { ...rest }, prog_version: 7 } };
   p.air = M.createAir({ el, box: document.getElementById('air'), mm: () => p.at.mm, show: inch, post: async (_u, body) => { p.asked.push(body); return p.answer; }, say: (t) => p.said.push(t), version: () => p.at.version,
-    clamps: () => p.at.clamps, from: () => p.at.from, live: () => p.at.live, redraw: () => { p.drawn += 1; } });
+    clamps: () => p.at.clamps, from: () => p.at.from, live: () => p.at.live, redraw: () => { p.drawn += 1; }, places: () => p.at.places });
   p.rows = () => p.air.rows(p.s);
   p.press = async (t) => { p.rows().querySelectorAll('button').find((b) => t.test(b.textContent)).click(); p.rows(); await tick(); };
   return p;
@@ -135,4 +135,13 @@ test('the page: only the end of a real cut asks for a new block', () => {
   const js = fs.readFileSync(new URL('../../../page/page.js', import.meta.url), 'utf8'), end = js.indexOf('if (cutting && air.over(was, s))'), block = js.indexOf('newBlock(ready);');
   assert.ok(end > 0 && block > end);
   assert.match(js.slice(end, end + 200), /cutting = false;.*return/);
+});
+test('no room: after the zero or a length was set anew it can be asked for again', opt, async () => {
+  const p = page({ places: ['1.000', 4] });
+  p.answer = { ok: true, plan: null, message: 'There is no room to run it in the air' };
+  await p.press(/^Run it/);
+  assert.match(p.rows().textContent, /no room/);
+  assert.equal(p.rows().querySelectorAll('button').length, 0);
+  p.at.places = ['2.030', 4];
+  assert.equal(p.rows().textContent, 'Run it in the air first');
 });

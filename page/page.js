@@ -81,14 +81,14 @@ import { createMeasure } from './part/next_measure.js';
 import { createTight, machineOf } from './part/next_tight.js';
 import { tightLines } from '../planner/tight-sizes/tight_text.js';
 import { holesSaid, edgesSaid, textSaid, sizesToCheck, forMaterial, otherTools } from '../planner/read-program/part_cuts.js';
-import { readDxf, dxfBehind, scriptOf, saidOf, lacking, askRows, readRows, waitBuild, pictureOf, newBuild, isBegun, buildBehind, buildBox, sendAlong, createDraft, pythonOf, linesInBlock, plateSize, stopping, warnings, writtenAnew, createSheet, createSets, createSmall, createDrawing } from './next_later.js';
-import { bringAll } from './later.js';
+import { readDxf, dxfBehind, scriptOf, saidOf, lacking, askRows, readRows, waitBuild, pictureOf, newBuild, isBegun, buildBehind, buildBox, sendAlong, createDraft, pythonOf, linesInBlock, plateSize, stopping, warnings, writtenAnew, createSheet, createReport, createSets, createSmall, createDrawing } from './next_later.js';
+import { bringAll, later } from './later.js';
 import { createBreath } from './breath.js';
 import { STILL, goodLine, isPhone, unasked, whenStill } from './part-engine/soon.js';
 import { known as builderKnown, mayStay } from './part-engine/part_engine.js';
 import { programOf } from './program/moves.js';
-import { toolUse, sheetHtml, sticksOut, needsCycles, warningsOf } from './program/setup_sheet.js';
-import { squareAlready, worthSaying, plateSold, underBlock, boardWords, ofBoard } from '../planner/holding/block_words.js';
+import { toolUse, sheetHtml, sticksOut, warningsOf } from './program/setup_sheet.js';
+import { squareAlready, worthSaying, plateSold, underBlock, boardWords, parallelsWords, ofBoard } from '../planner/holding/block_words.js';
 import { NOSE, stickOut, lengthsOf, splitLengths, withLengths, splitLong, withLong, longOf } from '../planner/tools/part_reach.js';
 import { readTools, besides, sheetOf, wentWhere } from './tools/tool_lists.js';
 import { placeOf, libraryOf, madeWith, madeList, loadNow, loadWords, whyWords } from '../planner/tools/tool_levels.js';
@@ -101,6 +101,7 @@ import { startLogin } from './login.js';
 import { typesSpace } from '../simulator/simspeed.js';
 import { installDragScroll } from './dragscroll.js';
 import { startHelp } from './help/next_help.js';
+import { stamped, versionIn } from './help/version.js';
 import { createTop, lineFor, NOT_YET } from './next_sections.js';
 import { createDoing, farther, stopSaid } from './next_doing.js';
 import { inPlain } from './plain_texts.js';
@@ -127,7 +128,7 @@ const $ = (id) => document.getElementById(id);
 // who may only look (login.js). Before anything else listens to the keys: what is typed there is nobody else's
 const login = startLogin({ at: $('top'), before: $('b-more'), runs: $('menu-login'), changed: () => { aiVer = -1; if (state) { render(state); photos.render(); } } });
 installDragScroll();
-startHelp();
+const help = startHelp();
 const all = (sel, root = document) => [...root.querySelectorAll(sel)];
 const el = (tag, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== '') e.textContent = text; return e; };
 const setClass = (e, name) => { if (e.className !== name) e.className = name; };
@@ -201,7 +202,8 @@ const isCutting = (s) => isLive(s) && !s.paused && !s.tool_change;
 function condition(s) {
   if (s.estop) return ['E-stop', 'bad', 'Release the E-stop, then turn the power on'];
   if (!s.machine_on) return ['Power off', 'amber', 'Turn the power on to cut'];
-  if (s.tool_change && !s.tool_change_number) return ['Tool change', 'amber', 'Take the tool out, then continue'];
+  if (s.tool_change && !s.tool_change_number) return ['Tool change', 'amber', `Take the tool out, then ${s.change_there ? 'press Continue or OK in LinuxCNC\'s own window' : 'continue'}`];
+  if (s.change_there) return ['Tool change', 'amber', `Put in ${toolText(s.tool_change_number)}${outText(s.tool_change_number)}, then press Continue or OK in LinuxCNC's own window${mustMeasure(s) ? '. Its length is the one in the tool table: is that not right, measure it here instead' : ''}`];
   if (s.tool_change) return ['Tool change', 'amber', `Put in ${toolText(s.tool_change_number)}${outText(s.tool_change_number)}, then ${mustMeasure(s) ? 'set its length' : knows(s.tool_change_number, s) ? 'continue' : 'continue. Its length is the one in the tool table'}`];
   if (s.sim.active) return [s.sim.held ? 'Simulation paused' : 'Simulating', '', 'Nothing moves on the machine'];
   if (s.sim.on) return ['Simulation', '', s.sim.done ? 'Finished. Nothing moved on the machine' : 'Nothing moves on the machine'];
@@ -222,7 +224,7 @@ function condition(s) {
 function renderStatus() {
   if (!state && !noLink) return;
   // (without a link nobody knows how the machine is: the last state says nothing about now)
-  const [name, tone, hint] = noLink ? ['No link', 'bad', 'Reconnecting to the machine service'] : condition(state);
+  const [name, tone, hint] = noLink ? ['No link', 'bad', state && state.backend === 'linuxcnc' ? 'Trying again. Was LinuxCNC closed? Start it, and then ConvoMill again' : 'Reconnecting to the machine service'] : condition(state);
   setText('pill', name);
   setClass($('pill'), 'pill ' + tone);
   $('b-undo').hidden = !!asking || !(note && note.undo);
@@ -524,6 +526,8 @@ function renderHud() {
 
 // ------------------------------------------------------------------ the program and its steps
 const NOTHING = 'No program open. Begin a new part with + New at the top, or open a program with the button beside it.';
+/** ... but LinuxCNC runs one that this console has not read: it was started again in the middle of a run */
+const nothing = () => (state && isLive(state) && state.program_file ? `LinuxCNC runs ${String(state.program_file).split('/').pop()}. This console was started after it, and shows the program when it has ended` : NOTHING);
 let sections = [];
 let steps = [];
 let shown = null;          // the step picked
@@ -598,7 +602,7 @@ async function loadProgram() {
   renderSteps();
   const wp = block();
   const same = JSON.stringify([String(program.file || program.title).toUpperCase(), wp && wp.min, wp && wp.max]);
-  if (same !== ready.key) { Object.assign(ready, { key: same, stock: false, tools: false, load: '', zero: false, zeroed: '', vises: {}, another: null, wish: 0 }); finder.forget(); setter.forget(); }
+  if (same !== ready.key) { Object.assign(ready, { key: same, stock: false, tools: false, load: '', zero: false, zeroed: '', vises: {}, another: null, wish: 0, faced: 0 }); finder.forget(); setter.forget(); }
   finished = false;
   renderReady();
   renderDock(state);
@@ -707,7 +711,7 @@ function renderSteps() {
       rows.push(d);
     }
   }
-  if (!rows.length) rows.push(el('div', 'empty', NOTHING));
+  if (!rows.length) rows.push(el('div', 'empty', nothing()));
   box.replaceChildren(...rows);
   const main = steps.filter((x) => !x.minor).length;
   setText('st-count', program && program.gcode ? `${main} cut${main === 1 ? '' : 's'}, ${program.gcode.trimEnd().split('\n').length} lines` : '');
@@ -727,6 +731,7 @@ const typed = createProg2({
 const gtext = createGcodeText({
   post, say: (m) => say(m), info,
   latest: () => get('/api/program'),
+  onCopy: () => { if (program && !fromOf(program.origin).includes('gcode')) say('Copied text lacks the safety stops of the saved file: Print or save, G-code (.ngc)'); },
   onChange: () => { if (gtext.dirty()) armed = false; renderReady(); renderDock(state); },
   onPick(n) {
     const st = steps.find((s) => s.ngc.includes(n)), end = stage.endOf([n]);
@@ -1317,7 +1322,7 @@ const begun = createNewPart({
 });
 $('main').addEventListener('input', () => { if (begun.on && begun.kind === 'idea' && !begun.sent) keep.set('new.words', $('ai-text').value.trim()); if (begun.on) setTimeout(() => { begun.follow(); mainButton.render(); }); });
 document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || e.defaultPrevented || !begun.on || view !== 'make' || run.on || !$('sheet').hidden || !$('ask').hidden || !$('menu').hidden || !$('here').hidden || ($('help') && !$('help').hidden) || begun.sent || (drawing && drawing.busy) || nest.working) return;
+  if (e.key !== 'Escape' || e.defaultPrevented || !begun.on || view !== 'make' || run.on || !$('sheet').hidden || !$('ask').hidden || !$('menu').hidden || !$('here').hidden || ($('help') && !$('help').hidden) || report.shown || begun.sent || (drawing && drawing.busy) || nest.working) return;
   e.preventDefault();
   begun.back();
 });
@@ -2236,7 +2241,7 @@ loads = createLoad({ scale: $('load-scale'), band: $('tl-load'), button: $('b-lo
     return { tools: inchTools(), material: material || 'aluminum', sure: !!material, spindle: part.spindle, maxRpm: part.maxRpm || tools.max_rpm || FALLBACK_RPM, force: (tools.machine || {}).force || 1, before: was ? { result: was.result, workpiece: was.workpiece, rows: was.rows, shift: was.shift, tools: toolsIn(was) } : null }; },
   waits: () => checking || !!sizes.busy, toolName: (n) => toolInfo(n), cutOf: (line) => { const c = cuts.cutAt(line); return c ? sentence(c.title) : ''; }, len, feed: (v) => (mm() ? `${Math.round(v * 25.4)} mm/min` : `${+v.toFixed(1)} in/min`), stock: () => show('stock'),
   // (what is being typed in the list stays: it says the new words once that is done)
-  changed() { const at = document.activeElement; if (at && at.tagName === 'INPUT' && $('cuts').contains(at)) at.addEventListener('blur', () => setTimeout(() => cuts.render(), 0), { once: true }); else cuts.render(); } });
+  changed() { const at = document.activeElement; if (at && at.tagName === 'INPUT' && $('cuts').contains(at)) at.addEventListener('blur', () => setTimeout(() => cuts.render(), 0), { once: true }); else cuts.render(); if (hasCuts() && !onCard()) renderCard(); } });          // (and the card: whether a cutter works too hard)
 if (window.ResizeObserver) new ResizeObserver(() => loads.band()).observe($('tl'));
 // programs from elsewhere: only where the folder add-ons/programs-from-elsewhere is there
 const beside = addOn('programs-from-elsewhere', { on: false, take: (p) => p, steps: programSteps, render() {}, ready: () => [] }, (m) => m.begin($, { el, post, say, info, program: () => program, again: () => loadProgram(), covered: () => onCard() || !program || !!preview, idle: () => !!state && !isLive(state), waits: () => gcodeWaits(), tools: () => tools, travel: () => travel, len, mm, show, stage,
@@ -2310,7 +2315,7 @@ const here = createHere($('here'), { el, touched: () => cuts.touched, cells: () 
 /** minutes on the time line, of holding n (one of its parts, where it is made part by part) or of the whole program */
 const holdingTakes = (n) => { const { at, total } = stage.line, s = n && stage.stations.find((q) => q.h.n === n); return !n ? total || 0 : s && s.to < at.length ? at[s.to] - at[s.from] : 0; };
 const holds = createHolds($('holds'), { el, doubted: () => !checking && !!verdict && verdict.ok === false, whole: () => (hasCuts() && !onCard() ? wholeCheck.as(wholeNow()) : null), hold: () => part.cam.hold || null, busy: () => !!sizes.busy || sizes.dirty || (!!state && isLive(state)), minutes: (m) => longTime(m), takes: (n) => holdingTakes(n),
-  make: async (hold) => { if (await withoutIt()) sizes.held(hold); }, runs: () => login.may() === 'run', vise: () => (tools.machine || {}).vise || null, tellVise: () => { showView('shop'); $('tl-vise').open = true; $('tl-vise').scrollIntoView({ block: 'nearest' }); },
+  make: async (hold) => { if (await withoutIt()) sizes.held(hold); }, runs: () => login.may() === 'run', files: asFiles, vise: () => (tools.machine || {}).vise || null, tellVise: () => { showView('shop'); $('tl-vise').open = true; $('tl-vise').scrollIntoView({ block: 'nearest' }); },
   jaws: (h) => besideIt({ jaws: h }),
   plate: (h) => plateFor(h),
   go(k) { if (!(state && (isLive(state) || state.sim.on))) stage.scrubTo(stage.startOf(stage.stations.findIndex((s) => s.h.n === k + 1))); } });
@@ -2646,6 +2651,24 @@ async function saveAsFile() {
   const r = await get(`/api/catalog/pack?name=${encodeURIComponent(program.file || program.title)}`);
   if (r.ok) saveFile(r.name, JSON.stringify(r.file), 'application/json'); else say(r.message);
 }
+/** the G-code as it is saved: with the version that made it, unless somebody brought it in from elsewhere */
+const gcodeFile = () => (!program.is_dp && fromOf(program.origin).includes('gcode') ? program.gcode : stamped(program.gcode));
+// "Report a problem", in the menu: what goes with it (help/next_report.js)
+setText('about-version', `Version ${versionIn()}${/-test/.test(versionIn()) ? ', a test version' : ''}`);
+const report = createReport({ el, keep, main: $('main'), agent: navigator.userAgent, close: () => help.close(),
+  now() {
+    const where = window.publicCopy ? 'online' : state && state.backend === 'mock' ? 'demo' : state && state.real === false ? 'pretended' : 'mill';
+    if (begun.on) return { where, name: (drawing && (drawing.savedAs || drawing.name)) || 'a new one', kind: 'begun, not made yet', gcode: '', file: '' };
+    if (!program || !program.title) return { where, name: '', gcode: '', file: '' };
+    return { where, name: program.file || program.title, kind: program.is_dp ? 'conversational' : 'G-code', gcode: program.gcode, file: fromOf(program.origin).includes('gcode') ? 'program' : 'part' };
+  },
+  // (GitHub takes no .millpart and no .ngc: with .json and .txt behind it, it does)
+  async save(what) {
+    if (what === 'program') { saveFile(`${program.file || program.title}.txt`, program.is_dp ? (program.lines || []).join('\n') : gcodeFile()); return; }
+    const r = await get(`/api/catalog/pack?name=${encodeURIComponent(program.file || program.title)}`);
+    if (r.ok) saveFile(`${r.name}.json`, JSON.stringify(r.file), 'application/json'); else say(r.message);
+  }, say });
+$('b-report').onclick = () => report.open();
 $('b-save').onclick = $('own-save').onclick = () => saveProject();
 $('own-file').onclick = saveAsFile;
 const before1 = createBefore($('before'), { el, open: (name) => openProgram(name) });
@@ -2932,13 +2955,34 @@ function saveFile(name, text, type = 'text/plain') {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
-/** what the block has to be besides its size: squared already, on a board */
+/** how far the tools go under what lies in the vise, inches, in holding n; 0: not at all, or it is held in another way */
+let underOf = { p: null, key: '', by: new Map() };
+function underVise(n = 1) {
+  const s = wholeNow() ? stationsNow().find((q) => q.h.n === n) : null, wp = s ? s.box : block();
+  if (!hasCuts() || !wp || (s ? s.h.fixture || s.h.how.kind !== 'vise' : n > 1 || wholeNow() || clamps.words() || /board|clamps/.test(stage.heldLong(mm()) || ''))) return 0;
+  const all = program.result.segments, key = JSON.stringify([wp.min, wp.max, stationsNow().length]);
+  if (underOf.p !== program || underOf.key !== (s ? 'whole' : key)) underOf = { p: program, key: s ? 'whole' : key, by: new Map() };
+  if (!underOf.by.has(n)) underOf.by.set(n, underBlock(s ? all.slice(s.from, s.to) : all, wp));
+  return underOf.by.get(n);
+}
+/** a page of the handbook's kind that a note names (docs/first-cut.md): on GitHub, as nobody who only has this page has that folder. In words for the sheet, and as a link on the card */
+const DOCS = /\bdocs\/([\w-]+\.md)\b/, docAt = (name) => `https://github.com/clowrey/convomill/blob/main/docs/${name}`, docWords = (t) => t.replace(DOCS, (_q, name) => docAt(name));
+function docRow(t) {
+  const m = DOCS.exec(t), p = el('p', 'dim', m ? t.slice(0, m.index) : t);
+  if (m) { const a = el('a', '', m[1]); Object.assign(a, { href: docAt(m[1]), target: '_blank', rel: 'noopener noreferrer' }); p.append(a, t.slice(m.index + m[0].length)); }
+  return p;
+}
+/** what the block has to be besides its size: squared already, on a board; and what must not lie under it */
 function blockSays() {
   const wp = block(), own = part.title === (program || {}).title && !nest.on && !copies.now && !((program || {}).origin || {}).other_side ? part.own : null;
-  return [own ? squareAlready(own.bounds, wp) : '', !wholeNow() && clamps.words() ? boardWords(underBlock(((program || {}).result || {}).segments, wp), len) : ''].filter(Boolean);
+  return [own ? squareAlready(own.bounds, wp) : '', !wholeNow() && clamps.words() ? boardWords(underBlock(((program || {}).result || {}).segments, wp), len) : '', parallelsWords(underVise(), len)].filter(Boolean);
 }
 const sold = () => (part.title === (program || {}).title && !(program.origin || {}).other_side ? plateSold(block(), mm(), (v) => (mm() ? `${+(v * 25.4).toFixed(1)} mm` : `${+v.toFixed(4)} in`)) : '');
+/** With no LinuxCNC behind this page the program is taken to the mill as files, one for each side, all from G54 (take_along.js): zeroWords()'s, else null */
+function asFiles() { return state && state.backend === 'linuxcnc' ? null : { mm: mm() }; }
 const fileStem = () => String(program.file || program.title).replace(/\.[^.]*$/, '');
+/** the fastest that a tool cuts, inches a minute: as it was planned. The program is quicker where nothing is in its way, and that is no feed to judge it by. Changed by hand: the fastest there is */
+function inMetal(t) { const own = part.title === program.title && !program.by_hand ? ((part.cuts || {}).cuts || []).filter((c) => c.tool === t.tool && !c.skip && c.feed > 0).map((c) => c.feed) : []; return own.length ? Math.min(t.feed, Math.max(...own)) : t.feed; }
 // (least: how many dots its pictures of the view have at least)
 function sheetNow(inside, least = 0) {
   const k = mm() ? 25.4 : 1, d = mm() ? 1 : 3;
@@ -2947,13 +2991,13 @@ function sheetNow(inside, least = 0) {
   return sheetHtml({
     name: fileStem(), from: (program.origin || {}).step || (program.origin || {}).dxf || (program.origin || {}).svg || (program.origin || {}).prompt || '', date: new Date().toLocaleDateString(), picture,
     size: wp ? sizeText(wp) + (wp.estimated ? ' (a guess from the tool path)' : '') : '', blockSays: [...blockSays().filter((t) => !ofBoard(t)), sold()].filter(Boolean).map((t) => `${t}.`).join(' '), material: wp ? metalSaid(wp).trim() : '',
-    held: wholeNow() && stage.stations.length > 1 ? `In ${wholeNow().holdings.filter((h) => h.ok).length} holdings, each on a page of its own` : wholeNow() ? (wholeNow().holdings.find((h) => h.ok) || { how: {} }).how.words || '' : heldWords(true).replace(/^ ./, (x) => x.trim().toUpperCase()), zero: zero.charAt(0).toUpperCase() + zero.slice(1), minutes: longTime(runs.real(stage.line.total)) + copies.perPart() + (changesNow() ? ` to cut${changesNow()}` : ''), many: copies.now ? (part.notes || []).find((x) => /^\d+ parts /.test(x)) || '' : '', ...(nest.sheet || {}), checked: verdict ? verdict.text : '', warn: cardWarned,
+    held: wholeNow() && stage.stations.length > 1 ? `In ${wholeNow().holdings.filter((h) => h.ok).length} holdings, each on a page of its own` : wholeNow() ? (wholeNow().holdings.find((h) => h.ok) || { how: {} }).how.words || '' : heldWords(true).replace(/^ ./, (x) => x.trim().toUpperCase()), zero: zero.charAt(0).toUpperCase() + zero.slice(1), minutes: longTime(runs.real(stage.line.total)) + copies.perPart() + (changesNow() ? ` to cut${changesNow()}` : ''), many: copies.now ? (part.notes || []).find((x) => /^\d+ parts /.test(x)) || '' : '', ...(nest.sheet || {}), checked: verdict ? verdict.text : '', warn: [...(numbersSaid(alongNow()) ? [`${numbersSaid(alongNow())}. Compare them with your tool table`] : []), ...cardWarned],
     units: { feed: mm() ? 'mm/min' : 'in/min', len: mm() ? 'mm' : 'in' }, load: loadWords(loadNow(loadOf(), tools), toolText),
     tools: toolUse(program, stage.line, stage.stations).map((t) => ({ tool: t.tool, name: toolInfo(t.tool) + madeOf(t.tool), rpm: t.rpm[1] ? (t.rpm[0] === t.rpm[1] ? String(Math.round(t.rpm[1])) : `${Math.round(t.rpm[0])} to ${Math.round(t.rpm[1])}`) + (t.reversed && !/\btap\b/i.test(toolInfo(t.tool)) ? ', reversed' : '') : '',
-      feed: t.feed ? String(+(t.feed * k).toFixed(mm() ? 0 : 1)) : '', reach: (Math.max(0, t.reach) * k).toFixed(d), low: Number.isFinite(t.low) ? (t.low * k).toFixed(d).replace(/^-(0\.?0*)$/, '$1') : '', place: (tools.places || {}).count ? String(placeOf(tools, t.tool) || '') : '', out: ((outOf(t.tool) || {}).out || '').replace(/ \D+$/, ''), say: (outOf(t.tool) || {}).say || '', time: clock(t.minutes) })), nose: mm() ? `${Math.floor(NOSE * 25.4)} mm` : `${NOSE} in`,
-    pages: wholeNow() && stage.stations.length ? pagesOf({ whole: wholeNow(), stations: stage.stations, picture: (k) => stage.picture(k, least), photos: photos.onSheet, cuts: (part.cuts || {}).cuts || [], name: (n) => toolInfo(n) + madeOf(n), sentence, takes: (n) => runs.real(holdingTakes(n)), size: (b) => sizeText(b, mm()) }) : [],
-    photos: photos.onSheet(wholeNow() && stage.stations.length ? 0 : null), side: sides.said(), notes: part.title === program.title ? (part.notes || []).filter((x) => !sides.said() || !/^(Turn the part over|Stand it) /.test(x)).map(noteWords).concat(saysOf(part.made)) : [],
-    sizes: nest.on ? nest.toCheck((v) => (v * k).toFixed(mm() ? 2 : 3)) : part.title === program.title && part.cuts && part.own ? [...tight.toCheck(), ...checksOf(part.made, mm()), ...sizesToCheck(part.cuts, part.own.bounds, (v) => (v * k).toFixed(mm() ? 2 : 3))] : [],
+      feed: t.feed ? String(+(inMetal(t) * k).toFixed(mm() ? 0 : 1)) : '', reach: (Math.max(0, t.reach) * k).toFixed(d), low: Number.isFinite(t.low) ? (t.low * k).toFixed(d).replace(/^-(0\.?0*)$/, '$1') : '', place: (tools.places || {}).count ? String(placeOf(tools, t.tool) || '') : '', out: ((outOf(t.tool) || {}).out || '').replace(/ \D+$/, ''), say: (outOf(t.tool) || {}).say || '', time: clock(t.minutes) })), nose: mm() ? `${Math.floor(NOSE * 25.4)} mm` : `${NOSE} in`,
+    pages: wholeNow() && stage.stations.length ? pagesOf({ whole: wholeNow(), stations: stage.stations, picture: (k) => stage.picture(k, least), photos: photos.onSheet, cuts: (part.cuts || {}).cuts || [], name: (n) => toolInfo(n) + madeOf(n), sentence, takes: (n) => runs.real(holdingTakes(n)), size: (b) => sizeText(b, mm()), files: asFiles(), mind: (n) => parallelsWords(underVise(n), len) }) : [],
+    photos: photos.onSheet(wholeNow() && stage.stations.length ? 0 : null), side: sides.said(), notes: part.title === program.title ? (part.notes || []).filter((x) => !sides.said() || !/^(Turn the part over|Stand it) /.test(x)).map(noteWords).concat(saysOf(part.made).map(docWords)) : [],
+    sizes: nest.on ? nest.toCheck((v) => (v * k).toFixed(mm() ? 2 : 3)) : part.title === program.title && part.cuts && part.own ? [...tight.toCheck(), ...checksOf(part.made, mm()), ...sizesToCheck(part.cuts, part.own.bounds, (v) => (v * k).toFixed(mm() ? 2 : 3), (program.origin || {}).other_side ? null : block())] : [],
     cuts: sections.map((s) => ({ title: plainWords(s.title || ''), steps: s.steps.filter((x) => !x.minor).map((x) => ({ title: x.title, detail: x.detail })) })).filter((s) => s.steps.length),
   }, inside);
 }
@@ -2995,6 +3039,25 @@ const sheetEscape = (e) => { if (e.key === 'Escape' && sheet) { e.preventDefault
 document.addEventListener('keydown', sheetEscape);
 $('sheet-page').onload = () => { if (sheet) $('sheet-page').contentDocument.addEventListener('keydown', sheetEscape); };
 let filesOpen = keep.get('files', '1') === '1';
+// the G-code as a file for another LinuxCNC (take_along.js): whose T numbers it has, and how many files it becomes
+const along = later(new URL('./program/take_along.js', import.meta.url).href), inchRows = () => { const given = new Set(state && state.backend === 'mock' ? givenHere() : []); return (tools.tools || []).map((t) => ({ ...t, diameter: t.diameter / (tools.units === 'mm' ? 25.4 : 1), given: given.has(t.tool) })); };
+let alongOf = {};
+function alongNow() {
+  if (!program || !program.gcode || fromOf(program.origin).includes('gcode')) return null;          // (one that somebody brought in has their own numbers)
+  if (!along.now) { along.need().then(() => { if (program) renderFiles(); }, () => {}); return null; }
+  if (alongOf.gcode !== program.gcode || alongOf.table !== tools.tools) alongOf = { gcode: program.gcode, table: tools.tools, ...along.now.glance(program.gcode, inchRows()) };
+  return alongOf;
+}
+async function saveGcode(k) {
+  const { gcode } = program, name = fileStem();
+  if (fromOf(program.origin).includes('gcode')) { saveFile(`${name}.ngc`, gcode); return; }
+  try {
+    const m = await along.need(), { files } = m.takeAlong(gcode, { name, rows: inchRows(), subs: await m.bringSubs(gcode), whole: wholeNow(), under: (n) => underVise(n), hard: tooHardCuts() });
+    saveFile(files[k].name, stamped(files[k].text));
+  } catch (e) { say(`It is not saved: ${e.message}`); }
+}
+/** Whose numbers they are, when they are not this shop's */
+const numbersSaid = (q) => (q && !q.own ? `Its T numbers are ConvoMill's own: ${q.tools.slice(0, 8).map((t) => `T${t.tool}`).join(', ')}${q.tools.length > 8 ? ' and more' : ''}. In your LinuxCNC these are other tools, or none` : '');
 function renderFiles() {
   $('files').hidden = false;
   const box = el('details', 'lie');
@@ -3018,13 +3081,22 @@ function renderFiles() {
     if (r.ok) saveFile(r.name, JSON.stringify(r.file), 'application/json'); else say(r.message);
   });
   if (part.made && !part.made.laid && part.title === program.title) add('For a laser shop (.dxf)', 'A sheet metal part laid flat, with its bends, for a shop that cuts it with a laser', laser.open);
-  add('G-code (.ngc)', 'The G-code as a file, for any LinuxCNC machine', () => saveFile(`${fileStem()}.ngc`, program.gcode));
-  if (program.is_dp) add('Conversational (.dp)', 'The conversational program as a file, as it is typed on the control', () => saveFile(`${fileStem()}.dp`, `${(program.lines || []).join('\n').trimEnd()}\n${program.args ? `(READ WITH ${program.args})\n` : ''}`));      // after END nothing counts: it says the units to _add_file
+  const taken = alongNow(), parts = taken ? taken.parts : [''];
+  parts.forEach((words, k) => add(parts.length > 1 ? `G-code ${k + 1} of ${parts.length}: ${words} (.ngc)` : 'G-code (.ngc)', 'The G-code as a file, to open in the LinuxCNC of a mill', () => saveGcode(k)));
+  if (program.is_dp) add('Conversational (.dp)', 'The conversational program as a file. Only a LinuxCNC with ConvoMill beside it can open that: for any other take the G-code', () => saveFile(`${fileStem()}.dp`, `${(program.lines || []).join('\n').trimEnd()}\n${program.args ? `(READ WITH ${program.args})\n` : ''}`));      // after END nothing counts: it says the units to _add_file
   box.append(bar);
-  const cycles = program.is_dp && needsCycles(program.gcode);
-  if (cycles) box.append(el('p', 'dim', 'This G-code calls the control\'s own cycles, so it needs this LinuxCNC setup.'));
+  const said = (cls, text, name, act) => { const p = el('p', cls, `${text}. `), b = el('button', '', name); b.disabled = sizes.dirty || !!sizes.busy; b.onclick = act; if (name) p.append(b); box.append(p); }, theirs = inchRows().some((t) => !t.given && !/\bsim tool\b/i.test(t.comment));
+  // (after a shop's own table has come in, the program is made again with it. Before, that table is what is missing)
+  if (numbersSaid(taken) && theirs) said('verdict bad', `It was made for other tools than those here: ${taken.tools.slice(0, 8).map((t) => `T${t.tool}`).join(', ')}${taken.tools.length > 8 ? ' and more' : ''} are other ones in your tool table, or none`, makable() ? 'Make it again with the tools here' : '', () => madeHere(false));
+  else if (numbersSaid(taken)) said('verdict', `${numbersSaid(taken)}. Bring in your tool table (tool.tbl), and make the program again: then it has yours`, 'Bring in my tools', () => { openTools(); bringing = {}; renderBring(); });
+  if (tooHard().length) box.append(el('p', 'verdict bad', `${tooHard().join('. ')}.`));
+  if (tooFast()) said('verdict bad', tooFast(), makable() ? 'Make it again' : '', () => madeHere(false));
+  else if (makable() && !(numbersSaid(taken) && theirs)) { const b = el('button', 'quiet', 'Make it again'), row = el('div', 'extras'); b.title = 'With the tools and with This shop as they are now'; b.disabled = sizes.dirty || !!sizes.busy; b.onclick = () => madeHere(false); row.append(b); box.append(row); }
+  const guessed = [taken && taken.rpm && !tools.max_rpm ? `turns up to ${taken.rpm} rpm` : '', taken && taken.rpm && !motorSaid() ? `counts on a motor of ${cleanSpindle(tools.spindle).hp} hp` : ''].filter(Boolean);
+  if (guessed.length) said('verdict', `It ${guessed.join(' and ')}: that yours can is assumed. With less, a cutter breaks. Type what yours is in the menu, This shop, and make it again`, 'This shop', () => { showView('shop'); $('tl-spindle').open = true; });
+  if (parts.length > 1) box.append(el('p', 'dim', 'A file for each way it is held: set zero anew before each, as its first lines say'));
   if (program.is_dp && !fromOf(program.origin).includes('gcode')) {
-    const b = el('button', 'quiet', cycles ? 'Make plain G-code from the part instead' : 'Make plain G-code from the part');
+    const b = el('button', 'quiet', 'Make plain G-code from the part');
     b.title = 'A second program: G-code only, with cuts that conversational events can\'t say. It is checked against the part as well.';
     b.disabled = sizes.dirty || sizes.busy;
     b.onclick = () => besideIt({ out: 'ngc' });
@@ -3066,7 +3138,7 @@ function renderTimes() {
 /** 2 Cuts: what would be quicker, and how it is held, which is chosen in 1 Part */
 /** what the part's Python says of it: how a gear runs with its mate, and what to measure on it */
 function whatItIs() {
-  const out = saysOf(part.made).map((x) => el('p', 'dim', x)), sizes1 = checksOf(part.made, mm());
+  const out = saysOf(part.made).map(docRow), sizes1 = checksOf(part.made, mm());
   if (sizes1.length) { const d = el('details', 'lie'), t = el('table', 'checks'); d.append(el('summary', '', `Sizes to check, ${mm() ? 'mm' : 'in'}`)); for (const q of sizes1) { const r = el('tr'); r.append(el('td', '', q.what), el('td', '', q.size)); t.append(r); } d.append(t); out.push(d); }
   return out;
 }
@@ -3123,9 +3195,9 @@ function renderSaid() {
   b.hidden = !q || twice;
   if (q) { b.className = q.tone; b.title = q.text; setText('said', q.text); }
   $('cuts-none').hidden = !none && !bare;
-  setText('cuts-none', none ? NOTHING : 'There is no list for this one: only programs that are made from a part here have one. What it cuts is under Program.');
+  setText('cuts-none', none ? nothing() : 'There is no list for this one: only programs that are made from a part here have one. What it cuts is under Program.');
   $('sum-none').hidden = !none;
-  setText('sum-none', NOTHING);
+  setText('sum-none', nothing());
 }
 $('said').onclick = () => { if (finished) return; if (go('idea')) $('card').scrollIntoView({ block: 'start' }); };
 function renderCard() { drawCard(); stockShelf.render(); renderDoing(); renderSaid(); }
@@ -3241,14 +3313,16 @@ function drawCard() {
   if (known1.length) wrong.push(`${named(known1)} ${known1.length > 1 ? 'have' : 'has'} no diameter in the tool table`);
   if (gone.length) wrong.push(`${named(gone)} ${gone.length > 1 ? 'are' : 'is'} not in the tool table`);
   const changed = changedTools(), undone = notMade();
+  const fast = tooFast();
   wrong.push(...changed, ...undone.slice(0, 8).map(noteWords));
   if (undone.length > 8) wrong.push(`Not made: ${undone.length - 8} more, see the list of cuts`);
+  if (fast) wrong.push(fast);
   cardWrong = wrong;
   wrong.forEach((text, i) => {
-    const p = el('p', 'verdict bad', text), b = el('button', '', 'Make it again with the tools here');
+    const p = el('p', 'verdict bad', text), b = el('button', '', text === fast && !missing.length && !changed.length && !undone.length ? 'Make it again' : 'Make it again with the tools here');
     b.disabled = sizes.dirty || sizes.busy;
     b.onclick = () => madeHere(false);
-    const can = i === wrong.length - 1 && part.script && part.title === program.title && (missing.length || changed.length || undone.length), t = can && tried && tried.of === program ? tried : null;
+    const can = i === wrong.length - 1 && part.script && part.title === program.title && (missing.length || changed.length || undone.length || fast), t = can && tried && tried.of === program ? tried : null;
     if (/^Not made: /.test(text)) toolWanted(p, text);
     if (can) p.append(b);
     rows.push(p);
@@ -3273,6 +3347,7 @@ function drawCard() {
   holders.look();
   loads.look();
   rows.push(...holders.rows());
+  for (const t of tooHard()) rows.push(el('p', 'verdict bad', `${t}. Where it is, is in red under 2 Cuts. Turn the feed down there`));
   // (the check sees the shape, not whether there is a cutter that long)
   for (const q of (part.title === program.title && (part.cuts || {}).tools) || []) {
     const t = tools.tools.find((x) => x.tool === q.tool);
@@ -3336,7 +3411,12 @@ const usedTools = () => [...new Set(((program && program.tool_changes) || []).ma
 const NO_LENGTHS = { known: [], holders: false, from: null, again: null, whole: false, stops: [], stop: 0, wcs: '' };
 const lengths = (s = state) => (s && s.lengths) || NO_LENGTHS;
 const knows = (n, s = state) => lengths(s).known.includes(n);
-const mustMeasure = (s) => lengths(s).stop > 0 && !knows(s.tool_change_number, s);
+const mustMeasure = (s) => lengths(s).stop > 0 && !knows(s.tool_change_number, s) && !trusts(s);
+/** at this tool change somebody has said that the length in the tool table is right */
+let trusted = '';
+const changeKey = (s) => `${s.prog_version} ${lengths(s).stop} ${s.tool_change_number}`, trusts = (s) => trusted === changeKey(s);
+/** the tool that is asked for has a length in the tool table, which nobody has touched off here */
+const hasLength = (s) => mustMeasure(s) && Math.abs((tools.tools.find((t) => t.tool === s.tool_change_number) || {}).z_offset || 0) > 1e-6;
 const toolText = (n) => (toolInfo(n) ? `T${n}, ${toolInfo(n)}${madeOf(n)}` : `T${n}`);
 let changing = false;      // the run is being ended to measure a tool
 async function lengthAct(req) {
@@ -3407,6 +3487,17 @@ function changedTools() {
   if (part.title !== program.title || !part.with || !Object.keys(part.with).length) { const k = tools.units === 'mm' ? 25.4 : 1; return tools.tools.length ? otherThanSaid(usedTools(), program.gcode || '', tools.tools.map((t) => ({ ...t, diameter: (Number(t.diameter) || 0) / k })), len, mm()).map((t) => t.replace(/\.$/, '')) : []; }
   return othersNow(part.with, usedTools(), Object.fromEntries(((part.cuts || {}).tools || []).map((t) => [t.tool, t.deep])));
 }
+/** The open program turns faster than this spindle: LinuxCNC turns that down without a word and feeds on as fast. '' or the words. (3 %: as the saved file itself reckons it, take_along.js) */
+let fastOf = { p: null, rpm: 0 };
+function tooFast() {
+  if (!program || !program.gcode || !tools.max_rpm) return '';
+  if (fastOf.p !== program) fastOf = { p: program, rpm: [...program.gcode.matchAll(/^\s*(?:N\d+\s*)?S(\d+)/gm)].reduce((n, m) => Math.max(n, Number(m[1])), 0) };
+  return fastOf.rpm > tools.max_rpm * 1.03 ? `This program turns up to ${fastOf.rpm} rpm, your spindle ${tools.max_rpm}. It would turn slower and feed on as fast, which breaks the cutter` : '';
+}
+/** can the open program be made again here, from its part? */
+const makable = () => !!program && !!part.script && part.title === program.title && !fromOf(program.origin).includes('gcode');
+/** the cutters that somewhere take too much, as it is reckoned under 2 Cuts, in words */
+const tooHardCuts = () => (loads && hasCuts() ? loads.tooMuch() : []).slice(0, 4).map((q) => { const c = cuts.cutAt(q.line); return { tool: q.tool, words: `T${q.tool} ${toolInfo(q.tool)} works too hard${c ? ` in ${sentence(c.title)}` : ''}: ${q.load < 1.95 ? q.load.toFixed(1) : Math.round(q.load)} times what ${q.spun ? 'the spindle should give' : 'it stands'}` }; }), tooHard = () => tooHardCuts().map((q) => q.words);
 /** the same for any program. was: {T: [diameter, words]} as they were, numbers: those it uses, deep: {T: how far it goes down} */
 function othersNow(was, numbers, deep) {
   const used = new Set(numbers), k = tools.units === 'mm' ? 25.4 : 1, now = tools.tools.filter((t) => used.has(t.tool)).map((t) => ({ ...t, diameter: t.diameter / k }));
@@ -3428,7 +3519,7 @@ const spot = (v) => String(+(v * (mm() ? 25.4 : 1)).toFixed(mm() ? 2 : 3));
 /** what no tool here could make when the open program was made */
 const notMade = () => (program && part.title === program.title ? (part.notes || []).filter((q) => /^Not made: /.test(q)) : []);
 const missingTools = () => usedTools().filter((n) => tools.tools.length && ((tools.out || []).includes(n) || !(tools.tools.find((t) => t.tool === n) || {}).diameter));
-const ready = { key: '', stock: false, tools: false, zero: false, zeroed: '', vises: {}, open: '', touch: {}, wish: 0, same: 0 };       // vises: 2 -> 'XY', the axes set at the second one; wish: the line to begin at, once the zero is set; same: a run was stopped only to measure this tool
+const ready = { key: '', stock: false, tools: false, zero: false, zeroed: '', vises: {}, open: '', touch: {}, wish: 0, same: 0, faced: 0 };       // faced: the holding whose raw top is cut off already, in a run before; vises: 2 -> 'XY', the axes set at the second one; wish: the line to begin at, once the zero is set; same: a run was stopped only to measure this tool
 Object.assign(ready, { seat: '', axes: '' });          // at a turn: that the piece lies as said, and which axes were set there by hand or with the probe
 let finished = false;      // the last cut ran to its end
 let cutting = false;
@@ -3456,17 +3547,18 @@ function todo(s = state) {
     ...beside.now.ready(ready, () => go('idea')),
     ...(noHoles().length ? [{ id: 'nohole', name: 'No hole', done: ready.nohole === noHoleTold(noHoles(), spot), tell: noHoleTold(noHoles(), spot), act: ['See where', () => { go('idea'); show('stock'); stage.lookAt(noHoles()[0].at, { seg: noHoles()[0].seg }); }], also: ['The holes are there', () => { ready.nohole = noHoleTold(noHoles(), spot); }] }] : []),
     ...(missing.length ? [{ id: 'tools', name: 'Tools', done: ready.tools === missing.join(), tell: `T${missing.join(', T')}: not in the shop, or without a diameter in the tool table.`, act: ['Cut anyway', () => { ready.tools = missing.join(); }] }] : []),
+    ...(tooFast() ? [{ id: 'fast', name: 'Spindle', done: false, tell: `${tooFast()}.`, act: makable() ? ['Make it again', () => { go('idea'); madeHere(false); }] : ['Back to the program', () => go('idea')] }] : []),
     ...(changed.length ? [{ id: 'others', name: 'Other tools', done: ready.others === changed.join(), tell: `${changed.join('. ')}. ${/The program (?:says|was made for) /.test(changed[0]) ? 'Put that tool in and say so in the tool table, or make the program again with the tools here.' : 'Make the program again with the tools here.'}`, act: ['Back to the program', () => go('idea')], also: ['Cut anyway', () => { ready.others = changed.join(); }] }] : []),
     ...(softTools().length ? [{ id: 'made', name: 'Carbide', done: ready.made === softTools().join(), tell: `T${softTools().join(', T')} must be carbide: the speeds are for that, and high-speed steel would burn.`, act: ['It is carbide', () => { ready.made = softTools().join(); }] }] : []),
     ...loadStep({ load: loadOf(), tools, name: toolText, ticked: ready.load, tick: (words) => { ready.load = words; }, send: sendLevels }),
     ...wear.steps(),
     ...viseSteps(whole, { vise: viseCtx.vise, keep: () => viseBox().onsubmit({ preventDefault() {} }), again: async () => { showView('make'); await sizes.again(null); } }),
-    ...(from ? [...turnSteps(turned, { ready, act: turnAct, where: () => (whole ? zeroParts(seatBlock(), len).join(', ') : '') }), ...(clamps.stop && ready.same !== from.tool ? [stockStep(`${clamps.places(from.line)}.`)] : []), lengthStep(from.tool, s), ...setter.steps()] : [
+    ...(from ? [...turnSteps(turned, { ready, act: turnAct, where: () => (!whole ? '' : rawTop() ? `${zeroParts(seatBlock(), len)[0]}, and for Z touch the raw top: what comes off it is counted in` : zeroParts(seatBlock(), len).join(', ')) }), ...(clamps.stop && ready.same !== from.tool ? [stockStep(`${clamps.places(from.line)}.`)] : []), lengthStep(from.tool, s), ...setter.steps()] : [
     stockStep((program.origin || {}).other_side ? `Clamp the part from ${program.origin.based}${/^(|bottom)$/.test(program.origin.called || '') ? ' with its other side up' : ''}. ${(part.notes || []).find((x) => /^(Turn the part over|Stand it) /.test(x)) || ''}` : wp && whole ? [firstWords(whole, sizeText(wp), metalSaid(wp).trim()), ...blockSays().map((t) => `${t}.`), countsOn(whole)].filter(Boolean).join(' ') : wp ? `${/^ on a board, stuck/.test(heldWords()) ? 'Put' : 'Clamp'} a ${sizeText(wp)} block${metalSaid(wp) ? ` of${metalSaid(wp)}` : ''}${heldWords()}${copies.now && copies.now.way === 'vises' ? `, one in each of the ${copies.now.count} vises${copies.apart()}` : ''}.${wp.estimated ? ' The size is a guess from the tool path.' : ''}${blockSays().filter((t) => !/^Lay it on a board/.test(t)).map((t) => ` ${t}.`).join('')}` : 'Clamp the stock.'),
     ...(wcs ? [{ id: 'wcs', name: 'Work offset', done: false, tell: `This program is in ${wcs}, the machine is in ${s.wcs}.`, act: [`Go to ${wcs}`, () => post('/api/setup', { action: 'select_wcs', index: WCS.indexOf(wcs) + 1 })] }] : []),
     zeroStep(wp),
     ...otherZeros(copies.now).map((name, i) => ({ id: `vise${i + 2}`, vise: i + 2, name: `Zero of vise ${i + 2} (${name})`, done: !ready.zero ? false : (ready.vises[i + 2] || '').length === 3,
-      tell: s.probe && s.probe.z_set ? `With the probe again, below: find X, Y and Z of the block in vise ${i + 2}.` : `With the same tool${first ? `, ${toolText(first)}` : ''}: jog it to ${wp ? zeroParts(wp, len, sawn()).join(', ') : 'the zero'} of the block in vise ${i + 2} and set X, Y and Z there.`, act: ['It is set already', () => { ready.vises[i + 2] = 'XYZ'; }] })),
+      tell: s.probe && s.probe.z_set ? `With the probe again, below: find X, Y and Z of the block in vise ${i + 2}.` : `With the same tool${first ? `, ${toolText(first)}` : ''}: jog it to ${wp ? rawTop() ? `${zeroParts(wp, len, sawn())[0]}, on the raw top` : zeroParts(wp, len, sawn()).join(', ') : 'the zero'} of the block in vise ${i + 2} and set X, Y and Z there.`, act: ['It is set already', () => { ready.vises[i + 2] = 'XYZ'; }] })),
     ...(ready.zero ? [...need.slice(0, 1).map((n) => lengthStep(n, s)), ...setter.steps(), ...need.slice(1).map((n) => lengthStep(n, s))] : [])]),
   ];
 }
@@ -3514,6 +3606,9 @@ const heldWords = (all) => {
 // X and Y can come from a kept zero (the one this part was last cut with, else the default); Z moves
 // with the stock and is always set by hand
 const WCS = ['G54', 'G55', 'G56', 'G57', 'G58', 'G59', 'G59.1', 'G59.2', 'G59.3'];
+/** How far the raw top lies over the program's zero, inches, for the holding that is next: a tool can touch only the raw top, so Z is set to that when it does. 0: the zero is on top, or nobody knows */
+const holdingNow = () => { const q = turnNow(state, wholeNow(), 'next'); return q ? q.t.n : 1; };
+const rawTop = () => { const wp = view === 'ready' ? seatBlock() : null; return wp && ready.faced !== holdingNow() && !wp.estimated && !sawn() && wp.max[2] > 0.0005 ? wp.max[2] : 0; };
 function zeroStep(wp) {
   const [at, on] = wp ? zeroParts(wp, len, sawn()) : ['the program\'s zero', ''];
   const xy = ready.zeroed.includes('X') && ready.zeroed.includes('Y');
@@ -3524,13 +3619,13 @@ function zeroStep(wp) {
   if (ready.another && !ready.zeroed) return { ...it, tell: ANOTHER_BLOCK, act: ['It sits just the same', () => sameBlock(ready)] };
   const first = usedTools()[0];
   const tool = first ? toolText(first) : 'the tool';
-  if (xy) return { ...it, tell: `X and Y are set. ${state && state.probe && state.probe.in && !state.probe.no_z ? 'Find the top with the probe below. Or: ' : ''}${first ? `Put in ${tool}${outText(first)}${outText(first) && ','} and bring it down` : 'Bring the tool down'} ${on ? `until it touches: Z is zero ${on}` : 'to Z zero'}.`, act: ['Z is already set', asIs] };
+  if (xy) return { ...it, tell: `X and Y are set. ${state && state.probe && state.probe.in && !state.probe.no_z ? 'Find the top with the probe below. Or: ' : ''}${first ? `Put in ${tool}${outText(first)}${outText(first) && ','} and bring it down` : 'Bring the tool down'} ${rawTop() ? `until it touches the raw top, then press Z. The page counts in the ${len(rawTop())} that are faced off` : on ? `until it touches: Z is zero ${on}` : 'to Z zero'}.`, act: ['Z is already set', asIs] };
   if (kept) return { ...it, tell: `The part's zero is ${at}. ${kept === 'part' ? 'You have cut this part before.' : 'The default zero can be used if the stock sits there.'} Or jog ${first ? `${tool},` : 'the tool'} there.`,
     act: [kept === 'part' ? 'Same zero as last time' : 'Use the default zero', () => useZero(kept)] };
-  return { ...it, tell: `${first ? `Put in ${tool}${outText(first)}${outText(first) && ','} and jog it` : 'Jog the tool'} to ${at}${on ? `, ${on}` : ''}.`, act: ['Zero is already set', asIs] };
+  return { ...it, tell: `${first ? `Put in ${tool}${outText(first)}${outText(first) && ','} and jog it` : 'Jog the tool'} to ${at}${rawTop() ? '. For Z touch the raw top: what is faced off it is counted in' : on ? `, ${on}` : ''}.`, act: ['Zero is already set', asIs] };
 }
 // the whole program so much higher that nothing is touched (next_air.js, air_run.py)
-const air = createAir({ el, box: $('air'), mm, show: len, post, say, version: () => (program || {}).version, clamps: () => clamps.all(), from: () => (lengths().from || {}).line || 0, live: (s) => isLive(s), redraw: () => { renderReady(); renderDock(state); } });
+const air = createAir({ el, box: $('air'), mm, show: len, post, say, version: () => (program || {}).version, clamps: () => clamps.all(), from: () => (lengths().from || {}).line || 0, live: (s) => isLive(s), redraw: () => { renderReady(); renderDock(state); }, places: () => (state && !isLive(state) && state.pos_mach ? [(state.pos_mach[2] - state.pos_work[2]).toFixed(3), state.table_version, lengths().known] : 0) });
 let zeros = { default: null, part: null };
 async function loadZeros() { zeros = (await get('/api/setup')).zeros || zeros; renderReady(); renderDock(state); }
 async function useZero(which) {
@@ -3556,7 +3651,8 @@ function nowZero(axes) {
     // (another work offset than the program's is in use by hand: that one is meant. A tool's zero would go to the program's)
     if (!n || (view !== 'ready' && lengths().wcs)) { plain(e); setTimeout(() => { if (Math.abs(state.pos_work[2]) < 1e-3) nowZero('Z'); }, 500); return; }
     if (state.tool && state.tool !== n && !await ask(`The machine has T${state.tool} in the spindle. Is ${toolText(n)} in it now?`, `YES: T${n} IS IN`)) return;
-    if (await lengthAct({ action: 'tool_zero', tool: n })) { info(`Z is zero where T${n} touches`); nowZero('Z'); }
+    const at = rawTop();
+    if (await lengthAct({ action: 'tool_zero', tool: n, at })) { info(at ? `Z is ${len(at)} where T${n} touches, the raw top` : `Z is zero where T${n} touches`); nowZero('Z'); }
   };
 }
 // a zero counts once the service shows the axis at zero after the press
@@ -3584,9 +3680,18 @@ document.querySelector('.zeros').addEventListener('click', (e) => {
   if (!n) return;
   e.stopImmediatePropagation();
   e.preventDefault();
-  viseZero(n, b.dataset.zeroAxis, { action: 'zero_axis', axis: b.dataset.zeroAxis });
+  viseZero(n, b.dataset.zeroAxis, { action: 'zero_axis', axis: b.dataset.zeroAxis, ...(b.dataset.zeroAxis === 'Z' ? { at: rawTop() } : {}) });
 }, true);
 // what the main button does not offer now
+/** a run that was stopped may have cut the raw top off: whoever sets Z again then touches the faced one */
+function topExtras() {
+  const n = holdingNow(), off = ready.faced === n;
+  if (!rawTop() && !off) return [];
+  const row = el('div', 'extras'), b = el('button', 'quiet', off ? 'The raw top is still on it' : 'The top is faced already');
+  b.onclick = () => step(() => { ready.faced = off ? 0 : n; });
+  row.append(b);
+  return [row];
+}
 function zeroExtras() {
   const row = el('div', 'extras');
   const add = (text, act) => { const b = el('button', 'quiet', text); b.onclick = () => step(act); row.append(b); };
@@ -3600,7 +3705,7 @@ function zeroExtras() {
 const finder = createFinder({
   el, keep, mm, block: seatBlock, post, say, info, ask,
   sawn: () => !!sawn(),
-  place: (axis) => state.pos_mach['XYZ'.indexOf(axis)] * (state.machine_metric ? 1 / 25.4 : 1),
+  place: (axis) => state.pos_mach['XYZ'.indexOf(axis)],
   zeroed: (axis) => { const n = atVise(); if (!n) { nowZero(axis); return; } ready.vises[n] = [...new Set((ready.vises[n] || '') + axis)].join(''); renderReady(); renderDock(state); },
   index: () => atVise(),
 });
@@ -3722,6 +3827,7 @@ function renderReady(s = state) {
     if (open && x.id === 'zero' && (!x.done || !atVise())) li.append(finder(), probe());         // (opened again, too: the next block lies a bit elsewhere)
     if (open && x.id === 'turned' && !x.done) li.append(probe());
     if (open && x.form) li.append(viseBox());
+    if (open && !x.done && (x.id === 'zero' || x.id === 'turned' || x.vise)) li.append(...topExtras());
     if (open && x.id === 'zero' && !x.done) li.append(zeroExtras(), ...[setter.zero(usedTools()[0])].filter(Boolean));
     if (x.id === 'zero' && probe.said()) li.append(el('p', 'dim', probe.said()));
     if (open && x.vise) { li.classList.add('vise'); if (!x.done) li.append(finder(), probe()); }
@@ -3753,7 +3859,7 @@ function renderReady(s = state) {
   }
   const m = mainNow(s);
   if (!next) $('checks').append(dirtyText() ? el('li', '', 'What was typed is not in the program yet: finish the edit.') : s.kept_back && m.kind === 'tap' ? el('li', '', s.kept_back)
-    : m.off || m.kind !== 'hold' ? el('li', '', 'The program is being changed or checked.') : el('li', 'go', `Everything is set. ${from ? `It goes on with T${from.tool}. ` : ''}Hold the green button ${air.on(s) ? 'to run it in the air' : 'to cut'}.`));
+    : isLive(s) ? el('li', '', 'The program runs.') : m.off || m.kind !== 'hold' ? el('li', '', 'The program is being changed or checked.') : el('li', 'go', `Everything is set. ${from ? `It goes on with T${from.tool}. ` : ''}Hold the green button ${air.on(s) ? 'to run it in the air' : 'to cut'}.`));
   if (!next && !dirtyText() && !s.kept_back) $('checks').append(air.rows(s));
   for (const b of all('.zeros button')) b.classList.toggle('set', [...b.dataset.zeroAxis].every((a) => (atVise() ? ready.vises[atVise()] || '' : ready.zeroed).includes(a)));
   placeJog();
@@ -3989,6 +4095,8 @@ function renderTools() {
   for (const b of document.querySelectorAll('#tl-made button')) { b.classList.toggle('on', (tools.mills === 'carbide') === (b.dataset.made === 'carbide')); b.setAttribute('aria-pressed', b.classList.contains('on')); }
   renderShop();
 }
+/** has somebody said how strong the motor is, or does the machine's file? */
+const motorSaid = () => !!tools.spindle && !tools.spindle.assumed;
 /** This shop, from the menu, and what the menu says of it */
 function renderShop() {
   places.draw();
@@ -3998,10 +4106,11 @@ function renderShop() {
   setText('tl-nose-says', holders.noseWords());
   if (!$('tl-nose-in').contains(document.activeElement)) $('tl-nose-in').replaceChildren(holders.noseForm(() => { if (document.activeElement) document.activeElement.blur(); renderShop(); }));
   const sp = cleanSpindle(tools.spindle);
-  setText('tl-power', `${sp.hp} hp from ${sp.full} rpm${sp.low ? `, low gear up to ${sp.low}` : ''}${tools.max_rpm ? `, ${tools.max_rpm} rpm at most` : `, ${FALLBACK_RPM} rpm at most (assumed: say what yours turns)`}${tools.spindle ? '' : ' (assumed: say what yours is)'}`);
+  setText('tl-power', `${sp.hp} hp from ${sp.full} rpm${sp.low ? `, low gear up to ${sp.low}` : ''}${motorSaid() ? '' : ' (assumed: say what yours is)'}${tools.max_rpm ? `, ${tools.max_rpm} rpm at most` : `, ${FALLBACK_RPM} rpm at most (assumed: say what yours turns)`}`);
+  $('tl-spindle').querySelector('[name=hp]').placeholder = `${sp.hp}, assumed`;
   $('tl-spindle').querySelector('[name=top]').placeholder = String(tools.max_rpm || FALLBACK_RPM);
   const shop = tools.machine || {}, takes1 = shop.change ?? 2;
-  setText('tl-shop-says', [takes1 < 0.5 ? 'a tool changer' : `${takes1} min a tool change`, shop.taps !== false ? 'threads tapped' : 'threads milled', { mist: 'mist', none: 'no coolant' }[shop.coolant] || 'flood', shop.force ? (shop.force < 1 ? 'cuts gently' : 'cuts hard') : '', shop.against ? 'cuts against the feed' : '', ...places.words(), `${sp.hp} hp${tools.spindle ? '' : ' assumed'}`].filter(Boolean).join(', '));
+  setText('tl-shop-says', [takes1 < 0.5 ? 'a tool changer' : `${takes1} min a tool change`, shop.taps !== false ? 'threads tapped' : 'threads milled', { mist: 'mist', none: 'no coolant' }[shop.coolant] || 'flood', shop.force ? (shop.force < 1 ? 'cuts gently' : 'cuts hard') : '', shop.against ? 'cuts against the feed' : '', ...places.words(), `${sp.hp} hp${motorSaid() ? '' : ' assumed'}`].filter(Boolean).join(', '));
   $('tl-taps').querySelector('select').value = (tools.machine || {}).taps !== false ? '1' : '';
   $('tl-by').hidden = !toolMoney.any;
   $('tl-by').querySelector('select').value = toolMoney.byCost ? 'cost' : '';
@@ -4012,7 +4121,7 @@ function renderShop() {
   renderTook();
   if (document.activeElement !== by) keepOption(by, takes, el);
   if (document.activeElement !== by) by.value = [...by.options].reduce((a, b) => (Math.abs(b.value - takes) < Math.abs(a.value - takes) ? b : a)).value;
-  if (!$('tl-spindle').contains(document.activeElement)) for (const q of ['hp', 'full', 'low', 'top']) $('tl-spindle').querySelector(`[name=${q}]`).value = { ...sp, top: (tools.spindle || {}).top }[q] || '';
+  if (!$('tl-spindle').contains(document.activeElement)) for (const q of ['hp', 'full', 'low', 'top']) $('tl-spindle').querySelector(`[name=${q}]`).value = { ...sp, ...(motorSaid() ? {} : { hp: '' }), top: (tools.spindle || {}).top }[q] || '';
 }
 /** what tool changes really took, when that is something else */
 function renderTook() { const row = runs.changeRow(); $('tl-took').replaceChildren(...(row ? [row] : [])); }
@@ -4084,7 +4193,7 @@ function toolForm(t) {
   return f;
 }
 /** sets of cutters that are bought together (next_sets.js) */
-const sets = createSets({ el, tools: () => tools, say, bring: (some, shelf) => bringIn(some, false, shelf), have: haveTools, send: async (body) => { const r = await post('/api/tools', body); if (r.tools) { tools = r.tools; keepLevels(tools); renderTools(); } return r; },
+const sets = createSets({ el, tools: () => tools, say, bring: (some, shelf) => bringIn(some, false, shelf, some.map((t) => t.tool)), have: haveTools, send: async (body) => { const r = await post('/api/tools', body); if (r.tools) { tools = r.tools; keepLevels(tools); renderTools(); } return r; },
   show: (on) => { bringing = on ? { sets: true } : null; renderBring(); } });
 // a list of tools from elsewhere (tool_lists.js): what is in it is said first, then somebody says what it is to this table
 let bringing = null;       // {name, tools, left} the file that was read; {}: none yet
@@ -4114,15 +4223,17 @@ function renderBring() {
   const same = b.tools.filter((t) => taken.has(t.tool)).length, more = besides(b.tools, taken), some = (list) => `${list.slice(0, 6).join('; ')}${list.length > 6 ? ` and ${list.length - 6} more` : ''}`;
   box.replaceChildren(el('p', '', `${b.name}: ${`${b.tools.length} tool${b.tools.length === 1 ? '' : 's'}`}`), ...(b.left.length ? [el('p', 'dim', `${b.left.length} left out, since nothing here is planned with them: ${some(b.left)}`)] : []),
     el('p', 'dim', `Read as: ${b.tools.slice(0, 3).map((t) => `T${t.tool} ${t.comment.slice(0, 60)}, ${+t.diameter.toFixed(4)} ${tools.units === 'mm' ? 'mm' : 'in'} wide`).join('; ')}${b.tools.length > 3 ? '; and so on' : ''}`),
+    ...((b.guessed || []).length ? [el('p', 'dim', `No width in the table, so taken from their words: ${some(b.guessed)}`)] : []),
+    ...(b.tools.some((t) => !t.comment) ? [el('p', '', `${b.tools.filter((t) => !t.comment).length} of them don't say what they are. Programs take such a tool only when you have said it: press it in the list, and type "end mill" or "drill"`)] : []),
     ...(b.given ? [el('p', 'dim', `${b.given === b.tools.length ? 'It has no tool numbers: they are' : `${b.given} without a number: ${b.given === 1 ? 'it is' : 'they are'}`} numbered here`)] : []),
     ...((b.unread || []).length ? [el('p', 'dim', `Can't be read, and left out: ${some(b.unread)}`)] : []),
     ...((b.look || []).length ? [el('p', 'dim', `Look whether the chamfer mills are read right: ${some(b.look)}`)] : []),
     ...(b.renumbered ? [el('p', 'dim', `${b.renumbered === 1 ? 'One number' : `${b.renumbered} numbers`} came twice or can't be one: ${b.renumbered === 1 ? 'that tool has another' : 'those tools have others'} now`)] : []),
     ...(same ? [el('p', 'dim', `${same === b.tools.length ? 'All' : same} of their numbers are in the table already. The shop's own take these places, and programs made with the old ones have to be made again`)] : []),
-    bar(act("These are the shop's tools", () => bringIn(b.tools, true), 'solid', 'All others are unticked'), ...(more.length === b.tools.length ? [act('Add them to the others', () => bringIn(more, false), '', same ? 'Those whose numbers are taken get other ones' : '')] : []), toShelf, drop));
+    bar(act("These are the shop's tools", () => bringIn(b.tools, true, [], b.numbered), 'solid', 'All others are unticked'), ...(more.length === b.tools.length && !(b.table && same) ? [act('Add them to the others', () => bringIn(more, false, [], [...(b.numbered || []), ...more.filter((t) => t.was).map((t) => t.tool)]), '', same ? 'Those whose numbers are taken get other ones' : '')] : []), toShelf, drop));
 }
-/** some: into the tool table; shelf: into the library */
-async function bringIn(some, only, shelf = []) {
+/** some: into the tool table; shelf: into the library; given: the numbers that are ConvoMill's own */
+async function bringIn(some, only, shelf = [], given = []) {
   let went = null;
   if (shelf.length) {
     const had = (tools.library || {}).count || 0, q = await post('/api/tools', { action: 'library', add: shelf.map(({ diameter, comment }) => ({ diameter, comment })) });
@@ -4137,6 +4248,7 @@ async function bringIn(some, only, shelf = []) {
   if (!r.ok) { if (shelf.length) { bringing = { said: ['The others are in the library. Those with a number did not get into the tool table:', r.message] }; renderBring(); renderTools(); } else say(r.message); return; }
   bringing = went ? { said: went } : null;
   keepTools(some);
+  numbersGiven(some.map((t) => t.tool), given);
   keepLevels(tools, shelf.length > 0);
   keep.set('tools-out', JSON.stringify(tools.out || []));
   const own = new Set(some.map((t) => t.tool)), odd = tools.tools.filter((t) => own.has(t.tool) && kindOf(t) === 'other' && !kindUse(t)).length;
@@ -4146,6 +4258,9 @@ async function bringIn(some, only, shelf = []) {
   renderTools();
   renderCard();
 }
+/** The numbers that no list of the shop had: they were given here, so its LinuxCNC has other tools under them. own: these are the shop's from now on; more: these are not */
+const givenHere = () => { try { const l = JSON.parse(keep.get('tools-given', '[]')); return Array.isArray(l) ? l : []; } catch { return []; } };
+function numbersGiven(own, more) { keep.set('tools-given', JSON.stringify([...new Set([...givenHere().filter((n) => !own.includes(n)), ...more])])); alongOf = {}; }
 /** the online copy starts anew each time: tools that were brought in, added or changed are in this browser (and which of all are in the shop as well) */
 function keepTools(some, gone = 0) {
   if (!state || state.backend !== 'mock') return;
@@ -4160,7 +4275,7 @@ function keepLevels(t, all = false) {
   if (all || (t.library || {}).rev !== keptRev) { keptRev = (t.library || {}).rev; libraryOf(t, undefined, true).then((lib) => { const text = lib ? JSON.stringify({ next: lib.next, taken: lib.taken, tools: lib.tools }) : ''; keep.set('tools-library', text.length < 2e6 ? text : ''); }).catch(() => {}); }
   // (rows that a program has given to tools of the library)
   const had = new Set(broughtBefore().map((q) => q.tool)), took = t.tools.filter((q) => !stood.has(q.tool) && !had.has(q.tool));
-  if (took.length) keepTools(took);
+  if (took.length) { keepTools(took); numbersGiven([], took.map((q) => q.tool)); }
 }
 let keptRev = 0, stood = new Set();       // stood: the numbers of the table as the copy brings it along
 async function bringLevels() {
@@ -4236,7 +4351,7 @@ $('tl-change').querySelector('select').onchange = async (e) => {
   await changeTakes(minutes);
   if (byHand && (tools.places || {}).count) sendLevels({ action: 'places', count: 0 });         // (what is in which place comes back with the changer)
 };
-$('tl-spindle').querySelector('form').onsubmit = (e) => { e.preventDefault(); spindleIs(Object.fromEntries(['hp', 'full', 'low', 'top'].map((q) => [q, Number(e.target.elements[q].value.replace(',', '.')) || 0]))); };
+$('tl-spindle').querySelector('form').onsubmit = (e) => { e.preventDefault(); const said = Object.fromEntries(['hp', 'full', 'low', 'top'].map((q) => [q, Number(e.target.elements[q].value.replace(',', '.')) || 0])); spindleIs(said.hp ? said : { ...said, hp: cleanSpindle(tools.spindle).hp, assumed: true }); };          // (no motor typed: the usual one, and it is still said to be assumed)
 $('tl-power-own').onclick = () => spindleIs({});
 async function millsAre(of) {
   const r = await post('/api/tools', { action: 'mills', of });
@@ -4321,10 +4436,11 @@ const openTools = () => { toolsFrom = view === 'tools' ? toolsFrom : view; showV
 $('b-tools').onclick = () => (view === 'tools' ? showView(toolsFrom) : openTools());
 
 // ------------------------------------------------------------------ the main button: the next thing to do
-$('b-estop').onclick = () => cmd('estop');
+if (window.publicCopy) { $('b-estop').textContent = 'STOP'; $('b-estop').title = 'Stops the simulation on this page. It stops no mill'; $('b-estop').setAttribute('aria-label', 'Stop the simulation'); }
+$('b-estop').onclick = () => { stopped = true; return cmd('estop'); };
 // a simulation the current page left on
 async function endSim() { if (state.sim.on) { await cmd('reset'); await cmd('simulate', false); } }
-$('b-measure').onclick = measureNow;
+$('b-measure').onclick = () => { if (!hasLength(state)) return measureNow(); trusted = changeKey(state); renderStatus(); return renderDock(state); };
 $('b-reset').onclick = async () => { stopped = true; if (state.sim.on) await endSim(); else await cmd('reset'); };
 // Starting to cut needs it held, stopping acts at the touch: cut_button.js, shared with Classic.
 function mainNow(s) {
@@ -4332,6 +4448,7 @@ function mainNow(s) {
   if (isCutting(s)) return { kind: 'stop', text: 'Stop' };
   if (noLink) return { kind: 'tap', text: 'No link', off: true };
   if (s.tool_change && !s.sim.on && mustMeasure(s)) return { kind: 'tap', text: `Measure T${s.tool_change_number}`, act: measureNow };
+  if (s.change_there) return { kind: 'tap', text: 'Continue in LinuxCNC', act: () => say(`${s.tool_change_number ? `Put T${s.tool_change_number} in` : 'Take the tool out'}, then press Continue or OK in LinuxCNC's own window. It asks for the tool there, and only it can go on`) };
   { const q = turnNow(s, wholeNow()); if (q) return q.goes ? { kind: 'hold', text: turnButton(q) } : { kind: 'tap', text: 'Find its zero', act: () => endAtTurn('probe') }; }
   if (isLive(s)) return { kind: 'hold', text: !s.tool_change ? (s.paused && !air.says(s) && clamps.waits(Number(s.ngc_line)) ? 'Clamps are moved: hold' : 'Hold to continue') : s.tool_change_number ? `T${s.tool_change_number} is in: hold` : 'Tool is out: hold' };
   const has = hasCuts();
@@ -4418,7 +4535,8 @@ function renderDock(s) {
   begun.follow();
   $('b-play').disabled = !stage.line.total || (stage.busy && !preview);
   $('b-reset').hidden = !(s.sim.on || (isLive(s) && !isCutting(s)) || fault);
-  $('b-measure').hidden = !(isLive(s) && lengths(s).stop > 0 && knows(s.tool_change_number, s));      // known, but perhaps not the same cutter
+  $('b-measure').hidden = !(isLive(s) && !s.change_there && lengths(s).stop > 0 && (!mustMeasure(s) || hasLength(s)));      // known, but perhaps not the same cutter. Or the other way round: not measured here, and its length is in the table
+  setText('b-measure', hasLength(s) ? 'Its length is in the tool table' : 'Measure it');
   setText('b-reset', s.sim.on ? 'End simulation' : 'Reset');
   $('b-estop').classList.toggle('on', s.estop);
   $('tl').classList.toggle('locked', stage.busy && !preview);
@@ -4437,13 +4555,13 @@ function render(s) {
   const key = `${s.prog_version}:${s.table_version ?? s.tools_version}:${s.cad_version}`;          // (a tool put on the short list, or another price of a change, is no other program)
   state = s;
   alerts.onState(s, isLive(s));
-  if (was && isLive(s) && (!isLive(was) || (was.by_hand && was.air && was.air.up)) && !s.by_hand) { if (begun.on) begun.end(true); if (playing) play(false); cutting = true; stopped = false; faultsThen = was.fault_count; run.begins(); showView('machine', true); return; }
+  if (was && isLive(s) && (!isLive(was) || (was.by_hand && was.air && was.air.up)) && !s.by_hand) { if (begun.on) begun.end(true); if (playing) play(false); cutting = true; stopped = false; trusted = ''; faultsThen = was.fault_count; run.begins(); showView('machine', true); return; }
   if (s.paused || s.estop) stopped = true;
   else if (isCutting(s)) stopped = false;
   if (cutting && !isLive(s) && gaveUp(was, s, faultsThen, stage.line)) stopped = true;
   if (cutting && air.over(was, s)) { cutting = false; if (view !== 'ready') { showView('ready', true); return; } }          // nothing was cut: all that was set stays set
   if (cutting && !isLive(s) && (changing || lengths(s).from)) { cutting = false; if (view !== 'ready') { showView('ready', true); return; } }      // ended to measure a tool
-  if (cutting && !isLive(s)) { cutting = false; finished = !stopped; ready.stock = false; finder.forget(); if (finished) { newBlock(ready); renderCard(); if (!typing) { level = 'gcode'; if (lines === 'cuts') lines = 'sum'; } showView('make', true); return; } }          // (what the run was like stands in 3 Program)
+  if (cutting && !isLive(s)) { cutting = false; finished = !stopped; ready.stock = false; finder.forget(); if (finished) { newBlock(ready); ready.faced = 0; renderCard(); if (!typing) { level = 'gcode'; if (lines === 'cuts') lines = 'sum'; } showView('make', true); return; } }          // (what the run was like stands in 3 Program)
   if (preview && (s.sim.active || isLive(s))) endPreview();
   // no machine behind this page (the online copy opens ready to simulate): the cut is shown finished. With a real one the
   // mode is left alone: it decides what a start does on every other page

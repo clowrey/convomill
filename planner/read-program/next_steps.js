@@ -136,7 +136,8 @@ export function programSteps(program) {
     const c = text.match(/^\s*(?:N\d+\s*)?\(([^)]*)\)\s*$/i);
     const of = c && c[1].match(PART);
     if (of) { if (of[1] === '1') many = { steps: [], at: -1 }; else if (many) many.at = 0; }
-    else if (c && c[1].trim()) {
+    // (which version saved it is neither a cut nor a name: page/help/version.js)
+    else if (c && c[1].trim() && !/^\s*CONVOMILL \d[\w.+-]*\s*$/.test(c[1])) {
       note = c[1].trim();
       if (/^T\d+ /.test(note)) tool = note;
       const again = many && many.at >= 0 ? many.steps[many.at] : null;

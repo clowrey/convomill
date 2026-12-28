@@ -1,0 +1,34 @@
+name: Something is wrong
+description: A part that can't be made, a wrong program, a page that doesn't do what it should, or steps that don't work
+title: ""
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        If a program could break a tool, a part or a machine, say that first.
+        Quickest from the page itself: **Report a problem** in the menu at the top right fills most of this in.
+  - type: textarea
+    id: what
+    attributes:
+      label: What went wrong, and what did you expect?
+      description: What you pressed, one after the other, and what it said. A picture of the screen helps.
+    validations:
+      required: true
+  - type: textarea
+    id: with
+    attributes:
+      label: Version, browser and part
+      description: The version stands in the menu under "About ConvoMill". On the website or on your own computer? With which LinuxCNC? The first lines of the program help, too.
+      placeholder: |
+        ConvoMill 0.1.0-test.1, the online copy
+        Browser: Firefox 140, Windows
+        Part: BRACKET.ngc
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Files and pictures
+      description: Drag them in here. "Report a problem" on the page saves the part as a file that GitHub takes. Put a .millpart, .ngc or .step file into a ZIP file. Everybody can see what you put here.

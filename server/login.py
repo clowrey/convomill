@@ -617,13 +617,13 @@ class Login:
         kept, alone = self.kept(), _loopback(host) or host == "localhost"
         out = [f"login: {BROKEN[0].lower() + BROKEN[1:]}: {self.path}, {kept.broken}" if kept.broken
                else f"login: a password is set ({self.path}), looking is {'free' if kept.looking == 'free' else 'only for who logs in'}" if kept.set
-               else "login: no password is set. This machine can be watched and stopped, nothing else, until one is: server.py --set-password, or the page on this computer" if self.hardware.there()
+               else "login: no password is set. This machine can be watched and stopped, nothing else. Set one: python3 server/server.py --set-password" if self.hardware.there()
                else "login: none, this is a simulated machine"]
         if not kept.set and self.hardware.in_doubt():
             out.append("this configuration calls itself a simulator, but it loads something that is not known here to move nothing: so it counts as a real machine, and works once a password is set")
         if not alone:
             out.append("others on the network can reach this, and whoever does can use this simulated machine" if not kept.set and not self.hardware.there()
-                       else "others on the network can reach this over plain HTTP: whoever listens there can read the password when it is typed (README: put HTTPS in front)")
+                       else "others on the network can reach this over plain HTTP: whoever listens there can read the password when it is typed (docs/console.md: HTTPS in front)")
         return out
 
 
@@ -841,7 +841,7 @@ class Gate:
 
 # ------------------------------------------------------------------ the commands
 HTTP_WARNING = ("Without HTTPS the password can be read by whoever listens on the network, when it is typed on another computer.\n"
-                "Take one that you use nowhere else. The README says how to put HTTPS in front.")
+                "Take one that you use nowhere else. docs/console.md says how to put HTTPS in front.")
 
 
 def add_options(ap) -> None:

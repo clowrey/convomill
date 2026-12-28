@@ -25,7 +25,7 @@ class Licence(unittest.TestCase):
             self.assertIn('href="LICENSE.txt"', (out / "index.html").read_text(encoding="utf-8"))
 
     def test_the_links_of_the_documents_lead_somewhere(self):
-        for name in ("README.md", "CONTRIBUTING.md", "docs/running.md", "docs/beside-your-linuxcnc.md", "docs/security.md", "THIRD_PARTY.md", "docs/console.md", "docs/translator.md"):
+        for name in ("README.md", "CHANGELOG.md", "CONTRIBUTING.md", "docs/running.md", "docs/beside-your-linuxcnc.md", "docs/security.md", "THIRD_PARTY.md", "docs/console.md", "docs/translator.md"):
             doc = REPO / name
             text = doc.read_text(encoding="utf-8")
             for link in re.findall(r"\]\(([^)\s]+)\)", text) + re.findall(r'src="([^"]+)"', text):

@@ -1,0 +1,72 @@
+name: I cut a part
+description: Tell how it went, well or badly. Both help
+title: "Cut: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. A cut that went well is worth a report as much as one that went wrong.
+  - type: dropdown
+    id: result
+    attributes:
+      label: How did it go?
+      options:
+        - Well
+        - It is finished, but something is off
+        - I stopped it
+        - Only in the air, without metal
+        - A tool, the part or the machine was damaged
+    validations:
+      required: true
+  - type: input
+    id: machine
+    attributes:
+      label: The mill
+      description: What it is, how big, and how fast its spindle turns
+      placeholder: Knee mill, 30 x 12 x 5 in, 4000 rpm
+    validations:
+      required: true
+  - type: input
+    id: linuxcnc
+    attributes:
+      label: LinuxCNC version, and its screen
+      placeholder: 2.9.4, Axis
+    validations:
+      required: true
+  - type: textarea
+    id: with
+    attributes:
+      label: ConvoMill version and part
+      description: The version stands in the menu under "About ConvoMill", and near the top of the G-code file. Which part or example was it?
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: material
+    attributes:
+      label: Material and size of the block
+      placeholder: Aluminum 6061, 4 x 3 x 0.75 in
+    validations:
+      required: true
+  - type: textarea
+    id: measured
+    attributes:
+      label: What did you measure?
+      description: What it should be, and what it is
+      placeholder: |
+        Width 3.000, measured 3.002
+        Bore 0.750, measured 0.748
+  - type: textarea
+    id: well
+    attributes:
+      label: What went well
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What went wrong, or what did you have to change?
+      description: Speeds, feeds, tool changes, a line that LinuxCNC refused, a sound you didn't like
+  - type: textarea
+    id: photos
+    attributes:
+      label: Photos and files
+      description: Drag them in here. Put a .ngc or .millpart file into a ZIP file. Everybody can see what you put here.

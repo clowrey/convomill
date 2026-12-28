@@ -186,15 +186,17 @@ export function trueSize(rows, d, k = 1) {
 }
 
 /** what to measure on the finished part: [{what, size}], sizes as text in the part's units. list: {cuts, holes} as part_make.js gives them; box: the part's
- *  {min, max} in inches; show(inches): a length as text */
-export function sizesToCheck(list, box, show) {
-  const out = ['Length, X', 'Width, Y', 'Height, Z'].map((what, i) => ({ what, size: show(box.max[i] - box.min[i]) }));
+ *  {min, max} in inches; show(inches): a length as text; block: the raw one's box: a side that is as long there is not cut, and says nothing of the mill */
+export function sizesToCheck(list, box, show, block = null) {
+  const long = (b, i) => b.max[i] - b.min[i], raw = [0, 1, 2].map((i) => !!block && Math.abs(long(block, i) - long(box, i)) < 0.002);
+  const out = ['Length, X', 'Width, Y', 'Height, Z'].map((what, i) => ({ what, size: show(long(box, i)) })).filter((_q, i) => !raw[i]);
   for (const h of (list && list.holes) || []) out.push({ what: `${h.n} ${h.over ? 'counterbore' : 'hole'}${h.n > 1 ? 's' : ''}${h.thread ? ', thread' : h.ream ? ', reamed' : ''}`, size: h.thread ? h.thread : `\u2300${show(h.d)}` });
   const seen = new Set();
   for (const c of (list && list.cuts) || []) {
     const m = c.kind === 'pocket' && !c.skip && /^(OPEN POCKET|ROUND POCKET|POCKET|WINDOW|SLOT) (.+)$/.exec(ofPocket(c.title));
     if (!m || !Number.isFinite(c.z)) continue;
-    const deep = box.max[2] - c.z, what = { 'OPEN POCKET': 'Step', 'ROUND POCKET': 'Round pocket', POCKET: 'Pocket', WINDOW: 'Window', SLOT: 'Slot' }[m[1]], size = `${m[1] === 'ROUND POCKET' ? '\u2300' : ''}${m[2]}${what === 'Window' ? '' : `, ${show(deep)} deep`}`, key = `${what} ${size}`;
+    // (a step all round is called after the whole block. What is left standing in it is what one measures, and that is not known here)
+    const round = m[1] === 'OPEN POCKET' && String(m[2]).split(/\s*\u00d7\s*/).every((v, i) => show(long(box, i)) === v || Number(v) >= Number(show(long(box, i)))), deep = box.max[2] - c.z, what = { 'OPEN POCKET': 'Step', 'ROUND POCKET': 'Round pocket', POCKET: 'Pocket', WINDOW: 'Window', SLOT: 'Slot' }[m[1]], size = round ? `${show(deep)} deep` : `${m[1] === 'ROUND POCKET' ? '\u2300' : ''}${m[2]}${what === 'Window' ? '' : `, ${show(deep)} deep`}`, key = `${what} ${size}`;
     if (seen.has(key)) { const was = out.find((q) => q.key === key); was.n += 1; was.what = `${was.n} ${what.toLowerCase()}s`; continue; }
     seen.add(key);
     out.push({ what, size, key, n: 1 });

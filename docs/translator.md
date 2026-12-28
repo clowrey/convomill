@@ -108,7 +108,7 @@ Other `Options` fields: `block_delete`, `text_msg`, `extra_offsets` (`{10: (x, y
 ## What the output looks like
 
 ```
-(ConvoMill program PART.DP, translated by convomill 0.1.0)
+(ConvoMill program PART.DP, translated to G-code)
 (warning: line 7 <N6>: ...)                   errors and warnings, < > for ( )
 G17 G40 G49 G80 G90 G91.1 G94
 G20

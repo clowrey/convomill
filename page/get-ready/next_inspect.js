@@ -39,8 +39,8 @@ export function createInspect(ctx) {
   }
   /** is the tip over the place of the first touch? */
   function there() {
-    const s = ctx.state(), p = s && s.pos_work, q = s && s.machine_metric ? 25.4 : 1;
-    return !!(p && plan && plan.first && Math.hypot(p[0] / q - plan.first.x, p[1] / q - plan.first.y) <= plan.first.near);
+    const s = ctx.state(), p = s && s.pos_work;
+    return !!(p && plan && plan.first && Math.hypot(p[0] - plan.first.x, p[1] - plan.first.y) <= plan.first.near);
   }
 
   // ---- the button, here or in the dock

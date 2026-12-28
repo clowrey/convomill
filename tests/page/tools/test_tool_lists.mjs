@@ -128,6 +128,16 @@ test('the pockets of a tool table come along', async () => {
   assert.deepEqual((await read('tool.tbl', 'T5 P12 D0.5 ;1/2 end mill\nT12 P5 D0.75 ;3/4 end mill\n')).tools.map((t) => [t.tool, t.pocket]), [[5, 12], [12, 5]]);
 });
 
+test('a tool table keeps its numbers, and a width that is only in the words is taken from there', async () => {
+  const r = await read('tool.tbl', 'T0 P0 D0.0 ;empty\nT12 P3 ;1/2 endmill\nT7 P1 D0 ;6mm endmill\nT31 ;no 7 drill\nT32 ;F drill\nT3 P12 D0.5 ;90 deg spot drill\nT3 P13 D0.75 ;3/4 endmill\nT1001 D0.25 ;1/4 drill\nT9 ;90 deg spot drill\n');
+  assert.deepEqual(r.tools.map((t) => [t.tool, t.diameter]), [[3, 0.5], [7, 0.23622], [12, 0.5], [31, 0.201], [32, 0.257]]);
+  assert.deepEqual(r.guessed, ['T12 1/2', 'T7 6 mm', 'T31 0.201', 'T32 0.257']);
+  assert.deepEqual(r.left, ['T3: it is in the table twice, and the first one counts', 'T9: no diameter', 'T1001: numbers here go to 999']);
+  assert.equal(r.table, true);
+  assert.deepEqual(r.numbered, []);
+  assert.deepEqual((await read('t.csv', 'Number,What it is,Diameter\n4,1/2 end mill,0.5\n,1/4 end mill,0.25\n')).numbered, [1]);
+});
+
 test('a list that is longer than the tool table', async () => {
   // 5,000 tools: 700 have a number of their own, one of them twice; and one has no diameter
   const row = (i) => `${i < 700 ? i + 1 : i === 700 ? 5 : ''},"${(0.05 + i / 7000).toFixed(4)} end mill, 3 flute",${i === 4999 ? '' : (0.05 + i / 7000).toFixed(4)},in`, text = `Number,What it is,Diameter,Unit\n${[...Array(5000).keys()].map(row).join('\n')}\n`, began = performance.now();

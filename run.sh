@@ -34,7 +34,7 @@ if command -v linuxcnc >/dev/null 2>&1; then LCNC=(); fi
 "${LCNC[@]}" true      # says what is missing, and ends here
 
 if pgrep -x linuxcncsvr >/dev/null && pgrep -x milltask >/dev/null; then
-  echo "LinuxCNC is already running; stop it first (or: server/run-web.sh --attach)." >&2
+  echo "LinuxCNC is already running. Close it first. Or, to use the page with it: bash server/run-web.sh --attach --no-window" >&2
   exit 2
 fi
 LEFT=$(for p in milltask io linuxcncsvr rtapi_app; do if pgrep -x "$p" >/dev/null; then echo "$p"; fi; done | tr "\n" " ")

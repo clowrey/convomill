@@ -17,6 +17,7 @@ The service has **three pages**:
 - [How quick it opens and answers](#how-quick-it-opens-and-answers)
 - [The new page: what stands where](#the-new-page-what-stands-where)
 - [Help on the page: the handbook](#help-on-the-page-the-handbook)
+  - [The version, and reporting a problem](#the-version-and-reporting-a-problem)
 - [The login](#the-login)
 - [The assistant](#the-assistant)
 - [Layout: VIEW, G-CODE and the divider (`/current.html`)](#layout-view-g-code-and-the-divider-currenthtml)
@@ -260,6 +261,16 @@ For somebody who has never milled, on the new page:
 
 What the handbook puts in `<q>` is written on the console exactly so; `test_handbook.mjs` looks for each of them, so that a button that gets another name is
 changed there as well. The same test keeps the pages short, and finds links that lead nowhere.
+
+### The version, and reporting a problem
+
+- **The version** stands in one place, the file `VERSION` at the top (`server/app_version.py`). The page has it in its head: the service writes it there when it sends the page, and
+  `online-copy/build.py` when it builds the online copy. It stands under *About ConvoMill* in the menu, and in the line that the service prints when it starts.
+- **In a G-code file** it is a comment under the program's name, `(CONVOMILL 0.1.0-test.1)`. It is written when a program is saved into the program folder, or from the page as a file, and
+  not by the planner. A file that has one keeps it. It counts for nothing: a program that is the same but for that line is the same (`program_mark()`), and it is no step in the list of cuts.
+- **Report a problem** in the menu (`page/help/next_report.js`) opens beside the panel. It shows what would go along: version, browser, online copy or own computer, the part's name and the
+  comments its program begins with, without paths, addresses and prices. All of it can be changed. *Copy* copies it; *Open a report on GitHub* opens GitHub's form (`.github/ISSUE_TEMPLATE/wrong.yml`)
+  with it filled in by the address. Nothing goes out before that is pressed. The part can be saved as `NAME.millpart.json`, as GitHub takes no `.millpart`: take the `.json` off the name to open it here.
 
 ## The login
 
@@ -1583,6 +1594,17 @@ For a program over several holdings: after a turn the zero is worked out from th
   at that holding's first tool.
 - A side is felt for from 0.35 in before its place to 0.3 in behind it. Z is said only when the probe's length belongs to the present Z zero (a zero that was set with it); else X and Y only.
 
+### Before every start on a LinuxCNC
+
+`before_run.py` holds the program against the machine that it is about to run on. `late_order.py` refuses an order that begins motion when the page's picture of the machine was more than about 3 s old: every state and ping carries the service's time, and the page sends back the last one it heard (`X-Seen`), so no clocks are compared. Tried in LinuxCNC 2.9.4 with a mill that is not ConvoMill's (`tests/linuxcnc/run-foreign-check.sh`).
+
+- **Refused:** a tool that is not in the tool table; a speed more than a twentieth over the spindle's top speed (*This shop*, and no more than `[SPINDLE_0] MAX_FORWARD_VELOCITY`, which LinuxCNC holds to without a word);
+  `TOOL_CHANGE_QUILL_UP` where machine Z 0 is lower than the tool.
+- **Said once, and the next press starts,** where something can really move: a tool of another width under its number, for a page that has not shown it; two tools with length 0 where LinuxCNC's own window
+  asks for the tool; `REMAP=M6`; G55 and the like in a program that says nothing of them; an offset of another job that a turned part would write over.
+- **A holding whose zero is found only at its turn** has its offset 100 in outside of the travel until then (`Turns.shut()`), so that *Resume* on LinuxCNC's own screen ends the run and does not cut at an old zero.
+- **A held jog** stops when the page says no more that the button is held (0.4 s), and when the service itself is gone or hangs: `jog_guard.py`, a small program beside it, sends the stop then (0.6 s).
+
 ### Run it in the air first
 
 New interface, at the end of Get ready, once everything is set: a quiet second choice beside **Hold to cut**. `air_run.py` in the service, `page/get-ready/next_air.js` on the page. The whole program runs, every move of
@@ -2012,7 +2034,7 @@ the colour that says where the program comes from.
 
 ### The examples
 
-67 parts, each with its block, its program and sizes to change. `examples/parts/NAME.py` is the part, `examples/make_parts.py NAME` makes its program again (into `examples/programs`), `examples/example_pictures.py` its small picture.
+69 parts, each with its block, its program and sizes to change. `examples/parts/NAME.py` is the part, `examples/make_parts.py NAME` makes its program again (into `examples/programs`), `examples/example_pictures.py` its small picture.
 After a new one also `python3 program_list.py`; which come first in the list is `BEST` in `page/library/program_list.js`.
 
 | Example | What it is | Holdings | Program |
@@ -2042,6 +2064,8 @@ After a new one also `python3 program_list.py`; which come first in the list is 
 | `electronics_box` | Small case for a circuit board: a deep pocket, four posts in its corners with threads for the lid | 2 | G-code |
 | `enclosure_lid` | Lid for the case electronics_box: a lip, sunk screws, openings for a plug and a cable | 2 | G-code |
 | `enclosure` | Box with a lid for electronics: round a circuit board or inside sizes, with standoffs, a seal, and openings for plugs and glands | 4 | G-code |
+| `first_cut` | The plate to cut first on a mill that ConvoMill has never run on: 3 x 2 in from a 1/2 bar, one side, three tools, light cuts, and then measured. [How](first-cut.md) | 1 | G-code |
+| `first_cut_mm` | The same, 80 x 50 mm from a 12 mm bar | 1 | G-code |
 | `flange_hub` | Round flange with a raised hub, a bore through it and a ring of screw holes | 3 | conversational |
 | `front_panel` | Front panel for instruments: 19 in rack or your own size, with openings for meters, buttons, plugs and fans, and engraved words | 1 | G-code |
 | `gear_rack` | Gear rack with holes to screw it on; its ends meet the next rack tooth for tooth | 2 | G-code |

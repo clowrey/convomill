@@ -18,6 +18,7 @@ import folders  # noqa: E402
 folders.import_all(tests=True)
 
 import server  # noqa: E402  (it puts the folders on the path)
+import app_version  # noqa: E402
 import switches  # noqa: E402
 import part_history  # noqa: E402
 from lcnc_backend import make_backend  # noqa: E402
@@ -28,6 +29,11 @@ PIC = "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8\xff\xe0" + b"x" * 
 
 def ngc(x: float = 3) -> str:
     return f"G17 G40 G80 G90 G94\nG20\nT1 M6 G43 H1\nS2000 M3\nG0 X1 Y1\nG0 Z0.1\nG1 Z-0.1 F100\nG1 X{x} F60\nG0 Z0.1\nM30\n"
+
+
+def kept(x: float = 3) -> str:
+    """the same as it lies in the folder: with the version in it"""
+    return app_version.stamped(ngc(x))
 
 
 def script(height: float = 0.75, up: str = "") -> str:
@@ -138,7 +144,7 @@ class States(Shop):
 
     def test_changed_by_hand_and_made_again_loses_nothing_and_asks_nothing(self):
         self.make("BEARING")
-        self.svc.edit({"action": "set_gcode", "title": "BEARING.ngc", "text": ngc(3.5), "base": ngc()})
+        self.svc.edit({"action": "set_gcode", "title": "BEARING.ngc", "text": ngc(3.5), "base": kept()})
         self.assertEqual([s["how"] for s in self.view()["states"]], ["hand", "made"])
         self.assertTrue(self.svc.states.state("BEARING.ngc", self.view()["states"][0]["id"])["hand"])
         got = self.again("BEARING", x=3.3, height=0.8)
@@ -172,7 +178,7 @@ class Back(Shop):
         self.assertEqual([s["how"] for s in v["states"]], ["back", "made", "made"])
         self.assertEqual((v["states"][0]["from"], v["states"][0]["minutes"], v["states"][0]["pic"]), (first, 4.5, PIC))
         self.assertEqual(v["now"], v["states"][0]["id"])
-        self.assertEqual((self.programs / "BEARING.ngc").read_text(), ngc())
+        self.assertEqual((self.programs / "BEARING.ngc").read_text(), kept())
         self.assertEqual(self.svc.program_dict()["title"], "BEARING.ngc")
         self.assertIn("height = 0.75", self.svc.part_dict()["script"])
         self.do("back", ok=False, name="BEARING.ngc", id=v["states"][0]["id"])
@@ -194,7 +200,7 @@ class Back(Shop):
     def test_the_quick_step_back_makes_no_numbered_file(self):
         self.make("BEARING")
         self.again("BEARING", x=3.1)
-        self.svc.edit({"action": "set_gcode", "title": "BEARING.ngc", "text": ngc(3.7), "base": ngc(3.1)})
+        self.svc.edit({"action": "set_gcode", "title": "BEARING.ngc", "text": ngc(3.7), "base": kept(3.1)})
         got = self.svc.set_part({"title": "BEARING.ngc", "back": True})
         self.assertTrue(got["ok"], got["message"])
         self.assertEqual([p for p in self.files() if p.endswith(".ngc")], ["BEARING.ngc"])
@@ -206,7 +212,7 @@ class Back(Shop):
         old = self.kept.part("BEARING")["states"][0]
         self.kept._blob(old["files"][".ngc"][0]).write_bytes(b"rubbish")
         self.do("back", ok=False, name="BEARING.ngc", id=old["id"])
-        self.assertEqual((self.programs / "BEARING.ngc").read_text(), ngc(3.1))
+        self.assertEqual((self.programs / "BEARING.ngc").read_text(), kept(3.1))
         self.assertFalse(self.svc.states.state("BEARING.ngc", old["id"])["ok"])
 
     def test_not_while_a_program_runs(self):
@@ -227,7 +233,7 @@ class Back(Shop):
         self.again("BEARING", x=2)
         got = self.svc.states.state("BEARING.ngc", self.view()["states"][-1]["id"], look=True)
         self.assertEqual(max(s["end"][0] for s in got["look"]["result"]["segments"]), 3)
-        self.assertEqual((self.programs / "BEARING.ngc").read_text(), ngc(2))
+        self.assertEqual((self.programs / "BEARING.ngc").read_text(), kept(2))
 
     def test_a_copy_is_a_part_of_its_own(self):
         self.make("BEARING")
@@ -253,7 +259,7 @@ class Locks(Shop):
         v = self.view()
         self.assertEqual(v["states"][-1]["called"], "this one was cut and is good")
         self.assertEqual((len(v["states"]), v["gone"]), (4, 3))         # (the locked one, the present one and two more)
-        self.assertEqual((self.programs / "BEARING.ngc").read_text(), ngc(3.6))
+        self.assertEqual((self.programs / "BEARING.ngc").read_text(), kept(3.6))
         # nothing of those that went is left on the disk
         have = {p.name for p in (self.programs / ".history" / "files").rglob("*") if p.is_file()}
         self.assertEqual(have, set(self.kept._uses(self.kept.part("BEARING")["states"])))

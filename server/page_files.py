@@ -21,6 +21,7 @@ import posixpath
 import threading
 from pathlib import Path
 
+import app_version
 import folders
 
 CODE = (".js", ".mjs", ".css", ".py")
@@ -121,6 +122,7 @@ class Version:
         if name.endswith("/handbook.html") or name == "handbook.html":
             text = with_pages(text, [self.text(n) for n in sorted(self.names) if n.startswith(folders.ADD_ONS) and n.endswith("/handbook_page.html")])
         if name.endswith(".html"):
+            text = app_version.in_page(text)
             text = tags(name, text, lambda at: f"/v/{self.id}/{at}" if at in self.names else None)
             first = [n for m in _ENTRY.finditer(text) for n in self.first(without_version(m[1])[1:])]
             links = "".join(f'<link rel="modulepreload" href="/v/{self.id}/{n}">\n' for n in dict.fromkeys(first))

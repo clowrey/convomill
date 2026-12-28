@@ -28,6 +28,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import folders
+from app_version import STAMP
 
 
 import panel_keys  # noqa: E402
@@ -742,7 +743,8 @@ def program_mark(text: str, is_dp: bool = True) -> str:
     if is_dp:
         what = [[n, e, sorted(f.items()), *rest] for n, e, f, *rest in dp_canon(text)]
     else:
-        what = [ln.strip() for ln in text.splitlines() if ln.strip()]
+        # (which version wrote it is no other program)
+        what = [ln.strip() for ln in text.splitlines() if ln.strip() and not ("(CONVOMILL " in ln and STAMP.match(ln))]
     return hashlib.sha256(json.dumps(what).encode("utf-8")).hexdigest()
 
 

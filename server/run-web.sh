@@ -32,13 +32,15 @@ done
 command -v python3 >/dev/null || { echo "run-web.sh: needs Python 3.10 or newer (python3)" >&2; exit 2; }
 python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' || { echo "run-web.sh: needs Python 3.10 or newer, this is $(python3 -V)" >&2; exit 2; }
 
-SRV_ARGS=(--port "$PORT" --host "${DP_WEB_HOST:-127.0.0.1}")   # DP_WEB_HOST=0.0.0.0: reachable from the network (README.md, The login)
+SRV_ARGS=(--port "$PORT" --host "${DP_WEB_HOST:-127.0.0.1}")   # DP_WEB_HOST=0.0.0.0: reachable from the network (docs/security.md)
 ENV_HOME=$HOME
 if [[ $MODE == demo ]]; then
   SRV_ARGS+=(--demo)
 else
-  pgrep -x milltask >/dev/null || { echo "No running LinuxCNC to attach to" >&2; exit 2; }
-  INI=$(tr '\0' '\n' < "/proc/$(pgrep -x milltask | head -1)/cmdline" | sed -n '3p')
+  TASK=$(pgrep -x milltask | head -1 || true)
+  [[ -n $TASK ]] || { echo "LinuxCNC is not running. Start your LinuxCNC first, as always, then this command once more." >&2; exit 2; }
+  [[ -O /proc/$TASK ]] || { echo "LinuxCNC was started by the user $(stat -c %U "/proc/$TASK"). Give this command as the same user." >&2; exit 2; }
+  INI=$(tr '\0' '\n' < "/proc/$TASK/cmdline" | sed -n '3p')
   # io keeps the tool table mmap in its HOME; the service must use the same HOME
   IOPID=$(pgrep -x io | head -1 || true)
   [[ -n $IOPID ]] && ENV_HOME=$(tr '\0' '\n' < "/proc/$IOPID/environ" | sed -n 's/^HOME=//p')
@@ -50,6 +52,12 @@ fi
 # its window takes GTK from the sandbox where there is one.
 LCNC=(env LCNC_DIE_WITH_PARENT=1 bash "$LC/get-linuxcnc/lcnc-env.sh")
 command -v linuxcnc >/dev/null 2>&1 && LCNC=()
+# one that somebody built from its source, and runs from its own folder: this terminal has to know it as well
+if [[ $MODE == attach && ${#LCNC[@]} -gt 0 && ! -x ${LCNC_PREFIX:-$HOME/opt/linuxcnc-2.9.4}/usr/bin/rtapi_app ]]; then
+  echo "LinuxCNC runs, but this terminal doesn't know it. In the folder where you built it, type:  . scripts/rip-environment" >&2
+  echo "Then give this command once more, in the same terminal." >&2
+  exit 2
+fi
 WRAP=("${LCNC[@]}") KWRAP=("${LCNC[@]}")
 if [[ $MODE == demo ]]; then
   WRAP=()
@@ -92,4 +100,10 @@ if [[ $WINDOW -eq 1 ]]; then
   echo "run-web.sh: no window. Open the page in a browser instead." >&2
 fi
 echo "Open http://127.0.0.1:$PORT/ in a browser on this computer. Ctrl+C stops it."
-wait $SRV
+R=0
+wait $SRV || R=$?
+if [[ $MODE == attach ]]; then
+  for _ in 1 2 3 4 5 6; do pgrep -x milltask >/dev/null || break; sleep 0.5; done
+  pgrep -x milltask >/dev/null || echo "LinuxCNC has ended, and ConvoMill with it. Start LinuxCNC, then give this command once more." >&2
+fi
+exit $R

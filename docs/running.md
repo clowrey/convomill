@@ -1,32 +1,63 @@
 # Running it
 
-Everything here runs on simulated machines. For a LinuxCNC of your own see [Beside your own LinuxCNC](beside-your-linuxcnc.md).
+Everything on this page runs on simulated machines. **At a mill:** [Beside your own LinuxCNC](beside-your-linuxcnc.md), or without installing anything [A program for your own LinuxCNC](your-own-linuxcnc.md).
+
+## Fetch it
+
+On Linux, or in WSL on Windows:
+
+```sh
+cd ~
+wget -O convomill.tar.gz https://github.com/clowrey/convomill/archive/refs/heads/main.tar.gz
+mkdir -p convomill && tar xzf convomill.tar.gz -C convomill --strip-components=1
+cd convomill
+```
+
+Or press *Code*, *Download ZIP* on GitHub, unpack it, and open a terminal in that folder.
 
 ## The demo
 
-On Linux, or in WSL on Windows, with only Python 3.10 or newer:
+It needs only Python 3.10 or newer, which is there already on Debian 12 and 13 and on Ubuntu 24.04:
 
 ```sh
-bash run.sh --demo --no-window     # then open http://127.0.0.1:8090/     Ctrl+C stops it
+bash run.sh --demo --no-window
 ```
 
-`--port 8091` takes another port. `DP_WEB_HOST=0.0.0.0` in front of the command serves other computers on the network as well: whoever is there can then
-watch and stop the machine, and use it if it is a simulated one without a password. See [Security](security.md).
+It worked when the last line is `Open http://127.0.0.1:8090/ in a browser on this computer`. Open that address. Ctrl+C in the terminal stops it.
 
 ## With a simulated LinuxCNC
 
-On Ubuntu 26.04. Others were not tried: they need the package `linuxcnc-uspace` 2.9 in their list, or LinuxCNC 2.9 installed.
+**LinuxCNC is installed** (tried on Debian 12 and 13 with 2.9.10 from linuxcnc.org). Close it, then:
+
+```sh
+bash run.sh --no-window
+```
+
+It worked when it says `backend=linuxcnc`. Open <http://127.0.0.1:8090/>. Ctrl+C stops it, and LinuxCNC with it. This is ConvoMill's own practice mill: your configurations are not touched.
+
+**LinuxCNC is not installed.** On Ubuntu 26.04 it can be fetched into your home folder, once:
 
 ```sh
 sudo apt install bubblewrap tcl8.6
-bash linuxcnc/get-linuxcnc/setup-rs274.sh          # once: LinuxCNC 2.9.4 into ~/opt, as a normal user. Not needed when LinuxCNC is installed
-bash run.sh --no-window            # LinuxCNC with a simulated machine: open http://127.0.0.1:8090/
-bash run.sh                        # the same in a window of its own
+bash linuxcnc/get-linuxcnc/setup-rs274.sh
 ```
 
-- The window needs `sudo apt install python3-gi gir1.2-gtk-3.0 gir1.2-webkit2-4.1`.
-- **Ctrl+C stops it**, and LinuxCNC with it.
-- It doesn't start while another LinuxCNC or a HAL session runs on this computer. Don't run the simulation on a computer that is running a machine.
+Then as above. Ubuntu 24.04 has no LinuxCNC in its list: take the demo there. On Debian [install LinuxCNC](https://linuxcnc.org/docs/stable/html/getting-started/getting-linuxcnc.html) as its makers say.
+
+**In a window of its own,** without a browser: leave `--no-window` away, after `sudo apt install python3-gi gir1.2-gtk-3.0 gir1.2-webkit2-4.1`.
+
+## When it doesn't start
+
+| What you see | What to do |
+|---|---|
+| `port 8090 is already in use` | an earlier one still runs: Ctrl+C in its terminal. Or add `--port 8091` and open that address |
+| `LinuxCNC is already running` | close it first. Never start the simulated mill on a computer that is running a machine |
+| `Parts of LinuxCNC are running here` | is a machine running? Leave it. Else a LinuxCNC that crashed left them: add `--clean` |
+| `needs Python 3.10 or newer` | your Linux is too old: Debian 12 or Ubuntu 22.04 at least |
+| `no LinuxCNC in ...` | LinuxCNC is not installed: see above |
+
+`DP_WEB_HOST=0.0.0.0` in front of the command serves other computers on the network as well: whoever is there can then
+watch and stop the machine, and use it if it is a simulated one without a password. See [Security](security.md).
 
 ## Where your work is
 
@@ -45,7 +76,7 @@ One part with all that belongs to it can be saved as a file: **3 Program**, *All
 - **Your vise, how long a tool change takes, tapped or milled threads, coolant**: there too.
 - **G-code or conversational**, inches or millimetres: in the menu itself.
 
-The spindle can also stand in the machine's INI:
+The spindle can also stand in the machine's INI. LinuxCNC itself knows only the first of these, and turns the spindle no faster than that. No program that asks for more is started then:
 
 ```ini
 [SPINDLE_0]

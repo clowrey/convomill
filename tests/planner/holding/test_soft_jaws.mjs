@@ -104,6 +104,10 @@ test('what is said: the bars before, what to do in which order, and no zero to f
   assert.deepEqual(h.map(titleOf), ['1. In the vise, top up', '2. Soft jaws for bottom up', '3. In soft jaws, bottom up']);
   assert.match(zeroWords(h[1]), /follows from the stop and the bed of the vise/);
   assert.equal(zeroWords(h[2]), 'Its zero, G56, is that of the jaws: nothing has to be found.');
+  // taken along as a file for each side they all count from G54, and the sheet says what the file says
+  assert.match(zeroWords(h[1], { mm: false }), /^G54, set anew for this file\. The top of the bars is at Z-[\d.]+: touch it and enter -[\d.]+, not 0\. The bars' left end is at X-?[\d.]+, .* Only if vise and stop have not moved: it is at X\S+ Y\S+ Z\S+ from the first side's zero\.$/);
+  assert.equal(zeroWords(h[2], { mm: false }), 'G54, left as it was for the jaws: they were cut from there.');
+  assert.equal(zeroWords(h[0], { mm: false }), '');
   assert.match(firstWords(whole, '3 x 3 x 1', 'aluminum'), /For holding 2, the soft jaws, have ready two aluminum bars/);
   assert.deepEqual([1, 2].map((i) => turnButton({ h: h[i] })), ['The bars are clamped: hold', 'It is in its jaws: hold']);
   assert.equal(viseChanged(whole, { ...cleanVise({}), parallels: [h[0].how.parallels] }), '', 'bars on the bed take no parallels');

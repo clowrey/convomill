@@ -369,7 +369,8 @@ class PartProbe(Finder):
             return False, "Nothing was measured"
         self._show_mm = req.get("mm") is True
         bad = sorted((r for r in rows if r.get("good") is not True), key=lambda r: -abs(r["off"]))
-        words = lambda r: f"{re.sub(r'[^\w ,.-]', '', str(r.get('what') or ''))[:40]} {self.show(abs(r['off']))} too {'big' if r['off'] > 0 else 'small'}"  # noqa: E731
+        plain = lambda r: re.sub(r"[^\w ,.-]", "", str(r.get("what") or ""))[:40]  # noqa: E731
+        words = lambda r: f"{plain(r)} {self.show(abs(r['off']))} too {'big' if r['off'] > 0 else 'small'}"  # noqa: E731
         text = f"Measured {len(rows)}: all good" if not bad else f"Measured {len(rows)}, {len(rows) - len(bad)} good: {'; '.join(words(r) for r in bad[:3])}{f' and {len(bad) - 3} more' if len(bad) > 3 else ''}"
         app = self.app
         ok = app.runs.measured(app._file_title(app.backend.program_info()), text)

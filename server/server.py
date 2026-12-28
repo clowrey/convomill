@@ -105,6 +105,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import folders  # noqa: E402
+import app_version  # noqa: E402
 
 folders.import_all()
 HERE = folders.REPO
@@ -140,12 +141,14 @@ from gcode_preview import _eval_ngc_arg  # noqa: E402
 from sim_timing import DEFAULT_MAX_IPS, FALLBACK_FEED_IPM, PLACE_ONLY, line_feeds, max_linear_ips, segment_feed_ipm  # noqa: E402
 import part_drawing
 import part_pack
-from ini_file import homes_by_switch, unfit  # noqa: E402
+from ini_file import homes_by_switch, missing_subs, unfit  # noqa: E402
 import settings  # noqa: E402
 import tool_levels  # noqa: E402
 import tool_table_io  # noqa: E402
 from tool_profile import _finite_nonneg, parse_tool_profile, tool_use  # noqa: E402
 from air_run import AirRun  # noqa: E402
+from before_run import Before, rpm_limit  # noqa: E402
+import late_order  # noqa: E402
 from in_travel import outside  # noqa: E402
 import classic  # noqa: E402
 from alerts import Alerts, stops_of  # noqa: E402
@@ -215,6 +218,7 @@ UNREF_NOTE = "NOT REFERENCED — no travel limits. Jog slowly to the reference m
 GO_HOME_MDI = ("G53 G0 Z0", "G53 G0 X0 Y0")
 GO_HOME_GRACE_S = 0.5   # ticks before LinuxCNC reports the queued MDI as running
 OLD_S = 1.5                # no whole pass of the tick loop for so long (held up, or failing): the last state is no longer that of now
+JUST_NOW_S = 0.3           # it moves at this moment
 STILL_S = 2.0              # an axis counts as moving this long after it did: between two steps of a jog, or two moves of homing
 
 
@@ -960,6 +964,8 @@ class WebConsole:
         self.finders = (self.probe, self.setter, self.inspect)        # what measures with the probe input (touch_moves.py)
         self.air = AirRun(self, workpiece_for)  # the whole program so much higher that nothing is touched (air_run.py)
         self.turns = Turns(self)                # a program for a whole part, at its turns (turned_zero.py)
+        self._run_over = True
+        self.before = Before(self)              # its tools, its spindle, its own tool change, before every start (before_run.py)
         self.check = MachineCheck(self, lambda: TOOLS_OUT_FILE.with_name("machine_checks.json"))      # how true the mill itself is (check_machine.py)
         self._from: dict | None = None  # {tool, line, version}: the next start begins at this tool change
         self._again: dict | None = None # the same, offered after a run that was given up
@@ -1054,6 +1060,8 @@ class WebConsole:
 
     # ------------------------------------------------------------------ tick
     def start(self) -> None:
+        if hasattr(self.backend, "guard_jogs"):
+            self.backend.guard_jogs()
         self._thread.start()
         if hasattr(self.backend, "stop_now"):
             self._wd_thread.start()
@@ -1088,6 +1096,9 @@ class WebConsole:
             late = [a for a, dl in self._jog_hold.items() if now > dl]
             for a in late:
                 self._jog_hold.pop(a, None)
+            held = bool(self._jog_hold)
+        if held and hasattr(self.backend, "jog_beat"):
+            self.backend.jog_beat()
         if late:
             self._stop_now("jog", late)
             with self._jog_lock:
@@ -1096,6 +1107,11 @@ class WebConsole:
         return late
 
     def stop(self) -> None:
+        with self._jog_lock:
+            held = list(self._jog_hold)
+            self._jog_hold.clear()
+        if held:
+            self._stop_now("jog", held)
         self._stop.set()
         with self._lock:
             self.runs.close()
@@ -1238,6 +1254,8 @@ class WebConsole:
             on=on, held=st.paused or st.interp_state == "PAUSED" or st.feed_override <= 0, change=int(st.tool_change_number or 0) if st.tool_change else None,
             tool=int(st.tool_in_spindle or 0), feed=int(st.feed_override), speed=int(st.spindle_override), cutting=not segs or lost or s.kind != "rapid",
             line=int((source or {}).get(ngc, 0)) if source is not None else ngc, ngc=ngc, over=over, there=there, faults=self._fault_total, estop=st.estop, power=st.machine_on, file=str(st.program_file or "")), self._run_begins, wall)
+        if log.now:
+            self._run_over = bool(log.now["over"] or (on and log.now["there"]))
 
     def _run_begins(self) -> dict:
         said, self._run_said, info = self._run_said, {}, self.backend.program_info()
@@ -1456,12 +1474,15 @@ class WebConsole:
         _acts, hint = next_required_actions(st, dry_run=in_sim and not st.tool_change,
                                             dry_run_active=sim_active, dry_run_paused=sim_held)
         info = self.backend.program_info()
+        self.before.see(st, info.get("version"))
         core = self.core
         ngc_line = self._current_ngc_line(st, info)
         lengths = self._lengths_state(st, info)
         live_run = (not in_sim) and (st.interp_state != "IDLE" or st.paused) and bool(info.get("segments"))
         sim_pos = list(core.gfx_sim_pos) if (sim_active or core.gfx_sim_done) and core.gfx_sim_pos else None
         r4 = lambda v: [round(float(x), 4) for x in v]  # noqa: E731
+        if st.tool_change and not self.backend.tool_change_here:
+            hint = f"TOOL CHANGE • {f'INSERT T{int(st.tool_change_number)}' if st.tool_change_number else 'REMOVE TOOL'}, THEN CONTINUE OR OK IN LINUXCNC'S OWN WINDOW"
         if key == "unhomed" and self._is_real(st):
             # no switches, no encoder batteries: the axes are jogged to their marks, then HOME
             label = "NOT REFERENCED"
@@ -1485,6 +1506,7 @@ class WebConsole:
             "paused": st.paused,
             "tool_change": st.tool_change,
             "tool_change_number": st.tool_change_number,
+            "change_there": bool(st.tool_change and not in_sim and not self.backend.tool_change_here),      # only LinuxCNC's own window can say that the tool is in
             "lengths": lengths,
             "turns": self.turns.state(st, info),          # a program for a whole part: its holdings, and which one it waits for
             "probe": self.probe.state(st),
@@ -1500,6 +1522,7 @@ class WebConsole:
             # LIVE run: the program segment being cut (index into /api/program segments) and the
             # fraction done, from the machine position; the solid view cuts up to here
             "live_seg": self._live.seg() if live_run else None,
+            "run_over": self._run_over,             # had the last run come to its end when it was last seen? LinuxCNC stands still a moment before it says that the E-stop was pressed
             "pos_work": r4(st.pos_work),
             "pos_mach": r4(st.pos_mach),
             "machine_metric": bool(getattr(self.backend, "ini_is_metric", False)),       # what the two above are in
@@ -1674,7 +1697,7 @@ class WebConsole:
         return "mm" if str(self.backend.poll().program_units or "inch").lower().startswith("mm") else "inch"
 
     def _tool_table(self) -> dict:
-        """{tool: diameter} from the machine's tool table (for drawing the cutter at true size)."""
+        """{tool: diameter in inches} from the machine's tool table (for drawing the cutter at true size)."""
         try:
             return {int(t): float(d) for t, d in self.backend._tool_diameter_map().items()}
         except Exception:
@@ -1709,12 +1732,7 @@ class WebConsole:
         raw = float(tbl.get(int(tool_num), 0.0))
         if raw <= 0.0:
             return 0.0
-        ini_mm = bool(getattr(self.backend, "ini_is_metric", False))
-        if units == "mm" and not ini_mm:
-            return raw * 25.4
-        if units == "inch" and ini_mm:
-            return raw / 25.4
-        return raw
+        return raw * 25.4 if units == "mm" else raw
 
     def _starter_tool(self) -> int:
         try:
@@ -1992,28 +2010,21 @@ class WebConsole:
             return False
 
     def _max_rpm(self) -> int:
-        """The spindle's top speed: as said on the Tools page, else from the machine's INI ([SPINDLE_0] MAX_FORWARD_VELOCITY); 0: not given."""
-        own = self._spindle(self._shop("spindle"))
-        if own and own.get("top"):
-            return int(own["top"])
-        try:
-            text = Path(self.backend.ini_path).read_text(encoding="utf-8", errors="replace")
-        except (OSError, TypeError):
-            return 0
-        m = re.search(r"^\[SPINDLE_0\][^\[]*?^\s*MAX_FORWARD_VELOCITY\s*=\s*(\d+)", text, re.M | re.S)
-        return int(m.group(1)) if m else 0
+        """The spindle's top speed: as said on the Tools page, and no more than the machine's INI lets it turn; 0: not given."""
+        own, least = self._spindle(self._shop("spindle")), rpm_limit(self.backend.ini_path)
+        return int(min((v for v in ((own or {}).get("top"), least) if v), default=0))
 
     @staticmethod
     def _spindle(raw) -> dict | None:
         """{hp, full, low} as numbers a spindle can have (cleanSpindle() in planner/part_cam.js), and top, its top speed, when that was said;
-        None: they are not"""
+        assumed: only that was, and the motor is the usual one. None: they are not"""
         try:
             hp, full, low, top = float(raw["hp"]), float(raw["full"]), float(raw.get("low") or 0), float(raw.get("top") or 0)
         except (KeyError, TypeError, ValueError, AttributeError):
             return None
         if not (0.05 <= hp <= 200 and 20 <= full <= 100000 and 0 <= low < full and (top == 0 or 20 <= top <= 100000)):
             return None
-        return {"hp": hp, "full": full, "low": low, **({"top": top} if top else {})}
+        return {"hp": hp, "full": full, "low": low, **({"top": top} if top else {}), **({"assumed": True} if raw.get("assumed") is True else {})}
 
     def spindle(self) -> dict | None:
         """What the spindle can do: as said on the Tools page, else by the machine's INI ([SPINDLE_0] MOTOR_HP: the motor's plate,
@@ -2027,7 +2038,8 @@ class WebConsole:
             return None
         section = re.search(r"^\[SPINDLE_0\](.*?)(?=^\[|\Z)", text, re.M | re.S)
         found = dict(re.findall(r"^\s*(MOTOR_HP|MOTOR_HP_RPM|LOW_GEAR_RPM)\s*=\s*([\d.]+)", section[1] if section else "", re.M))
-        return self._spindle({"hp": found.get("MOTOR_HP"), "full": found.get("MOTOR_HP_RPM"), "low": found.get("LOW_GEAR_RPM")})
+        pretend = self.backend.poll().backend_name == "mock"         # (its INI is that of the practice machine, which nobody has in his shop)
+        return self._spindle({"hp": found.get("MOTOR_HP"), "full": found.get("MOTOR_HP_RPM"), "low": found.get("LOW_GEAR_RPM"), **({"assumed": True} if pretend else {})})
 
     def machine(self) -> dict | None:
         """How fast the machine moves, by its INI ([TRAJ] MAX_LINEAR_VELOCITY and MAX_LINEAR_ACCELERATION, in its LINEAR_UNITS): {rapid:
@@ -2541,6 +2553,8 @@ class WebConsole:
         if wrong:
             return {**wrong, "tools": self.tools_dict()}
         folder.mkdir(parents=True, exist_ok=True)
+        if kind == "ngc":
+            text = app_version.stamped(text)
         cam = tool_levels.job_now(cam, {**self.levels.library.taken, **took})
         raw = {"schema_version": 1, "name": name, "units": units, "origin": "corner", "stock_bbox": box,
                "stock": {a: round(b - c, 4) for a, (c, b) in box.items()},
@@ -4200,6 +4214,9 @@ class WebConsole:
                     self._pending_tool_reload = False
                     self.backend.reload_tool_table()
                     self._tools_rev += 1
+                down = self.before.dives(st, [{"line": 0, "tool": tnum}]) if self._is_real(st) else ""
+                if down:
+                    return {"ok": False, "message": down, "tools": self.tools_dict()}
                 ok, m_msg = self.backend.run_mdi(f"T{tnum} M6 G43 H{tnum}")
                 return {
                     "ok": bool(ok),
@@ -4287,9 +4304,7 @@ class WebConsole:
     ) -> dict | None:
         if not ngc_lines:
             return None
-        ini_mm = bool(getattr(self.backend, "ini_is_metric", False))
-        td_scale = (1.0 / 25.4) if ini_mm else 1.0
-        td_map = {int(t): float(d) * td_scale for t, d in self._tool_table().items() if float(d) > 0}
+        td_map = {int(t): float(d) for t, d in self._tool_table().items() if float(d) > 0}
         u_cmd = "G21" if units == "mm" else "G20"
         inc_cmd = "G91" if 910 in (getattr(st, "active_gcodes", ()) or ()) else "G90"
         prefix = [u_cmd, f"{inc_cmd} G17 G91.1"]
@@ -4354,7 +4369,12 @@ class WebConsole:
     def _home_is_down(self, st: MachineState) -> str:
         """Why GO HOME is refused, or "". Its first move is Z to machine 0, to lift the tool: where 0 is the table and not the top
         of the travel, it would drive the tool down at full speed."""
-        if not self._is_real(st) or is_simulator(self.backend.ini_path) or float(st.pos_mach[2]) < 1e-3:
+        if not self._is_real(st):
+            return ""
+        low, high = read_axis_limits(getattr(self.backend, "ini_path", None))["Z"]
+        if not low - 1e-6 <= 0 <= high + 1e-6:         # (LinuxCNC refuses that move, and goes on with the next one: across, as low as the tool stands)
+            return "GO HOME refused: Z 0 is outside of this machine's travel, and the tool could not go up first. Jog the axes instead"
+        if not self.hardware.there() or float(st.pos_mach[2]) < 1e-3:
             return ""
         return "GO HOME refused: on this machine Z 0 is below the tool, and it would drive down. Jog the axes instead"
 
@@ -4410,7 +4430,10 @@ class WebConsole:
 
     def _home_block_reason(self, st: MachineState) -> str | None:
         """Why HOME is refused now (both entry points: the deck key and the JOG page)."""
-        return action_block_reason("home_all", st) or self._simulate_block(st)
+        now = time.monotonic()
+        moves = self._is_real(st) and self._moving(st, now) and (self._jog_hold or now - self._stood[1] < JUST_NOW_S)
+        # (LinuxCNC takes the zero of an axis that somebody jogs meanwhile, here or on its own screen, where it just is)
+        return action_block_reason("home_all", st) or self._simulate_block(st) or ("The machine is moving: wait until it stands still" if moves else None)
 
     def mdi_dict(self) -> dict:
         st = self.backend.poll()
@@ -5030,7 +5053,16 @@ class WebConsole:
                     ok_i, idx, err_i = tool_table_io._parse_whole(req.get("index"), "WCS index", 1, 9)
                     if not ok_i:
                         return {"ok": False, "message": err_i, "setup": self.setup_dict()}
-                if idx != int(st.g5x_index or 1):
+                try:
+                    high = float(req.get("at") or 0) if ax == "Z" else 0.0          # (it touches so much over the zero, in inches)
+                except (TypeError, ValueError):
+                    high = math.nan
+                if not (math.isfinite(high) and abs(high) < 40):
+                    return {"ok": False, "message": "At what height does it touch?", "setup": self.setup_dict()}
+                if high:
+                    ok, msg = self._z_is(high, idx)
+                    msg = f"Z of {self._WCS_NAMES[idx - 1]} is set" if ok else msg
+                elif idx != int(st.g5x_index or 1):
                     # Zero the selected row without making it the active one (G10 L20 Pn).
                     words = " ".join(f"{a}0" for a in ax)
                     ok, msg = self.backend.run_mdi(f"G10 L20 P{idx} {words}")
@@ -5225,11 +5257,16 @@ class WebConsole:
                 # some tool can't be measured at its change; the changes it can be started at; the change now waiting can be; the offset the program zeroes from
                 "whole": any(s["why"] or not s["h"] for s in stops[1:]), "stops": [{"tool": s["tool"], "line": s["line"]} for s in stops[1:60] if not s["why"]], "stop": self._waiting_stop(st, stops), "wcs": self._WCS_NAMES[wcs - 1] if wcs else ""}
 
+    def _longest(self, st: MachineState, stop: dict) -> int:
+        """The length offset to go to this change with: the longer one of the tool that comes in and the one that is still in the spindle"""
+        z, now = self._table_z(), int(st.tool_in_spindle or 0)
+        return now if stop["h"] and now in z and z[now] > z.get(stop["h"], 0.0) else stop["h"]
+
     def _lift(self, st: MachineState, stop: dict) -> float:
         """How high the tool goes before the rest of a program, inches: clear of the program, inside the machine."""
         k = 25.4 if getattr(self.backend, "ini_is_metric", False) else 1.0
         top = read_axis_limits(getattr(self.backend, "ini_path", None)).get("Z", (-15.0, 15.0))[1]
-        length = {0: 0.0, **self._table_z()}.get(stop["h"], 0.0)
+        length = {0: 0.0, **self._table_z()}.get(self._longest(st, stop), 0.0)
         return min(stop["lift"], (float(top) - float(st.g5x_offset[2]) - float(st.g92_offset[2]) - length) / k - 0.05)
 
     @staticmethod
@@ -5322,7 +5359,7 @@ class WebConsole:
                 return False, str(msg)
         ok, msg = self.backend.tool_in(tool, stop["h"])
         if ok and act == "tool_zero":
-            ok, msg = self.backend.zero_axis(2)
+            ok, msg = self._z_is(at)
         elif ok and act == "tool_measure":
             ok, msg = self.backend.set_tool_length(stop["h"], at * (25.4 if getattr(self.backend, "ini_is_metric", False) else 1.0))
         if not ok:
@@ -5339,6 +5376,13 @@ class WebConsole:
             k.measured(tool, z, self._z_zero(now), said=act == "tool_trust")
         self._save_lengths(st)
         return True, {"tool_zero": f"Z is zero where T{tool} touches", "tool_measure": f"T{tool} is measured"}.get(act, f"The length of T{tool} in the tool table is used")
+
+    def _z_is(self, at: float = 0.0, row: int = 0) -> tuple[bool, str]:
+        """The tool stands at this height of the program, in inches: 0.02 where it touches a raw top of which so much is faced off. row: the work offset (1: G54); 0: the active one"""
+        if not at and not row:
+            return self.backend.zero_axis(2)
+        k = 25.4 if str(self.backend.poll().program_units or "").lower().startswith("mm") else 1.0          # as G10 reads it
+        return self.backend.run_mdi(f"G10 L20 P{row or int(self.backend.poll().g5x_index or 1)} Z{at * k:.5f}")
 
     def _touch_edge(self, st: MachineState, axis: str, at, index=None) -> tuple[bool, str]:
         """The spindle stands beside the block, a finder touching it: that place is at= in the program, in inches.
@@ -5896,6 +5940,8 @@ class WebConsole:
             if with_probe:
                 return {"ok": False, "message": with_probe}
             want = value if isinstance(value, dict) else {}
+            if c == "cycle_start" and st.tool_change and not self.backend.tool_change_here:
+                return {"ok": False, "message": "LinuxCNC's own window asks for this tool: put it in, then press Continue or OK there"}
             if c == "cycle_start" and not in_sim:
                 # A page can be behind: it says what it means. {"resume": true}: go on with a cut that waits.
                 # {"prog_version": n}: start the program it shows. Neither is ever taken for the other.
@@ -5930,13 +5976,24 @@ class WebConsole:
                     now = str(self.backend.program_info().get("gcode") or "")
                     if not in_sim and now != shown and self._does(now) != self._does(shown):
                         return {"ok": False, "message": "The program has changed: look at it again"}
+                    if not in_sim:
+                        self.backend.axis_again()
+                        end = time.monotonic() + 1.5
+                        while self.backend.axis_opens and time.monotonic() < end:
+                            time.sleep(0.05)
+                        if self.backend.axis_opens:
+                            return {"ok": False, "message": "Axis is still opening this program, or asks something: look at its window, then press again"}
                     if not in_sim and not self.backend.tool_change_waits and len({s["tool"] for s in self._program_stops(self.backend.program_info())}) > 1:
                         return {"ok": False, "message": "This machine does not wait at a tool change: the next cut would start with the tool before. "
-                                                        "Its HAL has to wait for you (README, Beside your own LinuxCNC), or run one tool at a time"}
+                                                        "How to make it wait: docs/beside-your-linuxcnc.md, The tool change. Until then run one tool at a time"}
+                    why = None if in_sim else self.before.look(st, want)
+                    if why:
+                        return why
                     first = None if in_sim else self.turns.before_start(st, want) or self.air.start(self.backend.poll(), want)        # in the air, or for real at the real heights
                     if first:
                         return first
                     far = "" if in_sim or "air" in want else outside(self, self.backend.poll(), int(want.get("from") or 0))
+                    far = far or ("" if in_sim else self.turns.shut(st, int(want.get("from") or 0)))
                     if far:
                         return {"ok": False, "message": far}
                     self.backend.ask_tools = bool(want.get("tools")) and not in_sim
@@ -5945,7 +6002,7 @@ class WebConsole:
                         stop = next((s for s in self._program_stops(info) if s["line"] == int(want["from"])), None)
                         if stop is None:
                             return {"ok": False, "message": "The program has changed: look at it again"}
-                        rest, why = rest_of(str(info.get("gcode") or ""), stop["line"], stop["at"], self._lift(self.backend.poll(), stop))
+                        rest, why = rest_of(str(info.get("gcode") or ""), stop["line"], stop["at"], self._lift(now_st := self.backend.poll(), stop), longest=self._longest(now_st, stop))
                         if rest is None:
                             return {"ok": False, "message": why}
                         self.backend.start_at(int(want["from"]), rest)
@@ -6135,6 +6192,7 @@ def make_handler(app: WebConsole, who: login.Login | None = None):
                 self.send_header("Connection", "keep-alive")
                 self.end_headers()
                 seq, had = -1, None
+                ping = lambda: b"event: ping\ndata: %.4f\n\n" % time.monotonic()  # noqa: E731    (the page sends it back with its next order: late_order.py)
                 changes = urllib.parse.urlsplit(self.path).query == "changes=1"      # (link.js puts them together again)
                 try:
                     while not self.login_ended():
@@ -6145,13 +6203,13 @@ def make_handler(app: WebConsole, who: login.Login | None = None):
                             if js != "{}":
                                 self.wfile.write(b"event: change\ndata: " + js.encode("utf-8") + b"\n\n")
                             else:
-                                self.wfile.write(b"event: ping\ndata: \n\n")
+                                self.wfile.write(ping())
                             self.wfile.flush()
                             continue
                         fresh = app.fresh()             # (before the state is taken: what is said to be of now has to be)
                         new_seq, js = app.wait_state(seq, 2.0)
                         if new_seq == seq:
-                            self.wfile.write(b"event: ping\ndata: \n\n")         # so that a page can tell silence from quiet
+                            self.wfile.write(ping())         # so that a page can tell silence from quiet
                         else:
                             seq = new_seq
                             out_js = js
@@ -6320,7 +6378,10 @@ def make_handler(app: WebConsole, who: login.Login | None = None):
                 return self._send(404, "text/plain", b"not found")
             try:
                 req = json.loads((self.rfile.read(int(self.headers.get("Content-Length") or 0)) if self.given is None else self.given) or b"{}")
-                if path == "/api/edit":
+                late = late_order.why(self.headers.get("X-Seen"), path, req, time.monotonic(), feed=lambda: app.backend.poll().feed_override, rapid=lambda: app.backend.poll().rapid_override) if isinstance(req, dict) else ""
+                if late:
+                    res = {"ok": False, "message": late}
+                elif path == "/api/edit":
                     res = app.edit(req)
                 elif path == "/api/catalog":
                     res = app.catalog_action(req)
@@ -6416,12 +6477,20 @@ def main(argv: list[str] | None = None) -> int:
     app.start()
     app.listens = (args.host, args.port)
     who = login.Login(backend, login.login_file())
+    end = time.monotonic() + 3          # (started by LinuxCNC as its screen, it can be there before LinuxCNC says which INI it runs: until then it counts as a real machine)
+    while not args.demo and hasattr(backend, "stat") and not backend.stat.ini_filename and time.monotonic() < end:
+        time.sleep(0.1)
+        backend.poll()
     handler = make_handler(app, who)
     threading.Thread(target=handler.page.ready, name="dp-web-pack", daemon=True).start()
     srv = connections.Server((args.host, args.port), handler)
     for line in who.at_start(args.host):
         print(f"[convomill-web] {line}", flush=True)
-    print(f"[convomill-web] http://{args.host}:{args.port}/  backend={backend.poll().backend_name}", flush=True)
+    if args.attach:
+        print(f"[convomill-web] LinuxCNC runs with {backend.ini_path}", flush=True)
+        if missing_subs(backend.ini_path, "o<dp_hole> call [1]\n"):
+            print("[convomill-web] its SUBROUTINE_PATH does not name ConvoMill's folder: is that your own configuration, and not the copy for ConvoMill?", flush=True)
+    print(f"[convomill-web] ConvoMill {app_version.VERSION}: http://{args.host}:{args.port}/  backend={backend.poll().backend_name}", flush=True)
     try:
         srv.serve_forever(poll_interval=0.5)
     except KeyboardInterrupt:

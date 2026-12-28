@@ -11,6 +11,17 @@ export const HIDDEN_MS = 1000;
 export const DOUBT_MS = 3000;
 /** what changes while a machine moves and nothing else happens */
 const MOVING = new Set(['t', 'pos_work', 'pos_mach', 'dtg', 'feed_rate', 'spindle_rpm', 'line', 'ngc_line', 'live_seg']);
+/** A machine that counts in mm says its places and its feed in mm (machine_metric). Every page reckons in inches, as the program's moves are: they are made inches here, for all pages at once */
+export function inInches(s) {
+  if (!s || !s.machine_metric) return s;
+  const list = (v) => (Array.isArray(v) ? v.map((q) => q / 25.4) : v);
+  return { ...s, pos_work: list(s.pos_work), pos_mach: list(s.pos_mach), dtg: list(s.dtg), feed_rate: s.feed_rate / 25.4 };
+}
+// the service's own time as it was heard last, in a state or a ping. Every request sends it back (login.js), so that the service knows how old the picture was that somebody pressed by: an order to
+// move that hung on a bad link for seconds is refused there (server/machine/late_order.py). No clock of this device has a part in it. ('' after a word without the time, from a service of another version: then nothing is said of it)
+let heardAt = '';
+export const seen = () => heardAt;
+const hear = (t) => { if (Number.isFinite(Number.parseFloat(t))) heardAt = String(t); };
 const onlyMoves = (now, change) => Object.keys(change).every((k) => MOVING.has(k) || (k === 'sim' && !!now && ['on', 'active', 'held', 'done', 'run_id'].every((q) => now.sim[q] === change.sim[q])));
 
 /** an answer that something is reckoned with, a price say: it is asked for again until it has come. good(answer): it is one; still(): it is wanted yet, else null comes back */
@@ -33,22 +44,23 @@ export function listen(url, { state, lost, known = () => {}, now = () => perform
   const say = (on) => { if (sure !== on) { sure = on; known(on); } };
   const alive = () => { heard = now(); clearTimeout(tid); tid = 0; };
   const gone = () => { tid = 0; if (!down) { down = true; lost(); } };
-  const tell = () => { waits = false; told = now(); state(all); };
+  const tell = () => { waits = false; told = now(); state(inInches(all)); };
   const open = () => {
     const own = es = new EventSource(`${url}?changes=1`);
     all = null;
     say(false);
-    own.onmessage = (e) => { alive(); down = false; all = JSON.parse(e.data); tell(); say(true); };
+    own.onmessage = (e) => { alive(); down = false; all = JSON.parse(e.data); hear(all.t); tell(); say(true); };
     own.addEventListener('change', (e) => {
       if (own !== es || !all) return;
       alive();
       const change = JSON.parse(e.data), quiet = unseen() && !down && onlyMoves(all, change);
       down = false;
+      hear(change.t);
       all = { ...all, ...change };
       if (quiet && now() - told < HIDDEN_MS) waits = true; else tell();
       say(true);
     });
-    own.addEventListener('ping', () => { pings = true; alive(); if (own === es && all) say(true); });
+    own.addEventListener('ping', (e) => { pings = true; alive(); heardAt = ''; hear((e || {}).data); if (own === es && all) say(true); });
     own.addEventListener('login', (e) => { alive(); dispatchEvent(new CustomEvent('login', { detail: JSON.parse(e.data) })); });      // who may do what has changed (login.js)
     own.onerror = () => { say(false); if (!tid && !down) tid = setTimeout(gone, 1200); };
   };

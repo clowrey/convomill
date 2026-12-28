@@ -27,6 +27,7 @@ import folders  # noqa: E402
 folders.import_all()
 HERE = folders.REPO / "online-copy"
 
+import app_version  # noqa: E402
 import first_answers  # noqa: E402
 import page_files  # noqa: E402
 import program_list  # noqa: E402
@@ -48,6 +49,7 @@ DATA = (
     here(program_list.FILE),
     here(folders.page_file("usual.js")),
     here(folders.page_file("switches.js")),
+    here(app_version.FILE),
 )
 PROGRAMS = here(folders.PROGRAMS) + "/"
 SUBS = here(folders.SUBROUTINES) + "/dp_"
@@ -88,8 +90,11 @@ SEARCH = ("classic control to LinuxCNC console running fully in the browser: "
 
 
 def tracked() -> list[str]:
-    out = subprocess.run(["git", "-C", str(folders.REPO), "ls-files"], check=True, capture_output=True, text=True).stdout
-    return out.splitlines()
+    """What belongs to ConvoMill. In a folder that was unpacked from the archive there is no git to ask, and nothing else in it either"""
+    try:
+        return subprocess.run(["git", "-C", str(folders.REPO), "ls-files", "--error-unmatch", "online-copy/build.py", "."], check=True, capture_output=True, text=True).stdout.splitlines()
+    except (OSError, subprocess.CalledProcessError):
+        return sorted(p.relative_to(REPO).as_posix() for p in REPO.rglob("*") if p.is_file() and not any(q.startswith(".") or q in ("__pycache__", "add-ons") for q in p.relative_to(REPO).parts[:-1]))
 
 
 def python_closure() -> set[str]:
@@ -291,7 +296,7 @@ def private_hits(out: Path) -> list[str]:
 def build(out: Path) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     for at, p in sorted(folders.page_files().items()):          # mill.py is one of them: the PART page hands it to its own Python
-        if p.suffix in (".js", ".css", ".py", ".jpg") and not at.startswith((folders.ASKED, folders.ADD_ONS)):
+        if p.suffix in (".js", ".css", ".py", ".jpg", ".ngc") and not at.startswith((folders.ASKED, folders.ADD_ONS)):
             (out / at).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(p, out / at)
     # the parts of the examples are built by prebuilt.py afterwards, for this very mill.py
@@ -301,7 +306,7 @@ def build(out: Path) -> dict:
     # the pages stand at the top, and name what they load from there. The new one is the start page, and the full interface is current.html
     for name in ("current", "next", "classic", "handbook"):
         at = folders.PAGES[f"/{name}.html"]
-        new = page_files.tags(at, folders.served(at).read_text(encoding="utf-8"), lambda q: q)
+        new = page_files.tags(at, app_version.in_page(folders.served(at).read_text(encoding="utf-8")), lambda q: q)
         assert 'href="./"' not in new, f"{name}.html changed: update build()"
         if name != "handbook":
             new, n = re.subn(r'(?=<script type="module")', '<script src="offline.js"></script>\n', new)

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { toolUse, sheetHtml, needsCycles, warningsOf } from '../../../page/program/setup_sheet.js';
+import { toolUse, sheetHtml, warningsOf } from '../../../page/program/setup_sheet.js';
 import { timeline, zeroParts, longTime } from '../../../planner/read-program/next_steps.js';
 import { changeWords } from '../../../planner/speeds-and-feeds/machine_time.js';
 
@@ -43,11 +43,6 @@ test('shown in the interface it has no button of its own, and is the same sheet 
   const d = { name: 'A', from: '', date: '', picture: '', size: '', material: '', zero: '', minutes: '', checked: '', units: { feed: 'in/min', len: 'in' }, notes: [], cuts: [], tools: [] };
   assert.ok(!sheetHtml(d, true).includes('<button'));
   assert.equal(sheetHtml(d).replace(/<button.*<\/button>\n/, ''), sheetHtml(d, true));
-});
-
-test('G-code that calls the control\'s cycles is known; a comment about them is none', () => {
-  assert.equal(needsCycles('G20\no<dp_hole> call [1] [2]\n'), true);
-  assert.equal(needsCycles('G20\n(o<dp_hole> call)\nG1 X1\n'), false);
 });
 
 test('how far a tool goes down counts from what is in the vise in that holding, not from the first block', () => {

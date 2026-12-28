@@ -11,6 +11,7 @@
 | [python_tests.py](python_tests.py) | only those in Python, or some of them: `python3 python_tests.py login jobs` |
 | [run_e2e.sh](run_e2e.sh) | every program through the translator and LinuxCNC's own reader |
 | [test_run_sh.py](test_run_sh.py)<br>[test_run_scripts.py](test_run_scripts.py) | the commands that start it |
+| [test_issue_forms.py](test_issue_forms.py) | the forms for a report on GitHub are as GitHub wants them |
 | [test_licence.py](test_licence.py) | the licence goes along with everything |
 
 **Folders**

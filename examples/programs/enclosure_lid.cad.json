@@ -1580,7 +1580,7 @@
       3.25,
       0.65
      ],
-     "minutes": 10.246236848667104,
+     "minutes": 9.856197362211146,
      "changes": 3,
      "tools": [
       214,
@@ -1599,7 +1599,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 17.00942586055221,
+     "minutes": 16.61938637409625,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1680,7 +1680,7 @@
    "7/64 end mill, 2 flute, carbide, sim tool"
   ]
  },
- "made_text": "1f2562efb4b87192cd343037d1b6b27e47ca52cbf7617cc071350f058a66b2a1",
+ "made_text": "0123757455e5b714c6663fecddc9dd71be2f77081223e6087d206be237556d1a",
  "title": "Lid for the case electronics_box: a lip, sunk screws, openings for a plug and a cable",
  "example": true
 }

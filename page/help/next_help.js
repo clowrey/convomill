@@ -52,6 +52,7 @@ export function startHelp(doc = document, win = window) {
   const isOpen = () => !!box && !box.hidden;
   function open(page = 'contents') {
     hush();
+    if ($('report')) $('report').hidden = true;             // (next_report.js: it stands in the same place)
     if (!box) {
       box = el('section');
       box.setAttribute('id', 'help');

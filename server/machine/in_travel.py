@@ -36,12 +36,11 @@ def outside(app, st, line: int = 0) -> str:
     info = app.backend.program_info()
     k = 25.4 if getattr(app.backend, "ini_is_metric", False) else 1.0
     limits, zeros, lengths = read_axis_limits(getattr(app.backend, "ini_path", None)), app._read_wcs_table(st), {0: 0.0, **app._table_z()}
-    known, holdings = set(app._lengths_state(st, info)["known"]), app.turns.found(info)
-    open_ = {z for h in holdings if h["stop"] for z in app.turns._own(h) if app.turns._by(z) not in ("stop", "found")}
+    known, holdings, open_ = set(app._lengths_state(st, info)["known"]), app.turns.found(info), app.turns.unknown()
     mm, worst = str(st.program_units or "").lower().startswith("mm"), None
     for (wcs, h), axes in places(str(info.get("gcode") or ""), info.get("segments") or [], line).items():
         row = wcs or int(st.g5x_index or 1)
-        if row > len(zeros) or f"G{53 + row}" in open_:
+        if row > len(zeros) or row in open_:
             continue                    # (it is found at the turn)
         for a, (low, n0, high, n1) in axes.items():
             if a == "Z" and h and h not in known:

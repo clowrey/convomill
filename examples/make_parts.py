@@ -12,6 +12,7 @@ A part begins with a line that says what it is and one for its block and materia
     # block: SIDE TOP UNDER MATERIAL     what the block has more than the part, on each side, on top and underneath
     # sides                              (if it is to be cut from all the sides it needs: one program, with a stop at each turn)
     # gcode                              (its program as G-code, NAME.ngc, which clears faster; else as conversational events)
+    # gentle: 2500 rpm, 0.25 mill, 0.5 spot, 0.201 drill       (for a mill that nobody knows: light cuts, no faster than this, and with these tools only)
     # title: ...                         (what it is, where the first line has to stay another one: a part put together with Build)
 Sizes that the page offers to change are named numbers, one a line, each with a comment (page/part/part_sizes.js)."""
 from __future__ import annotations
@@ -46,6 +47,16 @@ json.dump(out, sys.stdout)
 """
 
 
+GENTLE = 0.6         # "Light or worn: it cuts gently", as the page has it under This shop
+
+
+def gentle_of(script: str) -> dict:
+    """what its line "# gentle: 2500 rpm, 0.25 mill" means for the planner (cleanCam() in planner/part_program.js, which keeps it with the program); {}: it has none"""
+    m = re.search(r"^# gentle: (\d+) rpm, (.*)$", script, re.M)
+    k = 25.4 if re.search(r"^units\([\"']mm[\"']\)", script, re.M) else 1
+    return {"gentle": {"force": GENTLE, "rpm": int(m[1]), "tools": [[round(float(d) / k, 5), use] for d, use in re.findall(r"([\d.]+) (\w+)", m[2])]}, "fast": False} if m else {}
+
+
 def in_a_line(says: str, wide: int = 60) -> str:
     """what a part is, in one text of the control: whole words, and none of the signs it can't have"""
     text = re.sub(r"[^A-Z0-9 .,/-]", " ", says.upper().replace(":", ",")).strip()
@@ -64,7 +75,7 @@ def main(names: list[str]) -> int:
         return 1
     built = json.loads(r.stdout)
     tools = [{"tool": int(m[1]), "diameter": float(m[2]), "comment": m[3]} for m in re.finditer(r"^T(\d+) .*?D([\d.]+).*?;(.*)$", SIM_TOOLS.read_text(encoding="utf-8"), re.M)]
-    jobs, blocks = [], {}
+    jobs, blocks, gentle = [], {}, {}
     kinds = {name: "ngc" if re.search(r"^# gcode$", s, re.M) else "dp" for name, s in scripts.items()}
     for name, part in built.items():
         side, top, under, material = re.search(r"^# block: (\S+) (\S+) (\S+) (\w+)$", scripts[name], re.M).groups()
@@ -74,7 +85,8 @@ def main(names: list[str]) -> int:
         box = {"min": [-zero[0] - float(side), -zero[1] - float(side), -size[2] - float(under)], "max": [size[0] - zero[0] + float(side), size[1] - zero[1] + float(side), float(top)]}
         blocks[name] = (box, material)
         k = 1 / 25.4 if part["units"] == "mm" else 1
-        jobs.append({"part": part, "options": {"tools": tools, "material": material, "maxRpm": 3750, "spindle": {"hp": 5, "full": 3750, "low": 420}, "machine": {"rapid": 60, "accel": 10, "change": 2}, "out": kinds[name], "name": name, "block": {q: [v * k for v in box[q]] for q in box}, **({"asPlanned": True} if os.environ.get("AS_PLANNED") else {})}, "whole": bool(re.search(r"^# sides$", scripts[name], re.M))})
+        gentle[name] = gentle_of(scripts[name])
+        jobs.append({"part": part, "options": {"tools": tools, "material": material, "maxRpm": 3750, "spindle": {"hp": 5, "full": 3750, "low": 420}, "machine": {"rapid": 60, "accel": 10, "change": 2}, "out": kinds[name], "name": name, "block": {q: [v * k for v in box[q]] for q in box}, **gentle[name], **({"asPlanned": True} if os.environ.get("AS_PLANNED") else {})}, "whole": bool(re.search(r"^# sides$", scripts[name], re.M))})
     plan = lambda some: json.loads(subprocess.run([NODE, str(folders.REPO / "for-developers/make_program.mjs")], input=json.dumps(some), capture_output=True, text=True, check=True).stdout)          # noqa: E731
     made = plan(jobs)
     # (what one side leaves the next ones may get, as the page has it: whether anything is missing is known at the end, and looked at below)
@@ -98,7 +110,7 @@ def main(names: list[str]) -> int:
             box = {q: [v * k for v in m["block"][q]] for q in ("min", "max")}
         title = re.search(r"^# title: (.*)$", scripts[name], re.M)
         says = (title[1] if title else scripts[name].splitlines()[0].lstrip("# ")).rstrip(".")
-        script = re.sub(r"^# (?:block: .*|sides|gcode|title: .*)\n", "", scripts[name], flags=re.M)
+        script = re.sub(r"^# (?:block: .*|sides|gcode|gentle: .*|title: .*)\n", "", scripts[name], flags=re.M)
         text = m["program"].replace("MADE FROM THE PART", in_a_line(says), 1)
         errors = [] if kind == "ngc" else validate_dp_program(text, units=p["units"], name=f"{name}.dp").errors          # (test_examples.py runs them all)
         if errors:
@@ -107,7 +119,7 @@ def main(names: list[str]) -> int:
             continue
         stock = {a: [round(box["min"][i], 4), round(box["max"][i], 4)] for i, a in enumerate("xyz")}
         raw = {"schema_version": 1, "name": name, "units": p["units"], "origin": p["setups"][0]["origin"], "stock_bbox": stock, "stock": {a: round(b - c, 4) for a, (c, b) in stock.items()},
-               "part_script": script, "part_setup": p["setups"][0]["name"] if m.get("kept") else m["setup"], "part_cam": {"out": kind, "material": material, "maxRpm": 3750, "spot": True, "coolant": True, "tabs": True, "name": name, "over": {}},
+               "part_script": script, "part_setup": p["setups"][0]["name"] if m.get("kept") else m["setup"], "part_cam": {"out": kind, "material": material, "maxRpm": 3750, "spot": True, "coolant": True, "tabs": True, "name": name, "over": {}, **gentle[name]},
                "part_cuts": {**m["list"], **({"whole": m["kept"]} if m.get("kept") else {})},
                "made_with": {str(t): [round(known[t]["diameter"], 5), known[t]["comment"][:80]] for t in m["tools"]}, "made_text": program_mark(text, kind == "dp"), "title": says, "example": True}
         (folder / f"{name}.{kind}").write_text(text, encoding="utf-8")

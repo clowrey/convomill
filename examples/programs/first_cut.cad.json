@@ -1,0 +1,398 @@
+{
+ "schema_version": 1,
+ "name": "first_cut",
+ "units": "inch",
+ "origin": "corner",
+ "stock_bbox": {
+  "x": [
+   0.0,
+   3.0
+  ],
+  "y": [
+   0.0,
+   2.0
+  ],
+  "z": [
+   -0.48,
+   0.02
+  ]
+ },
+ "stock": {
+  "x": 3.0,
+  "y": 2.0,
+  "z": 0.5
+ },
+ "part_script": "# First cut: a small plate that shows how your mill cuts, and is then measured\nfrom math import radians, tan\n\nfrom build123d import *\nfrom mill import *\n\nunits(\"inch\")\n\n# Bar\nlength = 3              # Length\nwidth = 2               # Width\nhigh = 0.48             # Height, when 0.02 is faced off a 1/2 bar\n\n# Step all round, above the vise\nstep = 0.05             # In from the bar's sides\nstep_deep = 0.15        # Depth\n\n# Pocket\npocket_long = 1         # Length, front to back\npocket_wide = 0.75      # Width\ncorner = 0.16           # Its corners, radius\npocket_deep = 0.2       # Depth\n\n# Slot\nslot_long = 1.4         # Length, over its round ends\nslot = 0.375            # Width\nslot_deep = 0.125       # Depth\n\n# Bore with a boss in it\nbore = 1.1              # Bore, diameter\nboss = 0.5              # Boss, diameter\nbore_deep = 0.25        # Depth\n\n# Holes\nhole = 0.201            # Diameter: a #7 drill\nhole_in = 0.25          # In from the bar's sides\nhole_deep = 0.3         # Depth\n\nTOP = (Align.CENTER, Align.CENTER, Align.MAX)\npart = Pos(length / 2, width / 2) * Box(length, width, high, align=TOP)\npart -= Pos(length / 2, width / 2) * (Box(length + 1, width + 1, step_deep, align=TOP) - Box(length - 2 * step, width - 2 * step, step_deep, align=TOP))\npart -= Pos(0.575, width / 2, -pocket_deep) * extrude(RectangleRounded(pocket_wide, pocket_long, corner), pocket_deep)\npart -= Pos(1.2875, width / 2, -slot_deep) * extrude(SlotOverall(slot_long, slot, rotation=90), slot_deep)\npart -= Pos(2.2, width / 2, -bore_deep) * extrude(Circle(bore / 2) - Circle(boss / 2), bore_deep)\npoint = hole / 2 * tan(radians(31))\nfor x in (hole_in, length - hole_in):\n    for y in (hole_in, width - hole_in):\n        part -= Pos(x, y) * Cylinder(hole / 2, hole_deep, align=TOP)\n        part -= Pos(x, y, -hole_deep) * Rot(180, 0, 0) * Cone(hole / 2, 0, point, align=(Align.CENTER, Align.CENTER, Align.MIN))\n\nsetup(\"top\", origin=\"corner\")\nvise(jaws=\"Y\", grip=0.22)\nsay_note(\"Light cuts on purpose, for a mill nobody knows yet, and no faster than 2500 rpm. It stays so when it is made again. How to cut it, and what to measure: docs/first-cut.md\")\n",
+ "part_setup": "top",
+ "part_cam": {
+  "out": "ngc",
+  "material": "aluminum",
+  "maxRpm": 3750,
+  "spot": true,
+  "coolant": true,
+  "tabs": true,
+  "name": "first_cut",
+  "over": {},
+  "gentle": {
+   "force": 0.6,
+   "rpm": 2500,
+   "tools": [
+    [
+     0.25,
+     "mill"
+    ],
+    [
+     0.5,
+     "spot"
+    ],
+    [
+     0.201,
+     "drill"
+    ]
+   ]
+  },
+  "fast": false
+ },
+ "part_cuts": {
+  "cuts": [
+   {
+    "key": "face",
+    "title": "FACE 3.000 \u00d7 2.000, 0.020 OFF",
+    "kind": "face",
+    "n": 1,
+    "z": 0,
+    "tool": 3,
+    "rpm": 2500,
+    "feed": 10.5,
+    "skip": false,
+    "must": false,
+    "group": "face",
+    "plan": [
+     2500,
+     10.5
+    ],
+    "choices": [
+     3
+    ],
+    "options": [
+     3
+    ],
+    "notes": [
+     "the stock's top is at Z0.020 in this program: set Z by that"
+    ]
+   },
+   {
+    "key": "pocket 1.2875 1.000 0.125",
+    "title": "SLOT 0.375 \u00d7 1.400",
+    "kind": "pocket",
+    "n": 1,
+    "z": -0.125,
+    "tool": 3,
+    "size": [
+     0.375,
+     1.4
+    ],
+    "rpm": 2500,
+    "feed": 10.5,
+    "skip": false,
+    "must": false,
+    "group": "clear",
+    "plan": [
+     2500,
+     10.5
+    ],
+    "choices": [
+     3
+    ],
+    "options": [
+     3
+    ],
+    "notes": []
+   },
+   {
+    "key": "pocket 1.500 1.000 0.150",
+    "title": "OPEN POCKET 3.000 \u00d7 2.000",
+    "kind": "pocket",
+    "n": 1,
+    "z": -0.15000000000000002,
+    "tool": 3,
+    "rpm": 2500,
+    "feed": 10.5,
+    "skip": false,
+    "must": false,
+    "group": "clear",
+    "plan": [
+     2500,
+     10.5
+    ],
+    "choices": [
+     3
+    ],
+    "options": [
+     3
+    ],
+    "notes": []
+   },
+   {
+    "key": "pocket 0.575 1.000 0.200",
+    "title": "POCKET 0.750 \u00d7 1.000",
+    "kind": "pocket",
+    "n": 1,
+    "z": -0.2,
+    "tool": 3,
+    "size": [
+     0.75,
+     1
+    ],
+    "rpm": 2500,
+    "feed": 10.5,
+    "skip": false,
+    "must": false,
+    "group": "clear",
+    "plan": [
+     2500,
+     10.5
+    ],
+    "choices": [
+     3
+    ],
+    "options": [
+     3
+    ],
+    "notes": []
+   },
+   {
+    "key": "pocket 2.200 1.000 0.250",
+    "title": "POCKET 1.100 \u00d7 1.100",
+    "kind": "pocket",
+    "n": 1,
+    "z": -0.25,
+    "tool": 3,
+    "size": [
+     1.1,
+     1.1
+    ],
+    "rpm": 2500,
+    "feed": 10.5,
+    "skip": false,
+    "must": false,
+    "group": "clear",
+    "plan": [
+     2500,
+     10.5
+    ],
+    "choices": [
+     3
+    ],
+    "options": [
+     3
+    ],
+    "notes": []
+   },
+   {
+    "key": "walls 1.2875 1.000 0.125",
+    "title": "WALLS OF SLOT 0.375 \u00d7 1.400",
+    "kind": "walls",
+    "n": 1,
+    "z": -0.125,
+    "tool": 3,
+    "size": [
+     0.375,
+     1.4
+    ],
+    "rpm": 2500,
+    "feed": 10.5,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     2500,
+     10.5
+    ],
+    "choices": [
+     3
+    ],
+    "options": [
+     3
+    ],
+    "notes": []
+   },
+   {
+    "key": "walls 1.500 1.000 0.150",
+    "title": "WALLS OF OPEN POCKET 3.000 \u00d7 2.000",
+    "kind": "walls",
+    "n": 1,
+    "z": -0.15000000000000002,
+    "tool": 3,
+    "rpm": 2500,
+    "feed": 10.5,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     2500,
+     10.5
+    ],
+    "choices": [
+     3
+    ],
+    "options": [
+     3
+    ],
+    "notes": []
+   },
+   {
+    "key": "walls 0.575 1.000 0.200",
+    "title": "WALLS OF POCKET 0.750 \u00d7 1.000",
+    "kind": "walls",
+    "n": 1,
+    "z": -0.2,
+    "tool": 3,
+    "size": [
+     0.75,
+     1
+    ],
+    "rpm": 2500,
+    "feed": 10.5,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     2500,
+     10.5
+    ],
+    "choices": [
+     3
+    ],
+    "options": [
+     3
+    ],
+    "notes": []
+   },
+   {
+    "key": "walls 2.200 1.000 0.250",
+    "title": "WALLS OF POCKET 1.100 \u00d7 1.100",
+    "kind": "walls",
+    "n": 1,
+    "z": -0.25,
+    "tool": 3,
+    "size": [
+     1.1,
+     1.1
+    ],
+    "rpm": 2500,
+    "feed": 10.5,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     2500,
+     10.5
+    ],
+    "choices": [
+     3
+    ],
+    "options": [
+     3
+    ],
+    "notes": []
+   },
+   {
+    "key": "spot",
+    "title": "SPOT",
+    "kind": "spot",
+    "n": 4,
+    "z": -0.08040000000000003,
+    "tool": 22,
+    "rpm": 900,
+    "feed": 8.1,
+    "skip": false,
+    "must": true,
+    "group": "spot",
+    "plan": [
+     900,
+     8.1
+    ],
+    "choices": [
+     22
+    ],
+    "options": [
+     22
+    ],
+    "notes": []
+   },
+   {
+    "key": "drill 0.201",
+    "title": "DRILL 0.201",
+    "kind": "drill",
+    "n": 4,
+    "z": -0.3603864922122698,
+    "tool": 24,
+    "rpm": 2500,
+    "feed": 9,
+    "skip": false,
+    "must": false,
+    "group": "drill",
+    "plan": [
+     2500,
+     9
+    ],
+    "choices": [
+     24
+    ],
+    "options": [
+     24
+    ],
+    "notes": []
+   }
+  ],
+  "holes": [
+   {
+    "d": 0.201,
+    "n": 4,
+    "thread": "",
+    "ream": false
+   }
+  ],
+  "tools": [
+   {
+    "tool": 3,
+    "out": 0.3,
+    "deep": 0.27,
+    "wall": 0.27,
+    "say": ""
+   },
+   {
+    "tool": 22,
+    "out": 0.1104,
+    "deep": 0.1004,
+    "wall": 0,
+    "say": ""
+   },
+   {
+    "tool": 24,
+    "out": 0.3904,
+    "deep": 0.3804,
+    "wall": 0.3604,
+    "say": ""
+   }
+  ]
+ },
+ "made_with": {
+  "3": [
+   0.25,
+   "1/4 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  ],
+  "22": [
+   0.5,
+   "[CHAMFER 90] 1/2 90-deg spot drill, sim tool, length 0"
+  ],
+  "24": [
+   0.201,
+   "[DRILL 118] #7 drill (1/4-20 tap drill), sim tool, length 0"
+  ]
+ },
+ "made_text": "330ac8939365c2abbdf35636bf6582c81df1251ff78235d7f1ced5981c5aef0e",
+ "title": "First cut: a small plate that shows how your mill cuts, and is then measured",
+ "example": true
+}

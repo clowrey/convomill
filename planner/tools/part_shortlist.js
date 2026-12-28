@@ -5,6 +5,7 @@
 // Nothing here looks at the part or at a clock. No page.
 import { toolUse, edgeOf, threadIn, screwOf } from '../part_cam.js';
 import { lengthsOf, neckOf } from './part_reach.js';
+import { parseToolCommentProfile } from './tool_comment.js';
 import { insertOf } from './part_inserts.js';
 import { roundIn, pilotIn } from './tool_forms.js';
 import { orderOf, levelOf, hasLevels, thin, NO_NUMBER } from '../other-ways/part_cost.js';
@@ -71,4 +72,16 @@ export function optionsOf(c) {
   if (c.kind === 'drill' && c.instead) { const q = c.instead(), seen = new Set(), mills = q ? here(q.mills.sort((a, b) => orderOf(a.tool) - orderOf(b.tool) || a.minutes - b.minutes || a.tool.tool - b.tool.tool).map((m) => m.tool)).filter((t) => !seen.has(t.diameter) && seen.add(t.diameter)).slice(0, 2) : []; return [...out.slice(0, 5 - mills.length), ...mills.map((t) => t.tool)]; }
   const drill = /^drill /.test(c.key || '') && c.kind !== 'drill' ? here(c.choices.filter((t) => t.use === 'drill')).sort((a, b) => Math.abs(a.diameter - c.d) - Math.abs(b.diameter - c.d) || a.tool - b.tool)[0] : null;
   return drill ? [...out.slice(0, 4), drill.tool] : out.slice(0, 5);
+}
+/**
+ * The tools of this shop that are like those a program was meant for, whatever their numbers are here. wanted: [[diameter in inches, use as toolUse() has it], ...]; tools: the shop's, in inches.
+ * A mill and a drill have to be of that size, a spot drill only as pointed: it goes no deeper than the hole is wide. -> {job: {first, only: true} with nothing but them, or null, lacks: [what is not here]}
+ */
+export function likeThese(wanted, tools) {
+  const first = [], lacks = [], known = tools.map((t) => ({ t, p: t.profile || parseToolCommentProfile(t.comment, t.diameter) })).map(({ t, p }) => ({ t, p, use: toolUse({ ...t, profile: p }) }));
+  for (const [d, use] of wanted) {
+    const spot = use === 'spot', off = ({ t }) => Math.abs(t.diameter - d), fits = known.filter((q) => q.use === use && (spot ? Math.abs((q.p.tip_angle || 90) - 90) < 1 && q.t.diameter > 0.2 : off(q) < 0.003)).sort((a, b) => off(a) - off(b) || a.t.tool - b.t.tool);
+    if (fits.length) first.push(fits[0].t.lib && fits[0].t.tool >= NO_NUMBER ? fits[0].t.lib : fits[0].t.tool); else lacks.push([d, use]);
+  }
+  return { job: lacks.length ? null : { first, only: true }, lacks };
 }

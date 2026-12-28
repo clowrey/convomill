@@ -15,14 +15,14 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 
 # ---- for the browser: how an address begins -> the folder. The address of a file is its place in the repository
-PAGE = {first: REPO / first for first in ("page", "planner", "simulator", "classic/older-page", "classic/old-control-look", "add-ons", "examples/ask-the-assistant")}
+PAGE = {first: REPO / first for first in ("page", "planner", "simulator", "classic/older-page", "classic/old-control-look", "add-ons", "examples/ask-the-assistant", "linuxcnc/subroutines")}
 TOP = REPO                      # the addresses are the ways from here
 # short address -> where that page lies, as an address
 PAGES = {"/": "page/page.html", "/run": "page/page.html", "/next.html": "page/page.html", "/current.html": "classic/older-page/index.html", "/index.html": "classic/older-page/index.html",
          "/classic.html": "classic/old-control-look/classic.html", "/handbook.html": "page/help/handbook.html", "/login.html": "page/login.html"}
 ASKED = "examples/ask-the-assistant/"        # what the assistant is tried with: not in the online copy, which has none
 ADD_ONS = "add-ons/"            # what a shop can have beside the page: loaded where the folder is there (page/add_ons.js), never in the online copy
-KINDS = frozenset({".html", ".js", ".mjs", ".css", ".py", ".json", ".svg", ".txt", ".jpg", ".png", ".webp"})
+KINDS = frozenset({".ngc", ".html", ".js", ".mjs", ".css", ".py", ".json", ".svg", ".txt", ".jpg", ".png", ".webp"})
 NOT_SENT = frozenset({"tests"})
 
 # ---- for Python: where the modules are. All their names are different, so it doesn't matter which folder comes first

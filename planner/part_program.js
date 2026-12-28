@@ -45,13 +45,16 @@ export function cleanCam(c, stem = 'part', maxRpm = 0, spindle = null, machine =
     if (Object.keys(q).length) over[k] = q;
   }
   const threads = Object.fromEntries(Object.entries(o.threads && typeof o.threads === 'object' ? o.threads : {}).filter(([, v]) => ['thread_mill', 'machine_tap', 'hand_tap'].includes(v)).slice(0, 40));
-  const top = maxRpm || FALLBACK_RPM;
+  // gentle: {force, rpm, tools: [[diameter in inches, what it is], ...]}: made for a mill that nobody knows ("First cut" among the examples): no harder and no faster than this, whatever the shop says, and with tools like these (likeThese() in part_shortlist.js). It stays with the program
+  const g = o.gentle && typeof o.gentle === 'object' && Number(o.gentle.force) >= 0.3 && Number(o.gentle.force) <= 1 && Number(o.gentle.rpm) >= 100 
+    ? { force: Number(o.gentle.force), rpm: Number(o.gentle.rpm), tools: (Array.isArray(o.gentle.tools) ? o.gentle.tools : []).filter((t) => Array.isArray(t) && Number(t[0]) > 0 && /^[a-z]{1,12}$/.test(t[1])).slice(0, 12).map(([d, use]) => [Number(d), use]) } : null;
+  const top = Math.min(maxRpm || FALLBACK_RPM, g ? g.rpm : Infinity), known = cleanMachine(machine || o.machine);
   return {
     out: o.out === 'dp' ? 'dp' : 'ngc',
     material: MATERIALS[o.material] ? o.material : 'aluminum',
-    maxRpm: Number(o.maxRpm) > 0 ? Math.min(Number(o.maxRpm), maxRpm || Infinity) : top,
+    maxRpm: Number(o.maxRpm) > 0 ? Math.min(Number(o.maxRpm), maxRpm || Infinity, g ? g.rpm : Infinity) : top, ...(g ? { gentle: g } : {}),
     spindle: cleanSpindle(spindle || o.spindle),
-    machine: cleanMachine(machine || o.machine),
+    machine: g ? { ...known, force: Math.min(known.force || 1, g.force) } : known,
     finish: FINISH[o.finish] ? o.finish : 'normal',
     ...(['drills', 'mill', 'few', 'quick'].includes(o.way) ? { way: o.way } : {}),          // one of the ways to make it that somebody took (part_ways.js); none: what takes least time in all
     partial: o.partial === true,                        // (metal that stays is known, and is no reason to make nothing)

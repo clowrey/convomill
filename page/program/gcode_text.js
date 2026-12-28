@@ -15,7 +15,7 @@ export function firstChange(a, b) {
 export const windowOf = (top, height, count, row = ROW, more = 12) => [Math.max(0, Math.floor(top / row) - more), Math.min(count, Math.ceil((top + height) / row) + more)];
 
 /**
- * ctx: {post(url, body), say, info, onPick(line): a line was tapped, onChange(): typed, saved or put back}
+ * ctx: {post(url, body), say, info, onPick(line): a line was tapped, onChange(): typed, saved or put back, onCopy(): text was copied from here}
  */
 export function createGcodeText(ctx) {
   const $ = (id) => document.getElementById(id);
@@ -124,6 +124,7 @@ export function createGcodeText(ctx) {
   });
   ta.addEventListener('scroll', draw);
   view.addEventListener('scroll', draw);
+  for (const b of [ta, view]) b.addEventListener('copy', () => { if (ctx.onCopy) ctx.onCopy(); });
   new ResizeObserver(() => { if (shown) draw(); }).observe(view.parentElement);
   // a tap on a line shows its cut. While text is typed the numbers are not the program's any more
   const pick = (n) => {

@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Your first cut
+    url: https://github.com/clowrey/convomill/blob/main/docs/first-cut.md
+    about: A small plate to begin with, step by step
+  - name: The program in your own LinuxCNC
+    url: https://github.com/clowrey/convomill/blob/main/docs/your-own-linuxcnc.md
+    about: What to look at before you run a saved program on your mill
+  - name: Installing it
+    url: https://github.com/clowrey/convomill/blob/main/docs/running.md
+    about: Running ConvoMill on your own computer

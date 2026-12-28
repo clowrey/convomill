@@ -1,9 +1,10 @@
-// next_later.js - what page.js uses of six parts that come after the first picture (later.js): flat drawings (next_dxf.js), Build (next_build.js), sheet metal
+// next_later.js - what page.js uses of seven parts that come after the first picture (later.js): flat drawings (next_dxf.js), Build (next_build.js), sheet metal
 // (next_sheet.js), the dimensioned drawing (next_drawing.js), the common sets of tools (next_sets.js) and the small pictures of the parts (next_small.js). The same names as in those modules. What makes a drawing or a form waits for its module;
 // what is asked about one can then answer at once, as nobody has one before.
 import { later } from './later.js';
 
 const flat = later(new URL('./new-part/next_dxf.js', import.meta.url).href), build = later(new URL('./build-by-hand/next_build.js', import.meta.url).href), sheet = later(new URL('./sheet-metal/next_sheet.js', import.meta.url).href), some = later(new URL('./tools/next_sets.js', import.meta.url).href), pics = later(new URL('./library/next_small.js', import.meta.url).href), paper = later(new URL('./drawing/next_drawing.js', import.meta.url).href);
+const report = later(new URL('./help/next_report.js', import.meta.url).href);
 
 // ------------------------------------------------------------------ flat drawings
 export const readDxf = async (bytes) => (await flat.need()).readDxf(bytes);
@@ -89,4 +90,10 @@ export function createSmall(button, ctx) {
   let it = null;
   const real = () => (it ||= pics.now && pics.now.createSmall(button, ctx));
   return { changed() { if (real()) it.changed(); }, row(tile, f) { if (real()) it.row(tile, f); else if (f.small) pics.need().then(() => real().row(tile, f), () => {}); } };
+}
+
+// ------------------------------------------------------------------ "Report a problem"
+export function createReport(ctx) {
+  let it = null;
+  return { async open() { if (!it) { try { it = (await report.need()).createReport(ctx); } catch (e) { ctx.say(e.message); return; } } it.open(); }, close() { if (it) it.close(); }, get shown() { return !!it && it.isOpen(); } };
 }

@@ -12,6 +12,9 @@ The cut in 3D, at any moment of the program. Each color is a tool.
 
 > **Experimental. It has never run a real machine.** Its programs were checked in a computer model only. They can be wrong, and can break
 > tools, parts, machines and people. **There is no warranty of any kind.** [Read this before you go near a real mill](#before-you-go-near-a-real-mill).
+>
+> This is a test version, 0.1.0-test.1: [what it can do, and what was never tried](CHANGELOG.md).
+> **Do you run a three-axis mill with LinuxCNC?** I'm looking for one or two people to cut [one small test plate](docs/first-cut.md).
 
 | | |
 |:---:|:---:|
@@ -21,7 +24,7 @@ The cut in 3D, at any moment of the program. Each color is a tool.
 | [<img src="docs/pictures/kinds.webp" alt="The page What kind of part?, with small pictures of a pipe flange, a manifold, a bearing housing, an axle hub, a brake disc and more, in groups">](docs/pictures/kinds.webp)<br>**28 kinds of usual parts,** from flanges, hubs and gears to boxes and bus bars. Choose the size: the rest comes out of tables. | [<img src="docs/pictures/ways.webp" alt="Three ways to make a part, with a drill for each hole, with the quickest cutting, or with one end mill, each with its tools and minutes">](docs/pictures/ways.webp)<br>**Ways to make it,** each with its tools, tool changes and minutes. |
 | [<img src="docs/pictures/one-plate.webp" alt="Four different parts side by side in one plate">](docs/pictures/one-plate.webp)<br>**Several parts from one plate,** cut with one program. | [<img src="docs/pictures/carved-text.webp" alt="A name plate with carved letters, held by clamps and still on its tabs">](docs/pictures/carved-text.webp)<br>**Carved letters.** Type your own words. The program goes round the clamps. |
 | [<img src="docs/pictures/drawing.webp" alt="A drawing with views, a section, sizes and a table of holes">](docs/pictures/drawing.webp)<br>**A drawing with its sizes,** worked out from the part, to print or save. | [<img src="docs/pictures/setup-sheet.webp" alt="A setup sheet with block, zero, time and a table of tools">](docs/pictures/setup-sheet.webp)<br>**The setup sheet:** block, zero, tools, and how far each has to stick out. |
-| [<img src="docs/pictures/examples.webp" alt="Small pictures of the examples in the library">](docs/pictures/examples.webp)<br>**67 examples** to open and change. | [<img src="docs/pictures/phone.webp" alt="Three phones: beginning a part, a part being cut, and its tools">](docs/pictures/phone.webp)<br>**On a phone** too. |
+| [<img src="docs/pictures/examples.webp" alt="Small pictures of the examples in the library">](docs/pictures/examples.webp)<br>**69 examples** to open and change. | [<img src="docs/pictures/phone.webp" alt="Three phones: beginning a part, a part being cut, and its tools">](docs/pictures/phone.webp)<br>**On a phone** too. |
 
 ConvoMill is for **three-axis mills that run [LinuxCNC](https://linuxcnc.org)**, for small shops, and for people who are not machinists. It runs in a web browser.
 
@@ -41,6 +44,11 @@ The assistant is not in this copy.
 To make or change a part, your browser fetches about 50 MB once (Python and a CAD library, from jsDelivr and PyPI, each file checked) and keeps it.
 On a computer with a quick line it does that by itself soon after you open the page, else when you need it.
 Some parts need 16 MB more.
+
+## Tell how it went
+
+In the page: menu at the top right, **Report a problem**. It shows what would be sent, and sends nothing by itself.
+Or write [a report on GitHub](https://github.com/clowrey/convomill/issues/new/choose): *I cut a part*, or *Something is wrong*. If a program could break a tool or a machine, say that first.
 
 ## What it can do
 
@@ -62,6 +70,7 @@ Some parts need 16 MB more.
 - **It plans** facing, pockets, bores, drilling, reaming, threads, chamfers, rounded edges, curved faces, T-slots, dovetails, engraving, V-carving, and the way round the part.
 - **One program for all sides,** with a stop at each turn. It works out how the part sits in the vise. Where no vise can hold it, it cuts soft jaws to
   the part's shape, or uses clamps and cuts the part free of a ring at the end. A thin sprocket, cover or washer is bolted down through its bore or its holes for its other side, on a plate that it draws for you.
+  Saved for another LinuxCNC it is a file for each side.
 - **Speeds and feeds** follow the material, the tool and your spindle. It works out how much metal each cutter has to take, and slows down where that is too much.
 - **Other ways to make it** stand beside its own: a drill for each hole or one end mill for all, fewer tool changes, other ways to hold it. Each with its minutes.
 - **Every cut can be changed:** another tool, speed or feed, or the cut left out.
@@ -107,6 +116,7 @@ Some parts need 16 MB more.
 | how it is started | [run.sh](run.sh) | [docs/running.md](docs/running.md) |
 | what LinuxCNC itself loads: subroutines, the practice machine, the tool change | [linuxcnc/](linuxcnc/) | `linuxcnc/practice-machine/practice-machine.ini` |
 | the examples | [examples/](examples/) | `examples/parts/heat_sink.py` |
+| the version number, and *Report a problem* | [VERSION](VERSION), [page/help/](page/help/) | `next_report.js`; the forms on GitHub in `.github/ISSUE_TEMPLATE/` |
 | the handbook | [page/help/](page/help/) | `handbook.html` |
 | what a part costs | [page/money/](page/money/) | `next_price.js`; usual prices in `planner/usual.js` |
 | the copy in the browser, convomill.pages.dev | [online-copy/](online-copy/) | `online-copy/build.py` |
@@ -124,7 +134,10 @@ Every folder says in its own README what each file is for. The tests stand in th
 ## Before you go near a real mill
 
 - **No program from ConvoMill has cut metal yet.** They were cut in computer models and run through LinuxCNC with a simulated machine. Nothing here says how a real one behaves.
+- **Cut the test plate first.** [The first cut](docs/first-cut.md): a small aluminum plate with three tools and light cuts, first in the air, then in something soft, then in metal, and a table of what to measure.
+- **The T numbers in a program are ConvoMill's own** until you bring in your own tool table. The saved file says so at its top, and stops where a tool's width is another one in your table.
 - **If you do it all the same:** take the newest version and make the program again with it. Simulate it, read the G-code, and run it well above the work with a hand on the E-stop.
+- **`TOOL_CHANGE_QUILL_UP` in your INI file** takes Z to machine 0 before each tool change. If that is the table on your mill, take the line out.
 - **Use an E-stop that doesn't depend on this software.** E-stop, limits and drive enables belong in hardware. Closing the page does not stop the machine.
 - **A real machine takes a password.** Nothing moves before one is set. The login is new and was never tried in a shop.
 - **It listens on this computer only,** unless you say otherwise, and speaks plain HTTP. Read [Security](docs/security.md) before you open it to a network, and never open it to the internet.
@@ -132,26 +145,38 @@ Every folder says in its own README what each file is for. The tests stand in th
 
 ## Run it yourself
 
-On Linux, or in WSL on Windows. You need only Python 3.10 or newer. Download this repository, and in its folder:
+**On a mill that already runs LinuxCNC you need not install anything:** make the part on [convomill.pages.dev](https://convomill.pages.dev), save its G-code and open it in your LinuxCNC.
+Bring your tool table in first, or the tool numbers are not yours: [A program for your own LinuxCNC](docs/your-own-linuxcnc.md).
+
+**The page on your own computer:** on Linux, or in WSL on Windows. It needs only Python 3.10 or newer, which Debian 12 and 13 and Ubuntu 24.04 have:
 
 ```sh
+cd ~
+wget -O convomill.tar.gz https://github.com/clowrey/convomill/archive/refs/heads/main.tar.gz
+mkdir -p convomill && tar xzf convomill.tar.gz -C convomill --strip-components=1
+cd convomill
 bash run.sh --demo --no-window     # then open http://127.0.0.1:8090/     Ctrl+C stops it
 ```
 
 That is a pretend machine. With LinuxCNC and a simulated mill, and what to tell it about your shop: [Running it](docs/running.md).
-Beside a LinuxCNC of your own, with the drives off: [Beside your own LinuxCNC](docs/beside-your-linuxcnc.md).
+
+**On the computer of your mill,** beside the LinuxCNC you have: [Beside your own LinuxCNC](docs/beside-your-linuxcnc.md). Begin with the drives off.
+It was tried on Debian 12 and 13 with LinuxCNC 2.9.10 and simulated mills, never on a real one.
 
 ## More to read
 
 | | |
 |---|---|
-| [Running it](docs/running.md) | the demo, a simulated LinuxCNC, your tools and spindle, where your work is, the assistant |
-| [Beside your own LinuxCNC](docs/beside-your-linuxcnc.md) | the lines for your INI, tool changes, what it writes on your computer |
+| [The first cut](docs/first-cut.md) | the plate to cut first on a real mill, how, and what to measure |
+| [A program for your own LinuxCNC](docs/your-own-linuxcnc.md) | from the website to your mill: tool numbers, lengths, zero, and what to check before Cycle Start |
+| [Running it](docs/running.md) | fetch it, the demo, a simulated LinuxCNC, what to do when it doesn't start, your tools and spindle, the assistant |
+| [Beside your own LinuxCNC](docs/beside-your-linuxcnc.md) | step by step on the mill's computer, the tool change, going back |
 | [Security](docs/security.md) | who may do what, passwords, networks |
 | [The console in detail](docs/console.md) | every page, how cuts are planned, drawings, the check |
 | [The translator](docs/translator.md) | `.dp` programs to G-code; which codes are guesses |
 | [The event format](docs/conversational-events.md) and [the subroutines](docs/subroutines.md) | what stands in a `.dp` program, and what LinuxCNC runs for it |
 | [The simulator engine](docs/gcode-engine.md) | the G-code interpreter in JavaScript |
+| [What is new](CHANGELOG.md) | each version: what it can do, what was never tried on metal, known limits |
 | [Changing the code](CONTRIBUTING.md) | how it is laid out, the tests, the offline page, the rules |
 
 ## Licence

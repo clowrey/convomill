@@ -9,7 +9,7 @@ import { cleanCam, planPart, writeProgram } from './part_program.js';
 import { parseToolCommentProfile } from './tools/tool_comment.js';
 import { specialOf, specialIn, soonestOf } from './tools/part_special.js';
 import { levelOf, fetchOf, NO_NUMBER, numbersFor, renumber, withNumbers, loadOf, tooMany } from './other-ways/part_cost.js';
-import { shortlist, allAtHand, choicesOf, optionsOf } from './tools/part_shortlist.js';
+import { likeThese, shortlist, allAtHand, choicesOf, optionsOf } from './tools/part_shortlist.js';
 import { tooLong, reachOf } from './several-parts/part_copies.js';
 import { holdBlock, movedSaid, clampOn } from './holding/part_clamps.js';
 import { planMoved, firstPlaces } from './holding/part_moved.js';
@@ -103,6 +103,9 @@ function makeOne(part, o, say) {
   if (o.piece) o = { ...o, piece: freshPart(o.piece) };
   // (with cutters that are quick at one thing only it is planned without them too, and the program is the one that is done soonest)
   if (!part.nest && !o.timed && ((o.tools || []).some(specialOf) || (o.out === 'dp' && o.fast !== false))) return soonestOf((without, tell) => makeOne(part, { ...o, without, timed: true }, tell), say);
+  // (a program for a mill that nobody knows is meant for a few usual tools: here they may have other numbers)
+  const meant = o.gentle && Array.isArray(o.gentle.tools) && o.gentle.tools.length && !(o.job || {}).first ? likeThese(o.gentle.tools, o.tools || []) : null;
+  if (meant && meant.job) o = { ...o, job: meant.job };
   const named = toolsFor(o);
   if (o.job && o.job.only) o = { ...o, partial: true };
   if (part.nest) return makeNest(part, o, say, named);
@@ -124,6 +127,7 @@ function makeOne(part, o, say) {
   const tight = tightOf(part);
   if (tight) Object.assign(cam, { tight: true, fits: tight.fits });
   const out = { ok: false, program: '', kind: cam.out, setup: setup ? setup.name : o.setup, errors: [], warnings: [], tools: [], cuts: [] };
+  if (meant && !meant.job) out.warnings.push(`It is meant for ${meant.lacks.map(([d, use]) => `${use === 'spot' ? 'a 90° spot drill' : `${use === 'drill' ? 'a drill' : 'an end mill'} of ${part.units === 'mm' ? `${+(d * 25.4).toFixed(2)} mm` : `${+d.toFixed(4)} in`}`}`).join(' and ')}, which ${meant.lacks.length > 1 ? 'are' : 'is'} not in the tool table: other tools are taken`);
   if (!setup || (said && said.error)) { out.errors.push(setup ? said.error : `The part has no setup called ${o.setup}`); return out; }
   const placed = { bounds: boundsIn(part, setup) };
   const block = o.block ? { ...o.block, estimated: false } : null;

@@ -40,6 +40,7 @@ With names after it only those: `check_all.mjs /tmp/parts brake_disc spur_gear`.
 
 | | |
 |---|---|
+| [try_install.sh](try_install.sh)<br>[try_install.py](try_install.py) | does it start on a clean Debian 12, Debian 13 and Ubuntu 24.04, with the commands of the docs, beside LinuxCNC as linuxcnc.org installs it? Needs Docker |
 | [privacy_check.py](privacy_check.py) | is anything private in the files? |
 | [make_sign_fonts.mjs](make_sign_fonts.mjs) | makes the letters for carving out of font files |
 | [first_lines.mjs](first_lines.mjs) | which file doesn't say what it is for? |

@@ -4,6 +4,7 @@ import { usual } from '../../planner/usual.js';
 import { KINDS } from '../../planner/holding/vise_body.js';
 import { typedLength, clock } from '../../planner/read-program/next_steps.js';
 import { cleanVise, fitsBlock, TIPS } from '../../planner/holding/part_hold.js';
+import { rawLies } from '../../planner/holding/block_words.js';
 
 const lower = (s) => String(s || '').charAt(0).toLowerCase() + String(s || '').slice(1);
 const many = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
@@ -16,9 +17,14 @@ export function toMake(whole) {
   const own = whole.holdings.filter((h) => h.ok && !h.fixture && !h.how.cut && h.how.kind === 'soft'), plate = whole.holdings.find((h) => h.ok && h.how.bolt), why = own.length === 1 && own[0].how.no ? `: ${own[0].how.no}` : '';
   return own.length ? `. Holding${own.length > 1 ? 's' : ''} ${own.map((h) => h.n).join(' and ')} need${own.length > 1 ? '' : 's'} soft jaws with the part's own shape, which this program does not cut${why}` : plate ? `. Holding ${plate.n} needs a plate of its own, with a pad${plate.how.bolt.finds.some((f) => f.by === 'spigot') ? ', a spigot' : ''} and threads: Make this plate is under 2 Cuts` : '';
 }
-/** the zero of a holding in words: what sets it */
-export function zeroWords(h) {
+/** The zero of a holding in words: what sets it. files: {mm}: the program goes to another LinuxCNC as a file for each side (take_along.js), all of them from G54, which is set anew for each. The words are those of that file */
+export function zeroWords(h, files = null) {
   if (!h.zero || h.n < 2) return '';
+  if (files) {
+    if (h.how.cut) return 'G54, left as it was for the jaws: they were cut from there.';
+    const n = (v) => String(+(v * (files.mm ? 25.4 : 1)).toFixed(files.mm ? 2 : 3) || 0), { add } = h.zero;
+    return `G54, set anew for this file.${h.zero.where ? ` It is ${h.zero.where}.` : ''} ${rawLies(h, n).join('. ')}.${add && h.zero.from === 'G54' ? ` Only if vise and stop have not moved: it is at X${n(add[0])} Y${n(add[1])} Z${n(add[2])} from the first side's zero.` : ''}`;
+  }
   if (h.how.cut) return `Its zero, ${h.zero.wcs}, is that of the jaws: nothing has to be found.`;
   if (h.fixture) return h.zero.add ? `Their zero, ${h.zero.wcs}, follows from the stop and the bed of the vise, and that is good enough: the shape is cut where the zero is.` : `Their zero, ${h.zero.wcs}, has to be set there, on the bars: to 1/32 in is good enough.`;
   if (!h.zero.add) return `Its zero, ${h.zero.wcs}, has to be found there: with the probe or by hand.${h.zero.where ? ` It is ${h.zero.where}.` : ''}`;
@@ -30,7 +36,7 @@ export function zeroWords(h) {
 /**
  * The headings of the list of cuts, and the ways to hold it over it.
  * ctx: {el, whole(): what is kept with the program (keptWhole()), or null, hold(): what somebody has chosen, {way, without} (cleanHold() in part.js), or null, make(hold): the program again, held like that, busy(), go(k): the view shows
- *       that holding's beginning, minutes(m): as they are said on the page, takes(n): what holding n of the loaded program takes on the time line, or all of it, 0: not known, doubted(): the check of the cut itself says otherwise (that stands over the list), vise(): the shop's, or null: nobody has said, tellVise(): where to say it, runs(): may somebody change it here,
+ *       that holding's beginning, minutes(m): as they are said on the page, takes(n): what holding n of the loaded program takes on the time line, or all of it, 0: not known, doubted(): the check of the cut itself says otherwise (that stands over the list), vise(): the shop's, or null: nobody has said, tellVise(): where to say it, runs(): may somebody change it here, files(): zeroWords()'s, for a program that is taken along as files, or null,
  *       jaws(h): soft jaws for that holding are made}
  */
 export function createHolds(box, ctx) {
@@ -69,7 +75,7 @@ export function createHolds(box, ctx) {
     head.append(el('b', '', titleOf(h)), el('span', 'time', h.ok ? `${clock(takes(h.n) || h.minutes)}${h.times > 1 ? ` × ${h.times}` : ''}` : ''));
     head.title = 'Shows the piece as it goes in for this';
     head.onclick = () => ctx.go(h.n - 1);
-    d.append(head, el('p', 'dim', [h.how.kind === 'vise' ? h.how.words.replace(/^In the vise, /, '').replace(/^./, (c) => c.toUpperCase()) : h.how.words, ...(h.how.notes || []), h.how.along || '', h.how.tips ? TIPS : '', h.needs || h.how.needs ? `Get ready ${h.needs || h.how.needs}` : '', zeroWords(h).replace(/\.$/, '')].filter(Boolean).join('. ') + '.'));
+    d.append(head, el('p', 'dim', [h.how.kind === 'vise' ? h.how.words.replace(/^In the vise, /, '').replace(/^./, (c) => c.toUpperCase()) : h.how.words, ...(h.how.notes || []), h.how.along || '', h.how.tips ? TIPS : '', h.needs || h.how.needs ? `Get ready ${h.needs || h.how.needs}` : '', zeroWords(h, ctx.files ? ctx.files() : null).replace(/\.$/, '')].filter(Boolean).join('. ') + '.'));
     if (!h.ok) d.append(el('p', 'verdict bad', `Not made: ${h.errors[0] || 'nothing here cuts it'}`));
     // (jaws with its own shape: that shape is there once the side below has been cut)
     if (h.ok && h.how.kind === 'soft' && !h.how.cut && ctx.jaws && ctx.runs() && w.holdings.slice(0, n - 1).some((q) => q.ok && q.face[1] === h.face[1])) d.append(button('quiet', 'Make the soft jaws', () => ctx.jaws(h), 'A program beside this one, for aluminum jaws with the part\'s own shape in them'));
@@ -206,12 +212,12 @@ export function viseSteps(whole, ctx) {
 }
 
 // ------------------------------------------------------------------ the setup sheet
-/** One page for each holding: [{title, facts: [[name, text]], picture, says, cuts: [text]}]. o: {whole, picture(k), photos(n): of holding n for the sheet, cuts: the list of cuts as it is kept, name(tool), len(v), sentence(title), size(box), takes(n): minutes of holding n on the time line, or 0} */
-export function pagesOf({ whole, stations, picture, photos = () => [], cuts, name, sentence, size, takes = () => 0 }) {
+/** One page for each holding: [{title, facts: [[name, text]], picture, says, cuts: [text]}]. o: {whole, picture(k), photos(n): of holding n for the sheet, cuts: the list of cuts as it is kept, name(tool), len(v), sentence(title), size(box), takes(n): minutes of holding n on the time line, or 0, files: zeroWords()'s, mind(n): what else there is to see to when holding n is clamped, or ''} */
+export function pagesOf({ whole, stations, picture, photos = () => [], cuts, name, sentence, size, takes = () => 0, files = null, mind = () => '' }) {
   return whole.holdings.filter((h) => h.ok).map((h) => {
     const k = stations.findIndex((s) => s.h === h || s.h.n === h.n), mine = cuts.filter((c) => c.holding === h.n && !c.skip);
     return { title: titleOf(h), says: h.say || '', picture: k >= 0 ? picture(k) : '', photos: photos(h.n), cuts: mine.map((c) => `${c.n > 1 ? `${c.n} × ` : ''}${sentence(c.title)}${c.tool ? `, T${c.tool} ${name(c.tool)}` : ''}`),
-      facts: [['Held', h.how.words], h.needs || h.how.needs ? ['Get ready', h.needs || h.how.needs] : null, h.fixture ? null : ['Goes in', size(h.size ? { min: [0, 0, 0], max: h.size } : h.box)], ['Zero', h.n < 2 ? h.zero.wcs : zeroWords(h)], ['Tools', h.tools.map((t) => `T${t}`).join(', ')], ['Time', `${clock(takes(h.n) || h.minutes)}${h.times > 1 ? ` for each of ${h.times} parts` : ''}`]].filter((q) => q && q[1]) };
+      facts: [['Held', [h.how.words, mind(h.n)].filter(Boolean).join('. ')], h.needs || h.how.needs ? ['Get ready', h.needs || h.how.needs] : null, h.fixture ? null : ['Goes in', size(h.size ? { min: [0, 0, 0], max: h.size } : h.box)], ['Zero', h.n < 2 ? h.zero.wcs : zeroWords(h, files)], ['Tools', h.tools.map((t) => `T${t}`).join(', ')], ['Time', `${clock(takes(h.n) || h.minutes)}${h.times > 1 ? ` for each of ${h.times} parts` : ''}`]].filter((q) => q && q[1]) };
   });
 }
 // ------------------------------------------------------------------ which lines of the program are which cut's

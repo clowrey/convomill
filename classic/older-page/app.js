@@ -362,6 +362,8 @@ $('listing').addEventListener('mouseover', (e) => {
   }
 });
 $('listing').addEventListener('mouseleave', restoreHighlight);
+// (this page saves no file: what is copied here has none of the checks that a saved one has, page/program/take_along.js)
+$('listing').addEventListener('copy', () => toast('Copied text lacks the safety stops of a file saved on the new page', 'warn'));
 $('gc-list').addEventListener('mouseover', (e) => {
   const row = e.target.closest('div[data-line]');
   if (row && previewing === null && program) {

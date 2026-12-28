@@ -227,7 +227,7 @@ def _n(v: float) -> str:
     return f"{v:.4f}".rstrip("0").rstrip(".") if abs(v) >= 5e-5 else "0"
 
 
-def rest_of(gcode: str, line: int, at=None, lift: float | None = None, *, only_why: bool = False) -> tuple[str | None, str]:
+def rest_of(gcode: str, line: int, at=None, lift: float | None = None, *, only_why: bool = False, longest: int = 0) -> tuple[str | None, str]:
     """(the program from the tool change on this line, '') or (None, why not).
 
     What comes before is left out, and every line keeps its number. Settings made before the change stay
@@ -235,6 +235,7 @@ def rest_of(gcode: str, line: int, at=None, lift: float | None = None, *, only_w
     left it, touching the part or down in a cut, so it first goes up to `lift` (when it is lower), then over
     `at`, where the whole program stands at this change, and down to it: from there on both do the same.
     at (x, y, z) and lift are in inches in the program's coordinates. only_why: '' instead of the program.
+    longest: the length offset that counts on that way, where the tool that is still in the spindle is longer than the one that comes in: with the other's length its tip would go into the part.
 
     Where the machine waits just before the change (M0), somebody has turned the part or put another one in, and the work offset may be another one: then it only
     goes up, and the program itself finds its way from there.
@@ -300,7 +301,7 @@ def rest_of(gcode: str, line: int, at=None, lift: float | None = None, *, only_w
         x, y, z = (float(v) * k for v in at)
         up = _n(max(z, float(lift) * k if lift is not None else z))
         # the change line sets the length too, but only after these moves
-        keep += [f"G43 H{here['h']}" if here["h"] else "G49", "G90 G94", f"G0 Z[[#5422 + {up} + ABS[#5422 - {up}]] / 2]", *([] if waited else [f"G0 X{_n(x)} Y{_n(y)}", f"G0 Z{_n(z)}"])]
+        keep += [f"G43 H{longest or here['h']}" if here["h"] else "G49", "G90 G94", f"G0 Z[[#5422 + {up} + ABS[#5422 - {up}]] / 2]", *([] if waited else [f"G0 X{_n(x)} Y{_n(y)}", f"G0 Z{_n(z)}"])]
     if last:                          # after the settings: G94 makes LinuxCNC forget the feed
         keep.append(" ".join(last[k] for k in sorted(last)))
     if len(keep) > line - 1:

@@ -28,7 +28,7 @@ class InTravel(unittest.TestCase):
     def said(self, line=0, metric=False):
         segs = parse_gcode_segments(CODE)
         app = Box(backend=Box(ini_path=self.ini, ini_is_metric=metric, program_info=lambda: {"gcode": CODE, "segments": segs}), _read_wcs_table=lambda _st: self.zeros, _table_z=lambda: self.length,
-                  _lengths_state=lambda _st, _i: {"known": self.known}, turns=Box(found=lambda _i: self.holdings, _own=lambda h: [h["wcs"]], _by=lambda z: self.by.get(z, "")))
+                  _lengths_state=lambda _st, _i: {"known": self.known}, turns=Box(found=lambda _i: self.holdings, _own=lambda h: [h["wcs"]], _by=lambda z: self.by.get(z, ""), unknown=lambda: {int(h["wcs"][1:]) - 53 for h in self.holdings if h["stop"] and not self.by.get(h["wcs"])}))
         return outside(app, self.st, line)
 
     def test_where_it_goes(self):

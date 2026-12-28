@@ -217,11 +217,12 @@ test('no box of the sections is still pulled up over the one before it, as the o
   assert.deepEqual(up.filter((id) => !back.includes(id)), []);
 });
 
-test('at the foot of the menu: what this is, its source code and where to say what went wrong', () => {
+test('at the foot of the menu: what this is, which version and its source code; above it where to say what went wrong', () => {
   const html = fs.readFileSync(new URL('../../page/page.html', import.meta.url), 'utf8'), about = html.slice(html.indexOf('<details id="about">'), html.indexOf('</details>', html.indexOf('<details id="about">')));
   assert.ok(html.indexOf('id="menu"') < html.indexOf('id="about"') && html.indexOf('id="about"') < html.indexOf('id="main"'));
   const links = [...about.matchAll(/<a href="([^"]+)"([^>]*)>/g)];
-  assert.deepEqual(links.map((l) => l[1]), ['https://github.com/clowrey/convomill', 'https://github.com/clowrey/convomill/issues', 'https://convomill.pages.dev']);
+  assert.deepEqual(links.map((l) => l[1]), ['https://github.com/clowrey/convomill', 'https://convomill.pages.dev']);
+  assert.ok(html.indexOf('id="menu"') < html.indexOf('id="b-report"') && html.indexOf('id="b-report"') < html.indexOf('id="about"') && about.includes('id="about-version"'));
   for (const l of links) assert.match(l[2], /target="_blank" rel="noopener noreferrer"/);          // (the page with a part that is not made yet stays open)
   assert.match(about, /never run a real machine/);
 });

@@ -34,7 +34,7 @@ export function partsOf({ tools: t, first, unit, probe, setter }) {
   const touch = [probe && probe.tool ? `a touch probe, T${probe.tool}` : '', setter && setter.kind ? (setter.kind === 'fixed' ? 'a tool setter on the table' : 'a loose plate for tool lengths') : ''].filter(Boolean).join(' and ');
   return [
     { id: 'change', name: 'Tool changes', said: said.has('change') || count > 0, words: count ? `A changer with ${count} places, ${minutes(change)} a change` : change < 0.5 ? `A changer, ${minutes(change)} a change` : `By hand, about ${minutes(change)} each` },
-    { id: 'spindle', name: 'Spindle', said: !!t.spindle, words: `${sp.hp} hp, all of it from ${sp.full} rpm on, ${(t.spindle || {}).top || t.max_rpm || FALLBACK_RPM} rpm at most` },
+    { id: 'spindle', name: 'Spindle', said: !!t.spindle && !t.spindle.assumed, words: `${sp.hp} hp, all of it from ${sp.full} rpm on, ${(t.spindle || {}).top || t.max_rpm || FALLBACK_RPM} rpm at most` },
     { id: 'cuts', name: 'How sound it is', said: said.has('force') || said.has('against'), words: `${m.force < 1 ? 'Light or worn: it cuts gently' : m.force > 1 ? 'Stout: it cuts hard' : 'Sound: it cuts as usual'}${m.against ? ', and its screws have play' : ''}` },
     { id: 'vise', name: 'Vise', said: !!m.vise, words: m.vise ? `${viseWords(m.vise, mm).replace(/^a/, 'A')}, opens ${saidLength(m.vise.open, mm)} ${mm ? 'mm' : 'in'}` : 'An ordinary 6 in one, stop on the left, the back jaw stands still' },
     { id: 'tools', name: 'Tools', said: have.has('tools'), words: `${inShop} of the ${t.tools.length} in the tool table` },
@@ -47,7 +47,7 @@ export function partsOf({ tools: t, first, unit, probe, setter }) {
 export const isNew = (t, shop) => !!t && Array.isArray(t.said) && !!shop && !shop.first && !t.said.length && !t.levels && !((t.places || {}).count > 0) && !((t.library || {}).count > 0);
 /** what LinuxCNC says of the machine, so that nobody is asked: travel: [x, y, z] in inches, or null */
 export function machineSays(t, travel) {
-  const mm = t.units === 'mm', k = mm ? 25.4 : 1, m = t.machine || {}, parts = [travel ? `it travels ${travel.map((v) => +(v * k).toFixed(mm ? 0 : 1)).join(' \u00d7 ')} ${mm ? 'mm' : 'in'}` : '', m.rapid ? `moves up to ${Math.round(m.rapid * k)} ${mm ? 'mm' : 'in'} a minute` : '', t.max_rpm ? `turns ${t.max_rpm} rpm at most` : ''].filter(Boolean);
+  const mm = t.units === 'mm', k = mm ? 25.4 : 1, m = t.machine || {}, parts = [travel ? `it travels ${travel.map((v) => +(v * k).toFixed(mm ? 0 : 1)).join(' \u00d7 ')} ${mm ? 'mm' : 'in'}` : '', m.rapid ? `moves up to ${Math.round(m.rapid * k)} ${mm ? 'mm' : 'in'} a minute` : '', t.max_rpm && !(t.spindle || {}).top ? `turns ${t.max_rpm} rpm at most` : ''].filter(Boolean);
   return parts.length ? `Known from LinuxCNC: ${parts.join(', ')}.` : '';
 }
 
@@ -88,7 +88,7 @@ export function createFirst(box, offer, ctx) {
     },
     spindle: {
       ask: 'How strong is the spindle, and how fast does it turn?', without: `${SPINDLE.hp} hp, and ${FALLBACK_RPM} rpm at most`,
-      fill: (t) => { const s = t.spindle || {}; return { hp: s.hp ? String(s.hp) : '', top: s.top || t.max_rpm ? String(s.top || t.max_rpm) : '', full: s.full ? String(s.full) : '', low: s.low ? String(s.low) : '' }; },
+      fill: (t) => { const s = t.spindle || {}; return { hp: s.hp && !s.assumed ? String(s.hp) : '', top: s.top || t.max_rpm ? String(s.top || t.max_rpm) : '', full: s.full ? String(s.full) : '', low: s.low ? String(s.low) : '' }; },
       draw: () => [row('Motor, hp', input('hp', String(SPINDLE.hp), 'Horsepower of the motor')), row('Top speed, rpm', input('top', String(FALLBACK_RPM), 'Top speed')), row('Full power from, rpm', input('full', String(SPINDLE.full), 'Full power from this speed on')), p('The plate on the motor says the first. If you don\'t know the last one, leave it: 1500 is usual.')],
       async keep() {
         const hp = number(form.hp || SPINDLE.hp), full = number(form.full || SPINDLE.full), top = form.top.trim() ? number(form.top) : 0;

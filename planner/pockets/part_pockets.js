@@ -1200,7 +1200,8 @@ export function wallPath(p, o) {
   if (o.rest) { if (go.pos) go.up(o.clear); return moves; }
 
   const f = fence(p, R, R);
-  const found = rings(p, f, R), walls = found.map((l) => turned(l, o)), side = openSide(o);
+  // (a way that only follows the open side, as round a step that goes all round the part, has no wall beside it: nothing to cut to size there)
+  const found = rings(p, f, R), beside = p.open && !p.outline ? found.filter((l) => l.some((e) => [0, 0.25, 0.5, 0.75, 1].some((t) => distance(p.walls, ...at(e, t), R + 1) < R + 3e-3))) : found, walls = (beside.length ? beside : found).map((l) => turned(l, o)), side = openSide(o);
   if (!walls.length) throw new Error('the cutter does not fit in it');
   if (!p.outline) setReached(p, R, found);
   const room = roomIn(p, f), free = (x, y) => room(x, y) >= R - 1e-6 && !f.blocked(x, y) && (!o.within || o.within(x, y));

@@ -172,8 +172,7 @@ class OutputContractTests(unittest.TestCase):
     def test_first_line_preamble_and_m2(self):
         res = tr("N1(0)X1.Y2.$\n", name="PART.DP")
         lines = res.gcode.splitlines()
-        self.assertEqual(lines[0], "(ConvoMill program PART.DP, translated by convomill "
-                                   "0.1.0)")
+        self.assertEqual(lines[0], "(ConvoMill program PART.DP, translated to G-code)")
         self.assertIn(PREAMBLE, lines)
         self.assertEqual(lines[-1], "M2")
         self.assertTrue(res.gcode.endswith("\n"))

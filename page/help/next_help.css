@@ -8,3 +8,10 @@
 #word-says button { flex: none; min-height: 40px; }
 /* (on a phone the bar over the tools has no room for it: the one behind the dots opens the handbook) */
 @media (max-width: 760px) { #help { left: 0; width: auto !important; border-left: 0; border-bottom: 0; } .bar > .help { display: none; } }
+/* "Report a problem", in the handbook's place (next_report.js) */
+#report { position: absolute; z-index: 6; top: 0; bottom: 0; right: 0; width: min(480px, calc(100% - var(--pw) - 7px)); display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-right: 0; } .noside #report { width: min(480px, 100%); } #report[hidden] { display: none; }
+#report .bar { padding: 2px 8px 2px 16px; border-bottom: 1px solid var(--line); } #report h2 { margin: 0; font-size: 17px; } #report .scroll { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 12px; padding: 14px 16px 20px; } #report p { margin: 0; font-size: 14px; }
+#report label { display: grid; gap: 5px; } #report textarea { width: 100%; resize: vertical; } #report .mono { font-family: var(--mono, monospace); font-size: 13px; } #report .told:empty { display: none; } #report .told { color: var(--sel); }
+.report-row { display: flex; flex-wrap: wrap; gap: 8px; } .report-row > * { min-height: 46px; } .report-row .go { flex: 1 1 220px; display: grid; place-items: center; padding: 0 16px; background: var(--text); color: #17181a; border-radius: 8px; font-weight: 600; text-decoration: none; }
+.report-part { display: grid; gap: 8px; justify-items: start; padding-top: 12px; border-top: 1px solid var(--line); } #report .other { padding: 10px 0; color: var(--text); text-underline-offset: 3px; }
+@media (max-width: 760px) { #report { left: 0; width: auto; border-left: 0; border-bottom: 0; } #report .mono { font-size: 16px; } }

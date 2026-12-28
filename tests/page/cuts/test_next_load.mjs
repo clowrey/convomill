@@ -59,6 +59,7 @@ test('on the page: reckoned once, told to the view and the list; the button turn
   assert.deepEqual(told.at(-1), [true, true]); assert.equal(changed, 1); assert.equal(at('band').hidden, false);
   assert.match(at('scale').textContent, /in the airlightworkingat its limittoo much.*The block is guessed from the moves, reckoned as if it were aluminum/);
   assert.deepEqual(load.says([13]), { text: 'Hardly any of it in the air. Hardest: too much', colour: LOAD_COLOURS[TOO_MUCH] }); assert.equal(load.says([99]), null);
+  assert.deepEqual(load.tooMuch().map((q) => [q.tool, q.load.toFixed(0), q.line]), [[1, '2', 13]], 'which cutter works too hard, and where, for the first page');
   assert.equal(pick({ i: 3, t: 0.05 }), true); assert.match(at('scale').textContent, /Too much: 2 times what it stands.*T1 1\/2 end mill, Slot/); assert.equal(pick(null), false);
   // (a mouse has only to point: what it presses is for the part)
   const press = (pointerType) => { const e = new Event('pointerdown'); e.pointerType = pointerType; at('view').dispatchEvent(e); };

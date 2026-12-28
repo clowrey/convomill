@@ -260,7 +260,12 @@ class Bench:
 
     def start(self, air=None, **q):
         v = {"prog_version": self.state()["prog_version"], "tools": True, "from": 0, **q}
-        return self.cmd("cycle_start", v if air is None else {**v, "air": air})
+        r = self.cmd("cycle_start", v if air is None else {**v, "air": air})
+        if r["message"].endswith("Press again to start"):           # (what only who stands there can know: before_run.py)
+            time.sleep(1.1)
+            v["prog_version"] = self.state()["prog_version"]
+            r = self.cmd("cycle_start", v if air is None else {**v, "air": air})
+        return r
 
     def through(self, seconds=400):
         """a run to its end, every tool put in when it is asked for"""

@@ -293,7 +293,8 @@ class AirRun:
         up = lambda v, inch, m: math.ceil(v * (25.4 / m if mm else 1 / inch) - 1e-6) * (m / 25.4 if mm else inch)  # noqa: E731
         k, deep = self._k(), max(0.0, high - s["low"])
         limit = float(read_axis_limits(getattr(self.app.backend, "ini_path", None)).get("Z", (-15.0, 15.0))[1]) / k
-        room = min(limit - SPARE - self._offsets(st, s, wcs, h) - z for wcs, h, z in s["spans"])
+        later = self.app.turns.unknown()            # (a holding whose zero is found only at its turn: the run ends there)
+        room = min((limit - SPARE - self._offsets(st, s, wcs, h) - z for wcs, h, z in s["spans"] if wcs not in later), default=0.0)
         for i, z, wcs, h in s["places"]:
             if z is None or z - self._offsets(st, s, wcs, h) < high + LEAST:
                 return {"why": f"This program can't run in the air: line {i} goes to a place on the machine (G53), which would not be higher and is not above the block"}
@@ -354,7 +355,8 @@ class AirRun:
         """Up by the same height, so that the way to the program's first place is higher too; not when it is above all of the raised program."""
         s, z = self._known(self.app.backend.program_info(), 0), float(st.pos_mach[2])
         limit = float(read_axis_limits(getattr(self.app.backend, "ini_path", None)).get("Z", (-15.0, 15.0))[1])
-        highest = max(self._offsets(st, s, wcs, h) + top + self.h for wcs, h, top in s["spans"]) * k
+        later = self.app.turns.unknown()
+        highest = max((self._offsets(st, s, wcs, h) + top + self.h for wcs, h, top in s["spans"] if wcs not in later), default=0.0) * k
         self._to = z if z >= highest else min(z + self.h * k, limit - SPARE / 2 * k)
         if self._to - z < 0.001 * k:
             return None
