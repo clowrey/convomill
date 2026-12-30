@@ -283,7 +283,7 @@ changed there as well. The same test keeps the pages short, and finds links that
 
 - **The version** stands in one place, the file `VERSION` at the top (`server/app_version.py`). The page has it in its head: the service writes it there when it sends the page, and
   `online-copy/build.py` when it builds the online copy. It stands under *About ConvoMill* in the menu, and in the line that the service prints when it starts.
-- **In a G-code file** it is a comment under the program's name, `(CONVOMILL 0.1.0-test.2)`. It is written when a program is saved into the program folder, or from the page as a file, and
+- **In a G-code file** it is a comment under the program's name, `(CONVOMILL 0.1.0-test.3)`. It is written when a program is saved into the program folder, or from the page as a file, and
   not by the planner. A file that has one keeps it. It counts for nothing: a program that is the same but for that line is the same (`program_mark()`), and it is no step in the list of cuts.
 - **Report a problem** in the menu (`page/help/next_report.js`) opens beside the panel. It shows what would go along: version, browser, online copy or own computer, the part's name and the
   comments its program begins with, without paths, addresses and prices. All of it can be changed. *Copy* copies it; *Open a report on GitHub* opens GitHub's form (`.github/ISSUE_TEMPLATE/wrong.yml`)

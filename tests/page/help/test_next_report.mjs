@@ -22,7 +22,7 @@ test('the beginning of the program: its comments, and no more than a dozen', () 
 });
 test('no path, address or price goes with it, and sizes stay', () => {
   for (const q of ['C:\\Users\\sam\\part.step', '/home/sam/parts/a.ngc', '~/mill/a.ngc', '\\\\nas\\parts\\a.step', 'https://shop.example/x?y', 'sam@shop.example', '192.168.4.20:8090', 'mill.local', '$45.50', '12 EUR', '45 €']) assert.equal(cleaned(`(FROM ${q})`), '(FROM ...)', q);          // privacy: ok
-  for (const q of ['(T8 0.5 1/2 END MILL, 1/4-20 TAP)', '(X-0.125 Y-0.125, 3/8 IN)', '(TOP AND/OR BOTTOM)', 'ConvoMill 0.1.0-test.2', '(T145 0.2362 CARBIDE 6 MM END MILL)']) assert.equal(cleaned(q), q);
+  for (const q of ['(T8 0.5 1/2 END MILL, 1/4-20 TAP)', '(X-0.125 Y-0.125, 3/8 IN)', '(TOP AND/OR BOTTOM)', 'ConvoMill 0.1.0-test.3', '(T145 0.2362 CARBIDE 6 MM END MILL)']) assert.equal(cleaned(q), q);
 });
 test('what is said of it', () => {
   assert.equal(aboutIt({ version: '1.2.3', where: 'online', agent: 'Firefox/140.0 Windows', name: 'HEAT_SINK.ngc', kind: 'G-code', gcode: GCODE }),

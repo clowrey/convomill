@@ -2,6 +2,16 @@
 
 The number of a version stands in the menu under *About ConvoMill*, and near the top of each G-code file that is saved.
 
+## 0.1.0-test.3
+
+Mostly the 3D view. The programs are the same.
+
+- **The end:** after the last cut the vise or the clamps go, the part turns over once if it was cut from several sides, and rests as the finished part. Several parts out of one plate lie side by side.
+- **Tool path** stays on over the finished part, too: the cuts of all sides, each where it ran.
+- Dragging along the time line no longer stops at a turn, and a project opens without a jump.
+- After a run on the machine that was stopped early, the view shows the piece as far as it was cut. Before, it showed all of it cut.
+- The setup sheet shows how the first side is held, wherever the time line stands.
+
 ## 0.1.0-test.2
 
 Only the page is another, the programs are the same.
