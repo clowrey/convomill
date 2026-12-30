@@ -180,7 +180,7 @@ export function ownFields(el, { form, s, seen, cell, again }) {
     const on = seen.j === j, b = button(el, '', () => { seen.j = on ? -1 : j; again(); }, 'bd-head'), pic = el('span', 'bd-sign'), words = el('span', 'bd-what'), title = el('b');
     pic.innerHTML = SIGNS[toolFor(q)];
     words.append(title);
-    b.append(pic, words, el('i', '', on ? '\u25be' : '\u25b8'));
+    b.append(pic, words, el('i', on ? 'chev open' : 'chev'));
     b.setAttribute('aria-expanded', String(on));
     heads.push(title);
     box.append(b);

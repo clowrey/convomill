@@ -1,4 +1,4 @@
-# Lid for the case electronics_box: a lip, sunk screws, openings for a plug and a cable.
+# Lid for the electronics box: a lip, sunk screws, openings for a plug and a cable.
 # block: 0.125 0.05 0.3 aluminum
 # sides
 # gcode

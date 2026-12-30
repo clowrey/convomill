@@ -54,7 +54,7 @@ export function bandOf(dots, line, show, found, rapid) {
  *  known of its part is here, waits(): is something worked out that comes first, view: the element with the 3D view, toolName(n), cutOf(line): a cut's name or '', len(v), feed(v), changed(): the list has something new to say, stock(): the cut is shown, not the part} */
 export function createLoad({ scale, band, button }, ctx) {
   const { el, stage } = ctx;
-  let of = '', at = null, found = null, on = ctx.keep.get('load', '') === '1', busy = false, failed = false, sums = new Map(), place = null, held = false, no = 0, timer = 0, rows = null, now = -1, lines = null;
+  let of = '', at = null, found = null, on = ctx.keep.get('load', '') === '1', busy = false, failed = false, sums = new Map(), place = null, held = false, no = 0, timer = 0, rows = null, now = -1, lines = null, shows = false;
   const segs = () => ((at || {}).result || {}).segments || [], pause = () => new Promise((go) => { setTimeout(go, 0); });
   const key = (p, q) => JSON.stringify([p.title, p.version, p.workpiece && [p.workpiece.min, p.workpiece.max], stage.stations.map((s) => [s.from, s.to]), !!q.before, q.tools.map((t) => [t.tool, t.diameter, t.comment]), q.material, q.spindle, q.maxRpm, q.force]);
 
@@ -84,12 +84,15 @@ export function createLoad({ scale, band, button }, ctx) {
     tell();
   }
   function drop() { if (!at) return; no += 1; of = ''; at = found = null; busy = failed = false; sums = new Map(); lines = null; place = null; tell(); }
-  function tell() { stage.setLoad(found, on); render(); me.band(); ctx.changed(); }
+  function tell() { stage.setLoad(found, on); render(); me.band();
+      if (found) ctx.changed(); }
 
   /** the scale, and what it says of a place */
   function render() {
     const seen = on && stage.showing === 'stock';          // (Part and Compare have colours of their own)
     button.classList.toggle('on', seen); button.setAttribute('aria-pressed', seen);
+    // (the band and the words in the list come and go with it)
+    if (seen !== shows) { shows = seen; me.band(); if (found) ctx.changed(); }
     scale.hidden = !seen || !at;
     if (scale.hidden) { rows = null; return; }
     const { material, sure } = ctx.inputs(), guessed = [...(at.workpiece.estimated ? ['the block is guessed from the moves'] : []), ...(sure ? [] : [`reckoned as if it were ${material}`]), ...(found && found.unknown.length ? [`T${found.unknown.join(', T')} not known`] : [])];
@@ -147,17 +150,18 @@ export function createLoad({ scale, band, button }, ctx) {
     render,
     /** the band along the time line; again when that has another width, or other times */
     band() {
-      band.hidden = !found || stage.line.at.length !== segs().length + 1;
+      const hard = !shows && !!found && me.tooMuch().length > 0;          // (what is too much shows its place in red, asked for or not)
+      band.hidden = !(shows || hard) || !found || stage.line.at.length !== segs().length + 1;
       if (band.hidden) return;
       const dots = Math.max(1, Math.round((band.clientWidth || 600) * Math.min(2, globalThis.devicePixelRatio || 1))), g = band.getContext('2d'), all = segs(), kinds = bandOf(dots, stage.line, stage.shown, found, (i) => all[i].type === 'rapid');
       band.width = dots; band.height = 1;
       if (!g) return;
-      for (let d = 0; d < dots;) { let e = d + 1; while (e < dots && kinds[e] === kinds[d]) e += 1; if (kinds[d] !== 255) { g.fillStyle = LOAD_COLOURS[kinds[d]]; g.fillRect(d, 0, e - d, 1); } d = e; }
+      for (let d = 0; d < dots;) { let e = d + 1; while (e < dots && kinds[e] === kinds[d]) e += 1; if (kinds[d] !== 255 && (shows || kinds[d] === TOO_MUCH)) { g.fillStyle = LOAD_COLOURS[kinds[d]]; g.fillRect(d, 0, e - d, 1); } d = e; }
       const s = sumOf(found, stage.line.at, { __proto__: null });
       band.setAttribute('aria-label', `How hard the cutter works. ${capital(airWords(s.by[AIR] / s.minutes))} in the air`);
     },
-    /** the words for the list of cuts: {text, colour}, or null */
-    says(ngc) { const w = cutWords(sumFor(ngc)); return w && { text: w.text, colour: LOAD_COLOURS[w.kind] }; },
+    /** the words for the list of cuts, while the load is shown, and always for one that is too much: {text, colour}, or null */
+    says(ngc) { const w = cutWords(sumFor(ngc)); return w && (shows || w.kind === TOO_MUCH) && { text: w.text, colour: LOAD_COLOURS[w.kind] }; },
     /** the tools that somewhere take more than they stand, or than the spindle should give: [{tool, load, spun, line: of the G-code, where it is the worst}] */
     tooMuch() {
       const out = new Map(), all = segs();

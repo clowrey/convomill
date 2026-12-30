@@ -122,7 +122,6 @@ test('on the whole page: begun, left and taken up again, and nothing typed is lo
   // the list is for opening; a program opened there ends what was begun
   $('b-lib').click();
   await p.wait(() => $('cat-list').children.length > 0);
-  assert.ok($('cat-new'));
   assert.doesNotMatch($('cat-list').textContent, /own part/);
   // a plate whose size alone was typed is kept, and what is wrong in Python is said before the next step
   const press = (t, where) => { const b = $(where).querySelectorAll('button').find((q) => t.test(q.textContent)); assert.ok(b, `${t} in ${where}: ${$(where).textContent.slice(0, 200)}`); b.click(); };

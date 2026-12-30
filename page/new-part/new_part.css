@@ -15,7 +15,7 @@
 #begin-foot { flex: none; } #begin-foot .solid { padding: 0 20px; }
 
 /* while one is begun: no welcome and no offers, and nothing of the part that was open */
-#main[data-begun] :is(#welcome, #first-offer, #made, #b-python) { display: none; }
+#main[data-begun] :is(#welcome, #first-offer, #made, #says, #b-python) { display: none; }
 #main[data-begun]:not([data-begun="idea"]) :is(#ai-form, #ai-log), #main[data-begun="idea"]:not([data-step="1"]):not(.sent) :is(#ai-form, #ai-log) { display: none; }
 #main:not([data-begun]) #ai-form.off { display: none; }
 #main[data-begun] :is(.lie > summary, .bd-name, .lie .leave, .lie .mk) { display: none; } #main[data-begun] .lie { border-top: 0; margin-top: 4px; }

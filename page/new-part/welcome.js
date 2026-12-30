@@ -4,7 +4,7 @@
 import { PICTURES } from './welcome_pictures.js';
 
 /** the examples with a picture (welcome_pictures.js): [program, what it is] */
-export const EXAMPLES = [['electronics_box.ngc', 'A box'], ['compass_rose.ngc', 'An engraving'], ['star_knob.ngc', 'A rounded knob']];
+export const EXAMPLES = [['electronics_box.ngc', 'A box'], ['compass_rose.ngc', 'An engraving'], ['star_knob.ngc', 'A knob']];
 /** the vise in the picture, as long as nobody has said which one the shop has: here that is only a picture */
 export const viseHere = (own, here) => own || (here ? { kind: 'six9' } : null);
 /** is it to be seen? kept: what the browser remembers */

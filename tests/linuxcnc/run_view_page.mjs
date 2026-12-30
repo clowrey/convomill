@@ -19,7 +19,7 @@ try {
   const hold = async (b) => { b.fire('pointerdown'); await wait(750); b.fire('pointerup'); };
   const must = (what, v) => { if (!v) throw new Error(`${what} | ${face()} | ${run.textContent.slice(0, 900)} | ${$('main').dataset.view} | ${$('msg').textContent}`); show(what); };
   await until('the program', () => state() && state().prog_version && $('prog-name').textContent !== 'Programs');
-  if (process.env.VIEW_PROGRAM && !LOOK) { const r = await post('/api/catalog', { action: 'load', name: process.env.VIEW_PROGRAM }); show(r.message); await until('it is open', () => $('prog-name').textContent === process.env.VIEW_PROGRAM.replace(/\..*/, '')); }
+  if (process.env.VIEW_PROGRAM && !LOOK) { const r = await post('/api/catalog', { action: 'load', name: process.env.VIEW_PROGRAM }); show(r.message); await until('it is open', () => $('prog-name').textContent.toLowerCase() === process.env.VIEW_PROGRAM.replace(/\..*/, '').replace(/_+/g, ' ').toLowerCase()); }
   await wait(400);
   let ready = null, byRunner = null;
   const pic = $('view3d'), whole = () => pic.parentElement === $('stage') && $('app').inert === false;

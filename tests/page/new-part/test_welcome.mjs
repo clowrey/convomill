@@ -24,7 +24,7 @@ test('only on the public page, and never again once something was pressed', () =
   assert.equal(p.box.hidden, true);
 });
 test('each button does its own', () => {
-  for (const [t, d] of [['Change a size', 'size'], ['Try your own part', 'own'], ['A rounded knob', 'star_knob.ngc']]) { const p = make(true); p.press(t); assert.deepEqual(p.did, [d]); }
+  for (const [t, d] of [['Change a size', 'size'], ['Try your own part', 'own'], ['A knob', 'star_knob.ngc']]) { const p = make(true); p.press(t); assert.deepEqual(p.did, [d]); }
   const p = make(true); p.press('\u00d7'); assert.deepEqual([p.did, p.mem.welcome], [[], 'done']);
 });
 test('every example is there and has its picture', () => { for (const [n] of EXAMPLES) assert.ok(existsSync(fileNamed(n)), n);

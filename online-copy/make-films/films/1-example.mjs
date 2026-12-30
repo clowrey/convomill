@@ -13,7 +13,7 @@ export default {
     await f.hold(0.7);
     await f.scroll('#cat-list', 430, 1.4);
     await f.click('Sprocket', { within: '#cat-list', loads: true, after: 0.1 });
-    await f.until(`/sprocket/.test(document.getElementById('prog-name').textContent) && nextApp.stage.line.at.length > 1`, 30);
+    await f.until(`/sprocket/i.test(document.getElementById('prog-name').textContent) && nextApp.stage.line.at.length > 1`, 30);
     await f.until(`/All of it is made/.test(document.getElementById('card').innerText)`, 60, 'the check of the cut');
     await f.rest(1);
     f.say('A sprocket for a roller chain, with 20 teeth. Pull the view to see it from another side.');

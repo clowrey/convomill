@@ -448,7 +448,7 @@ export function createPhoto(el, { host, win, say, redraw, bars, fit }) {
     const head = button('', () => setOpen(!open), 'bd-head'), pic1 = el('span', 'bd-sign'), words = el('span', 'bd-what'), box = el('div', 'bp-in');
     pic1.innerHTML = SIGNS.photo;
     words.append(el('b', '', 'Photo'), el('em', '', busy || (mode === 'set' ? 'How big is it?' : wrong || (q.off ? 'not shown' : found ? `${found.length} ${found.length === 1 ? 'edge' : 'edges'} found` : ''))));
-    head.append(pic1, words, el('i', '', open ? '\u25be' : '\u25b8'));
+    head.append(pic1, words, el('i', open ? 'chev open' : 'chev'));
     head.setAttribute('aria-expanded', String(open));
     row.className = `bd-row bp-row${open ? ' open' : ''}${mode === 'set' ? ' asks' : ''}`;
     row.replaceChildren(head, ...(open ? [box] : []));

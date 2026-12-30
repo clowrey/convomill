@@ -11,6 +11,7 @@ import { labelOf } from '../../planner/speeds-and-feeds/part_materials.js';
 import { pictureButtons } from './next_pictures.js';
 import { svgPicture } from './picture_draw.js';
 import { DRAWING_DOTS, pictureName } from './picture_file.js';
+import { shownName } from '../library/program_list.js';
 
 /** a number for a part that has none: 'bearing_seal_housing' -> 'BSH-01' */
 export function numberFor(name) {
@@ -65,7 +66,7 @@ export function createDrawing(ctx) {
 
   const today = () => new Date().toLocaleDateString(), heads = () => String(ctx.keep.get('drawing-head', '')).split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 4);
   const unitsOf = (p) => p.o.units || (p.src.res.units === 'mm' ? 'mm' : 'inch');
-  const titleOf = (p) => ({ name: p.src.name, material: p.src.material ? labelOf(p.src.material) : '', date: today(), tolerance: usualTolerance(unitsOf(p)), ...madeUp(p.src.name), ...Object.fromEntries(Object.entries(p.o.title).map(([k, v]) => [k, /^none$/i.test(v) ? '' : v])), head: p.head.length ? p.head : [usualOf('paper', 'shop')] });
+  const titleOf = (p) => ({ name: shownName(p.src.name), material: p.src.material ? labelOf(p.src.material) : '', date: today(), tolerance: usualTolerance(unitsOf(p)), ...madeUp(p.src.name), ...Object.fromEntries(Object.entries(p.o.title).map(([k, v]) => [k, /^none$/i.test(v) ? '' : v])), head: p.head.length ? p.head : [usualOf('paper', 'shop')] });
 
   async function open(report = false) {
     const src = ctx.source();

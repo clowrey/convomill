@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createPage } from '../../helpers/fake_page.mjs';
-import { changedOn, groupsOf, nameOf, createProgramList } from '../../../page/library/program_list.js';
+import { shownName, changedOn, groupsOf, nameOf, createProgramList } from '../../../page/library/program_list.js';
 
 const f = (name, mtime, more = {}) => ({ name, mtime, origin: {}, ...more }), ex = { came: true, origin: { example: true } };
 const FILES = [f('old.dp', 9, { came: true }), f('zz.ngc', 1, ex), f('MINE.ngc', 2), f('star_knob.ngc', 1, ex), f('bearing_seal_housing.dp', 1, ex), f('NEWER.ngc', 5)];
@@ -37,4 +37,8 @@ test('when a program of one\'s own was changed last: short, all of it as the tit
   for (const more of [{ came: true }, { origin: { example: true } }]) assert.equal(said(at(2026, 11, 18), more), null);
   // the order goes by the same date
   assert.deepEqual(groupsOf([f('a.ngc', 5, { changed: 5 }), f('b.ngc', 3, { changed: 9 }), f('c.ngc', 7)]).mine.map((q) => q.name), ['b.ngc', 'c.ngc', 'a.ngc']);
+});
+
+test('a name as people write it: the file keeps its own', () => {
+  assert.deepEqual(['electronics_box.ngc', 'M8-lid_v2.dp', 'FBJAW.DP', ''].map(shownName), ['Electronics box', 'M8-lid v2', 'FBJAW', '']);
 });

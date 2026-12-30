@@ -21,6 +21,7 @@ import { sideOf, sideEnd, standWords, setupName } from '../../planner/sides/part
 import { overTurned } from './next_whole.js';
 import { clampsAgain, scriptWith } from '../../planner/holding/part_clamps.js';
 import { apartNote, blockAgain, outOfPlate, placesOf, ofFirst } from '../../planner/several-parts/part_copies.js';
+import { shownName } from '../library/program_list.js';
 
 const stemOf = (p) => String(p.file || p.title).replace(/\.[^.]*$/, '');
 const AHEAD_MS = 600;                 // so long after the last key what is typed is built
@@ -251,7 +252,7 @@ export function createSizes(box, ctx) {
       if (!r.ok) { if (r.part && !tell) partly = () => remake({ ...next, how: { ...next.how, some: true } }); say('', r.errors || [r.message.charAt(0).toUpperCase() + r.message.slice(1)]); return; }
       typed.clear();
       const mine = isSame(r.part, p);
-      back = { title: r.part.title, text: mine ? 'Back to how it was before' : `Back to ${stemOf(p)}`, go: () => (mine ? goBack() : ctx.open(p.file || p.title)) };
+      back = { title: r.part.title, text: mine ? 'Back to how it was before' : `Back to ${shownName(p.file || p.title)}`, go: () => (mine ? goBack() : ctx.open(p.file || p.title)) };
       say('Loading the program');
       waitTid = setTimeout(() => say(''), 15000);
       ctx.made(r);
@@ -296,7 +297,7 @@ export function createSizes(box, ctx) {
       if (!r) { say(''); return ''; }
       if (!r.ok && (how.partial || how.words) && (r.errors || [])[0] === 'There is nothing to cut from this side') { say(''); return 'nothing'; }
       if (!r.ok) { say('', r.errors || [r.message]); return ''; }
-      back = how.words ? null : { title: r.part.title, text: `Back to ${stemOf(p)}`, go: () => ctx.open(p.file || p.title) };
+      back = how.words ? null : { title: r.part.title, text: `Back to ${shownName(p.file || p.title)}`, go: () => ctx.open(p.file || p.title) };
       say('Loading the program');
       waitTid = setTimeout(() => say(''), 15000);
       ctx.made(r);

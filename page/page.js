@@ -117,7 +117,7 @@ import { createWelcome, viseHere } from './new-part/welcome.js';
 import { createNewPart, renamed, wordsFor } from './new-part/new_part.js';
 import { wordsOf } from './new-part/part_kinds.js';
 import { checksOf, saysOf } from '../planner/part_says.js';
-import { changedOn, createProgramList } from './library/program_list.js';
+import { changedOn, createProgramList, shownName } from './library/program_list.js';
 import { createCutTools } from './cuts/cut_tools.js';
 import { createRun } from './run/next_run.js';
 import { gaveUp } from './run/run_now.js';
@@ -498,8 +498,8 @@ function renderHud() {
   $('main').classList.toggle('behind', behindNew());
   if (firstOnly && ((drawing && drawing.busy) || newSizes) && aside) t = 'The first holding. Its other sides follow';
   else if (newSizes && aside && !preview) t = 'The part with its new sizes. Its program follows';
-  else if (preview) t = `Looking at ${preview.name}, not opened`;
-  else if (behindNew()) t = `${nameless(program)} is still open`;
+  else if (preview) t = `Looking at ${shownName(preview.name)}, not opened`;
+  else if (behindNew()) t = `${shownName(program.file || program.title)} is still open`;
   else if (blank && aside) t = drawing && drawing.form && stopping(drawing) ? stopSaid(stopping(drawing)) : engineSays ? '' : unbuilt || 'Your part shows here in a moment';
   else if (aside && drawing && drawing.form && !drawing.raw && stage.previewing) t = stopping(drawing) ? stopSaid(stopping(drawing), true) : 'The part with your changes comes in a moment';
   else if (aside && drawing && drawing.raw && !stage.canCompare) t = `Its block. ${stage.linesWhy}`;
@@ -682,7 +682,7 @@ function showFrom() {
   $('prog-btn').title = hasCuts() ? `The open project (${fromOf(program.origin).map((k) => FROM[k]).join(', ')}): saved or not, and its earlier states` : 'Open one from the library';
   {
     // (on a phone it stands in two lines: they part after a word of the name, not in the middle of one)
-    const name = hasCuts() ? (program.file || program.title).replace(/\.[^.]*$/, '') : 'No project', at = $('prog-name');
+    const name = hasCuts() ? shownName(program.file || program.title) : 'No project', at = $('prog-name');
     if (at.textContent !== name) at.replaceChildren(...name.split(/(?<=[_-])/).flatMap((q, i) => (i ? [el('wbr'), q] : [q])));
   }
   small.changed();
@@ -938,7 +938,7 @@ function renderAi() {
       for (const a of acts) {
         const made = String(a.message || '').match(/^Built ([\w-]+) /);
         if (!made || (program && String(program.title).replace(/\.[^.]*$/, '').toLowerCase() === made[1].toLowerCase())) continue;
-        const b = el('button', 'made', `Open ${made[1]}`);
+        const b = el('button', 'made', `Open ${shownName(made[1])}`);
         b.onclick = async () => { const f = (await get('/api/catalog')).items.find((q) => q.name.replace(/\.[^.]*$/, '').toLowerCase() === made[1].toLowerCase()); openProgram(f ? f.name : `${made[1]}.dp`); };
         d.append(b);
       }
@@ -1158,10 +1158,14 @@ const fromChips = (origin) => fromOf(origin).map((k) => { const c = el('span', '
 /** the program it was made from; not itself, after its own sizes were changed */
 const basedOn = (origin, f) => (origin.based && origin.based.toLowerCase() !== String((f && (f.file || f.title || f.name)) || '').replace(/\.[^.]*$/, '').toLowerCase() ? origin.based : '');
 /** the card's line: the colour, and the words, the picture or the file it began with */
+/** what it is, or was made from, in words */
+function originSaid(origin) {
+  return (origin.other_side ? sideSaid(origin) : origin.step || origin.dxf || origin.svg) || (basedOn(origin, program) ? `Made from ${shownName(origin.based)}` : '') || (origin.prompt ? `\u201c${origin.prompt.length > 140 ? origin.prompt.slice(0, 140).trimEnd() + '\u2026' : origin.prompt}\u201d` : origin.title || '');
+}
 function sourceRow(origin) {
   const row = el('p', 'src');
   row.append(...fromChips(origin));
-  const said = (origin.other_side ? sideSaid(origin) : origin.step || origin.dxf || origin.svg) || (basedOn(origin, program) ? `Made from ${origin.based}` : '') || (origin.prompt ? `\u201c${origin.prompt.length > 140 ? origin.prompt.slice(0, 140).trimEnd() + '\u2026' : origin.prompt}\u201d` : origin.title || '');
+  const said = originSaid(origin);
   if (said) row.append(el('span', 'said', said));
   return row;
 }
@@ -1183,7 +1187,7 @@ function putAside(kind, step) {
   drawing = null;
 }
 const begun = createNewPart({
-  el, box: $('new'), bar: $('begin'), foot: $('begin-foot'), more: $('begin-in'), main: $('main'), has: () => hasCuts(), was: () => ({ name: nameless(program), pic: stoodPic }), library: () => showView('programs'), assistant: () => !ai || !!ai.available, picture: (tile, f) => small.row(tile, f), open: (name) => openProgram(name),
+  el, box: $('new'), bar: $('begin'), foot: $('begin-foot'), more: $('begin-in'), main: $('main'), has: () => hasCuts(), was: () => ({ name: shownName(program.file || program.title), pic: stoodPic }), library: () => showView('programs'), assistant: () => !ai || !!ai.available, picture: (tile, f) => small.row(tile, f), open: (name) => openProgram(name),
   may() {
     if (state && (isLive(state) || state.sim.active)) { say('A program is running: begin a new part when it has ended'); return false; }
     if (sizes.busy || (nest.working && !begun.on)) { say('The part is being made: begin a new one when that is done'); return false; }
@@ -2541,7 +2545,7 @@ const lies = { get() { if (lying && program && lying.asIsOf === program.version)
   return true;
 } };
 const waiting = createWaiting({ get, post, box: { get: (n) => { try { return JSON.parse(keep.get(`waits ${n}`, 'null')); } catch { return null; } }, put: (n, v) => keep.set(`waits ${n}`, v ? JSON.stringify(v) : ''), of: () => { let h = 0; for (const c of program.gcode || '') h = (h * 31 + c.charCodeAt(0)) | 0; return h; } }, title: () => (program && hasCuts() ? program.file || program.title : ''), version: () => program.version, may: () => login.may() === 'run', busy: () => !!sizes.busy || !!nest.working || !!(drawing && drawing.busy),
-  aside: () => begun.on, told: (name) => info(`What you set up for ${name.replace(/\.[^.]*$/, '')} is here again. It is not made yet`),
+  aside: () => begun.on, told: (name) => info(`What you set up for ${shownName(name)} is here again. It is not made yet`),
   parts: { form: formWaits, tight: tight.waiting, plate: nest.waiting, sizes: sizes.waiting, cuts: cuts.waiting, copies: copies.waiting, job: { get: () => jobTools.waiting.get(), put: (v) => jobTools.waiting.put(v) }, lies } });
 const history = createHistory($('hist'), { el, get, post, ask, say, info, title: () => (program && hasCuts() ? program.file || program.title : ''), may: () => login.may() === 'run', idle: () => !!state && !isLive(state), showing: () => view === 'project',
   leave: () => !gcodeWaits() && withoutIt(),
@@ -2591,7 +2595,8 @@ function renderSaved() {
   setClass(at, word ? word.tone : '');
   $('b-save').hidden = !word || !word.tone;
   if (view !== 'project') return;
-  setText('own-name', hasCuts() ? nameless(program) : '');
+  setText('own-name', hasCuts() ? shownName(program.file || program.title) : '');
+  $('own-name').title = hasCuts() ? program.file || program.title : '';
   setText('own-saved', !word ? '' : word.tone ? `Not saved: ${listed(notSaved())}` : 'Saved');
   setClass($('own-saved'), word ? word.tone : '');
   $('own-save').hidden = !word || !word.tone;
@@ -2628,7 +2633,7 @@ async function saveAll(name = '') {
 }
 async function saveProject() {
   if (login.may() !== 'run') return;
-  if (askName() !== undefined && !(begun.on && drawing.savedAs)) { const got = await saveSheet.ask({ name: begun.on ? 'this part' : nameless(program), what: notSaved(), newName: askName(), only: true }); if (!got || !got.save) return; if (await saveAll(got.name) && !begun.on) info('Saved'); } else if (await saveAll(begun.on ? drawing.savedAs : '') && !begun.on) info(typedHere().length ? 'Saved, with what is not made yet' : 'Saved');
+  if (askName() !== undefined && !(begun.on && drawing.savedAs)) { const got = await saveSheet.ask({ name: begun.on ? 'this part' : shownName(program.file || program.title), what: notSaved(), newName: askName(), only: true }); if (!got || !got.save) return; if (await saveAll(got.name) && !begun.on) info('Saved'); } else if (await saveAll(begun.on ? drawing.savedAs : '') && !begun.on) info(typedHere().length ? 'Saved, with what is not made yet' : 'Saved');
   renderDock(state);
 }
 /** Another project is about to take the place of this one, or a new one is begun: true: go on. It asks once, and only where something is not saved */
@@ -2638,7 +2643,7 @@ async function leaveFirst() {
   const key = JSON.stringify([program && program.version, begun.on, what, begun.on ? formText(drawing) : waiting.snap()]);
   if (dropped && dropped.key === key) return true;
   if (!$('here').hidden) here.close();
-  const got = await saveSheet.ask({ name: begun.on ? 'the part you have begun' : nameless(program), what, newName: begun.on && drawing.savedAs ? undefined : askName(), file: !begun.on && !!window.publicCopy });
+  const got = await saveSheet.ask({ name: begun.on ? 'the part you have begun' : shownName(program.file || program.title), what, newName: begun.on && drawing.savedAs ? undefined : askName(), file: !begun.on && !!window.publicCopy });
   if (!got) return false;
   if (got.save) { const ok = await saveAll(got.name || (begun.on ? drawing.savedAs : '')); renderDock(state); return ok; }
   if (begun.on) { draft.drop(); drawing = null; renderCard(); return true; }
@@ -2899,7 +2904,7 @@ function nextSide(other, r, bad) {
 /** the check of a second side: what the first one cut is right, and what neither of them cuts is said here too */
 function bothSides(from, r, bad) {
   if (from.stale) {
-    const text = `${from.based} has been changed since this was made: open it and make ${from.called && from.called !== 'bottom' ? 'this side' : 'its other side'} again`;
+    const text = `${shownName(from.based)} has been changed since this was made: open it and make ${from.called && from.called !== 'bottom' ? 'this side' : 'its other side'} again`;
     if (bad) verdict.then = `${text}.`; else Object.assign(verdict, { ok: null, text });
     return;
   }
@@ -2989,7 +2994,7 @@ function sheetNow(inside, least = 0) {
   const wp = block(), picture = stage.picture(-1, least);
   const zero = wp ? zeroParts(wp, len, sawn()).join(', ') : '';
   return sheetHtml({
-    name: fileStem(), from: (program.origin || {}).step || (program.origin || {}).dxf || (program.origin || {}).svg || (program.origin || {}).prompt || '', date: new Date().toLocaleDateString(), picture,
+    name: shownName(program.file || program.title), file: `${fileStem()}.ngc`, from: (program.origin || {}).step || (program.origin || {}).dxf || (program.origin || {}).svg || (program.origin || {}).prompt || '', date: new Date().toLocaleDateString(), picture,
     size: wp ? sizeText(wp) + (wp.estimated ? ' (a guess from the tool path)' : '') : '', blockSays: [...blockSays().filter((t) => !ofBoard(t)), sold()].filter(Boolean).map((t) => `${t}.`).join(' '), material: wp ? metalSaid(wp).trim() : '',
     held: wholeNow() && stage.stations.length > 1 ? `In ${wholeNow().holdings.filter((h) => h.ok).length} holdings, each on a page of its own` : wholeNow() ? (wholeNow().holdings.find((h) => h.ok) || { how: {} }).how.words || '' : heldWords(true).replace(/^ ./, (x) => x.trim().toUpperCase()), zero: zero.charAt(0).toUpperCase() + zero.slice(1), minutes: longTime(runs.real(stage.line.total)) + copies.perPart() + (changesNow() ? ` to cut${changesNow()}` : ''), many: copies.now ? (part.notes || []).find((x) => /^\d+ parts /.test(x)) || '' : '', ...(nest.sheet || {}), checked: verdict ? verdict.text : '', warn: [...(numbersSaid(alongNow()) ? [`${numbersSaid(alongNow())}. Compare them with your tool table`] : []), ...cardWarned],
     units: { feed: mm() ? 'mm/min' : 'in/min', len: mm() ? 'mm' : 'in' }, load: loadWords(loadNow(loadOf(), tools), toolText),
@@ -3259,7 +3264,7 @@ function drawCard() {
       bar.prepend(...(fresh ? [anew] : [c, anew]));
     }
     if (d.python !== undefined) card.append(...pythonRows(d));
-    const off = el('button', 'quiet', hasCuts() ? `Back to ${program.title.replace(/\.[^.]*$/, '')}` : 'Leave it');
+    const off = el('button', 'quiet', hasCuts() ? `Back to ${shownName(program.title)}` : 'Leave it');
     off.onclick = () => { show('stock'); if (d.form) leaveBuild(d); dropDrawing(); };
     if (!fresh) bar.append(off);
     card.append(...(d.raw || d.plate || d.form ? [lieBox(d, !d.plate && !d.form)] : []), bar);
@@ -3271,11 +3276,16 @@ function drawCard() {
   const used = usedTools();
   const missing = missingTools();
   const rows = [];
-  // the block it is cut from, and the part: two sizes, and each says which it is
-  rows.push(el('h2', '', wp ? `Block ${sizeText(wp)}${metalSaid(wp)}` : program.title));
-  const own = wp && part.title === program.title && part.own && !nest.on ? sizeText(part.own.bounds, mm()) : '';
-  if (own) rows.push(el('p', 'dim', own === sizeText(wp) ? `The part is the same size. ${blockSays()[0] || ''}`.trim() : `The part: ${own}`));
-  rows.push(sourceRow(program.origin || { from: ['gcode'] }));
+  // what it is and where it comes from, and then two sizes: the part's, and the block's that it is cut from
+  const head = el('div', 'card-head'), said = originSaid(program.origin || {}), facts = el('dl', 'facts2');
+  head.append(el('h2', '', shownName(program.file || program.title)), ...fromChips(program.origin || { from: ['gcode'] }));
+  rows.push(head);
+  if (said) rows.push(el('p', 'dim said', said));
+  const own = wp && part.title === program.title && part.own && !nest.on ? sizeText(part.own.bounds, mm()) : '', fact = (name, text) => facts.append(el('dt', '', name), el('dd', '', text));
+  if (own) fact('Part', own);
+  if (wp) fact('Block', `${own && own === sizeText(wp) ? 'the same' : sizeText(wp)}${metalSaid(wp) ? `,${metalSaid(wp)}` : ''}`);
+  if (wp) rows.push(facts);
+  if (own && own === sizeText(wp) && blockSays()[0]) rows.push(el('p', 'dim', blockSays()[0]));
   const v = trying ? { text: trying + (engineSays ? `. ${engineSays}` : ''), wait: true } : checking ? { text: `Checking the cut against the part${engineSays ? `. ${engineSays}` : ''}`, wait: true } : verdict;
   const lies = loadedDrawing();
   if (v) {
@@ -3347,7 +3357,7 @@ function drawCard() {
   holders.look();
   loads.look();
   rows.push(...holders.rows());
-  for (const t of tooHard()) rows.push(el('p', 'verdict bad', `${t}. Where it is, is in red under 2 Cuts. Turn the feed down there`));
+  for (const t of tooHard()) rows.push(el('p', 'verdict bad', `${t}. Where it is, is in red in the time line. Turn the feed down there`));
   // (the check sees the shape, not whether there is a cutter that long)
   for (const q of (part.title === program.title && (part.cuts || {}).tools) || []) {
     const t = tools.tools.find((x) => x.tool === q.tool);
@@ -3554,7 +3564,7 @@ function todo(s = state) {
     ...wear.steps(),
     ...viseSteps(whole, { vise: viseCtx.vise, keep: () => viseBox().onsubmit({ preventDefault() {} }), again: async () => { showView('make'); await sizes.again(null); } }),
     ...(from ? [...turnSteps(turned, { ready, act: turnAct, where: () => (!whole ? '' : rawTop() ? `${zeroParts(seatBlock(), len)[0]}, and for Z touch the raw top: what comes off it is counted in` : zeroParts(seatBlock(), len).join(', ')) }), ...(clamps.stop && ready.same !== from.tool ? [stockStep(`${clamps.places(from.line)}.`)] : []), lengthStep(from.tool, s), ...setter.steps()] : [
-    stockStep((program.origin || {}).other_side ? `Clamp the part from ${program.origin.based}${/^(|bottom)$/.test(program.origin.called || '') ? ' with its other side up' : ''}. ${(part.notes || []).find((x) => /^(Turn the part over|Stand it) /.test(x)) || ''}` : wp && whole ? [firstWords(whole, sizeText(wp), metalSaid(wp).trim()), ...blockSays().map((t) => `${t}.`), countsOn(whole)].filter(Boolean).join(' ') : wp ? `${/^ on a board, stuck/.test(heldWords()) ? 'Put' : 'Clamp'} a ${sizeText(wp)} block${metalSaid(wp) ? ` of${metalSaid(wp)}` : ''}${heldWords()}${copies.now && copies.now.way === 'vises' ? `, one in each of the ${copies.now.count} vises${copies.apart()}` : ''}.${wp.estimated ? ' The size is a guess from the tool path.' : ''}${blockSays().filter((t) => !/^Lay it on a board/.test(t)).map((t) => ` ${t}.`).join('')}` : 'Clamp the stock.'),
+    stockStep((program.origin || {}).other_side ? `Clamp the part from ${shownName(program.origin.based)}${/^(|bottom)$/.test(program.origin.called || '') ? ' with its other side up' : ''}. ${(part.notes || []).find((x) => /^(Turn the part over|Stand it) /.test(x)) || ''}` : wp && whole ? [firstWords(whole, sizeText(wp), metalSaid(wp).trim()), ...blockSays().map((t) => `${t}.`), countsOn(whole)].filter(Boolean).join(' ') : wp ? `${/^ on a board, stuck/.test(heldWords()) ? 'Put' : 'Clamp'} a ${sizeText(wp)} block${metalSaid(wp) ? ` of${metalSaid(wp)}` : ''}${heldWords()}${copies.now && copies.now.way === 'vises' ? `, one in each of the ${copies.now.count} vises${copies.apart()}` : ''}.${wp.estimated ? ' The size is a guess from the tool path.' : ''}${blockSays().filter((t) => !/^Lay it on a board/.test(t)).map((t) => ` ${t}.`).join('')}` : 'Clamp the stock.'),
     ...(wcs ? [{ id: 'wcs', name: 'Work offset', done: false, tell: `This program is in ${wcs}, the machine is in ${s.wcs}.`, act: [`Go to ${wcs}`, () => post('/api/setup', { action: 'select_wcs', index: WCS.indexOf(wcs) + 1 })] }] : []),
     zeroStep(wp),
     ...otherZeros(copies.now).map((name, i) => ({ id: `vise${i + 2}`, vise: i + 2, name: `Zero of vise ${i + 2} (${name})`, done: !ready.zero ? false : (ready.vises[i + 2] || '').length === 3,
@@ -3938,7 +3948,7 @@ const programList = createProgramList({ el, picture: (tile, f) => small.row(tile
 function programRow(f) {
   const b = el('button', 'file' + (f.name === chosen ? ' sel' : ''));
   const row = el('div', 'row');
-  const name = el('div', '', f.name.replace(/\.[^.]+$/, '') + ' ');
+  const name = el('div', '', shownName(f.name) + ' ');
   if (isOpen(f)) name.append(el('em', '', 'open'));
   const chips = el('div');
   chips.append(...fromChips(f.origin));
@@ -3949,7 +3959,7 @@ function programRow(f) {
   small.row(pic, f);
   const when = changedOn(f);
   if (when) { const t = el('time', '', when.text); t.title = when.title; chips.prepend(t); }
-  b.append(pic, row, el('span', '', o.prompt ? `\u201c${o.prompt}\u201d` : (o.other_side ? sideSaid(o) : o.step || o.dxf || o.svg) || o.title || (basedOn(o, { file: f.name }) ? `Made from ${o.based}` : /MADE FROM THE PART$/.test(f.title) ? '' : f.title) || (o.block ? '' : `${f.count} lines`)));
+  b.append(pic, row, el('span', '', o.prompt ? `\u201c${o.prompt}\u201d` : (o.other_side ? sideSaid(o) : o.step || o.dxf || o.svg) || o.title || (basedOn(o, { file: f.name }) ? `Made from ${shownName(o.based)}` : /MADE FROM THE PART$/.test(f.title) ? '' : f.title) || (o.block ? '' : `${f.count} lines`)));
   if (o.block) { const said = b.lastChild, what = said.textContent; said.textContent = what ? `${what}. ${o.block}` : o.block.charAt(0).toUpperCase() + o.block.slice(1); }
   if (kept) b.append(el('span', '', kept.charAt(0).toUpperCase() + kept.slice(1)));
   b.onclick = () => look(f.name);
@@ -3958,7 +3968,7 @@ function programRow(f) {
 }
 function renderCatalog() {
   const q = $('cat-find').value.trim().toLowerCase();
-  const found = files.filter((f) => !q || `${f.name} ${f.title} ${(f.origin || {}).prompt || ''} ${(f.origin || {}).step || ''} ${(f.origin || {}).dxf || (f.origin || {}).svg || ''} ${(f.origin || {}).title || ''} ${(f.origin || {}).based || ''} ${(f.origin || {}).example ? wordsOf(f.name.replace(/\.[^.]+$/, '')) : ''}`.toLowerCase().includes(q));
+  const found = files.filter((f) => !q || `${f.name} ${shownName(f.name)} ${shownName((f.origin || {}).based)} ${f.title} ${(f.origin || {}).prompt || ''} ${(f.origin || {}).step || ''} ${(f.origin || {}).dxf || (f.origin || {}).svg || ''} ${(f.origin || {}).title || ''} ${(f.origin || {}).based || ''} ${(f.origin || {}).example ? wordsOf(f.name.replace(/\.[^.]+$/, '')) : ''}`.toLowerCase().includes(q));
   const has = (f, k) => fromOf(f.origin).includes(k);
   const chip = (k, name, n) => {
     const b = el('button', fromPick === k ? 'on' : '');
@@ -3973,9 +3983,10 @@ function renderCatalog() {
   // (all of them, and nothing is looked for: one's own, the examples as cards, the rest behind a line)
   const plain = !!q || !!fromPick;
   $('cat-from').hidden = !plain && !programList.more;
-  if (plain) $('cat-list').replaceChildren(...list.map(programRow)); else programList.draw($('cat-list'), list);
-  setText('cat-info', chosen || `${list.length} program${list.length === 1 ? '' : 's'}`);
-  $('cat-open').disabled = !chosen;
+  if (plain) $('cat-list').replaceChildren(...(list.length ? list.map(programRow) : [el('p', 'dim', q ? `Nothing here is called \u201c${$('cat-find').value.trim()}\u201d` : 'None of these')])); else programList.draw($('cat-list'), list);
+  const picked = chosen && list.some((f) => f.name === chosen);
+  setText('cat-info', picked ? chosen : `${list.length} program${list.length === 1 ? '' : 's'}`);
+  $('cat-open').hidden = !picked;
   if (DAY_LIST) $('cat-for-day').hidden = !chosen || login.may() !== 'run';
 }
 async function look(name) {
@@ -4003,13 +4014,13 @@ async function openProgram(name) {
   if (state && isLive(state)) { say('A program is running: open another one when it has ended'); return; }
   if (!sides.busy && !await leaveFirst()) return;
   // (what is set up for this one is kept with it, and is here again when it is opened)
-  const typed1 = typedHere().length > 0 && !dropped, from = program && nameless(program);
+  const typed1 = typedHere().length > 0 && !dropped, from = program && shownName(program.file || program.title);
   await waiting.flush().catch(() => {});
-  const slow = setTimeout(() => { info(`Opening ${name.replace(/\.[^.]*$/, '')}…`); clearTimeout(say.tid); }, 400);          // (a long one takes seconds in the copy in the browser)
+  const slow = setTimeout(() => { info(`Opening ${shownName(name)}…`); clearTimeout(say.tid); }, 400);          // (a long one takes seconds in the copy in the browser)
   const r = await post('/api/catalog', { action: 'load', name }).finally(() => clearTimeout(slow));
   if (!r.ok) { say(r.message || 'Not opened'); return; }
   if (begun.on) begun.end(true);
-  info(typed1 ? `${r.message}. What you set up for ${from} waits there` : r.message);
+  info(`${shownName(name)} is open${typed1 ? `. What you set up for ${from} waits there` : ''}`);
   // (one that somebody opens begins with the part, wherever the one before was left. While the programs of its other sides are made, the page opens them by itself)
   if (sides.busy || !go('idea')) showView('make');
 }
@@ -4038,7 +4049,7 @@ async function openFile(f) {
   await openProgram(r.name);
 }
 $('cat-add').onclick = () => $('cat-file').click();
-for (const id of ['b-new', 'cat-new']) $(id).onclick = newPart;
+$('b-new').onclick = newPart;
 $('cat-file').onchange = () => { const f = $('cat-file').files[0]; $('cat-file').value = ''; if (f) openFile(f); };
 $('cat-close').onclick = () => showView(before);
 $('cat-open').onclick = () => openProgram(chosen);
@@ -4436,8 +4447,8 @@ const openTools = () => { toolsFrom = view === 'tools' ? toolsFrom : view; showV
 $('b-tools').onclick = () => (view === 'tools' ? showView(toolsFrom) : openTools());
 
 // ------------------------------------------------------------------ the main button: the next thing to do
-if (window.publicCopy) { $('b-estop').textContent = 'STOP'; $('b-estop').title = 'Stops the simulation on this page. It stops no mill'; $('b-estop').setAttribute('aria-label', 'Stop the simulation'); }
-$('b-estop').onclick = () => { stopped = true; return cmd('estop'); };
+if (window.publicCopy) { $('b-estop').classList.add('no-mill'); $('b-estop').textContent = 'STOP'; $('b-estop').title = 'Stops the simulation and the practice machine on this page. It stops no mill'; $('b-estop').setAttribute('aria-label', 'Stop the simulation'); }
+$('b-estop').onclick = () => { stopped = true; const sent = cmd('estop'); if (window.publicCopy && playing) play(false); return sent; };
 // a simulation the current page left on
 async function endSim() { if (state.sim.on) { await cmd('reset'); await cmd('simulate', false); } }
 $('b-measure').onclick = () => { if (!hasLength(state)) return measureNow(); trusted = changeKey(state); renderStatus(); return renderDock(state); };

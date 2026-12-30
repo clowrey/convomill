@@ -60,7 +60,7 @@ export function startHelp(doc = document, win = window) {
       const shut = el('button', 'out', 'Close'), bar = el('div', 'bar');
       shut.type = 'button';
       shut.onclick = close;
-      bar.append(el('span', 'grow'), shut);
+      bar.append(el('h2', '', 'Handbook'), el('span', 'grow'), shut);
       frame = el('iframe');
       frame.setAttribute('title', 'Handbook');
       frame.setAttribute('src', `handbook.html#${page}`);

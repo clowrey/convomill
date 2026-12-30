@@ -253,15 +253,15 @@
       <!-- Library: all parts and programs, to open one -->
       <section class="tab" data-for="programs" hidden>
         <div class="bar"><h2>Library</h2><input id="cat-find" placeholder="Find" autocomplete="off" spellcheck="false" aria-label="Find in the library"><button id="cat-day" data-day-list hidden class="quiet" title="Today's jobs: what is cut today, in which order, and what to get ready for it">Today</button><button id="cat-runs" class="quiet" title="What this machine has cut, and when" hidden>Runs</button><button id="cat-close" class="out">Close</button></div>
-        <button id="cat-new">New part</button>
         <div id="cat-from" class="chips" role="group" aria-label="Where programs come from"></div>
         <div id="cat-list" class="scroll"></div>
-        <input type="file" id="cat-file" accept=".dp,.ngc,.nc,.tap,.millpart" hidden><div class="bar"><span id="cat-info" class="dim cut"></span><button id="cat-add" title="A program from this computer: G-code, a conversational one, or a part file (.millpart). You can also drop it here">Open a file</button><button id="cat-for-day" data-day-list title="Puts it on the list of today's jobs" hidden>For today</button><button id="cat-open" class="solid" disabled>Open</button></div>
+        <input type="file" id="cat-file" accept=".dp,.ngc,.nc,.tap,.millpart" hidden><div class="bar"><span id="cat-info" class="dim cut"></span><button id="cat-add" title="A program from this computer: G-code, a conversational one, or a part file (.millpart). You can also drop it here">Open a file</button><button id="cat-for-day" data-day-list title="Puts it on the list of today's jobs" hidden>For today</button><button id="cat-open" class="solid" hidden>Open</button></div>
       </section>
 
       <!-- Tools: the whole table, and which of them this shop has -->
       <section class="tab" data-for="tools" hidden>
-        <div class="bar"><input id="tl-find" placeholder="Find a tool: 3/8, 10 mm, 1/4-20, T45" autocomplete="off" spellcheck="false" aria-label="Find a tool"><button id="tl-add" class="quiet" title="Add a tool to the table">Add</button><button id="tl-bring" class="quiet" title="Bring in a list of tools: a tool table, a CSV, or a CAM program's tool library">Bring in</button><button id="tl-prices" class="quiet" aria-pressed="false" title="What each tool costs, and how many are in the drawer: for many at once" hidden>Prices</button><button id="tl-cost" class="quiet" title="What tools cost this month, by tool and by job, and what to order" hidden>Costs</button><button id="tl-close" class="out">Close</button></div>
+        <div class="bar"><h2>Tools</h2><input id="tl-find" placeholder="Find a tool: 3/8, 10 mm, 1/4-20, T45" autocomplete="off" spellcheck="false" aria-label="Find a tool"><button id="tl-close" class="out">Close</button></div>
+        <div class="bar acts"><button id="tl-add" class="quiet" title="Add a tool to the table">Add</button><button id="tl-bring" class="quiet" title="Bring in a list of tools: a tool table, a CSV, or a CAM program's tool library">Bring in</button><button id="tl-prices" class="quiet" aria-pressed="false" title="What each tool costs, and how many are in the drawer: for many at once" hidden>Prices</button><button id="tl-cost" class="quiet" title="What tools cost this month, by tool and by job, and what to order" hidden>Costs</button></div>
         <div id="tl-kinds" class="chips" role="group" aria-label="Kinds of tools"></div>
         <div class="bar"><span id="tl-info" class="dim cut"></span><button id="tl-all" class="quiet">Have all</button><button id="tl-none" class="quiet">Have none</button></div>
         <div id="tl-box" hidden></div><input type="file" id="tl-file" accept=".tbl,.csv,.txt,.json,.tools" hidden>

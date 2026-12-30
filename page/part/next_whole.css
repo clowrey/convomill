@@ -6,7 +6,7 @@
 #holds p { margin: 8px 0 0; font-size: 13px; }
 .turned { margin: 14px 0 0; padding: 8px 12px; border-left: 3px solid var(--sel); font-size: 13px; line-height: 1.4; }
 .holding { margin: 12px 0 2px; } .holding .head { width: 100%; min-height: 40px; padding: 0; display: flex; align-items: center; gap: 10px; background: none; border: 0; text-align: left; }
-.holding .head b { flex: 1; font-size: 15px; } .holding .time { font: 13px var(--mono); color: var(--dim); } .holding p { margin: 0 0 2px; font-size: 13px; line-height: 1.4; }
+.holding .head b { flex: 1; font-size: 15px; } .holding .time { font: 13px var(--sans); font-variant-numeric: tabular-nums; color: var(--dim); } .holding p { margin: 0 0 2px; font-size: 13px; line-height: 1.4; }
 .holding > button.quiet { min-height: 32px; padding: 0 8px; margin-left: -8px; font-size: 13px; } .holding.off { display: flex; align-items: center; justify-content: space-between; } .holding.off p { margin: 0; }
 .vise-form .two { margin: 6px 0; } .vise-form input, .vise-form select { width: 100%; min-width: 0; min-height: 40px; } .vise-form p { margin: 8px 0; font-size: 12px; line-height: 1.4; }
 #tl-vise, #tl-nose { padding: 0 4px 8px; } #tl-vise > summary, #tl-nose > summary { font-size: 13px; color: var(--dim); min-height: 40px; align-content: center; cursor: pointer; }

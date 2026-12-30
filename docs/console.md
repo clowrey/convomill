@@ -189,7 +189,7 @@ within a section or into another one, and the box is there. What belongs into ev
 is one more button there: a press on it shuts the menu, except in a group of choices (`.seg`). `test_next_sections.mjs` has the same list, so that nothing gets lost; it is changed with it.
 How the frame looks is in `page/next_sections.css` (after `page.css`, which Classic uses too); what the bar, the menu and the one line do in `next_sections.js`, the ticks in `next_doing.js`.
 
-**The library** (`page/library/program_list.js`) is for opening, with one button *New part* at its top and *Open a file* for a program from this computer: somebody's own first, then the examples as cards with their small pictures (the best ones, `BEST`, before the others), and the programs without a part that came with the page behind one line. What came with the page is known by `came_programs.json` (`python3 program_list.py` writes it anew after a program was added), as an update gives files new dates. Searching, or one kind only, is the plain list. The online copy has the examples and a few simple programs without a part (`FEW` in `online-copy/build.py`).
+**The library** (`page/library/program_list.js`) is for opening, with *Open a file* for a program from this computer: somebody's own first, then the examples as cards with their small pictures (the best ones, `BEST`, before the others), and the programs without a part that came with the page behind one line. What came with the page is known by `came_programs.json` (`python3 program_list.py` writes it anew after a program was added), as an update gives files new dates. Searching, or one kind only, is the plain list. The online copy has the examples and a few simple programs without a part (`FEW` in `online-copy/build.py`).
 
 **In the 3D view:** *This cut* draws the cut that is picked, or is being cut, strong and all others faint. A press on a hole, a pocket, an edge or a face opens a small panel there
 with what it is and what can be changed (Press on it, or say it). With the list of cuts in 3 Program open it picks that step of the program instead.
@@ -216,7 +216,7 @@ says **Make it** at every step, as soon as there is enough; at the third there i
 
 While a new part is begun the button at the top says *New part*, with the small picture of the part as soon as it is built; 2 Cuts and 3 Program are grey and say why; the welcome and the offers are away. The part that is open stays in the view, dimmed, with its name, until the new one has something of its own to show (`newInView()`, `oldInView()` in `page.js`); when it was being played, its finished part stands there, without the cutter; on the way back it is as it was, with its place on the time line and the section somebody was in. What is begun and left
 (another way, the way back, another program opened) is kept and offered at the top of the page as *Go on with ...*: a form of Build, Python and words in the browser, the last three drawings, a picture and a plate as long as the page is open. What was typed to change the open part is in its box again afterwards.
-Once the new part is made, or another program is opened, **Before: NAME** leads back to the one before in one press. It stands in 1 Part, and not while the line of the last change has a way back of its own.
+Once the new part is made, or another program is opened, **Back to NAME** leads back to the one before in one press. It stands in 1 Part, and not while the line of the last change has a way back of its own.
 
 ### Saved or not
 
@@ -2062,7 +2062,7 @@ After a new one also `python3 program_list.py`; which come first in the list is 
 | `drive_plate` | Plate with a square, hexagon or spline hole, its corners cleared for a round cutter | 1 | G-code |
 | `drone_frame` | Drone frame from 3 mm plate: four arms with windows and motor mounts, held by tabs in a ring | 1 | G-code |
 | `electronics_box` | Small case for a circuit board: a deep pocket, four posts in its corners with threads for the lid | 2 | G-code |
-| `enclosure_lid` | Lid for the case electronics_box: a lip, sunk screws, openings for a plug and a cable | 2 | G-code |
+| `enclosure_lid` | Lid for the electronics box: a lip, sunk screws, openings for a plug and a cable | 2 | G-code |
 | `enclosure` | Box with a lid for electronics: round a circuit board or inside sizes, with standoffs, a seal, and openings for plugs and glands | 4 | G-code |
 | `first_cut` | The plate to cut first on a mill that ConvoMill has never run on: 3 x 2 in from a 1/2 bar, one side, three tools, light cuts, and then measured. [How](first-cut.md) | 1 | G-code |
 | `first_cut_mm` | The same, 80 x 50 mm from a 12 mm bar | 1 | G-code |
@@ -2278,7 +2278,7 @@ teeth a cutter has gets 2, and the line at the bottom of the view names those to
 
 **Cutter's load** under **View** is off by default and kept in the browser (`page/cuts/next_load.js`). It draws the way of the cutter in the 3D view in five colors (`simulator/load_colours.js`): in the
 air, light, working, at its limit, too much. A scale beside it lights up the step it is on while the program is played, and says of the place under the pointer, or of one that a finger pressed: how much of
-what the cutter stands, how wide and deep it cuts, the feed, the tool and the cut. The band along the lower edge of the time line, and a line under each cut in **2 Cuts**, are there without the button.
+what the cutter stands, how wide and deep it cuts, the feed, the tool and the cut. The band along the lower edge of the time line, and a line under each cut in **2 Cuts**, come with it. What is too much for a cutter is there without the button, in red.
 
 - `planner/speeds-and-feeds/load_along.js` goes through the finished moves in a map of heights, holding by holding, so it works for any program whose block and tools are known. The measure is that of
   `part_load.js`: 1 is as much as the planner lets a cutter take before it goes slower, a slot at its usual depth and feed is 0.8. Light ends at 0.25, *at its limit* begins at 0.85, and too much is over

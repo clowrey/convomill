@@ -8,6 +8,7 @@ import { needsOf, whereIs, standsAt, roughly, untilWords, needWords } from './ru
 import { whereAt, doneWords, setupWords, toolWords } from '../today/next_jobs.js';
 import { createCutButton } from './cut_button.js';
 import { qrSvg } from './qr.js';
+import { shownName } from '../library/program_list.js';
 
 export const SMALL = '(max-width: 760px), (max-height: 480px)';
 const HERE_ONLY = /^(localhost|127(\.\d+){3}|\[?::1\]?|.*\.localhost)$/i;
@@ -50,7 +51,7 @@ export function createRun(box, ctx) {
 
   // ---------------------------------------------------------------- the screen, built once: a button that is pressed is never drawn anew under the finger
   const top = el('header', 'run-top'), pill = el('span', 'pill'), name = el('b', 'run-name'), body = el('div', 'run-body'), foot = el('footer', 'run-foot'), qr = el('div', 'run-qr');
-  const bPhone = button('On a phone', () => phoneBox(!phone), 'quiet run-far', 'The address of this view for a phone, also as a code to point its camera at'), bShut = button('Whole page', () => close(), 'quiet', 'Back to the page with all of it'), bStop = button('E-STOP', () => ctx.estop(), 'run-estop', 'Stops everything at once');
+  const bPhone = button('On a phone', () => phoneBox(!phone), 'quiet run-far', 'The address of this view for a phone, also as a code to point its camera at'), bShut = button('Whole page', () => close(), 'quiet', 'Back to the page with all of it'), bStop = win.publicCopy ? button('STOP', () => ctx.estop(), 'run-estop', 'Stops the simulation and the practice machine on this page. It stops no mill') : button('E-STOP', () => ctx.estop(), 'run-estop', 'Stops everything at once');
   top.append(pill, name, el('span', 'grow'), bPhone, bShut, bStop);
   const about = el('p', 'run-about'), title = el('h1', 'run-title'), tell = el('p', 'run-tell'), more = el('p', 'run-more'), says = el('div', 'run-says'), photo = el('div', 'run-photo');
   says.setAttribute('role', 'status');
@@ -154,7 +155,7 @@ export function createRun(box, ctx) {
     wasLive = live;
     const face = faceOf({ state: s, live, cutting: ctx.cutting(s), playing: ctx.playing(), finished: ctx.finished(), over: !!over && over === p });
     if (box.dataset.face !== face) { box.dataset.face = face; ctx.redraw(); }
-    const [state, tone] = ctx.condition(s), jobs = jobLines(ctx.day(), p ? p.file || p.title : ''), called = p && p.title ? String(p.file || p.title).replace(/\.[^.]*$/, '') : '', runs = ctx.may() === 'run';
+    const [state, tone] = ctx.condition(s), jobs = jobLines(ctx.day(), p ? p.file || p.title : ''), called = p && p.title ? shownName(p.file || p.title) : '', runs = ctx.may() === 'run';
     pill.className = `pill ${lost ? 'bad' : tone}`;
     text(pill, lost ? 'No link' : { over: 'Ended', done: 'Done' }[face] || state);
     text(name, called);

@@ -7,6 +7,7 @@ import { byHand, centsIn, centsText, itemOf, madeUp, numbersIn, ownLines, partOf
 import { amount, dayWords, fileOf, listCsv, nameOf, paperCsv, paperHtml, partName, standing, taxWords, whoOf } from './paper_html.js';
 import { usual } from '../../planner/usual.js';
 import { askTill } from '../link.js';
+import { shownName } from '../library/program_list.js';
 
 /** a picture made smaller: a data: address -> another one, or '' */
 export function shrink(url, w, h, type = 'image/jpeg') {
@@ -127,7 +128,7 @@ export function createPapers(box, ctx) {
     return partOf(await seen(item, h && got.sides.some((q) => q.file === h.name) ? h : null));
   }
   /** with the size and the picture of the open program */
-  const seen = async (item, h) => (h ? { ...item, size: h.size || '', picture: await small(await h.picture() || '', 480, 360).catch(() => '') } : item);
+  const seen = async (own, h) => { const item = { ...own, name: shownName(own.name) }; return h ? { ...item, size: h.size || '', picture: await small(await h.picture() || '', 480, 360).catch(() => '') } : item; };
   /** from Price: the open part goes on a quote, on one that is not finished yet if there is one */
   async function add(item) {
     if (saving) await saving;
@@ -262,7 +263,7 @@ export function createPapers(box, ctx) {
   function pickBox() {
     const d = el('div', 'paper-pick'), list = el('div'), draw = (t) => {
       const some = (programs || []).filter((n) => n.toLowerCase().includes(t.toLowerCase()));
-      list.replaceChildren(...some.slice(0, 30).map((n) => button(n.replace(/\.[^.]*$/, ''), () => addProgram(n), '', 'quiet')), ...(some.length > 30 ? [say(`and ${some.length - 30} more: type a part of the name`)] : some.length ? [] : [say('No program is called that')]));
+      list.replaceChildren(...some.slice(0, 30).map((n) => button(shownName(n), () => addProgram(n), '', 'quiet')), ...(some.length > 30 ? [say(`and ${some.length - 30} more: type a part of the name`)] : some.length ? [] : [say('No program is called that')]));
     }, q = el('input');
     Object.assign(q, { placeholder: 'Find a program', autocomplete: 'off' });
     q.setAttribute('aria-label', 'Find a program');
@@ -292,7 +293,7 @@ export function createPapers(box, ctx) {
       say(`Nothing is sent by itself. Finished, it gets its number and its date and stays as it is: then print it, or save it as a PDF.`),
       names, name, field('c-address', 'Address', c.address, who('address'), { rows: 3, ...NONE }), field('c-tax', 'Their tax number', c.tax_no, who('tax_no'), NONE), field('ref', 'Their reference', b.ref, (v) => { b.ref = v; save(); }, NONE),
       el('h3', '', 'Parts'), ...b.parts.map(partBox),
-      bar(h && h.name ? button(`Add ${h.name.replace(/\.[^.]*$/, '')}`, () => addOpen(h), 'The open program, with its picture') : null, button('Add a program', async () => {
+      bar(h && h.name ? button(`Add ${shownName(h.name)}`, () => addOpen(h), 'The open program, with its picture') : null, button('Add a program', async () => {
         picking = !picking;
         if (picking) programs = ((await ctx.get('/api/catalog').catch(() => ({}))).items || []).filter((f) => !(f.origin || {}).other_side).map((f) => f.name);
         render();

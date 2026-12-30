@@ -36,8 +36,8 @@ test('the browser\u2019s Back is one step back in a new part, and else goes wher
 test('the project from before is one press away, and is seen as it was then', () => {
   const { doc, el } = made('<div id="b" hidden></div>'), box = doc.getElementById('b'), did = [], b = createBefore(box, { el, open: (n) => did.push(n) });
   b.was('BOX.ngc', 0.4, 'LID.ngc');
-  assert.equal(box.textContent, 'Before: BOX');
-  pressIn(box, /^Before/);
+  assert.equal(box.textContent, '\u2039 Back to BOX');
+  pressIn(box, /Back to/);
   assert.deepEqual([did, b.take('BOX.ngc'), b.take('BOX.ngc')], [['BOX.ngc'], 0.4, null]);
   b.was('BOX.ngc', null, 'BOX.dp'); assert.ok(box.hidden);
 });
@@ -47,6 +47,7 @@ test('on the whole page', async (t) => {
   t.after(() => { setTimeout(() => process.exit(process.exitCode || 0), 300); });          // (the service ends with this)
   const p = await runPage(service), $ = (id) => document.getElementById(id), main = $('main'), sheet = $('save-first'), stage = () => globalThis.nextApp.stage;
   const ask = async (url, body) => (await fetch(`${service.base}${url}`, body ? { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: service.base }, body: JSON.stringify(body) } : {})).json();
+  const { shownName } = await import(new URL('../../../page/library/program_list.js', import.meta.url).href);
   const { renamed } = await import(new URL('../../../page/new-part/new_part.js', import.meta.url).href);          // (the page has it already)
   const name = () => $('prog-name').textContent, soon = (ms = 350) => new Promise((r) => { setTimeout(r, ms); }), news = async () => { p.state(await service.state()); };
   /** the state comes again and again, as it does on a real page */
@@ -54,10 +55,17 @@ test('on the whole page', async (t) => {
   const waits = async (n) => JSON.parse(localStorage.getItem(`next.waits ${n}`) || 'null');
   await news();
   await p.wait(() => p.asked.includes('GET /api/part') && $('sizes').querySelector('input') && $('prog-saved').textContent === 'Saved');
-  const was = name(), file = (await ask('/api/catalog')).items.find((f) => f.name.startsWith(`${was}.`)).name, other = (await ask('/api/catalog', { action: 'add_pack', text: renamed((await ask(`/api/catalog/pack?name=${file}`)).file, 'MINE') })).name;
+  const was = name(), file = (await ask('/api/catalog')).items.find((f) => shownName(f.name) === was).name, other = (await ask('/api/catalog', { action: 'add_pack', text: renamed((await ask(`/api/catalog/pack?name=${file}`)).file, 'MINE') })).name;
   const field = () => $('sizes').querySelectorAll('input').find((q) => /^[\d.]+$/.test(q.value));
   const size0 = field().value, typeSize = (v) => { field().type(v); if (field().onchange) field().onchange(); };
-  const open = async (n) => { $('b-lib').click(); await p.wait(() => $('cat-list').children.length > 0); $('cat-find').value = n.replace(/\..*/, ''); $('cat-find').oninput(); $('cat-list').querySelectorAll('button').find((b) => b.ondblclick).ondblclick(); await soon(80); };
+  const open = async (n) => { $('b-lib').click(); await p.wait(() => $('cat-list').children.length > 0); $('cat-find').value = n.replace(/\..*/, ''); $('cat-find').oninput(); assert.equal($('cat-open').hidden, true); $('cat-list').querySelectorAll('button').find((b) => b.ondblclick).click(); await until(() => !$('cat-open').hidden); assert.ok(!$('cat-open').disabled && !$('cat-open').hasAttribute('disabled')); $('cat-open').click(); await soon(80); };
+
+  await t.test('the library finds a project by the name it shows, and by that of its file', async () => {
+    $('b-lib').click(); await p.wait(() => $('cat-list').textContent.includes(was));
+    for (const q of [was.toLowerCase(), file.replace(/\..*/, '')]) { $('cat-find').value = q; $('cat-find').oninput(); assert.ok($('cat-list').textContent.startsWith(was), `${q}: ${$('cat-list').textContent.slice(0, 80)}`); }
+    $('cat-find').value = 'no such thing'; $('cat-find').oninput(); assert.match($('cat-list').textContent, /Nothing here is called/); assert.equal($('cat-open').hidden, true);
+    $('cat-find').value = ''; $('cat-find').oninput(); $('b-lib').click();
+  });
 
   await t.test('saved: + New asks nothing, keeps the part and its place in the view, and leads back', async () => {
     assert.equal($('b-save').hidden, true);
@@ -96,8 +104,8 @@ test('on the whole page', async (t) => {
     assert.deepEqual([main.dataset.view, main.dataset.section, localStorage.getItem('next.section')], ['make', 'idea', 'idea']);
     assert.deepEqual((await waits(file)).set, (await waits(file)).saved);
     // and back: one press, with what was typed, and it counts as saved
-    assert.equal($('before').textContent, `Before: ${was}`);
-    pressIn($('before'), /^Before/); await soon(20);
+    assert.equal($('before').textContent, `\u2039 Back to ${was}`);
+    pressIn($('before'), /Back to/); await soon(20);
     assert.equal(sheet.hidden, true);
     await until(() => name() === was && field() && field().value === '2.345');
     await until(() => $('prog-saved').textContent === 'Saved');
@@ -109,7 +117,7 @@ test('on the whole page', async (t) => {
     await open(other); pressIn(sheet, /^Don/); await until(() => name() !== was); await soon(200);
     assert.ok(sheet.hidden);
     assert.match(JSON.stringify((await waits(file)).set), /2\.345/);
-    pressIn($('before'), /^Before/); await until(() => name() === was && field() && field().value === '2.345');
+    pressIn($('before'), /Back to/); await until(() => name() === was && field() && field().value === '2.345');
   });
   await t.test('Leave it as it was can be undone', async () => {
     await soon(700);

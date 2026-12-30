@@ -1,6 +1,6 @@
 /* Surface finish, under View (next_finish.js): its checkbox, and the line at the bottom of the 3D view that says what is shown */
-#finish-row { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; } #finish-row[hidden] { display: none; }
-#finish-row input { width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: var(--go); }
+#finish-row { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 0 11px; font-size: 14px; font-weight: 500; cursor: pointer; } #finish-row[hidden] { display: none; }
+#finish-row { color: var(--dim); } #finish-row:has(:checked) { color: var(--text); } #finish-row input { appearance: none; flex: none; width: 15px; height: 15px; min-height: 0; margin: 0; padding: 0; border: 1.5px solid #6a6d76; border-radius: 4px; background: none; } #finish-row input:checked { border-color: var(--go); background: var(--go) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 6.5 2.5 2.5 4.5-5.5'/%3E%3C/svg%3E") center / 11px no-repeat; }
 #finish-line { position: absolute; left: 14px; right: 14px; bottom: 10px; display: flex; align-items: center; gap: 12px; font-size: 13px; line-height: 1.4; color: var(--dim); pointer-events: none; } #finish-line[hidden] { display: none; }
 #finish-line span { max-width: 74ch; } #finish-line button { flex: none; min-height: 36px; pointer-events: auto; } #finish-line button[hidden] { display: none; }
 @media (max-width: 760px) { #finish-line { left: 62px; right: 86px; top: 8px; bottom: auto; font-size: 12px; align-items: flex-start; } #finish-line span { max-height: 5.6em; overflow: hidden; } }

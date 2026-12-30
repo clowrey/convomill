@@ -55,11 +55,13 @@
 .bd-head { gap: 9px; min-height: 44px; padding: 4px 0; } .bd-sign { flex: none; width: 24px; }
 .build .bd-row.open { padding-bottom: 6px; }
 .bd-grid { grid-template-columns: 1fr 1fr; gap: 6px 14px; margin-top: 4px; } .bd-row .bd-grid { margin-top: 0; }
-.bd-f { display: grid; grid-template-columns: minmax(0, 1fr) 104px; align-items: center; gap: 2px 8px; } .bd-f :is(input, select) { min-height: 38px; height: 38px; padding: 0 9px; } .bd-f select { padding: 0 2px 0 5px; } .bd-f:has(> select) { grid-template-columns: minmax(0, 1fr) 128px; } .bd-f.long { grid-column: 1 / -1; grid-template-columns: 92px minmax(0, 1fr); } .bd-f.wide { grid-template-columns: 1fr; } .bd-f .bd-oops { grid-column: 1 / -1; }
+.bd-f { display: grid; grid-template-columns: minmax(0, 1fr) 104px; align-items: center; gap: 2px 8px; } .bd-f :is(input, select) { min-height: 38px; height: 38px; padding: 0 9px; } .bd-f select { padding: 0 24px 0 9px; background-position: right 8px center; } .bd-f:has(> select) { grid-template-columns: minmax(0, 1fr) 136px; } .bd-f.long { grid-column: 1 / -1; grid-template-columns: 92px minmax(0, 1fr); } .bd-f.wide { grid-template-columns: 1fr; } .bd-f .bd-oops { grid-column: 1 / -1; }
 .bd-read { grid-column: 1 / -1; margin: 2px 0 0; color: var(--dim); font-size: 13px; line-height: 1.4; }
 .bd-plate { margin: 0; padding: 4px 0 10px; } .bd-plate .bd-grid { margin-top: 10px; } .bd-top .seg button, .bd-from .seg button { min-height: 34px; }
 .bd-bar button { min-height: 36px; }
-@media (max-width: 420px) { .bd-grid { gap: 6px 10px; } .bd-f { grid-template-columns: minmax(0, 1fr) 84px; } .bd-f:has(> select):not(.long) { grid-template-columns: minmax(0, 1fr) 100px; } }
+@media (max-width: 420px) { .bd-grid { gap: 6px 10px; } .bd-f { grid-template-columns: minmax(0, 1fr) 84px; } .bd-f:has(> select):not(.long) { grid-template-columns: minmax(0, 1fr) 112px; } }
+/* (a narrow panel beside the picture: one number on each line) */
+@media (min-width: 761px) and (max-width: 1150px) { .bd-grid { grid-template-columns: 1fr; } .bd-from .seg { flex: 1 1 100%; } }
 
 @media (max-width: 760px) {
   #main.by-hand[data-view="make"][data-section="idea"]:not([data-step="2"], [data-step="3"]) #stage { display: block; flex: 0 0 50%; }

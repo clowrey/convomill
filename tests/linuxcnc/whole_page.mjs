@@ -41,7 +41,7 @@ try {
     $('cat-list').querySelectorAll('button').find((b) => /^Sensor.mount/i.test(b.textContent)).click();
     await until('the example is looked at', () => app.stage.stations.length === 4);
     $('cat-open').click();
-    await until('it is open', () => /sensor_mount/i.test(text('prog-name')) && /By its plan all of it is made, in 4 holdings/.test(text('card')));
+    await until('it is open', () => /sensor.mount/i.test(text('prog-name')) && /By its plan all of it is made, in 4 holdings/.test(text('card')));
     to('cuts');
     await wait(300);
     must('the example has its four holdings in the list of cuts', $('cuts').querySelectorAll('.holding').length === 4 && $('sides').hidden);
@@ -179,7 +179,7 @@ try {
     row(/^CORNER/i).click();
     await until('looked at in the list, with its holdings', () => /not opened/.test(text('hud-text')) && n() === 3);
     row(/compass.rose/i).click();          // (an example is a card, and opens at once)
-    await until('another program', () => /compass_rose/i.test(text('prog-name')));
+    await until('another program', () => /compass.rose/i.test(text('prog-name')));
     await wait(800);
     must('that one has no holdings', n() === 0 && $('holds').hidden);
     $('prog-btn').click();

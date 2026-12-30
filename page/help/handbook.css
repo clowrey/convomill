@@ -30,6 +30,7 @@ svg :is(.metal, .tool, .holder, .insert, .paper) { stroke: #18191c; stroke-width
 svg text { fill: #ecebe6; font-size: 11px; }
 .tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px 22px; } .tools h3 { margin-top: 4px; } .tools p { margin: 0; font-size: 15px; }
 /* with the script there is one page at a time */
+.beside nav h1 { display: none; } .beside header { padding-top: 2px; }
 .js article, .js nav { display: none; } .js .now { display: block; }
 .js.all :is(article, nav) { display: block; }
 @media (max-width: 520px) { header, footer { padding: 6px 14px; } main { padding: 4px 14px 20px; } .tools { grid-template-columns: 1fr 1fr; gap: 16px 14px; } .tools p { font-size: 14px; } }

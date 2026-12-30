@@ -185,7 +185,7 @@ test('the page starts with these answers alone', async (t) => {
   t.after(() => { server.close(); setTimeout(() => process.exit(process.exitCode || 0), 300).unref(); });
   const p = await runPage({ base: `http://127.0.0.1:${server.address().port}` }), $ = (id) => document.getElementById(id);
   p.state(f.state);
-  await p.wait(() => p.asked.some((q) => q.startsWith('GET /api/catalog/small?')) && $('prog-name').textContent === 'bearing_seal_housing');
+  await p.wait(() => p.asked.some((q) => q.startsWith('GET /api/catalog/small?')) && $('prog-name').textContent === 'Bearing seal housing');
   await soon(300);
   assert.deepEqual(missing, [], 'the page asks for something new at its start: add it to QUESTIONS in online-copy/first_answers.py');
   assert.ok(p.asked.length > 12, p.asked.join(', '));

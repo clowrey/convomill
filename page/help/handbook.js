@@ -29,6 +29,8 @@ export function startBook(doc = document, win = window) {
   list.hidden = true;
   nav.before(list);
   doc.body.classList.add('js');
+  // (beside the page its name stands over it already)
+  if (win.parent && win.parent !== win) { doc.body.classList.add('beside'); $('hb-top').textContent = 'All pages'; }
   for (const id of ['hb-find', 'hb-print', 'hb-foot']) $(id).hidden = false;
   let now = null;
   function show(id) {

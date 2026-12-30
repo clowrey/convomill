@@ -4,6 +4,7 @@
 import { whatChanged, besides, rowWords } from './history_words.js';
 import { longTime } from '../../planner/read-program/next_steps.js';
 import { dayWords, stamp } from '../run/next_runs.js';
+import { shownName } from './program_list.js';
 
 const FEW = 4;               // states that are shown before "All ..."
 const WIDE = 320;            // pixels of a small picture
@@ -131,7 +132,7 @@ export function createHistory(box, ctx) {
     box.hidden = !v || !v.on || !v.name || (!v.states.length && !v.copies.length && !v.waits);
     if (box.hidden) { box.replaceChildren(); return; }
     const out = [], head = el('div', 'st-head'), n = v.states.length;
-    head.append(el('b', '', v.name), el('span', 'dim', n ? `${n} state${n === 1 ? '' : 's'}, the newest first` : ''));
+    head.append(el('b', '', shownName(v.name)), el('span', 'dim', n ? `${n} state${n === 1 ? '' : 's'}, the newest first` : ''));
     out.push(head);
     if (v.waits) out.push(el('p', 'verdict bad', 'Changes are set up for it and not made yet'));
     // (on a phone, and with only the state that is open, the list of programs is what somebody came for)

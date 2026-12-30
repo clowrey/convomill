@@ -15,12 +15,12 @@
 
 /* the menu: under its button, over all but the bar */
 #app { position: relative; }
-#menu { position: fixed; z-index: 40; top: 50px; right: 10px; width: min(320px, calc(100vw - 20px)); max-height: calc(100vh - 70px); overflow-y: auto; display: grid; gap: 6px; padding: 8px; background: var(--panel); border: 1px solid #565962; border-radius: 12px; box-shadow: 0 12px 40px #000a; }
-#menu > button, #menu #top-views button, #menu #who button { width: 100%; min-height: 46px; padding: 6px 12px; text-align: left; white-space: normal; color: var(--text); background: var(--raise); border: 1px solid var(--line); border-radius: 9px; }
-#menu > button:hover, #menu #top-views button:hover, #menu #who button:hover { border-color: #7a7e88; }
+#menu { position: fixed; z-index: 40; top: 50px; right: 10px; width: min(320px, calc(100vw - 20px)); max-height: calc(100vh - 70px); overflow-y: auto; display: grid; gap: 1px; padding: 6px; background: var(--panel); border: 1px solid #565962; border-radius: 12px; box-shadow: 0 12px 40px #000a; }
+#menu > button, #menu #top-views button, #menu #who button { width: 100%; min-height: 42px; padding: 5px 12px; text-align: left; white-space: normal; font-weight: 500; color: var(--text); background: none; border: 0; border-radius: 8px; }
+#menu > button:hover, #menu #top-views button:hover, #menu #who button:hover { background: var(--raise); }
 /* (an arrow says that it opens something) */
-#menu > button { position: relative; padding-right: 32px; } #menu > button::after { content: "›"; position: absolute; right: 13px; top: 50%; transform: translateY(-54%); font-size: 20px; color: var(--dim); }
-#menu b { display: block; font-weight: 600; } #menu small { display: block; font-size: 12px; font-weight: 400; line-height: 1.35; color: var(--dim); }
+#menu > button, #menu #top-views button { position: relative; padding-right: 32px; } #menu > button::after, #menu #top-views button::after { content: "›"; position: absolute; right: 13px; top: 50%; transform: translateY(-54%); font-size: 19px; font-weight: 400; color: #6d7078; }
+#menu b { display: block; font-weight: 500; } #menu #menu-units { border-top: 1px solid var(--line); margin-top: 5px; padding-top: 9px; } #menu #menu-kind { border-bottom: 1px solid var(--line); margin-bottom: 5px; padding-bottom: 10px; } #menu small { display: block; font-size: 12px; font-weight: 400; line-height: 1.35; color: var(--dim); }
 #menu-units, #menu-kind { padding: 4px 6px 4px 12px; grid-template-columns: minmax(0, 1fr); gap: 4px; } #menu :is(#menu-units, #menu-kind) .seg button { flex: 1 1 0; min-width: 0; padding: 0 8px; } #menu-login:empty { display: none; } #menu #who { display: block; }
 
 /* what is said in every section */
@@ -46,8 +46,10 @@
 /* the boxes of a section, one under the other: each begins with its own line, so there is no gap between them */
 .boxes { gap: 0; }
 .boxes > :is(#runs, #sides, #bodies, #cuts, #tight, #sizes, #copies, #measure, #tools, #files, #price, #job, #held, #block, #hints, #times) { margin-top: 0; padding: 0 2px; }
+.boxes > :not([hidden]):not(:not([hidden]) ~ *) > .lie:first-child { margin-top: 0; border-top: 0; }          /* (nothing stands over the first one: no line) */
 .boxes > #card { border-bottom: 0; padding-bottom: 4px; } .boxes > #files { border-bottom: 0; }
-.boxes > #ai-log { margin-top: 18px; } .boxes > .extras { margin-top: 10px; } .boxes > #day { margin-bottom: 12px; }
+.boxes > #ai-log { margin-top: 18px; } .boxes > .extras { margin-top: 12px; } .level[data-for="idea"] .boxes > #ai-log:empty { display: none; }
+.level[data-for="idea"] .boxes > .extras { margin-inline: 2px; border-top: 1px solid var(--line); } #b-python { width: 100%; min-height: 46px; padding: 0; text-align: left; font-size: 15px; color: var(--text); } #b-python::after { content: ""; float: right; width: 6px; height: 6px; margin: 7px 6px 0 0; border: solid var(--dim); border-width: 0 1.7px 1.7px 0; transform: rotate(-45deg); } .boxes > #day { margin-bottom: 12px; }
 #times p { margin: 6px 0 0; } #times p:first-child { margin-top: 0; font-size: 17px; font-weight: 600; color: var(--text); }
 #hints p { margin: 0 0 8px; } #held { display: flex; align-items: center; gap: 8px; margin-top: 12px !important; font-size: 14px; } #held span { flex: 1; min-width: 0; }
 #tools h3 { font: 600 13px var(--sans); margin: 10px 0 2px; } #tools p { margin: 2px 0; font-size: 13px; }

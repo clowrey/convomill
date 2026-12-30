@@ -8,3 +8,5 @@
 .st-pair { display: flex; gap: 8px; margin: 6px 0 8px; } .st-pair .st-pic { flex: 1; width: auto; min-width: 0; } .st-pair .st-pic span { display: block; padding: 4px 8px; font-size: 12px; color: var(--dim); }
 .st-open { padding: 0 4px 10px; border-bottom: 1px solid var(--line); } .st-open .extras { display: flex; flex-wrap: wrap; gap: 6px; }
 .st-copies { padding: 8px 10px; margin: 0 0 6px; background: var(--raise); border-radius: 8px; }
+/* (the page of the project says its name over it already) */
+.tab[data-for="project"] .st-head > b { display: none; }

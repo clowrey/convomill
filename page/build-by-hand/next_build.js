@@ -234,7 +234,7 @@ export function buildBox(el, d, { go, changed, win }) {
     const open = i === d.picked, b = button('', () => pick(open ? -1 : i), 'bd-head'), words = el('span', 'bd-what'), title = el('b'), says = el('em'), pic = el('span', 'bd-sign');
     pic.innerHTML = SIGNS[sign];
     words.append(title, says);
-    b.append(pic, words, el('i', '', open ? '\u25be' : '\u25b8'));
+    b.append(pic, words, el('i', open ? 'chev open' : 'chev'));
     b.setAttribute('aria-expanded', String(open));
     said.set(`${i}`, { title, says });
     return b;
