@@ -4,13 +4,13 @@
 // Only what this first picture needs may be imported here: tests/online-copy/test_first_chain.py counts it.
 import { startView, startMetal, wholeCuts, movesOfHolding, signOf } from '../simulator/view_start.js';
 import { useTools, toolsOf } from '../simulator/tool_colours.js';
-import { stationsOf, endedIn } from '../planner/read-program/holdings.js';
+import { stationsOf, endedIn, apartIn } from '../planner/read-program/holdings.js';
 import { programOf } from './program/moves.js';
 
-/** the finished part of this program into the view. false: it is none with several holdings that can be drawn at once */
+/** the finished part of this program into the view. false: it is none with several holdings that can be drawn at once, or there are several parts */
 export function show({ viewer, hd }, program, whole) {
   const stations = stationsOf(program, whole), ended = endedIn(stations), [first] = stations;
-  if (!ended || !program.result.segments.length) return false;
+  if (!ended || apartIn(stations) || !program.result.segments.length) return false;
   useTools(toolsOf(program.result.segments));
   const mine = movesOfHolding(first, 0, program.result.segments), room = 0.3 * Math.hypot(...first.box.max.map((v, a) => v - first.box.min[a])), zero = [0, 0, 0];
   const fit = stations.map((s) => { s.off.forEach((v, a) => { zero[a] += v; }); return { min: s.box.min.map((v, a) => v + zero[a]), max: s.box.max.map((v, a) => v + zero[a]) }; });

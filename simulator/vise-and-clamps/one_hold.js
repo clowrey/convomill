@@ -52,12 +52,12 @@ export function heldInOne({ segments, workpiece: box, tool_table: tools, units }
 }
 /** the board under a block, wider than that all round: clamps stand on it, too */
 export const boardUnder = (w, room = 1.5) => ({ lo: [w.min[0] - room, w.min[1] - room, w.min[2] - 0.75], hi: [w.max[0] + room, w.max[1] + room, w.min[2]], tone: 'board' });
-/** {boxes: the vise for clamp_view.js, or the board under what no jaw can hold, says: that in words, '' in a vise}; no boxes where nothing is known: no block, a second side (its piece is no block any more), a preview, several in vises */
-export function oneHold(p, vise, prefer) {
+/** {boxes: the vise for clamp_view.js, or the board under what no jaw can hold, says: that in words, '' in a vise}; no boxes where nothing is known: no block, a second side (its piece is no block any more), a preview, several in vises. open: how far the jaws are open, 0 to 1 */
+export function oneHold(p, vise, prefer, open = 0) {
   const w = p && p.workpiece, segments = (p && p.result && p.result.segments) || [];
   if (!w || !w.min || !w.max || w.estimated || p.preview || p.before || (p.origin || {}).other_side || p.vises || !segments.length) return { boxes: [], says: '' };
   const h = heldInOne({ segments, workpiece: w, tool_table: p.tool_table, units: p.units }, vise, prefer);
-  if (h.how) return { boxes: viseBoxes(h, { kind: (vise || {}).kind }), says: '' };
+  if (h.how) return { boxes: viseBoxes(h, { kind: (vise || {}).kind, open: 0.35 * open }), says: '' };
   // no jaw gets hold of it: it lies on a board that may be cut into
   return { boxes: [boardUnder(w)], says: `On a board, ${roundIt(w, segments, p.tool_table || {}) ? 'stuck down flat: it is cut all the way round, and no clamp can stay on it' : 'with clamps or tape'}. ${/^it is cut/.test(h.why) ? 'In a vise the cutter would run into the jaws' : `No vise: ${h.why}`}` };
 }

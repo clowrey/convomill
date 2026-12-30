@@ -245,14 +245,14 @@ export function createClamps(ctx) {
     }
     const d = ctx.drawing(), here = ctx.shown();
     if (!here) { if (shown !== '-') { shown = '-'; stage.setClamps([]); } return; }
-    const mine = !!d && !!d.clamps && !!d.own && !d.busy && ctx.idle() && sameBlock(d), other = live ? live.list : mine ? draft(d) : null, second = mine && d.clamps.second ? which(d) === 2 : isPast(), key = JSON.stringify([ctx.program().title, ctx.program().version, own(), own2(), second, other, live && live.bad, mine, ownHits().length]);
+    const mine = !!d && !!d.clamps && !!d.own && !d.busy && ctx.idle() && sameBlock(d), other = live ? live.list : mine ? draft(d) : null, second = mine && d.clamps.second ? which(d) === 2 : isPast(), key = JSON.stringify([ctx.program().title, ctx.program().version, own(), own2(), second, other, live && live.bad, mine, !!d && !!d.open, ownHits().length]);
     if (key === shown) return;
     shown = key;
     const hits = other ? null : new Set(ownHits().map((h) => placeOf(h.clamp)));
     const bad = other && !live ? new Set(hitsOf(other, own2().length ? which(d) : 0).map((h) => placeOf(h.clamp))) : null;
-    // (the other set is there, too, faint)
+    // (the other set is there, too, faint. The finished part stands there without any, but where they are changed on the card, or one is in the way)
     const list = other || (second ? own2() : everywhere(own())), faint = !own2().length ? [] : second ? own() : own2();
-    stage.setClamps(list.map((c, i) => ({ ...box3(c), tone: (live ? live.bad && i === live.i : (bad || hits).has(placeOf(c))) ? 'bad' : other ? 'moved' : 'set' })).concat(faint.map((c) => ({ ...box3(c), tone: 'faint' }))), mine && list.length ? hand : null);
+    stage.setClamps(list.map((c, i) => ({ ...box3(c), tone: (live ? live.bad && i === live.i : (bad || hits).has(placeOf(c))) ? 'bad' : other ? 'moved' : 'set' })).concat(faint.map((c) => ({ ...box3(c), tone: 'faint' }))), mine && list.length ? hand : null, (mine && !!d.open) || !!other || (bad || hits).size > 0);
   }
 
   /** with every message of the machine: only a look whether something else is shown */

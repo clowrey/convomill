@@ -28,10 +28,10 @@ test('the choice, the rim, the program, a clamp moved, and all of it read back',
   const { createClamps } = await import(`${S}page/part/next_clamps.js`), kept = new Map(), said = [];
   const bounds = part0.bounds, shift = { min: bounds.min.map((v) => v), max: bounds.max.map((v) => v) };
   // the drawing: a plate of 5 x 2 x 1 in, in a block of its own size
-  let d = { file: 'pads.step', units: 'inch', up: '+Z', turn: 0, by: '1', size: ['', '', ''], way: 'part', own: true, busy: '', name: 'PADS', raw: { bounds: shift } }, card = null, shown = null, hand = null;
+  let d = { file: 'pads.step', units: 'inch', up: '+Z', turn: 0, by: '1', size: ['', '', ''], way: 'part', own: true, busy: '', name: 'PADS', raw: { bounds: shift } }, card = null, shown = null, hand = null, look = null;
   let program = { title: 'PADS.dp', version: 1, workpiece: null, origin: { step: 'pads.step' } };
   const thePart = { title: 'PADS.dp', script: '', made: null, ownSetup: 'top' }, sizeOf = (q) => turnedBounds(q.raw.bounds, q.up, q.turn);
-  const clamps = createClamps({ el: (tag, _c, text) => new El(tag, text), keep: { get: (k, v) => kept.get(k) ?? v, set: (k, v) => kept.set(k, v) }, part: thePart, info: (t) => said.push(t), stage: { setClamps(list, by) { shown = list; hand = by; } },
+  const clamps = createClamps({ el: (tag, _c, text) => new El(tag, text), keep: { get: (k, v) => kept.get(k) ?? v, set: (k, v) => kept.set(k, v) }, part: thePart, info: (t) => said.push(t), stage: { setClamps(list, by, on) { shown = list; hand = by; look = on; } },
     program: () => program, block: () => program.workpiece, mm: () => d.units === 'mm', idle: () => true, drawing: () => d, shown: () => true, sizeOf, copies: () => null, redraw: () => { card = clamps.rows(d); } });
   /** what cutDrawing() in page.js does with them */
   const make = () => {
@@ -68,9 +68,14 @@ test('the choice, the rim, the program, a clamp moved, and all of it read back',
   const [first] = made.clamps, places = () => shown.map((b) => [0, 1].map((a) => +((b.lo[a] + b.hi[a]) / 2).toFixed(4)));
   assert.deepEqual(places()[0], [first.x, first.y].map((v) => +v.toFixed(4)));
 
+  // the finished part stands there without them, but as long as their lines are open on the card
+  const looks = [undefined, true, false].map((open) => { d.open = open; clamps.show(); return look; });
+  assert.deepEqual(looks, [false, true, false]);
+
   // by hand in the view: on the grid, the fields follow, and the card asks for it to be made again
   card = clamps.rows(d);
   hand.move(0, [first.x + 0.31, first.y + 0.6]);
+  assert.equal(look, true);
   assert.deepEqual([shown[0].tone, places()[0]], ['moved', [Math.round((first.x + 0.31) * 4) / 4, Math.round((first.y + 0.6) * 4) / 4]]);
   assert.equal(Number(card.field('Clamp 1, X').value), places()[0][0]);
   hand.done(0);
@@ -125,17 +130,18 @@ test('the choice, the rim, the program, a clamp moved, and all of it read back',
 test('on the part itself, and the check that finds a cutter in a clamp', { skip: !can && 'needs a newer node' }, async () => {
   const { createClamps } = await import(`${S}page/part/next_clamps.js`);
   const script = 'units("inch")\npart = step()\n\nsetup("top", origin=(0, 0, 0))\nclamp(at=(0, 1, 0), size=(1.5, 1, 0.75))\n', seg = (tool, a, b) => ({ type: 'feed', tool, start: a, end: b, line: 1 });
-  let shown = null;
+  let shown = null, look = null;          // look: they stand round the finished part, too
   const program = { title: 'A.ngc', version: 1, origin: { step: 'a.step' }, workpiece: { min: [0, 0, -1], max: [5, 2, 0] }, tool_table: { 7: 0.5 }, result: { segments: [seg(7, [3, 1, -0.1], [2, 1, -0.1])] } };
-  const clamps = createClamps({ el: (tag, _c, text) => new El(tag, text), keep: { get: (_k, v) => v, set() {} }, part: { title: 'A.ngc', script, made: null, ownSetup: 'top' }, info() {}, stage: { setClamps(list) { shown = list; } },
+  const clamps = createClamps({ el: (tag, _c, text) => new El(tag, text), keep: { get: (_k, v) => v, set() {} }, part: { title: 'A.ngc', script, made: null, ownSetup: 'top' }, info() {}, stage: { setClamps(list, _by, on) { shown = list; look = on; } },
     program: () => program, block: () => program.workpiece, mm: () => false, idle: () => true, drawing: () => null, shown: () => true, sizeOf: () => null, copies: () => null, redraw() {} });
   const fine = { ok: true, text: 'The cut matches the part' };
   clamps.tick();
   assert.deepEqual([shown.map((b) => [b.lo, b.hi, b.tone]), clamps.judge(fine)], [[[[-0.75, 0.5, 0], [0.75, 1.5, 0.75], 'set']], fine]);
+  assert.equal(look, false);
   program.result = { segments: [seg(7, [3, 1, -0.1], [0.8, 1, -0.1])] };
-  const other = createClamps({ el: null, keep: null, part: { title: 'A.ngc', script, made: null, ownSetup: 'top' }, stage: { setClamps(list) { shown = list; } }, program: () => program, block: () => program.workpiece, mm: () => false, idle: () => true, drawing: () => null, shown: () => true, copies: () => null });
+  const other = createClamps({ el: null, keep: null, part: { title: 'A.ngc', script, made: null, ownSetup: 'top' }, stage: { setClamps(list, _by, on) { shown = list; look = on; } }, program: () => program, block: () => program.workpiece, mm: () => false, idle: () => true, drawing: () => null, shown: () => true, copies: () => null });
   other.tick();
-  assert.equal(shown[0].tone, 'bad');
+  assert.deepEqual([shown[0].tone, look], ['bad', true]);
   assert.deepEqual(other.judge(fine), { ok: false, text: 'T7 runs into the clamp at X0 Y1', asked: false });
   assert.equal(other.judge({ ok: false, text: 'Leaves 0.1 in of metal on', show: true }).text, 'T7 runs into the clamp at X0 Y1. Besides, it leaves 0.1 in of metal on');
   assert.deepEqual(other.far().map((t) => [t.tool, +t.out.toFixed(3)]), [[7, 0.85]]);          // how far T7 has to stick out, for its holder

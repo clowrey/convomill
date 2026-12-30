@@ -16,7 +16,7 @@
 //   cornersOpen(shape, paths)       -> has a cutter really been all along the part's outline, and in every sharp corner of it? paths: makeProgram()'s of the bars
 //   goesIn(shape, heights, piece)   -> how far the piece is from sitting down in the jaws as they were cut; 0: it does
 //   intoBars(shape, heights)        -> {wall, floor}: how far the holding that the jaws are for cuts into them
-//   barsMesh(shape)                 -> [x, y, z, nx, ny, nz, ...]: triangles of both bars, with the pocket, for the 3D view
+//   barsMesh(shape, {side})         -> [x, y, z, nx, ny, nz, ...]: triangles of both bars, with the pocket, for the 3D view; side: 0 or 1: only the one that is lower or higher along the jaws
 import { viewOf, follow } from '../pockets/part_pockets.js';
 import { turnBetween } from '../sides/part_sides.js';
 import { blankSetup, otherFace } from '../part_geom.js';
@@ -240,23 +240,23 @@ export function jawsPart(s, units = 'inch', { gap = false } = {}) {
   return { units, volume: full - area * (s.top - s.floor) * k ** 3, bounds: box, faces, verts, tris, edges: [], threads: [], reams: [], engravings: [], setups: [{ name: SETUP, face: '+Z', origin: [0, 0, 0] }], holding: [], notes: [] };
 }
 /** both bars as they stand with their pocket cut; open: how far apart they are more than when they were cut (the one at the jaw that moves goes), fixed: 'back' | 'front' */
-export function barsMesh(s, { open = 0, fixed = 'back' } = {}) {
+export function barsMesh(s, { side: only = null } = {}) {
   const a = s.jaws === 'Y' ? 1 : 0, box = barsBox(s), pocket = s.loops.map((l) => ({ id: 'pocket', pts: drawn(l) })), inside = insideOf(s.loops), out = [];
-  const add = (list, off) => { for (const t of list) { const [p, q, r] = t, u = q.map((v, i) => v - p[i]), w = r.map((v, i) => v - p[i]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n) || 1; for (const c of t) out.push(c[0] + (a ? 0 : off), c[1] + (a ? off : 0), c[2], n[0] / l, n[1] / l, n[2] / l); } };
-  for (const side of [0, 1]) {
-    const min = [...box.min], max = [...box.max], off = side === (fixed === 'back' ? 1 : 0) ? 0 : side ? open : -open;
+  const add = (list) => { for (const t of list) { const [p, q, r] = t, u = q.map((v, i) => v - p[i]), w = r.map((v, i) => v - p[i]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n) || 1; for (const c of t) out.push(...c, n[0] / l, n[1] / l, n[2] / l); } };
+  for (const side of only === null ? [0, 1] : [only]) {
+    const min = [...box.min], max = [...box.max];
     if (side) min[a] = max[a] - s.bar[2]; else max[a] = min[a] + s.bar[2];
     const rect = rectOf(min, max), rings = [{ id: 'bar', pts: rect }, ...pocket];
-    add(flat(strips(rings, (q) => q.bar && !q.pocket), s.top, true), off);
-    add(flat(strips(rings, (q) => q.bar && q.pocket), s.floor, true), off);
+    add(flat(strips(rings, (q) => q.bar && !q.pocket), s.top, true));
+    add(flat(strips(rings, (q) => q.bar && q.pocket), s.floor, true));
     // its own sides stand up to the pocket where that is open to them, so they are drawn in short pieces
-    rect.forEach((p, i) => { const q = rect[(i + 1) % 4], n = Math.max(1, Math.ceil(hypot(q[0] - p[0], q[1] - p[1]) / 0.04)); for (let j = 0; j < n; j++) { const [c, d, m] = [j / n, (j + 1) / n, (j + 0.5) / n].map((t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); add(wall(c, d, s.bottom, inside(...m) ? s.floor : s.top), off); } });
+    rect.forEach((p, i) => { const q = rect[(i + 1) % 4], n = Math.max(1, Math.ceil(hypot(q[0] - p[0], q[1] - p[1]) / 0.04)); for (let j = 0; j < n; j++) { const [c, d, m] = [j / n, (j + 1) / n, (j + 0.5) / n].map((t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); add(wall(c, d, s.bottom, inside(...m) ? s.floor : s.top)); } });
     for (const { pts } of pocket) { const way = areaOf(pts) > 0; pts.forEach((p0, i) => {
       // (only as far as it is in this bar)
       const q0 = pts[(i + 1) % pts.length], d = q0[a] - p0[a], cut = (v) => (Math.abs(d) < 1e-12 ? (p0[a] > min[a] && p0[a] < max[a] ? null : NaN) : (v - p0[a]) / d), t = [cut(min[a]), cut(max[a])];
       if (t.some(Number.isNaN)) return;
       const [t0, t1] = t[0] === null ? [0, 1] : [Math.max(0, Math.min(...t)), Math.min(1, Math.max(...t))], at1 = (u) => [0, 1].map((c) => p0[c] + (q0[c] - p0[c]) * u);
-      if (t1 - t0 > 1e-9) add(way ? wall(at1(t1), at1(t0), s.floor, s.top) : wall(at1(t0), at1(t1), s.floor, s.top), off);
+      if (t1 - t0 > 1e-9) add(way ? wall(at1(t1), at1(t0), s.floor, s.top) : wall(at1(t0), at1(t1), s.floor, s.top));
     }); }
   }
   return Float32Array.from(out);

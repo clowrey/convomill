@@ -23,7 +23,7 @@ export function ringMesh(rows, up) {
   return new Float32Array(out);
 }
 
-/** {set(rows, up): what is drawn, from so far over the tip on; null: nothing, at(p): where the tip is, or null, bad(on), draw(frame)}; null without WebGL */
+/** {set(rows, up): what is drawn, from so far over the tip on; null: nothing, at(p): where the tip is, or null, bad(on), fade(how much of it is gone, 0 to 1), draw(frame)}; null without WebGL */
 export function createHolderView(gl) {
   if (!gl) return null;
   const sh = (type, text) => { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }, prog = gl.createProgram();
@@ -31,11 +31,12 @@ export function createHolderView(gl) {
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
   const u = Object.fromEntries(['uMvp', 'uOrigin', 'uAt', 'uCol', 'uKeyDir', 'uFillDir'].map((n) => [n, gl.getUniformLocation(prog, n)])), where = [gl.getAttribLocation(prog, 'aPos'), gl.getAttribLocation(prog, 'aNorm')], buffer = gl.createBuffer();
-  let count = 0, tip = null, red = false;
+  let count = 0, tip = null, red = false, gone = 0;
   return {
     set(rows, up = 0) { count = 0; if (!rows) return; const data = ringMesh(rows, up); gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); count = data.length / 6; },
     at(p) { tip = p; },
     bad(on) { red = on; },
+    fade(v) { gone = v; },
     get any() { return count > 0 && !!tip; },
     draw(f) {
       if (!count || !tip) return;
@@ -46,7 +47,7 @@ export function createHolderView(gl) {
       where.forEach((l, i) => { if (l >= 0) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 24, i * 12); } });
       gl.uniformMatrix4fv(u.uMvp, false, f.M);
       for (const [n, v] of [['uOrigin', f.origin], ['uAt', tip], ['uKeyDir', f.keyDir], ['uFillDir', f.fillDir]]) gl.uniform3fv(u[n], v);
-      gl.uniform4fv(u.uCol, red ? BAD : QUIET);
+      gl.uniform4fv(u.uCol, (red ? BAD : QUIET).map((v, i) => (i === 3 ? v * (1 - gone) : v)));
       // (only the sides that look this way, and nothing is hidden by them: what is behind stays to be seen)
       const mixes = gl.isEnabled(gl.BLEND), culls = gl.isEnabled(gl.CULL_FACE);
       gl.enable(gl.CULL_FACE);

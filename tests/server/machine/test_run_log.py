@@ -330,6 +330,48 @@ class ServiceTests(unittest.TestCase):
         r = self.ended()[0]
         self.assertEqual((r["ended"], r["tool"], r["ngc"]), ("stopped", 2, 10))       # the line it can be begun at again
 
+    def test_how_far_a_run_came_that_was_given_up(self):
+        """The page shows the piece as that left it (cut_to), also one that is loaded later; of a run that came to its end nothing is said."""
+        def runs(done):
+            """... and puts in each tool that it asks for (one that is in from the run before is not asked for)"""
+            return self.until(lambda s: (s["tool_change"] and self.svc.command("cycle_start", {"resume": True}) and False) or done(s))
+        self.svc.tick_once()
+        self.assertIsNone(json.loads(self.svc._state_json)["cut_to"])
+        for how in ("reset", "estop"):
+            self.start()
+            s = runs(lambda s: s["ngc_line"] >= 8 and s["live_seg"]["t"] > 0.2)
+            self.assertIsNone(s["cut_to"])
+            self.svc.command(how)
+            seen = []
+            self.until(lambda s: s["interp"] == "IDLE" and (seen.append(s["cut_to"]) or len(seen) > 60))          # (from the first word on, and it stays)
+            self.assertEqual([c for c in seen if c != seen[0]], [])
+            self.assertGreaterEqual((seen[0]["idx"], seen[0]["t"]), (s["live_seg"]["idx"], s["live_seg"]["t"]))
+            self.assertEqual((seen[0]["version"], seen[0]["turn"], self.be.program_info()["segments"][seen[0]["idx"]].line), (s["prog_version"], None, 8))
+            if how == "estop":
+                self.svc.command("estop")
+                self.svc.command("power")
+        # a move that is typed in changes nothing of that
+        self.svc.mdi_action({"action": "run", "cmd": "G0 X3.2 Y1"})
+        for _ in range(60):
+            self.svc.tick_once()
+            time.sleep(0.01)
+        self.assertEqual(json.loads(self.svc._state_json)["cut_to"], seen[0])
+        # the next one runs to its end
+        self.start()
+        runs(lambda s: s["ngc_line"] >= 13)
+        self.assertIsNone(self.until(lambda s: s["interp"] == "IDLE")["cut_to"])
+        for _ in range(60):
+            self.svc.tick_once()
+            self.assertIsNone(json.loads(self.svc._state_json)["cut_to"])
+            time.sleep(0.01)
+        # and another program was never cut
+        self.start()
+        runs(lambda s: s["ngc_line"] >= 6)
+        self.svc.command("reset")
+        self.until(lambda s: s["cut_to"])
+        self.assertTrue(self.be.load_program_text(self.NGC, name="THREE.ngc")[0])
+        self.assertIsNone(self.until(lambda s: s["prog_version"] == self.be.program_version())["cut_to"])
+
     def test_an_e_stop(self):
         self.start()
         self.change(7)

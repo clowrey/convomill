@@ -11,4 +11,5 @@
 .vise-form .two { margin: 6px 0; } .vise-form input, .vise-form select { width: 100%; min-width: 0; min-height: 40px; } .vise-form p { margin: 8px 0; font-size: 12px; line-height: 1.4; }
 #tl-vise, #tl-nose { padding: 0 4px 8px; } #tl-vise > summary, #tl-nose > summary { font-size: 13px; color: var(--dim); min-height: 40px; align-content: center; cursor: pointer; }
 #turn { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--sel); border-radius: 10px; } #turn[hidden] { display: none; } #turn h2 { margin: 0 0 4px; font-size: 18px; } #turn p { margin: 4px 0; line-height: 1.4; }
+#tl-bands .rest { background: none; border-top-color: var(--line); border-right: 0; display: grid; place-content: center; padding: 0; font-size: 14px; color: var(--dim); }
 #tl-bands .over { background: var(--raise); border-top-color: var(--sel); display: grid; place-content: center; padding: 0; font-size: 15px; color: var(--sel); }

@@ -71,11 +71,28 @@ export function stationsOf(program, whole) {
   return out;
 }
 
-/** What the holdings after the first cut of its piece, each as the first one's program has it: [{from, to, box, rows, shift}], a point of the first one at rows * p + shift there. So all of
- *  the cuts can be drawn at once, the top up. null: they can't, for the first one cuts a plate with several parts, or there are too many of them (most: as many as stock_hd.js draws) */
+/** What the holdings after the first cut of its piece, each as the first one's program has it: [{h, from, to, box, rows, shift}], a point of the first one at rows * p + shift there. So all of
+ *  the cuts can be drawn at once, the top up. Of several parts it is the first one, see apartIn(). null: they can't, there are too many of them (most: as many as stock_hd.js draws) */
 export function endedIn(stations, most = 5) {
   const first = stations[0], mine = !first ? [] : stations.slice(1).filter((s) => !s.h.fixture && (s.part || 1) === (first.part || 1)), out = [];
-  if (!mine.length || first.h.copies || mine.length > most) return null;
-  for (const s of mine) { const b = s.before.find((q) => q.h === first.h && q.from === first.from); if (!b) return null; out.push({ from: s.from, to: s.to, box: s.box, ...back(b) }); }
+  if (!mine.length || mine.length > most) return null;
+  for (const s of mine) { const b = s.before.find((q) => q.h === first.h && q.from === first.from); if (!b) return null; out.push({ h: s.h, from: s.from, to: s.to, box: s.box, ...back(b) }); }
   return out;
+}
+
+const SEEN_ROUND = 0.01;          // so much of what was round a part is still drawn, so that its walls are seen as they were cut
+/** Several parts that are single pieces in the end: they were taken out of their plate for a later holding, or each has a vise of its own. What cuts one of them there goes through where the others were, so
+ *  all cuts are drawn on the first one alone, and that in several places: {box: what of the block is the first part, at: [[x, y, 0]]: where each is, from the first one}. null: it is one piece, as a plate that is
+ *  turned over as a whole is, with its parts in it */
+export function apartIn(stations) {
+  const [first] = stations, c = first && first.h.copies, one = stations.find((s) => s.part && !s.h.fixture);
+  if (!c || c.wcs || stations.length < 2 || (c.way === 'plate' && !one)) return null;
+  const places = placesOf(c), at1 = places.map(([x, y]) => [x - places[0][0], y - places[0][1], 0]);
+  if (c.way !== 'plate') return { box: first.box, at: at1 };
+  const b = one.before.find((q) => q.h === first.h && q.from === first.from);
+  if (!b) return null;
+  const [p, q] = [at(b, one.box.min), at(b, one.box.max)], min = p.map((v, a) => Math.min(v, q[a])), max = p.map((v, a) => Math.max(v, q[a]));
+  // (it was planned with the way round it, up to the next one or the rim. What the saw leaves of those is no part)
+  const more = Math.max(0, Math.min(max[0] - min[0] - Math.abs(c.stepX), max[1] - min[1] - Math.abs(c.stepY))) - SEEN_ROUND, by = [more, more, 0];
+  return { box: { min: min.map((v, a) => v + by[a]), max: max.map((v, a) => v - by[a]) }, at: at1 };
 }

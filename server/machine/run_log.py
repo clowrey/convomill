@@ -126,6 +126,7 @@ class RunLog:
         self.before: dict | None = None     # one that was ended to measure a tool: the next start may go on with it
         self._t: float | None = None
         self._still: float | None = None    # when it was first seen to stand still
+        self._how: str | None = None        # how the last one ended: one of ENDS
         self._kept: dict | None = None      # a run that an earlier console left open
         self._saved = 0.0
         self._asked = 0.0                   # when somebody ended it
@@ -362,6 +363,12 @@ class RunLog:
                 _count(one["feed"], at.feed, dt)
                 _count(one["speed"], at.speed, dt)
 
+    @property
+    def finished(self) -> bool:
+        """The last run came to its end. While it is not known yet which it was, right after it stood still: as it looks"""
+        run = self.now
+        return self._how == "finished" if run is None else bool(run["over"]) and not run["asked"] and not run["estop"] and run["power"]
+
     def ask(self, why: str, tool: int = 0) -> None:
         """Somebody ends the run by hand: "reset", or "measure": to measure this tool, and to go on then."""
         if self.now is not None:
@@ -372,6 +379,7 @@ class RunLog:
         measure = run["asked"] == "measure" and bool(run["at"])
         if how is None or run["over"]:
             how = "estop" if run["estop"] else "off" if not run["power"] else "finished" if run["over"] and not measure else "stopped"
+        self._how = how
         minutes = lambda s: round(s / 60, 2)  # noqa: E731
         row = {"id": run["id"], "program": run["program"], "mark": run["mark"], "from": run["from"], "start": run["start"], "end": int(wall), "ended": how,
                "line": run["line"], "ngc": run["ngc"], "tool": run["tool"], "cut": minutes(run["cut"]), "held": minutes(run["held"]), "waited": minutes(run["waited"]), "plan": run["plan"],

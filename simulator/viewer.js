@@ -73,13 +73,20 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform float uDash; uniform float uDim; uniform vec4 uOverride; uniform vec3 uBg;
+uniform float uDash; uniform float uDim; uniform vec4 uOverride; uniform vec3 uBg; uniform float uLets; uniform float uRapids;
 varying vec3 vCol; varying float vDist; varying float vRapid;
 void main() {
   if (vRapid > 0.5 && fract(vDist / uDash) > 0.55) discard;
   vec3 c = uOverride.a > 0.0 ? uOverride.rgb : vCol;
-  gl_FragColor = vec4(mix(uBg, c, uDim), 1.0);
+  gl_FragColor = vec4(mix(uBg, c, uDim), vRapid > 0.5 ? uLets * uRapids : uLets);
 }`;
+
+/** The matrix for corners that count from `from` in a program whose point p is at rows * p + shift in this one; origin: what M counts from */
+export function movedMatrix(M, { rows, shift }, from, origin) {
+  const out = new Float32Array(16), to = rows.map((r, i) => r[0] * from[0] + r[1] * from[1] + r[2] * from[2] + shift[i] - origin[i]);
+  for (let i = 0; i < 4; i += 1) { for (let c = 0; c < 3; c += 1) out[c * 4 + i] = M[i] * rows[0][c] + M[4 + i] * rows[1][c] + M[8 + i] * rows[2][c]; out[12 + i] = M[i] * to[0] + M[4 + i] * to[1] + M[8 + i] * to[2] + M[12 + i]; }
+  return out;
+}
 
 const STRIDE = 8; // x y z r g b dist rapid
 const MOST_PIXELS = 9e6;   // of the canvas: a whole 4K display. The browser keeps about 40 bytes for each, and a picture for paper may ask for more than that
@@ -658,6 +665,12 @@ export function createViewer(container, options = {}) {
   let also = null;                    // draws more solid things into the scene, over the solid and under the lines
   let solidPainter = null;            // draws the solid instead of the tiles ({active, draw(frame)})
   let solidFaint = false;             // over a solid: while moves are highlighted, all others are drawn faint
+  let solidFade = 0;
+  let pathFade = 0;                   // over a solid: how much of the ways of the cutter alone is gone
+  let pathThrough = 1;                // over a solid: how much of what the metal hides of them is seen: 1: as ever, 0: nothing
+  let rapidsLeft = 1;                 // over a solid: how much is left of the rapid moves
+  let linesStay = false;              // over a solid: solidFade is only for the cutter
+  let others = [];                    // more ways of the cutter than the result's own, see setOthers()
   let solidShowHighlight = true;      // over a solid: the highlighted (running / selected) event's moves
   let showMarker = true;              // the cutter, or the cross where there is none
   const loc = {};
@@ -680,13 +693,14 @@ export function createViewer(container, options = {}) {
     };
     prog = link(VS, FS);
     for (const a of ['aPos', 'aCol', 'aDist', 'aRapid']) loc[a] = gl.getAttribLocation(prog, a);
-    for (const u of ['uMvp', 'uDash', 'uDim', 'uOverride', 'uBg', 'uShift']) loc[u] = gl.getUniformLocation(prog, u);
+    for (const u of ['uMvp', 'uDash', 'uDim', 'uOverride', 'uBg', 'uShift', 'uLets', 'uRapids']) loc[u] = gl.getUniformLocation(prog, u);
     progSolid = link(VS_SOLID, FS_SOLID);
     for (const a of ['aPos', 'aNorm', 'aCol']) solidLoc[a] = gl.getAttribLocation(progSolid, a);
     for (const u of ['uMvp', 'uOrigin', 'uKeyDir', 'uFillDir', 'uViewDir']) solidLoc[u] = gl.getUniformLocation(progSolid, u);
     vbo = gl.createBuffer();
     hbo = gl.createBuffer();
     dbo = gl.createBuffer();
+    others = [];
     wfbo = gl.createBuffer();
     wlbo = gl.createBuffer();
     for (const [buffer, data] of [[vbo, verts], [hbo, helpers], [wfbo, wpFaces], [wlbo, wpLines]]) { gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); }
@@ -896,10 +910,57 @@ export function createViewer(container, options = {}) {
 
   // the camera fit() left behind: while nobody has moved it, a resize fits again
   let fitted = null;
-  let whole = false;         // all that there is to be seen (result.all), 'over': see fitOver(), or only what matters (result.fit)
+  let whole = false;         // all that there is to be seen (result.all), or only what matters (result.fit)
   const camKey = () => [...cam.target, cam.scale, cam.az, cam.el, cam.roll, cam.persp].join();
   /** only: a box, to see no more than that */
   function fit(only = null) {
+    fitTo(only);
+    if (only || !eased) return;
+    // (some of the way nearer, and to a view with more in it)
+    const a = { target: [...cam.target], scale: cam.scale }, t = eased.near;
+    if (t && eased.close) { fitTo(eased.close); cam.target = cam.target.map((v, i) => a.target[i] + (v - a.target[i]) * t); cam.scale = a.scale * (cam.scale / a.scale) ** t; } else cam.scale *= 1 - (1 - eased.nearer) * t;
+    makeRoom();
+    fitted = camKey();
+  }
+  let eased = null;          // see ease()
+  let room = null;           // how the view was moved to make room (ease()): {by: so many times as much is seen, right, up: so far aside}. It is taken off again as it was put on, whatever was done to the view meanwhile
+  function noRoom() {
+    if (!room) return;
+    const { r, u } = basis();
+    cam.scale /= room.by;
+    cam.target = cam.target.map((v, i) => v - r[i] * room.right - u[i] * room.up);
+    room = null;
+  }
+  function makeRoom() {
+    room = null;
+    if (!eased || !(eased.out > 0) || !(eased.boxes || []).length) return;
+    const { w, h } = size(), { r, u } = basis(), aspect = w / h, covered = coveredBelow(), { scale } = cam, t = eased.out;
+    // what is seen now, and what has to be: across the screen, from the middle of the view
+    const [r0, u0] = [dot(cam.target, r), dot(cam.target, u)], b = spread(eased.boxes, r, u), tall = scale * 2 * (1 - covered), low = -scale + scale * 2 * covered, MORE = 1.06;
+    const [left, right] = [Math.min(-scale * aspect, (b.minR - r0) * MORE), Math.max(scale * aspect, (b.maxR - r0) * MORE)], [down, top] = [Math.min(low, b.minU - u0), Math.max(low + tall, b.maxU - u0 + (MORE - 1) * (b.maxU - b.minU))];
+    const by = Math.max((right - left) / 2 / aspect, (top - down) / 2 / (1 - covered)) / scale;
+    // (a view from near goes back evenly: as much more of it with each step)
+    const now = by ** t, part = by > 1 + 1e-9 ? (now - 1) / (by - 1) : t, middle = (down + top) / 2 - by * scale * covered;
+    room = { by: now, right: part * (left + right) / 2, up: part * middle };
+    cam.scale *= room.by;
+    cam.target = cam.target.map((v, i) => v + r[i] * room.right + u[i] * room.up);
+  }
+  // what the page lays over the bottom of the view (opts.bottomInset, in pixels), as a share of it
+  const coveredBelow = () => Math.min(1 / 3, (Number(opts.bottomInset) || 0) / Math.max(1, canvas.clientHeight));
+  /** how far the corners of some boxes reach across the screen */
+  function spread(boxes, r, u) {
+    let minR = Infinity, maxR = -Infinity, minU = Infinity, maxU = -Infinity;
+    for (const q of boxes) for (let i = 0; i < 8; i++) {
+      const p = [i & 1 ? q.max[0] : q.min[0], i & 2 ? q.max[1] : q.min[1], i & 4 ? q.max[2] : q.min[2]].map((v, k) => v - origin[k]);
+      const pr = dot(p, r);
+      const pu = dot(p, u);
+      minR = Math.min(minR, pr); maxR = Math.max(maxR, pr);
+      minU = Math.min(minU, pu); maxU = Math.max(maxU, pu);
+    }
+    return { minR, maxR, minU, maxU };
+  }
+  function fitTo(only) {
+    if (!only) room = null;
     const b = result && result.bounds;
     const { w, h } = size();
     const aspect = w / h;
@@ -912,21 +973,14 @@ export function createViewer(container, options = {}) {
     }
     const { r, u } = basis();
     // extent of the 8 corners of the box, or of all that is to be seen (result.fit), across the screen axes
-    let minR = Infinity, maxR = -Infinity, minU = Infinity, maxU = -Infinity;
-    for (const q of only ? [only] : (whole === 'over' ? result.over : whole && result.all) || result.fit || [b]) for (let i = 0; i < 8; i++) {
-      const p = [i & 1 ? q.max[0] : q.min[0], i & 2 ? q.max[1] : q.min[1], i & 4 ? q.max[2] : q.min[2]].map((v, k) => v - origin[k]);
-      const pr = dot(p, r);
-      const pu = dot(p, u);
-      minR = Math.min(minR, pr); maxR = Math.max(maxR, pr);
-      minU = Math.min(minU, pu); maxU = Math.max(maxU, pu);
-    }
+    const { minR, maxR, minU, maxU } = spread(only ? [only] : (whole && result.all) || result.fit || [b], r, u);
     const c = [(b.min[0] + b.max[0]) / 2 - origin[0], (b.min[1] + b.max[1]) / 2 - origin[1], (b.min[2] + b.max[2]) / 2 - origin[2]];
     // move the target so the box is centred on screen
     const dr = (minR + maxR) / 2 - dot(c, r);
     const du = (minU + maxU) / 2 - dot(c, u);
     cam.target = [c[0] + r[0] * dr + u[0] * du, c[1] + r[1] * dr + u[1] * du, c[2] + r[2] * dr + u[2] * du];
-    // keep clear of what the page lays over the bottom of the view (opts.bottomInset, in pixels)
-    const covered = Math.min(1 / 3, (Number(opts.bottomInset) || 0) / Math.max(1, canvas.clientHeight));
+    // keep clear of what the page lays over the bottom of the view
+    const covered = coveredBelow();
     const half = Math.max((maxU - minU) / 2 / (1 - covered), (maxR - minR) / 2 / aspect, radius * 1e-3);
     cam.scale = half * 1.12;
     for (let i = 0; i < 3; i++) cam.target[i] -= u[i] * cam.scale * covered;
@@ -1004,6 +1058,8 @@ export function createViewer(container, options = {}) {
   let sentMoving = false, sentShare = 0, doneAt = -Infinity, askedAt = -Infinity, wheelAt = -Infinity, sharpen = 0;
   let sentKey = '', knownKey = '', sentPixels = 1, met = false;    // the program of the last picture, and the one that wholeMs is about; met: one was traced already
   const workKey = () => `${solidPainter.key} ${solidPainter.layered ? 'traced' : ''}`;
+  let painted = 0, finished = 0;       // how many pictures were drawn, and the last one of them that the card is done with
+  let took = 0, late = 0;              // what the last picture of something that moves took, ms, and how many of them in a row took very long
   // One holding of a program can take the card ten times as long as the next. So what is known of each is kept: whoever drags over the turn between them gets on either side the pictures that the card manages there,
   // and one that was never drawn begins with one ray a pixel and not with a guess that takes half a second
   const works = new Map(), WORKS_MOST = 16;
@@ -1023,10 +1079,13 @@ export function createViewer(container, options = {}) {
     if (weight && now && weight !== now) { quality.heavier(now / weight); if (knownKey === key) wholeMs *= now / weight; }
     weight = now;
   }
+  let patient = false;       // the picture gets sharper later
+  let beat = null;           // behind()'s
   let held = false;          // somebody drags something that the view follows: the time line
   const newPacer = () => createFramePacer(gl, () => performance.now(), (fn, ms) => setTimeout(fn, ms), (ms) => {
     if (strip) { strips.took(ms); strip = false; return; }
     doneAt = performance.now();
+    finished = painted;
     if (!sentShare) return;
     const all = Math.max(ms - quality.lag, ms / 4) / sentShare ** 2;
     const known = knownKey === sentKey, few = sentShare ** 2 < 0.05 && ms < 100;          // (few dots in a moment: most of that time was no work, and taken times a hundred it is no measure where there was a better one)
@@ -1035,6 +1094,7 @@ export function createViewer(container, options = {}) {
     knownKey = sentKey;
     if (/traced$/.test(sentKey)) met = true;
     quality.measured(ms, sentShare, sentMoving);
+    if (sentMoving) { took = ms; late = ms > 160 ? late + 1 : 0; }
   });
   let pacer = newPacer();
   const paced = () => !!(gl && solidPainter && solidPainter.active);
@@ -1349,7 +1409,9 @@ export function createViewer(container, options = {}) {
     const dash = cam.scale * 0.025;
     if (gl) renderGl(M, w, h, full, doneVerts, part, marker, dash);
     else render2d(M, w, h, full, doneVerts, part, marker, dash);
+    painted += 1;
     if (paced()) pacer.drawn();
+    if (!paced() || typeof gl.fenceSync !== 'function') finished = painted;
     updateInfo();
   }
 
@@ -1478,6 +1540,7 @@ export function createViewer(container, options = {}) {
   }
   function sharpenNow() {
     if (raf) return;                 // a frame is on its way, and asks again
+    if (patient) { sharpen = setTimeout(rest, 30); return; }
     if (!pacer.ready()) { sharpen = setTimeout(rest, 8); return; }
     if (!paced() || !solidPainter.layered) { render('still'); return; }
     const fine = !!solidPainter.fine;
@@ -1582,6 +1645,12 @@ export function createViewer(container, options = {}) {
     gl.uniform3f(loc.uBg, bg[0], bg[1], bg[2]);
     gl.uniform4f(loc.uOverride, 0, 0, 0, 0);
     gl.uniform2f(loc.uShift, 0, 0);
+    /** what is drawn from now on is let through: v: how much of it is there, rapids: how much of that of the rapid moves. (The picture itself stays whole: the page behind it is not to shine through) */
+    const lets = (v, rapids = 1) => {
+      gl.uniform1f(loc.uLets, v); gl.uniform1f(loc.uRapids, rapids);
+      if (v < 1 || rapids < 1) { gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); } else gl.disable(gl.BLEND);
+    };
+    lets(1);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     // grid and axes: drawn first and without depth writes, so they never hide the path
@@ -1592,6 +1661,28 @@ export function createViewer(container, options = {}) {
       gl.drawArrays(gl.LINES, 0, helpers.length / STRIDE);
       gl.depthMask(true);
     }
+    // (setOthers()'s lie in 20 bytes a corner: x y z, how far along, and the color with "a rapid move" in the fourth byte)
+    const bindOthers = (o) => {
+      gl.bindBuffer(gl.ARRAY_BUFFER, o.buffer);
+      gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, 20, 0);
+      gl.vertexAttribPointer(loc.aDist, 1, gl.FLOAT, false, 20, 12);
+      gl.vertexAttribPointer(loc.aCol, 3, gl.UNSIGNED_BYTE, true, 20, 16);
+      gl.vertexAttribPointer(loc.aRapid, 1, gl.UNSIGNED_BYTE, true, 20, 19);
+    };
+    /** some lines of each of them where they belong: which: 'ranges', 'strong' or 'marked', from, to: nudged by so many pixels to either side */
+    const drawOthers = (which, from = 0, to = 0) => {
+      for (const o of others) {
+        if (!o.places.some((q) => q[which].length)) continue;
+        bindOthers(o);
+        for (const q of o.places) {
+          if (!q[which].length) continue;
+          gl.uniformMatrix4fv(loc.uMvp, false, movedMatrix(M, q, o.origin, origin));
+          for (let i = from; i <= to; i += 1) for (let j = from; j <= to; j += 1) { gl.uniform2f(loc.uShift, 2 * i / w, 2 * j / h); for (const [f, n] of q[which]) gl.drawArrays(gl.LINES, f, n); }
+        }
+      }
+      gl.uniformMatrix4fv(loc.uMvp, false, M);
+      gl.uniform2f(loc.uShift, 0, 0);
+    };
     const nv = verts.length / STRIDE;
     const painting = !!(solidPainter && solidPainter.active);
     const drawSolid = painting || (solidActive && solidTiles.size > 0);
@@ -1640,6 +1731,10 @@ export function createViewer(container, options = {}) {
       gl.useProgram(prog);
       setAttribs(loc, ['aPos', 'aCol', 'aDist', 'aRapid'], true);
     }
+    // (the lines and the cutter on their way out: let through)
+
+    const lines = drawSolid && !linesStay ? 1 - solidFade : 1, otherMarks = others.some((o) => o.places.some((q) => q.marked.length));
+    lets(lines);
     if (drawSolid) {
       if (workpiece && workpiece.clear) drawClear(true);
       else if (wpLines.length) {
@@ -1649,10 +1744,11 @@ export function createViewer(container, options = {}) {
         gl.drawArrays(gl.LINES, 0, wpLines.length / STRIDE);
         gl.depthMask(true);
       }
-      if (solidShowPath && nv) {
+      if (solidShowPath && nv && lines * (1 - pathFade) > 0) {
         // (faint: let through, not mixed with the background, which would be dark on the metal; and what the metal hides is not drawn)
-        const faint = solidFaint && hlRanges.length > 0;
-        if (!faint && !dyed) {          // (in the colours of setPaint() what the metal hides would be dark lines that say nothing)
+        const faint = solidFaint && (hlRanges.length > 0 || otherMarks), there = lines * (1 - pathFade);
+        if (!faint && !dyed && pathThrough > 0) {          // (in the colours of setPaint() what the metal hides would be dark lines that say nothing)
+          lets(there * pathThrough, rapidsLeft);
           gl.disable(gl.DEPTH_TEST);
           gl.depthMask(false);
           bindAttribs(vbo);
@@ -1660,13 +1756,14 @@ export function createViewer(container, options = {}) {
           gl.drawArrays(gl.LINES, 0, nv);
           gl.enable(gl.DEPTH_TEST);
           gl.depthMask(true);
-        } else if (faint) {
-          gl.enable(gl.BLEND);
-          gl.blendColor(0, 0, 0, 0.2);
-          gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
         }
+        lets(faint ? 0.2 * there : there, rapidsLeft);
         drawToolpath(nv, 0.92);
-        if (faint) gl.disable(gl.BLEND);
+        if (others.length) {
+          gl.uniform1f(loc.uDim, 0.92);
+          drawOthers('ranges', 0, dyed && !faint ? Math.max(1, Math.round(displayDpr() * scale)) : 0);
+          if (dyed && !faint) { const wide = Math.max(1, Math.round(displayDpr() * scale)); gl.disable(gl.DEPTH_TEST); gl.uniform1f(loc.uDim, 1); drawOthers('strong', -wide, 2 * wide); gl.enable(gl.DEPTH_TEST); }
+        }
       }
     } else {
       // workpiece: faces sorted by the depth test, then its edges; the depth is cleared afterwards so
@@ -1685,7 +1782,8 @@ export function createViewer(container, options = {}) {
       drawToolpath(nv, 1);
     }
     // highlighted line on top
-    if (hlRanges.length && nv && !(drawSolid && !solidShowHighlight)) {
+    lets(lines);
+    if ((hlRanges.length || otherMarks) && nv && !(drawSolid && !solidShowHighlight)) {
       gl.disable(gl.DEPTH_TEST);
       bindAttribs(vbo);
       const c = hexRgb(opts.highlightColor || HIGHLIGHT_COLOR);
@@ -1700,10 +1798,12 @@ export function createViewer(container, options = {}) {
         }
       }
       gl.uniform2f(loc.uShift, 0, 0);
+      if (otherMarks) drawOthers('marked', -r, r);
       gl.uniform4f(loc.uOverride, 0, 0, 0, 0);
       gl.enable(gl.DEPTH_TEST);
     }
     if (marker.length) {
+      lets(drawSolid ? 1 - solidFade : 1);
       gl.disable(gl.DEPTH_TEST);
       gl.bindBuffer(gl.ARRAY_BUFFER, dbo);
       gl.bufferData(gl.ARRAY_BUFFER, marker, gl.DYNAMIC_DRAW);
@@ -1712,6 +1812,7 @@ export function createViewer(container, options = {}) {
       gl.drawArrays(gl.LINES, 0, marker.length / STRIDE);
       gl.enable(gl.DEPTH_TEST);
     }
+    gl.disable(gl.BLEND);
   }
 
   // 2D fallback. Everything except the tool marker is drawn into an offscreen canvas and reused
@@ -2329,8 +2430,32 @@ export function createViewer(container, options = {}) {
   // ---------------------------------------------------------------- API
   const api = {
     /** Fit, pressed: back to the fitted view, and pressed again from what matters to all of it and back */
-    /** also what goes over the rest for a while (result.over), or only what matters again, as long as nobody has moved the view since it was fitted. -> it has changed */
-    fitOver(on) { const to = on ? 'over' : false; if (whole === to || whole === true || !result || !result.over || fitted !== camKey()) return false; whole = to; fit(); return true; },
+    /** how many pictures were drawn so far, and up to which one the card is done with them */
+    get painted() { return painted; },
+    get finished() { return finished; },
+    /** the picture is as sharp as it gets */
+    get sharp() { if (!paced() || !solidPainter.layered || (!shown && !raf)) return true; const { w, h } = size(); return !!sharp && sharp.done && sharp.key === stockKey(matrix(), w, h); },
+    /** something comes in softly over the picture: it is made no sharper meanwhile */
+    set patient(on) { patient = !!on; },
+    /** asked at each picture of the browser: has the card not yet done what it had when this was asked last? Then what was drawn since is not seen */
+    behind() {
+      if (!gl || typeof gl.fenceSync !== 'function' || away()) return false;
+      if (beat && beat.gl === gl) { if (gl.getSyncParameter(beat.done, gl.SYNC_STATUS) !== gl.SIGNALED) return true; gl.deleteSync(beat.done); }
+      const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      beat = done && { gl, done };
+      return false;
+    },
+    get late() { return late; },
+    /** For a while: {boxes, out: 0 to 1: how far the view makes room for them, too, nearer: a share of what is seen, or close: the box that is seen then, near: 0 to 1: how much of that}, or null: as it was. A view that somebody has moved makes room as
+     *  well, and comes back to what they made of it; it comes no nearer than they have it */
+    ease(q) {
+      if (JSON.stringify(q) === JSON.stringify(eased)) return;
+      const free = fitted === camKey(), moves = !!room || !!(q && q.out > 0);
+      eased = q;
+      if (!result) return;
+      if (free) fit(); else if (moves) { noRoom(); makeRoom(); draw(); }
+    },
     /** no more than this box for one picture, from where one looks now; -> what puts the view back */
     frame(only) { const was = { target: [...cam.target], scale: cam.scale }, key = fitted; fit(only); return () => { Object.assign(cam, was); fitted = key; }; },
     fitNext() { if (fitted === camKey() && result && result.all) whole = !whole; fit(); },
@@ -2381,10 +2506,16 @@ export function createViewer(container, options = {}) {
       computeHighlight();
       draw();
     },
+    /** More ways of the cutter over a solid, that lie on the graphics card already (whole_path.js): [{buffer, origin: what they count from, places: [{rows, shift: a point p of them is at rows * p + shift here,
+     *  ranges, strong, marked: [[first corner, how many]]: which of them, those that are drawn thick, and the marked ones}]}] */
+    setOthers(list) { others = list || []; draw(); },
+    /** the color of a move: [r, g, b], 0 to 1 */
+    colourOf: segColor,
     setView,
     /** One place in the middle of the view, from this side: az, el in degrees, half: how much is seen to either side of it, inches */
     lookAt(p, { az = VIEWS.iso[0], el = VIEWS.iso[1], half = 1 } = {}) {
       Object.assign(cam, { az, el, roll: 0, scale: Math.max(1e-3, half), target: p.map((v, i) => v - origin[i]) });
+      makeRoom();
       draw();
     },
     /** The scene is drawn from another zero: the camera goes along by v, so that what stands still in the room stays where it is. */
@@ -2489,12 +2620,18 @@ export function createViewer(container, options = {}) {
     set onLife(fn) { lifeHandler = fn; },
     /** The WebGL context (null with the 2D fallback). */
     get gl() { return gl; },
-    /** Configure solid rendering options ({ showPath, showHighlight, faint, showTool }). */
+    /** Configure solid rendering options ({ showPath, showHighlight, faint, showTool, fade: how much of all lines is gone, 0 to 1, linesStay: only of the cutter, pathFade: of the ways of the cutter
+     *  alone, through: how much of what the metal hides of them is seen, 1: as ever, rapids: how much of the rapid ones is there }). */
     setSolidOptions(o = {}) {
       if (o && 'showPath' in o) solidShowPath = !!o.showPath;
       if (o && 'showHighlight' in o) solidShowHighlight = !!o.showHighlight;
       if (o && 'faint' in o) solidFaint = !!o.faint;
       if (o && 'showTool' in o) showMarker = !!o.showTool;
+      if (o && 'fade' in o) solidFade = Number(o.fade) || 0;
+      if (o && 'pathFade' in o) pathFade = Number(o.pathFade) || 0;
+      if (o && 'through' in o) pathThrough = Number(o.through) || 0;
+      if (o && 'rapids' in o) rapidsLeft = Number(o.rapids) || 0;
+      if (o && 'linesStay' in o) linesStay = !!o.linesStay;
       solidRev += 1;
       draw();
     },
@@ -2573,8 +2710,8 @@ export function createViewer(container, options = {}) {
     get fineShown() { return !!(shown && shown === sharp && sharp.fine); },
     /** the last picture was drawn whole and in full sharpness, for a film */
     get filmed() { return whole1; },
-    /** from where it is seen now, as lookAt() takes it: {p, az, el, half} */
-    get looking() { return { p: cam.target.map((v, i) => v + origin[i]), az: cam.az, el: cam.el, half: cam.scale }; },
+    /** from where it is seen now, as lookAt() takes it: {p, az, el, half}. (The room that is made for a while is no part of it) */
+    get looking() { const { r, u } = basis(), q = room || { by: 1, right: 0, up: 0 }; return { p: cam.target.map((v, i) => v + origin[i] - r[i] * q.right - u[i] * q.up), az: cam.az, el: cam.el, half: cam.scale / q.by }; },
     /** how much of the scene one CSS pixel shows, inches */
     get perPixel() { return worldPerPixel(); },
     destroy() {

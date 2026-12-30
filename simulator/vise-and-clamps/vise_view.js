@@ -68,11 +68,12 @@ export function visesOf(stations, placesOf = () => [[0, 0]], kind = '') {
 function barsShown(h, cutting, place, open, n) {
   const s = h.shape, { min, max } = barsBox(s), a = s.jaws === 'Y' ? 1 : 0, put = (p) => p.map((v, i) => v + (place[i] || 0));
   if (cutting && !n) { const lo = [...min], hi = [...max]; lo[a] = min[a] + s.bar[2]; hi[a] = max[a] - s.bar[2]; hi[2] = s.bottom + s.low; return open ? [] : [{ lo: put(lo), hi: put(hi), tone: 'stop' }]; }
-  const key = `${open}`;
+  // (each bar is made once and moved: made anew for each picture while they open, it took longer than the picture)
   let kept = meshes.get(s);
-  if (!kept || kept.key !== key) meshes.set(s, kept = { key, mesh: barsMesh(s, { open, fixed: h.how.fixed }) });
-  return [{ lo: put(min), hi: put([max[0], max[1], s.top]), tone: 'bars', mesh: kept.mesh, by: [place[0], place[1], 0] }];
+  if (!kept) meshes.set(s, kept = [0, 1].map((side) => barsMesh(s, { side })));
+  return kept.map((mesh, side) => { const by = [place[0], place[1], 0]; if (side !== (h.how.fixed === 'front' ? 0 : 1)) by[a] += side ? open : -open; return { lo: put(min), hi: put([max[0], max[1], s.top]), tone: 'bars', mesh, by }; });
 }
-/** a plate with a part bolted down on it; open: washers and screws are off, as when the part comes and goes */
-const boltsShown = (shape, open) => boltBoxes(shape).filter((b) => !open || !b.off);
+/** a plate with a part bolted down on it; open: how far washers and screws are off, 0 to 1, as when the part comes and goes: they go up a little, and out of the picture (gone: how much of them) */
+const boltsShown = (shape, open) => boltBoxes(shape).filter((b) => open < 1 || !b.off).map((b) => (!open || !b.off ? b : { ...b, gone: open, lo: raised(b.lo, open), hi: raised(b.hi, open), by: raised([0, 0, 0], open) }));
+const raised = ([x, y, z], open) => [x, y, z + 0.4 * open];
 const meshes = new WeakMap();

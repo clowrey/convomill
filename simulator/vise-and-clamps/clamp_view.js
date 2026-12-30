@@ -38,7 +38,7 @@ export function createClampView(gl) {
   // (a box with a `mesh`, triangles as position and normal, is drawn as that, moved by `by`: each has a buffer as long as it is shown)
   const own = new Map(), meshOf = (mesh) => { let q = own.get(mesh); if (!q) { own.set(mesh, q = { buffer: gl.createBuffer(), n: mesh.length / 6 }); gl.bindBuffer(gl.ARRAY_BUFFER, q.buffer); gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW); } return q; };
   return {
-    /** (over: one that is seen through all that stands before it) */
+    /** (over: one that is seen through all that stands before it; gone: how much of it is gone, 0 to 1: the vise at the end of a program, ending.js) */
     set(boxes) { list = boxes || []; for (const [mesh, q] of own) if (!list.some((b) => b.mesh === mesh)) { gl.deleteBuffer(q.buffer); own.delete(mesh); } },
     get any() { return list.length > 0; },
     draw(f) {
@@ -53,7 +53,12 @@ export function createClampView(gl) {
       gl.uniform3fv(u.uOrigin, f.origin);
       gl.uniform3fv(u.uKeyDir, f.keyDir);
       gl.uniform3fv(u.uFillDir, f.fillDir);
+      // (what is on its way out is let through as one: first only how near it is, so that nothing behind its own front shines through)
+      const going = list.some((b) => b.gone > 0);
+      for (const deep of going ? [true, false] : [false]) {
+      if (going) { gl.colorMask(!deep, !deep, !deep, !deep); if (deep) gl.disable(gl.BLEND); else { gl.enable(gl.BLEND); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); } }
       for (const b of list) {
+        if (going) gl.blendColor(0, 0, 0, 1 - (b.gone || 0));
         gl.depthFunc(b.over ? gl.ALWAYS : gl.LEQUAL);
         gl.uniform3fv(u.uLo, b.lo);
         gl.uniform3fv(u.uHi, b.hi);
@@ -76,6 +81,8 @@ export function createClampView(gl) {
         gl.uniform1f(u.uLine, 1);
         gl.drawArrays(gl.LINES, box.faces, box.lines);
       }
+      }
+      if (going) gl.disable(gl.BLEND);
       gl.depthFunc(gl.LEQUAL);
       for (const l of at) if (l >= 0) gl.disableVertexAttribArray(l);
     },

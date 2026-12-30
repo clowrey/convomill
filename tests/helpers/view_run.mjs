@@ -59,6 +59,8 @@ export async function programsHere() {
   const sides = read('sides'), under = read('undercut');
   return {
     turned(name = 'under_and_front') { const { part, options } = sides[name], w = makeWhole(part, { ...options, tools: TOOLS, partial: true }); return finish(name, part, w.program, w.block, JSON.parse(JSON.stringify(keptWhole(w).whole))); },
+    /** three holdings: the part, soft jaws that are cut, and the part in them */
+    jaws() { const part = read('five'), w = makeWhole(part, { tools: TOOLS, material: 'aluminum', few: false, partial: true, block: { min: [-1.3, -1.35, -0.9], max: [1.3, 1.35, 0.05] } }), q = finish('five', part, w.program, w.block, JSON.parse(JSON.stringify(keptWhole(w).whole))); return { ...q, placeFor: (h) => (h.fixture ? null : q.placeFor(h)) }; },
     slotted(name = 't14') { const m = makeProgram(under[name], { tools: TOOLS, material: 'aluminum', name, partial: true }); return finish(name, under[name], m.program, m.block); },
     plain(file) { const part = read(file), m = makeProgram(part, { tools: TOOLS, material: 'aluminum', name: file, partial: true }); return finish(file, part, m.program, m.block); },
   };

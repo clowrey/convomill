@@ -16,6 +16,7 @@ The page has three steps, **1 Part**, **2 Cuts** and **3 Program**. Each has a f
 | [next_doing.js](next_doing.js) | what is being made just now, step by step, with ticks, how far it is and what was worked out so far |
 | [next_waiting.js](next_waiting.js) | what you have changed and not made yet |
 | [next_back.js](next_back.js) | the way back to where you were |
+| [shows_itself.js](shows_itself.js) | when a part that was opened may turn round once in the 3D view, and what ends that |
 | [switches.js](switches.js) | what is built and not shown for now |
 | [plain_texts.js](plain_texts.js) | what the server and the planner say, in the words of the page |
 | [dragscroll.js](dragscroll.js) | lists scroll when you drag them with a finger |

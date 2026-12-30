@@ -32,8 +32,8 @@ test('ten parts one after the other, looked at in every way: nothing stays that 
     rows.push({ name, bytes: v.card.bytes, ...v.card.count(), kinds: heavy(v.card) });
   }
   assert.deepEqual(v.card.wrong, []);
-  // the first and the last are the same part
-  const [a, b] = [rows[0], rows.at(-1)];
+  // the same part twice. (Not the very first: what the view draws into while something moves is made when that happens for the first time)
+  const [a, b] = [rows[5], rows.at(-1)];
   assert.ok(b.bytes <= a.bytes * 1.02 + 1e6, `${a.bytes} grew to ${b.bytes}`);
   for (const k of ['Buffer', 'Framebuffer', 'VertexArray', 'Renderbuffer']) assert.equal(b[k], a[k], k);
   // (of a program with holdings each one that was looked at is kept, with three textures or six: its own, and those of the holdings before it. The same part has as many every time)
@@ -158,6 +158,7 @@ test('at any moment: in the middle of whatever is being made, drawn, read back o
   all.card.afterCall = () => { calls += 1; };
   await walk(all);
   all.card.afterCall = null;
+  calls *= 0.85;          // (how many pictures a step takes hangs on the clock: the last one of these comes in a quicker walk, too)
   const wrong = [], some = 10;
   for (let i = 0; i < some; i++) {
     let left = 1 + Math.floor((calls * (i + 0.5)) / some), told = 'nothing';
@@ -193,13 +194,14 @@ test('lost while a shader is being built: no word of it, and it is built anew', 
 test('not given back: once a new canvas; twice in a minute, or none to be had: lines and a button, never an empty view', async () => {
   const v = await viewRun();
   v.open(program('plain', 'curves'));
-  await v.frames(3);
+  await v.frames(40, 12);          // (it comes a little nearer when it is at rest)
   const first = v.canvases()[0], at = seen(v);
   v.card.never = true;
   v.card.lose();
   await v.frames(3);
   await pause(GIVE_BACK_MS + 60);
   await v.frames(10);
+  await v.until(() => !v.stage.arriving);          // (the exact picture comes in softly over the first one)
   assert.deepEqual([v.stage.life, v.canvases().length, v.canvases()[0] === first, v.cards.length], ['here', 1, false, 2]);
   assert.deepEqual([seen(v), v.card.wrong, v.card.draws.length > 0, note(v)], [at, [], true, '']);
   // and again, at once

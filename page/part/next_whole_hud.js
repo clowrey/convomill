@@ -26,7 +26,7 @@ export function heldWords(r, s, check, len) {
 /** The finished part of a program with several holdings, at rest: what the picture has of it. unseen: the stage's ('coming': the other holdings' cuts come in a moment, 'missing': never) */
 export const doneWords = (s, unseen) => (!unseen ? `Finished, ${s.h.words.toLowerCase()}` : `The first holding. ${unseen === 'coming' ? 'The finished part comes in a moment' : 'This display can\'t draw what the others cut'}`);
 /** the same for any other place: what has to be said behind the words for it, or '' */
-export const lackWords = (stage) => (stage.colours ? { coming: 'The colours come in a moment', 'others coming': 'The colours on its other sides come in a moment', missing: 'This display can\'t show the colours', 'others missing': 'This display shows the colours on one side only' }[stage.colours] : stage.unseen !== 'coming' ? '' : stage.home ? 'The finished part comes in a moment' : 'What was cut before comes in a moment');
+export const lackWords = (stage) => (stage.colours ? { coming: 'The colours come in a moment', 'others coming': 'The colours on its other sides come in a moment', missing: 'This display can\'t show the colours', 'others missing': 'This display shows the colours on one side only' }[stage.colours] : stage.unseen !== 'coming' ? '' : stage.home || stage.out ? 'The finished part comes in a moment' : 'What was cut before comes in a moment');
 /** COMPARE's words without the names of colours that are not in the picture */
 export const uncoloured = (t, stage) => (stage.colours ? t.replace(/ \((?:blue|red|striped)\)/g, '') : t);
 /** all of it. ctx: {stage, compared: what COMPARE found last, or null, check, len}; '' when there is nothing to say of holdings */

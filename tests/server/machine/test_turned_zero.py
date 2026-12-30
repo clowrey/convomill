@@ -158,6 +158,13 @@ class Running(unittest.TestCase):
         self.assertTrue(self.start()["ok"])
         self.near(2, (0.5, -0.75, -2.5))
 
+    def test_given_up_while_it_waits_for_the_turn(self):
+        self.start()
+        s = self.until(lambda s: s["turns"]["waiting"] == 1)
+        self.assertIsNone(s["cut_to"])
+        self.svc.command("reset")
+        self.assertEqual(self.until(lambda s: s["interp"] == "IDLE")["cut_to"]["turn"], 1)          # (the piece still lies as the first holding has it)
+
     def test_the_run_is_ended_to_find_the_zero(self):
         self.assertFalse(self.act(action="turn_stop")["ok"])
         self.start()

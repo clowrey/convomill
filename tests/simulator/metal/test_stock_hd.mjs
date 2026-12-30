@@ -324,3 +324,7 @@ test('the map of heights has no straight lift in it: it lies as deep as the cut 
   const none = buildInstances([m('feed', [0, 0, 1], [0, 0, -0.5])], { 1: 0.5 });
   assert.equal(mapPieces(none, 0), none.data);
 });
+
+test('the raw block has its shade by how it lies in the room: the top of a part in its vise is no other when it is drawn from another side\'s program', () => {
+  for (const kind of [[], ['HEADS'], ['WHOLE_PIECE']]) assert.match(tracer(...kind).fs, /last < 0 \? smoothstep\(0\.0, 1\.0, dot\(n, uUp\)\)/, kind.join());
+});

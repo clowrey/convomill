@@ -32,7 +32,7 @@ for (const [kind, name] of [['plain', 'five'], ['turned', 'under_and_front']]) t
   // at the start of the time line nothing is cut yet, and so nothing lies there
   v.stage.scrubTo(1e-6); await v.frames(4);
   assert.equal(under(m), null);
-  if (v.stage.stations.length) { v.stage.scrubTo(v.stage.startOf(1) + 0.999 * (1 - v.stage.startOf(1))); await v.frames(4); const [a, b] = here(), n = aMove(v, segments, a, b, load); assert.ok(a > 0); if (n) { const r = under(n); assert.ok(r && r.i >= a && r.i < b); } }
+  if (v.stage.stations.length) { v.stage.scrubTo(v.stage.shown.end.at - 1e-4); await v.frames(4); const [a, b] = here(), n = aMove(v, segments, a, b, load); assert.ok(a > 0); if (n) { const r = under(n); assert.ok(r && r.i >= a && r.i < b); } }
   // a press there is for the scale, one beside it for the part; the part itself and Compare have their own colors
   const told = []; v.stage.onLoadPick((r) => { told.push(r); return !!r; });
   v.stage.show('part'); await v.frames(2); assert.equal(under(m), null);

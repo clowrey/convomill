@@ -16,10 +16,10 @@ export const roomHere = (page = globalThis) => { const most = (page.navigator ||
 export const startMetal = (viewer, hold = false) => createStockHd(viewer.gl, { ready: () => { viewer.requestRedraw(); built(); }, wait: 2500, hold, room: roomHere() });
 /** another one, beside the picture: only for the heights of a cut */
 export const heightsOnly = (viewer) => createStockHd(viewer.gl, { heights: true });
-/** all of the cuts at once, the top up: what stock_hd.js is given. key: the program's; ended: endedIn() in holdings.js; mine: the moves of the first holding */
-export function wholeCuts({ key, program, first, mine, ended }) {
+/** all of the cuts at once, the top up: what stock_hd.js is given. key: the program's; ended: endedIn() in holdings.js; mine: the moves of the first holding; box: what of its block is drawn */
+export function wholeCuts({ key, program, first, mine, ended, box = first.box }) {
   const tables = { toolTable: program.tool_table || {}, toolProfiles: program.tool_profiles || {} };
-  return { key: `${key}:0:whole`, segments: mine, bounds: { min: [...first.box.min], max: first.box.max }, ...tables,
+  return { key: `${key}:0:whole`, segments: mine, bounds: { min: [...box.min], max: box.max }, ...tables,
     before: ended.map((s, i) => ({ key: `${key}:0:whole:${i}`, segments: program.result.segments.slice(s.from, s.to), bounds: s.box, rows: s.rows, shift: s.shift, ...tables })) };
 }
 /** the moves of the k-th holding. (The move that leads there from the place it stopped at counts in the zero before) */

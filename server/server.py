@@ -970,6 +970,7 @@ class WebConsole:
         self._from: dict | None = None  # {tool, line, version}: the next start begins at this tool change
         self._again: dict | None = None # the same, offered after a run that was given up
         self._ran: tuple = (-9.0, 0, None)      # when a program last ran, on which line, which version
+        self._cut_to: dict | None = None        # how far it came: see cut_to in state_dict()
         self._stops: tuple = (None, [])         # (program version, its tool changes: see _program_stops)
         self._tools_rev = 0
         self.backend.tools_out = self.tools_out
@@ -1451,9 +1452,14 @@ class WebConsole:
             if st.tool_change and int(st.tool_change_number or 0) > 0:
                 stop = self._change_now(st, self._program_stops(info))
                 self._live.reached(info.get("segments") or [], stop["line"] if stop else 0, info.get("version"))
-            return self._live.update(info.get("segments") or [], st.pos_work, upper,
+            line = self._live.update(info.get("segments") or [], st.pos_work, upper,
                                      key=info.get("version"), moving=float(st.feed_rate or 0) > 0.01,
                                      first_line=self.backend.run_from, at_line=int(getattr(st, "motion_line", 0) or 0))
+            if st.task_mode == "AUTO" and not self.air.running():          # (a move that was typed in, and a run in the air, cut nothing)
+                found = self.turns.found(info)
+                at = self.turns.waiting(st, found) if len(found) > 1 else None
+                self._cut_to = {"version": int(info.get("version") or 0), **self._live.seg(), "turn": found.index(at) if at else None}
+            return line
         self._live.reset()
         return 0
 
@@ -1522,6 +1528,9 @@ class WebConsole:
             # LIVE run: the program segment being cut (index into /api/program segments) and the
             # fraction done, from the machine position; the solid view cuts up to here
             "live_seg": self._live.seg() if live_run else None,
+            # the last run of this program ended before its end: so far it came, as live_seg, also for a page that is loaded later. turn: it waited for this holding, and the piece
+            # was not turned over yet. None: it came to its end, or there was none that is known of
+            "cut_to": self._cut_to if self._cut_to and info.get("segments") and not live_run and self._cut_to["version"] == int(info.get("version") or 0) and not self.runs.finished else None,
             "run_over": self._run_over,             # had the last run come to its end when it was last seen? LinuxCNC stands still a moment before it says that the E-stop was pressed
             "pos_work": r4(st.pos_work),
             "pos_mach": r4(st.pos_mach),

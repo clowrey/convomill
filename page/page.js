@@ -24,7 +24,7 @@ import { createBodies } from './new-part/next_bodies.js';
 import { sideSaid, mainSetups, sideOf } from '../planner/sides/part_sides.js';
 import { linesOfCuts } from '../planner/read-program/part_cuts.js';
 import { cleanVise } from '../planner/holding/part_hold.js';
-import { holdingsIn, programAt, stationsOf } from '../planner/read-program/whole_view.js';
+import { holdingsIn, programAt, stationsOf, createPlayTime } from '../planner/read-program/whole_view.js';
 import { jawsPart } from '../planner/holding/soft_jaws.js';
 import { plateScript } from '../planner/holding/bolted.js';
 import { createHolds, titleOf, toMake, viseForm, viseLine, viseWords, viseSteps, firstWords, countsOn, turnNow, turnSays, turnButton, turnSteps, renderTurn, pagesOf, linesByHolding } from './part/next_whole.js';
@@ -52,6 +52,7 @@ import { createJobs } from './today/next_jobs.js';
 import { DAY_LIST } from './switches.js';
 import { createSaveSheet, savedWord, listed, cleanName } from './library/next_save.js';
 import { createWayBack, createBefore } from './next_back.js';
+import { createGreeting, touchEnds, wantsStill } from './shows_itself.js';
 import { createAlerts } from './run/next_alerts.js';
 import { createPrice } from './money/next_price.js';
 import { createPapers } from './money/next_papers.js';
@@ -358,7 +359,10 @@ $('hide').onclick = () => { watched = false; side($('main').classList.contains('
 
 // ------------------------------------------------------------------ 3D view and time line
 let run = null, loads = null, cutAt = 0;          // the big view (next_run.js), and where the view is, 0 to 1 of the cutting time
+const greeting = createGreeting();
 const stage = createStage($('view3d'), {
+  still: () => wantsStill(window), may: () => view === 'make' && !begun.on && !aside && !preview && !(drawing && drawing.busy), calm: () => !checking,
+  onLine: () => renderBands(),
   early: window.firstLook ? window.firstLook.take() : null,          // (the online copy has the part in the view already: first_look.js)
   vise: () => viseHere(((typeof tools === 'object' && tools && tools.machine) || {}).vise, window.publicCopy),
   // (the display took the 3D view away and gave it back: a check that could not look at the cut meanwhile looks now)
@@ -373,7 +377,6 @@ const stage = createStage($('view3d'), {
     // (the finished part is the end of the time line, whichever holding it is shown in)
     const done = stage.home;
     if (done) share = cut = 1;
-    if (done !== wasDone) { wasDone = done; hudAt = -9; }
     doneButton();
     cutAt = cut;
     if (playing && run.on) run.render();
@@ -382,14 +385,17 @@ const stage = createStage($('view3d'), {
     setText('tl-time', line.total ? `${clock(cut * line.total)} / ${clock(line.total)}` : '');
     $('tl').dataset.share = share;
     if (loads) loads.now(done || (share >= 1 && !stage.busy) ? null : cut);
-    if (stage && stage.stations.length) { const at = stage.turning ? -1 - stage.at : stage.at; if (at !== hudAt) { hudAt = at; renderHud(); } }
+    if (hudSeen() !== hudAt) renderHud();
   },
   onCompare(r) { compared = r; renderHud(); },
   onFinish: (q) => finishBox.told(q),
   onLedges: () => renderHud(),
 });
+touchEnds(document, (now) => { greeting.over(); stage.settle(now); });
 const finishBox = createFinishBox({ row: $('finish-row'), line: $('finish-line') }, { el, keep, stage });
-let compared = null, wasDone = null, hudAt = -1, drawnWhole = null;          // (drawnWhole: the holdings the view was given: those of the part may come later than the program)
+let compared = null, hudAt = '', drawnWhole = null;          // (drawnWhole: the holdings the view was given: those of the part may come later than the program)
+/** what the words over the view go by, of where it is. hudAt: what it was when they were written last */
+const hudSeen = () => [stage.at, stage.turning, stage.out, stage.alone, stage.home].join();
 function renderBands() {
   const line = stage.line, { shown: show, stations } = stage;
   $('this-cut').hidden = !line.bands.length;          // (the block of a new part: there is no cut yet)
@@ -406,18 +412,18 @@ function renderBands() {
     if (width * room < 38) d.textContent = '';          // (a T with nothing behind it says nothing: its colour, and its title, do)
     d.title = `T${b.tool} ${t}, ${clock(line.at[b.to] - line.at[b.from])}`;
     return d;
-  }), ...show.marks.map((m) => { const d = el('div', 'over', '\u21bb'); d.style.cssText = `left:${m.at * 100}%;width:${(m.to - m.at) * 100}%`; d.title = stations[m.k].h.stand || 'The next part goes in'; return d; }));
+  }), ...show.marks.map((m) => { const d = el('div', 'over', '\u21bb'); d.style.cssText = `left:${m.at * 100}%;width:${(m.to - m.at) * 100}%`; d.title = stations[m.k].h.stand || 'The next part goes in'; return d; }), ...(show.end ? [show.end].map((m) => { const d = el('div', 'rest', '\u2713'); d.style.cssText = `left:${m.at * 100}%;width:${(m.to - m.at) * 100}%`; d.title = 'The finished part'; return d; }) : []));
   if (loads) loads.band();
 }
 /** back to the finished part, from anywhere on the time line */
 function doneButton() { $('b-done').hidden = !wayBack({ cuts: hasCuts(), playing, busy: stage.busy, preview, home: stage.home, showing: stage.showing }); }
-$('b-done').onclick = () => { if (playing) play(false); if (stage.showing !== 'stock') show('stock'); mark(null, false); stage.goHome(); };          // (no cut stays marked: its way, and the vise, would stay with it)
+$('b-done').onclick = () => { if (playing) play(false); if (stage.showing !== 'stock') show('stock'); mark(null, false); stage.goHome(); };          // (no cut stays marked: its way alone would stand out on the finished part)
 function seek(share) {
   asThen = null;
   if (stage.busy && !preview) return;                        // a run shows where the tool is
   if (playing) play(false);
-  if (share >= 0.998) stage.goHome(); else stage.scrubTo(share);
-  mark(share >= 1 ? null : stepAtShare(share), false);
+  stage.uncover();
+  if (share < 0.998) { stage.scrubTo(share); mark(stepAtShare(share), false); } else { mark(null, false); stage.goHome(); }
 }
 // ▶ shows the cut in 6 to 24 seconds, on this page only
 let playing = 0;
@@ -426,19 +432,35 @@ function play(on) {
   asThen = null;
   if (on) closeSheet();                          // the cut is to be seen
   if (on && stage.busy && !preview) return;
-  if (!on) { cancelAnimationFrame(playing); playing = 0; } else {
-    const at = Number($('tl').dataset.share || 1);          // (from the finished part: from the beginning)
+  if (!on) { cancelAnimationFrame(playing); playing = 0; } else if (stage.arriving) {
+    // (the program was just opened, and the view does not have it yet: its first cuts are to be seen, so it begins when they can be. What comes into the view is its beginning)
+    const soon = () => {
+      if (!stage.arriving || (stage.busy && !preview)) { playing = 0; play(!(stage.busy && !preview)); return; }
+      if (stage.home) stage.scrubTo(0);
+      playing = requestAnimationFrame(soon);
+    };
+    if (stage.showing !== 'stock') show('stock');
+    if (stage.home) stage.scrubTo(0);
+    playing = requestAnimationFrame(soon);
+  } else {
+    const at = stage.ended ? 1 : Number($('tl').dataset.share || 1);          // (from the finished part, and from the end of a run: from the beginning)
     const secs = stage.shown.seconds;
-    const t0 = performance.now() - (at >= 1 ? 0 : at * secs * 1000);
+    const from = at >= 0.9999 ? 0 : at * secs, t0 = performance.now() - from * 1000, goes = createPlayTime(stage.shown, from, () => stage.pictures);
+    let was = performance.now();
     const frame = (now) => {
-      const film = window.convomillFilm, share = Math.min(1, Math.max(0, film && film.pace ? film.pace((now - t0) / 1000) : (now - t0) / 1000 / secs));          // (a film goes by what there is to see: online-copy/make-films/pace.mjs)
+      const film = window.convomillFilm, time = goes(Math.max(0, now - was));
+      let share = Math.min(1, Math.max(0, film && film.pace ? film.pace((now - t0) / 1000) : time / secs));          // (a film goes by what there is to see: online-copy/make-films/pace.mjs)
+      was = Math.max(was, now);
+      // (in COMPARE's colours, and where the part itself is shown, nothing moves behind the last cut: it ends there)
+      if (!film && stage.showing !== 'stock' && stage.shown.end && share >= stage.shown.end.at) share = 1;
       stage.scrubTo(share);
       const st = stepAtShare(share);
       if (st !== shown) mark(share >= 1 ? null : st, false);
-      if (share >= 1) { play(false); setTimeout(() => { if (!playing && stage.ended && !stage.busy) stage.goHome(); if (watched && !playing) { watched = false; side(true); } }, 1500); return; }          // (a look at the last cut, then the finished part)
+      if (share >= 1) { stage.goHome(); play(false); setTimeout(() => { if (watched && !playing) { watched = false; side(true); } }, 1500); return; }          // (a look at the finished part, then the panel comes back)
       playing = requestAnimationFrame(frame);
     };
     if (stage.showing !== 'stock') show('stock');
+    if (at >= 0.9999) stage.scrubTo(0);          // (what the part does by itself is over at once)
     playing = requestAnimationFrame(frame);
   }
   $('b-play').classList.toggle('playing', !!playing);
@@ -494,15 +516,21 @@ const mm = () => String((program && program.units) || (state && state.units) || 
 const len = (inches, d = mm() ? 2 : 3) => (inches * (mm() ? 25.4 : 1)).toFixed(d) + (mm() ? ' mm' : ' in');
 function renderHud() {
   let t = '';
+  hudAt = hudSeen();
+  const hidden = stage.covered && !aside && !preview;          // (the picture is still that of the program before)
+  const unknown = stage.unknown && !hidden && !aside && !preview ? 'This part is still being read' : '';
   $('main').classList.toggle('behind', behindNew());
-  if (firstOnly && ((drawing && drawing.busy) || newSizes) && aside) t = 'The first holding. Its other sides follow';
+  if (firstOnly && drawing && drawing.busy && aside) t = 'The first holding. Its other sides follow';
   else if (newSizes && aside && !preview) t = 'The part with its new sizes. Its program follows';
   else if (preview) t = `Looking at ${shownName(preview.name)}, not opened`;
   else if (behindNew()) t = `${shownName(program.file || program.title)} is still open`;
   else if (blank && aside) t = drawing && drawing.form && stopping(drawing) ? stopSaid(stopping(drawing)) : engineSays ? '' : unbuilt || 'Your part shows here in a moment';
   else if (aside && drawing && drawing.form && !drawing.raw && stage.previewing) t = stopping(drawing) ? stopSaid(stopping(drawing), true) : 'The part with your changes comes in a moment';
   else if (aside && drawing && drawing.raw && !stage.canCompare) t = `Its block. ${stage.linesWhy}`;
+  else if (hidden) t = '';
+  else if (unknown && view !== 'ready') t = `${unknown}. It shows here in a moment`;
   else if (stage.showing === 'part') t = `The finished part${aside && drawing && drawing.raw && lyingIn ? ' in its block' : ''}${aside && drawing && drawing.form && (drawing.form.shapes || []).some((s) => s.kind === 'text') ? '. Its text comes with the program' : ''}`;
+  else if ((stage.stations.length > 1 ? stage.out : stage.alone && stage.showing === 'stock') && view !== 'ready') t = stage.unseen ? '' : 'Finished';
   else if (stage.stations.length && stage.home && (stage.homeDone || stage.unseen) && stage.showing === 'stock' && view !== 'ready') t = doneWords(stage.stations[0], stage.unseen);
   else if (stage.stations.length && stage.stations[stage.at] && (view !== 'ready' || stage.turning)) t = holdingHud({ stage, compared, check: drawnWhole && drawnWhole.check, len });
   else if (stage.showing === 'compare' && compared) {
@@ -510,13 +538,14 @@ function renderHud() {
     t = `From this side: ${[compared.gouge ? `${len(compared.gouge)} too deep (red)` : '', compared.left ? `${len(compared.left)} left on (blue)${cornersLeft(compared) ? ', the round of the cutter in sharp inside corners' : onlySpecks(compared) ? ', only specks' : ''}` : ''].filter(Boolean).join('   ') || (verdict && verdict.under ? 'matches the part, but not under the ledge: see the card' : verdict && verdict.unsure ? 'matches the part, but not all under the ledge is checked: see the card' : 'matches the part')}${slab >= 0.002 ? `   For the other side: ${len(slab)} underneath (striped)` : ''}${both ? `   Neither side: ${len(both)} left on` : ''}`;
   }
   else if (state && view === 'ready') t = `${'XYZ'.split('').map((a, i) => `${a} ${(state.pos_work[i] * (mm() ? 25.4 : 1)).toFixed(mm() ? 3 : 4).padStart(9)}`).join('   ')}  ${mm() ? 'mm' : 'in'}`;
-  if (!t && !preview && !blank) t = stage.heldSays || '';
+  if (!t && !preview && !blank && !hidden) t = stage.heldSays || '';
   if (stage.showing === 'compare' && compared && !stage.turning) t += mouthOnly(stage.stations.length ? wholeCheck.unders(stage.at) : [undercut.look()]);
   // (words and picture say the same at every moment: until the shader is there, one holding is drawn alone)
-  const lacks = !aside && (preview || !stage.home) && view !== 'ready' ? lackWords(stage) : '';
-  if (stage.showing === 'compare') t = uncoloured(t, stage);
+  const lacks = !aside && !hidden && (preview || !stage.home || stage.out) && view !== 'ready' ? lackWords(stage) : '';
+  if (unknown && view === 'ready') t = `${t}. ${unknown}`;
+  if (stage.showing === 'compare' && !unknown) t = uncoloured(t, stage);
   if (lacks) t = t ? `${t.replace(/\.$/, '')}. ${lacks}` : lacks;
-  const more = { coming: 'What is cut under the ledges is still being drawn: up to a minute the first time', missing: 'What is cut under the ledges is not in this picture' }[stage.ledges];
+  const more = { coming: 'What is cut under the ledges is still being drawn: up to a minute the first time', missing: 'What is cut under the ledges is not in this picture' }[hidden ? '' : stage.ledges];
   if (more) t = t ? `${t.replace(/\.$/, '')}. ${more}` : more;
   setText('hud-text', t);
   // the first part of a visit waits for what builds it: the steps, in the view where it will be. The form beside it is free all the while
@@ -556,6 +585,9 @@ const outText = (n) => { const q = outOf(n); return q ? `, at least ${q.out} out
 const softTools = () => usedTools().filter((n) => !madeOf(n) && new RegExp(`^\\(T${n} [\\d.]+ CARBIDE\\b`, 'm').test((program && program.gcode) || ''));
 // two changes in a row are two requests, and the older answer may come last: only the newest one counts
 let loadNo = 0;
+let tapped = '';             // the program that somebody asked for last
+const AGAIN_MS = 400;
+let holdsKnown = null;       // the program whose part, and so whose holdings, are known
 async function loadProgram() {
   const no = (loadNo += 1);
   const key = progKey;
@@ -570,6 +602,7 @@ async function loadProgram() {
   if (left && dropped && dropped.name === left.name && dropped.set !== undefined) waiting.other(left.name, dropped.set).catch(() => {});          // (Don't save: what was set up for it and never saved goes with it)
   if (!begun.on) dropped = null;
   program = beside.now.take(got);
+  if (isLoaded(nameless({ file: tapped }))) stage.another(false);          // (tapped quickly one after the other: only the last one comes into the view)
   const here = arrived = { part: false, runs: false, sides: false }, came = (what) => () => { if (here !== arrived) return; here[what] = true; price.render(); };
   if (other && had) before1.was(left && left.name, left && left.place, program.file || program.title);
   useTools(toolsOf(((program || {}).result || {}).segments));
@@ -592,12 +625,24 @@ async function loadProgram() {
   steps = sections.flatMap((s) => s.steps);
   shown = current = null;
   if (playing) play(false);
-  // (which holdings it has is known with its part, and comes into the view with them: else it would be drawn twice, and the first time not as it is, or with the holdings from before it was made again. Where another program still stands in the view it isn't waited: that view and this program don't go together)
+  // (which holdings it has is known with its part, and comes into the view with them: else it would be drawn twice, and the first time not as it is, or with the holdings from before it was made again. Where another program still stands in the view the page goes on, and only the view waits: the picture of the other one stays in it so long)
   const several = holdingsIn(program.gcode).length > 0, may = () => !preview && (!begun.on || !aside || (!drawing && !nest.open));
-  if (several && (!had || aside)) { const of = program; await Promise.race([part.known().catch(() => {}), new Promise((r) => { setTimeout(r, 1500); })]); if (program !== of || no !== loadNo) return; }
+  // (of parts tapped quickly the answer may be of the next one already, and says nothing of this one's holdings: then this one stays out of the view. The next one comes, and if not, it is asked again)
+  const mine1 = program, told = (async () => {
+    for (;;) {
+      await part.known().catch(() => {});
+      if (no !== loadNo) return;
+      if (!part.title || part.title === mine1.title) break;
+      await new Promise((r) => { setTimeout(r, AGAIN_MS); });
+      if (no !== loadNo) return;
+      part.onProgram(mine1.title);
+    }
+    holdsKnown = mine1;
+  })();
+  if (several && (!had || aside)) { const of = program; await Promise.race([told, new Promise((r) => { setTimeout(r, 1500); })]); if (program !== of || no !== loadNo) return; }
   if (may()) useProgram();
   if (other && had) { const at = before1.take(program.file || program.title); if (at) { asThen = { ...at, of: program }; seeAgain(asThen); setTimeout(() => { asThen = null; }, 8000); } }
-  if (several) { const of = program; part.known().catch(() => {}).then(() => { if (program === of && !preview && !aside && wholeNow() !== drawnWhole) { useProgram(); if (part.placed) showsPart(part.placed); if (view === 'ready') showSeat(); } }); }
+  if (several) { const of = program, waits = holdsKnown !== program; told.then(() => { if (program === of && holdsKnown === of && !preview && !aside && (waits || wholeNow() !== drawnWhole)) { const at = asThen || stage.home ? null : stage.place; useProgram(); if (part.placed) showsPart(part.placed); if (view === 'ready') showSeat(); else if (at !== null) stage.scrubTo(stage.shown.to(at)); } }); }          // (at: somebody was quicker on the time line, which has a place for each turn now)
   renderSteps();
   const wp = block();
   const same = JSON.stringify([String(program.file || program.title).toUpperCase(), wp && wp.min, wp && wp.max]);
@@ -629,12 +674,16 @@ async function loadProgram() {
   if (!had && !hasCuts() && !(program.title && program.gcode) && !begun.on && !typing) begun.open();
 }
 function useProgram() {
+  const sized = !!newSizes;
   firstOnly = false;
   newSizes = null;
   aside = blank = false;
   stage.askFace(null);
-  stage.setSource(hasCuts() ? { ...program, turns: holdingsIn(program.gcode).length > 1, whole: (drawnWhole = wholeNow()), before: earlier.of === program ? earlier.cuts : null } : null, { home: true });
-  stage.goHome();
+  stage.setSource(hasCuts() ? { ...program, turns: holdingsIn(program.gcode).length > 1, whole: (drawnWhole = wholeNow()), before: earlier.of === program ? earlier.cuts : null, made: fromOf(program.origin).some((k) => k !== 'gcode') } : null, { home: true, softly: true, waits: holdsKnown !== program && holdingsIn(program.gcode).length > 0 });
+  const left = !!state && hasCuts() && stage.asLeft(state);          // (its last run was stopped in the middle: that is what lies in the vise)
+  if (!left) stage.goHome();
+  if (sized && stage.showing !== 'stock') show('stock');
+  if (hasCuts() && greeting.again(program.file || program.title) && !left) stage.greet();
   if (asThen) seeAgain(asThen);          // (its holdings are known a moment later than the program)
   hudAt = -1;
   cuts.load().catch(() => {});           // (their minutes are read off the view)
@@ -803,6 +852,7 @@ function pick(st) {
   const off = shown === st;
   mark(off ? null : st, true);
   if (state && (isLive(state) || state.sim.on)) return;
+  stage.uncover();
   stage.scrubTo(off ? stage.rest() : stage.endOf(st.ngc));
 }
 function mark(st, code) {
@@ -1436,13 +1486,13 @@ const howFar = (d) => (share, words, more, count) => {
   d.far = farther(d.far, share, words, count);
   renderDoing();
 };
-/** the first holding of a part as it is planned, while the others are still worked on */
+/** the first holding of a part as it is planned, while the others are still worked on. (Not where the part with its new sizes is in the view: that is more than a block half cut) */
 function showFirst(d, { segments, block: b, tools: table, profiles }) {
-  if ((!aside && !begun.on) || view !== 'make' || playing || !segments.length || (state && (state.sim.active || isLive(state)))) return;
+  if (newSizes || (!aside && !begun.on) || view !== 'make' || playing || !segments.length || (state && (state.sim.active || isLive(state)))) return;
   newInView();
   blank = false;
   firstOnly = true;
-  stage.setSource({ title: d.file, preview: true, result: { segments, bounds: b }, workpiece: { ...b, edges: [] }, tool_table: table, tool_profiles: profiles, tool_changes: [] });
+  stage.setSource({ title: d.file, preview: true, result: { segments, bounds: b }, workpiece: { ...b, edges: [] }, tool_table: table, tool_profiles: profiles, tool_changes: [] }, { softly: true });
   renderBands();
   show('stock');
 }
@@ -1476,7 +1526,7 @@ function showNew(made, setup) {
   if (checking) { checkNo += 1; checking = false; }
   aside = true;
   const placed = placePart(made, setup, 'inch'), b = placed.bounds;
-  stage.setSource({ title: program.title, preview: true, result: { segments: [], bounds: b }, workpiece: { min: b.min, max: b.max, edges: [] }, tool_table: {}, tool_changes: [] }, { fit: false });
+  stage.setSource({ title: program.title, preview: true, result: { segments: [], bounds: b }, workpiece: { min: b.min, max: b.max, edges: [] }, tool_table: {}, tool_changes: [] }, { fit: false, softly: true });
   stage.setPart(placed);
   renderBands();
   show('part');
@@ -1900,6 +1950,7 @@ async function compareWith(f) {
     await part.load();
     if (!here()) return;
     program = { ...program, origin: r.origin };
+    holdsKnown = program;
     showFrom();
   } catch (e) { say(e.message); } finally {
     trying = '';
@@ -2047,7 +2098,7 @@ function lieBox(d, open) {
   const fresh = begun.on && !d.name;
   let step = 'what';                 // (at which step of a new part a line is seen: new_part.css)
   box.open = open || !!d.open || fresh;
-  box.ontoggle = () => { d.open = box.open; };
+  box.ontoggle = () => { d.open = box.open; clamps.show(); };          // (the clamps stand there as long as their lines are open)
   if (d.form) for (const n of ['input', 'change']) box.addEventListener(n, () => draft.save(d));
   box.append(el('summary', '', d.form ? 'Block, vise or clamps, material' : !d.plate ? 'Side up, block and material' : d.asks ? 'Units, block and material' : 'Thickness, depths, block and material'));
   const row = (name, ...x) => { const r = el('div', `two ${step}`); r.append(el('span', 'lbl', name), ...x); box.append(r); };
@@ -2234,7 +2285,8 @@ const sizes = createSizes($('sizes'), {
   plate: (choices, tools, more) => nest.again(choices, tools, more),
   anew: (script) => writtenAnew(script), checked: () => (checking ? { ok: null, text: 'Checking the cut against the part' } : verdict),
   show: showNew, first: (what) => showFirst({ file: program.title }, what),
-  made(r) { drawing = null; jobTools.made(); letGo(); show('stock'); info(r.message); },
+  // (the part with its new sizes stays in the view until its program is there: useProgram())
+  made(r) { drawing = null; jobTools.made(); letGo(); if (!newSizes) show('stock'); info(r.message); },
 });
 const copies = createCopies($('copies'), { el, part, sizes, block: rawBlock, mm, program: () => program, changed: () => renderDock(state), idle: () => !!state && !isLive(state), minutes: () => runs.real(stage.line.total),
   covered: () => !hasCuts() || onCard() || nest.on, others: () => plateWith(program.file || program.title) });
@@ -2242,7 +2294,7 @@ const copies = createCopies($('copies'), { el, part, sizes, block: rawBlock, mm,
 const copiesOf = (d) => (d.name && part.camKnown && stem(program) === d.name.toUpperCase().slice(0, 8) && String(part.cam.name).toLowerCase() === d.name.toLowerCase() ? copies.now : null);
 
 const undercut = createUndercut({ part, stage, len, mm, show, block: () => block(), program: () => program, words: (n) => (tools.tools.find((t) => t.tool === n) || {}).comment, table: () => tools.units, leftOut: () => cuts.leftKeys() });
-const holders = createHolders({ el, mm, len, stage, show, program: () => program, tools: () => inchTools(), holders: () => (tools.machine || {}).holders, asked: (n) => (outAsked(n) || {}).inches || 0, name: (n) => toolText(n), idle: () => !!state && !stage.busy && !stage.previewing, later: (f) => setTimeout(f, 60),
+const holders = createHolders({ el, mm, len, stage, show, program: () => program, tools: () => inchTools(), holders: () => (tools.machine || {}).holders, asked: (n) => (outAsked(n) || {}).inches || 0, name: (n) => toolText(n), idle: () => !!state && !stage.busy && !stage.previewing, later: (f) => { stage.there().then(() => setTimeout(f, 60)); },          // (the picture of a program that was opened comes first)
   open: (n) => { toolOpen = n; showView('tools'); renderTools(); }, found: () => { renderCard(); if (hasCuts() && !$('tools').hidden) $('tools').replaceChildren(toolBox()); }, save: async (body) => { const r = await post('/api/tools', body); if (r.tools) { tools = r.tools; keep.set('tools-holders', JSON.stringify((tools.machine || {}).holders || null)); renderCard(); } return r.ok ? '' : r.message; } });
 // how hard the cutter works: on its way in the view, along the time line, in the list of cuts (next_load.js)
 loads = createLoad({ scale: $('load-scale'), band: $('tl-load'), button: $('b-load') }, { el, keep, stage, view: $('view3d'), program: () => (hasCuts() ? program : null), shown: () => !stage.previewing && !aside && !begun.on, known: () => part.known().catch(() => {}),
@@ -2769,7 +2821,7 @@ function tabsHold() {
 }
 let checkNo = 0;           // only the newest check counts
 let checkedOnce = false;
-const breath = createBreath({ held: () => !!playing });
+const breath = createBreath({ held: () => !!playing || stage.moves });
 async function checkCut() {
   if (aside) { checkNo += 1; verdict = null; checking = false; return; }          // once the program is in the view again
   const no = (checkNo += 1);
@@ -2781,9 +2833,11 @@ async function checkCut() {
   if (!checking) return;
   const made = await part.ensure().catch(() => false);
   if (no !== checkNo) return;
+  await stage.there();          // (the check keeps the page busy: the picture comes first)
+  if (no !== checkNo) return;
   checking = false;
   if (stage.busy) { renderCard(); return; }        // a run started meanwhile: checked again when it ends
-  if (made) { copies.render(); nest.ready(); measure.load(); await bringEarlier(true); }
+  if (made) { copies.render(); nest.ready(); measure.load(); await bringEarlier(true); } else if (!part.placed && !aside) stage.setPart(null, null, true);
   if (no !== checkNo) return;
   if (aside) return;
   // what was shown in between, such as a part being built, is not what it is held against
@@ -2996,7 +3050,7 @@ function inMetal(t) { const own = part.title === program.title && !program.by_ha
 // (least: how many dots its pictures of the view have at least)
 function sheetNow(inside, least = 0) {
   const k = mm() ? 25.4 : 1, d = mm() ? 1 : 3;
-  const wp = block(), picture = stage.picture(-1, least);
+  const wp = block(), picture = stage.picture(stage.stations.length ? -1 : 0, least);          // (with one holding there is no other picture that says how it is held)
   const zero = wp ? zeroParts(wp, len, sawn()).join(', ') : '';
   return sheetHtml({
     name: shownName(program.file || program.title), file: `${fileStem()}.ngc`, from: (program.origin || {}).step || (program.origin || {}).dxf || (program.origin || {}).svg || (program.origin || {}).prompt || '', date: new Date().toLocaleDateString(), picture,
@@ -4022,8 +4076,10 @@ async function openProgram(name) {
   const typed1 = typedHere().length > 0 && !dropped, from = program && shownName(program.file || program.title);
   await waiting.flush().catch(() => {});
   const slow = setTimeout(() => { info(`Opening ${shownName(name)}…`); clearTimeout(say.tid); }, 400);          // (a long one takes seconds in the copy in the browser)
+  tapped = name;
+  stage.another(true);
   const r = await post('/api/catalog', { action: 'load', name }).finally(() => clearTimeout(slow));
-  if (!r.ok) { say(r.message || 'Not opened'); return; }
+  if (!r.ok) { if (tapped === name) stage.another(false); say(r.message || 'Not opened'); return; }
   if (begun.on) begun.end(true);
   info(`${shownName(name)} is open${typed1 ? `. What you set up for ${from} waits there` : ''}`);
   // (one that somebody opens begins with the part, wherever the one before was left. While the programs of its other sides are made, the page opens them by itself)
@@ -4453,7 +4509,7 @@ $('b-tools').onclick = () => (view === 'tools' ? showView(toolsFrom) : openTools
 
 // ------------------------------------------------------------------ the main button: the next thing to do
 if (window.publicCopy) { $('b-estop').classList.add('no-mill'); $('b-estop').textContent = 'STOP'; $('b-estop').title = 'Stops the simulation and the practice machine on this page. It stops no mill'; $('b-estop').setAttribute('aria-label', 'Stop the simulation'); }
-$('b-estop').onclick = () => { stopped = true; const sent = cmd('estop'); if (window.publicCopy && playing) play(false); return sent; };
+$('b-estop').onclick = () => { stopped = true; const sent = cmd('estop'); if ((window.publicCopy || stage.arriving) && playing) play(false); stage.uncover(); return sent; };
 // a simulation the current page left on
 async function endSim() { if (state.sim.on) { await cmd('reset'); await cmd('simulate', false); } }
 $('b-measure').onclick = () => { if (!hasLength(state)) return measureNow(); trusted = changeKey(state); renderStatus(); return renderDock(state); };

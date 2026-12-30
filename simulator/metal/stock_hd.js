@@ -539,10 +539,11 @@ void main() {
   gl_Position = uMvp * vec4(vWorld - uOrigin, 1.0);
 }`;
 const LIGHTING = `
-uniform vec3 uKeyDir; uniform vec3 uFillDir; uniform vec3 uViewDir;
+uniform vec3 uKeyDir; uniform vec3 uFillDir; uniform vec3 uViewDir; uniform vec3 uUp;
 uniform vec3 uPal[12];
-vec3 tagRgb(float tg, bool side) {
-  if (tg < 0.5) return side ? vec3(0.23, 0.27, 0.33) : vec3(0.27, 0.32, 0.38);
+// (up: how far a face looks up, 0 to 1. For the raw block: as it lies in the room, or its top would be another shade in the moment when it is drawn from another side's program)
+vec3 tagRgb(float tg, float up) {
+  if (tg < 0.5) return mix(vec3(0.23, 0.27, 0.33), vec3(0.27, 0.32, 0.38), up);
   if (tg > 254.5) return vec3(0.95, 0.2, 0.2);
   int i = int(mod(tg - 1.0, 12.0) + 0.5);
   return vec3(0.74, 0.79, 0.85) * 0.8 + uPal[i] * 0.2;
@@ -550,7 +551,7 @@ vec3 tagRgb(float tg, bool side) {
 vec3 shade(vec3 n, vec3 col) {
   float key = max(dot(n, uKeyDir), 0.0) * 0.62;
   float fill = max(dot(n, uFillDir), 0.0) * 0.24;
-  float amb = 0.22 + 0.14 * (0.5 + 0.5 * n.z);
+  float amb = 0.22 + 0.14 * (0.5 + 0.5 * dot(n, uUp));
   vec3 hv = normalize(uKeyDir + uViewDir);
   float ndh = max(dot(n, hv), 0.0);
   float spec = ndh > 0.0 ? pow(ndh, 28.0) * 0.22 : 0.0;
@@ -595,7 +596,7 @@ void main() {
     else if (vUv.x > 1.0 - 2.0 * uTexel.x) n = vec3(1.0, 0.0, 0.0);
     else if (vUv.y < 2.0 * uTexel.y) n = vec3(0.0, -1.0, 0.0);
     else n = vec3(0.0, 1.0, 0.0);
-    col = tagRgb(0.0, true);
+    col = tagRgb(0.0, 0.0);
     gl_FragDepth = gl_FragCoord.z;
   } else {
     if (vHole > 0.5) discard;
@@ -659,7 +660,7 @@ void main() {
       n = normalize(vec3(-gx, -gy, 1.0));
     }
     // (red is only for what the exact picture would have in red, too)
-    col = tg > 254.5 && !uRed ? vec3(0.68, 0.73, 0.78) : tagRgb(tg, false);
+    col = tg > 254.5 && !uRed ? vec3(0.68, 0.73, 0.78) : tagRgb(tg, 1.0);
   }
   oCol = vec4(shade(n, col), 1.0);
 }`;
@@ -938,6 +939,7 @@ uniform vec4 uPartA, uPartB, uPartC;
 uniform vec3 uPartArc;
 // the cuts of the sides before this one, for a part that was turned: a point p here is at uTurn[k] * p + uShift[k] in the k-th of them. All of their pieces stand
 // in one texture, and so do their bins: uAt2[k] is (its first row of bins, how many across, how many up, 0)
+uniform vec4 uTone;
 uniform int uBefore; uniform mat3 uTurn[${MOST_BEFORE}]; uniform vec3 uShift[${MOST_BEFORE}]; uniform vec2 uLo2[${MOST_BEFORE}]; uniform float uBinSize2[${MOST_BEFORE}]; uniform ivec4 uAt2[${MOST_BEFORE}];
 uniform highp sampler2D uPieces2; uniform highp usampler2D uBins2, uList2;
 layout(location=0) out vec4 oCol;
@@ -1318,6 +1320,7 @@ bool traceStock(vec3 eye, vec3 d, out vec3 color, out float depth) {
   float tag = 0.0, ts = 0.0;
   int last = -1;
   bool early = false;                  // it is the first side that cut here
+  float earlyTag = 0.0; int earlyBy = -1;   // for uTone: that cut's tag, and which side
 #ifdef WHOLE_PIECE
   int who = -1; float whoTag = 0.0;    // which of them, and its cut's tag
 #endif
@@ -1399,6 +1402,7 @@ bool traceStock(vec3 eye, vec3 d, out vec3 color, out float depth) {
     if (travel >= remaining) return false;
     last = early ? -1 : i;
     tag = early ? 0.0 : m.tag;
+    if (early) { earlyTag = m.tag; earlyBy = which; }
 #ifdef WHOLE_PIECE
     who = which; whoTag = m.tag;
 #endif
@@ -1416,7 +1420,10 @@ bool traceStock(vec3 eye, vec3 d, out vec3 color, out float depth) {
     n.xy = rot2(n.xy, smoothTurn(last, ts));
 #endif
   vec4 clip = uMvp * vec4(p - uOrigin, 1.0);
-  vec3 base = early ? vec3(0.50, 0.55, 0.61) : tagRgb(tag, last < 0 && n.z < 0.5);
+  // (uTone: the cuts of the side in front are coloured by their tools, those before it gray. On the way from one side to another the colours go over, too)
+  const vec3 gray = vec3(0.50, 0.55, 0.61);
+  vec3 base = early ? gray : tagRgb(tag, last < 0 ? smoothstep(0.0, 1.0, dot(n, uUp)) : 1.0);
+  if (early) base = mix(gray, tagRgb(earlyTag, 1.0), earlyBy == int(uTone.z) ? uTone.y : uTone.w); else if (last >= 0) base = mix(base, gray, uTone.x);
 #ifdef FLUTE_MODE
   color = shade(n, base);
   if (last >= 0 && tag < 254.5) {
@@ -1656,11 +1663,11 @@ export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () =>
   const uni = (p, names) => Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(p, n)]));
   const uBand = uni(progBand, ['uLo', 'uSpan']);
   const uCap = uni(progCap, ['uLo', 'uSpan']);
-  const common = ['uMvp', 'uOrigin', 'uLo', 'uSpan', 'uZ0', 'uZ1', 'uKeyDir', 'uFillDir', 'uViewDir', 'uPal'];
+  const common = ['uMvp', 'uOrigin', 'uLo', 'uSpan', 'uZ0', 'uZ1', 'uKeyDir', 'uFillDir', 'uViewDir', 'uUp', 'uPal'];
   const uShow = uni(progShow, [...common, 'uDepth', 'uTag', 'uTexel', 'uCell', 'uRed']);
   const traceNames = [...common, 'uPieces', 'uBins', 'uList', 'uBinSize', 'uUpto', 'uPartOn', 'uPartA', 'uPartB', 'uPartC', 'uPartArc',
     'uCompare', 'uLater', 'uPartMap', 'uPartOut', 'uPartZ', 'uTol', 'uShowFinish', 'uFinish', 'uPixel', 'uDish', 'uRefine', 'uRelief', 'uLipGroups', 'uPackPeaks', 'uRays',
-    'uBefore', 'uTurn', 'uShift', 'uLo2', 'uBinSize2', 'uAt2', 'uPieces2', 'uBins2', 'uList2'];
+    'uTone', 'uBefore', 'uTurn', 'uShift', 'uLo2', 'uBinSize2', 'uAt2', 'uPieces2', 'uBins2', 'uList2'];
   const built = {};               // the ray tracer in its kinds, {program, u}: '' (see above: not there until it is built), 'heads': with what cutters take away under the metal, 'before': with
   // what the sides before this one cut, 'heads before', 'teeth', 'teeth heads', 'whole'
   let dish = null;
@@ -1739,7 +1746,9 @@ export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () =>
   /** a program has come: with all that belongs to it, and as it is in a moment (a program with turns comes in two steps) */
   function prepareSoon() { if (heights) return; begun = true; clearTimeout(asks); asks = setTimeout(prepareNow, 15); }
   /** what the picture is drawn with now, or null: from the height map. COMPARE is about heights seen from above: under a ledge it would take the floor for a cut that is too deep */
+  let again = false, drawnBy = null;          // drawnBy: what the last picture was drawn with; again: draw as that one was, see asBefore()
   function tracerNow(teeth = false) {
+    if (again && !teeth) return drawnBy;
     if (teeth) return (headed && built['teeth heads']) || built.teeth || null;
     // (a holding without such a cutter, of a program that has one elsewhere: the kind with the heads finds none there and draws the same)
     return (headed && !against && able(true)) || able(false) || (!headed && able(true)) || null;
@@ -1817,6 +1826,8 @@ export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () =>
   let drawnPartialK = -1;
   let drawnPartialFrac = 0;
   let lastMs = 0;
+  const PLAIN = [0, 0, -1, 0];
+  let tone = PLAIN;
   const palette = new Float32Array(DEFAULT_PALETTE.flatMap(hexRgb));
 
   function dropGrid() {
@@ -2192,8 +2203,16 @@ export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () =>
     get finished() { return !!finishTex; },
     /** how much there is to trace for each dot, about: only to be held against that of another program, or of another place in this one */
     get weight() { return now && now.load ? 3 + (before ? before.load : 0) + Math.max(0, now.load[Math.min(uptoPieces >> 8, now.load.length - 1)]) : 0; },
+    /** what is drawn is not all of the cut, or only its heights: the kind of the ray tracer that shows it is still being built */
+    get coming() { return active && !!inst && exactReady && (tracerNow() ? this.ledges === 'coming' : !(able(false, failed) && (!headed || able(true, failed)))); },
+    /** a program with several holdings comes in a moment: what draws it is built meanwhile */
+    expects() { if (gone() || heights) return; turns = true; prepareSoon(); },
+    /** f() draws as the last picture was drawn, although there is something better by now */
+    asBefore(f) { const there = !drawnBy || Object.values(built).includes(drawnBy); if (!there) return; again = true; edition += 1; try { f(); } finally { again = false; edition += 1; } },
     /** changes with whatever a layer shows, the view aside */
-    get version() { return [edition, want.upto, want.frac].join('/'); },
+    get version() { return [edition, want.upto, want.frac, ...(tone === PLAIN ? [] : tone)].join('/'); },
+    /** whose cuts have the colours of their tools, 0 to 1 each: own: how gray the ones of this side are, was: how coloured those of the k-th of the sides before are, rest: those of all others; null: as ever */
+    setTone(q) { tone = q && (q.own || q.was || q.rest) ? [q.own, q.was, q.k, q.rest] : PLAIN; },
     setPeaks(enabled) { drawPeaks = enabled; },
     get flutesReady() { return !!built[teethKind()]; },
     prepareFlutes() {
@@ -2320,7 +2339,9 @@ export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () =>
     draw(f) {
       if (!active || !inst || gone()) return;
       const marks = !!finishTex && (!calm || !!f.fine), teeth = marks && dish != null, all = !teeth && against && against.whole && built.whole ? against.whole : null;
-      const kind = all ? built.whole : tracerNow(teeth), exact = exactReady && !!kind, program = kind && kind.program;
+      const kind = all ? built.whole : tracerNow(teeth);
+      if (!teeth && !all) drawnBy = kind;
+      const exact = exactReady && !!kind, program = kind && kind.program;
       if (!exact) { updateMap(); if (!gridCount) makeGrid(); } else { usedAt[Object.keys(built).find((k) => built[k] === kind)] = (uses += 1); dropGrid(); }
       gl.viewport(0, 0, f.w, f.h);
       gl.bindVertexArray(vao);
@@ -2335,6 +2356,7 @@ export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () =>
       gl.uniform3fv(u.uKeyDir, f.keyDir);
       gl.uniform3fv(u.uFillDir, f.fillDir);
       gl.uniform3fv(u.uViewDir, f.viewDir);
+      gl.uniform3fv(u.uUp, f.up || [0, 0, 1]);          // (of the room, where the piece is drawn turned: frameAt())
       gl.uniform3fv(u.uPal, palette);
       if (exact) {
         gl.activeTexture(gl.TEXTURE0);
@@ -2384,6 +2406,7 @@ export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () =>
           gl.uniform4fv(u.uRect, all.rects);
           gl.uniform1fv(u.uLow, all.low);
         }
+        gl.uniform4fv(u.uTone, tone);
         gl.uniform1i(u.uBefore, before ? before.all.length : 0);
         [[6, before ? before.pieces : pieceTex, u.uPieces2], [7, before ? before.bins : binTex, u.uBins2], [8, before ? before.list : listTex, u.uList2]].forEach(([n, tex, at]) => {
           gl.activeTexture(gl.TEXTURE0 + n);
@@ -2419,7 +2442,7 @@ export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () =>
           peaks.begin(f.w,f.h);
         } else if (f.layer) {
           gl.enable(gl.BLEND);
-          gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ZERO, gl.ONE, gl.ZERO);
+          gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);          // (over what stands behind it, when it is drawn in several places)
         } else {
           gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
           gl.colorMask(true, true, true, false);
