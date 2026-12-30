@@ -13,7 +13,7 @@ The cut in 3D, at any moment of the program. Each color is a tool.
 > **Experimental. It has never run a real machine.** Its programs were checked in a computer model only. They can be wrong, and can break
 > tools, parts, machines and people. **There is no warranty of any kind.** [Read this before you go near a real mill](#before-you-go-near-a-real-mill).
 >
-> This is a test version, 0.1.0-test.1: [what it can do, and what was never tried](CHANGELOG.md).
+> This is a test version, 0.1.0-test.2: [what it can do, and what was never tried](CHANGELOG.md).
 > **Do you run a three-axis mill with LinuxCNC?** I'm looking for one or two people to cut [one small test plate](docs/first-cut.md).
 
 | | |

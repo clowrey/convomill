@@ -2,6 +2,15 @@
 
 The number of a version stands in the menu under *About ConvoMill*, and near the top of each G-code file that is saved.
 
+## 0.1.0-test.2
+
+Only the page is another, the programs are the same.
+
+- A part has its name as people write it, and its card begins with what it is and its two sizes. The files keep their names.
+- The time line has the whole width. How hard the cutter works is shown when *View, Cutter's load* is on. What is too much for a cutter is always said, in red.
+- The menu, *View*, *Tools*, the library and the handbook are tidier. The library also finds a part by the name it shows.
+- On the website STOP also stops the picture, and is quiet while nothing moves.
+
 ## 0.1.0-test.1
 
 The first version for people outside, who run a mill with LinuxCNC already. **It is a test version, and nothing it made has cut metal yet.**
