@@ -2,7 +2,7 @@
 // runs the point comes from the service; standing still it is wherever the time line was put. Moving
 // the time line only redraws: it never moves the machine.
 import { oneVise, oneHold, heldSaid, boardUnder } from './vise-and-clamps/one_hold.js';
-import { startView, startMetal, heightsOnly, wholeCuts, movesOfHolding, signOf } from './view_start.js';
+import { startView, startMetal, heightsOnly, wholeCuts, movesOfHolding, moveOf, signOf } from './view_start.js';
 import { createPartView } from './compare/part_view.js';
 import { createClampView, dragBoxes } from './vise-and-clamps/clamp_view.js';
 import { cutAt, placesIn, onLevel } from '../planner/read-program/next_pick.js';
@@ -58,7 +58,7 @@ export function createStage(box, { onShare = () => {}, onCompare = () => {}, onF
   let given = null;         // what the solid view was given to cut
   const FIRST_MS = 600;     // a press that waited for the page is seen before the display is busy with the long shader
   /** (what lies there already, from the first look, is not cut again) */
-  const give = (cuts) => { given = cuts; const same = begun && begun.sign && hd === begun.hd && hd.key === cuts.key, held = begun; begun = null; if (!same) hd.set(cuts); if (held && hd.go) { const it = hd; setTimeout(() => it.go(), held.pressed && held.pressed() ? FIRST_MS : 0); } };
+  const give = (cuts) => { given = cuts; const same = begun && begun.sign && hd === begun.hd && hd.key === cuts.key, held = begun; begun = null; if (!same) hd.set(cuts); else if (hd.same) hd.same(cuts); if (held && hd.go) { const it = hd; setTimeout(() => it.go(), held.pressed && held.pressed() ? FIRST_MS : 0); } };
   let finish = null, wholeMaps = null;
   let judged = null, wholly = false;          // checkAll()'s last answer: {of, by, rows}; COMPARE shows the whole piece
   // clamps: drawn with whatever is shown, and moved by hand
@@ -83,6 +83,7 @@ export function createStage(box, { onShare = () => {}, onCompare = () => {}, onF
     for (const p of [hd]) if (p && p.destroy) p.destroy();
     second = begun = null;
     hd = partView = solid = whole = wholeMaps = clampView = holder = given = null;
+    ahead = copying = null;          // (what was made beforehand is gone with them)
     bare = '';
     clearTimeout(compareTid);
     compareTid = 0;
@@ -91,7 +92,7 @@ export function createStage(box, { onShare = () => {}, onCompare = () => {}, onF
   }
   /** everything into painters that were made anew: the same program, the same place in it, the same thing shown */
   function refill() {
-    bare = '';
+    bare = halfway = '';
     drawn = toolNo = null;
     if (hd) {
       if (partView) partView.set(partNow());
@@ -207,17 +208,42 @@ export function createStage(box, { onShare = () => {}, onCompare = () => {}, onF
     if (!hd) return;
     const s = stations[here];
     if (done) { bared(true, true); return; }
-    hd.clear();
     if (wholeMaps && wholeMaps.drop) { hd.setCompare(null); wholeMaps.drop(); }
-    given = null;
-    if (!src || (stations.length && !s)) return;
-    if (stations.length) { const cuts = cutsIn(here); if (cuts) give(cuts); return; }
-    if (src.workpiece && segs().length) give({ ...cutsOf(src), turns: !!src.turns, before: src.before ? { ...cutsOf(src.before), rows: src.before.rows, shift: src.before.shift } : null });
+    const cuts = stations.length ? s && cutsIn(here) : src && src.workpiece && segs().length ? { ...cutsOf(src), turns: !!src.turns, before: src.before ? { ...cutsOf(src.before), rows: src.before.rows, shift: src.before.shift } : null } : null;
+    if (cuts) give(cuts); else { given = null; hd.clear(); }
   }
+  // What the metal is given for each place of the time line is written once, and it is the same object each time: by that, and by `of`, the metal knows what it has made already (stock_hd.js)
+  let given1 = { of: null };
+  const once = (name, make) => { if (given1.of !== stations) given1 = { of: stations }; return name in given1 ? given1[name] : (given1[name] = make()); };
   /** the cuts of the k-th holding, and those before it; null: it has none */
-  function cutsIn(k) {
+  const cutsIn = (k) => once(k, () => cutsNow(k)), cutsWhole = () => once('whole', () => ({ ...wholeCuts({ key: src.key, program: src, first: stations[0], mine: movesIn(0), ended }), of: src }));
+  function cutsNow(k) {
     const s = stations[k], mine = movesIn(k), tables = { toolTable: src.tool_table || {}, toolProfiles: src.tool_profiles || {} };
-    return !mine.length ? null : { key: `${src.key}:${k}`, segments: mine, bounds: { min: s.box.min, max: s.box.max }, ...tables, before: s.before.map((b, i) => ({ key: `${src.key}:${k}:${i}`, segments: b.segments || segs().slice(b.from, b.to), bounds: b.box, rows: b.rows, shift: b.shift, ...(b.tool ? { toolTable: { [b.tool.tool]: b.tool.diameter }, toolProfiles: {} } : tables) })) };
+    return !mine.length ? null : { of: src, key: `${src.key}:${k}`, segments: mine, bounds: { min: s.box.min, max: s.box.max }, ...tables, before: s.before.map((b, i) => ({ key: `${src.key}:${k}:${i}`, segments: b.segments || segs().slice(b.from, b.to), bounds: b.box, rows: b.rows, shift: b.shift, ...(b.tool ? { toolTable: { [b.tool.tool]: b.tool.diameter }, toolProfiles: {} } : tables) })) };
+  }
+  // ---------------------------------------------------------------- the holdings that are not in the view, made while nothing happens
+  // To make one takes a long program half a second or more, and whoever drags over a turn of it stood still that long. So they are made beforehand, a few milliseconds of it at each picture: when the view has
+  // its picture and is at rest, and never while something is dragged, played or cut
+  const CALM_MS = 400, AHEAD_MS = 6, AHEAD_MOVES = 3000;
+  let ahead = null, copying = null;          // the program that has all of it; {k, list}: a holding whose moves are being written
+  function beforehand() {
+    if (ahead === stations || stations.length < 2 || !hd || !hd.ahead || !hd.key || !hd.traced || src.preview || runningNow(state) || !(viewer.calmFor >= CALM_MS)) return;
+    const n = stations.length, home = isHome(), far = (k) => (home ? (k ? n - k : 1.5) : Math.abs(k - here)), next = stations.map((_s, k) => k).sort((a, b) => far(a) - far(b));
+    for (const k of next) {
+      if (moves.of === stations && moves.by[k]) continue;
+      const s = stations[k], all = segs();
+      if (!copying || copying.of !== stations || copying.k !== k) copying = { of: stations, k, list: [] };
+      const { list } = copying;
+      for (let i = list.length, end = Math.min(s.to - s.from, i + AHEAD_MOVES); i < end; i++) list.push(moveOf(s, k, all[s.from + i], i));
+      if (list.length < s.to - s.from) return;
+      if (moves.of !== stations) moves = { of: stations, by: [] };
+      moves.by[k] = list;
+      copying = null;
+      return;
+    }
+    const list = next.map(cutsIn), whole = ended ? cutsWhole() : null;
+    if (whole) list.splice(home ? 0 : n - here, 0, whole);
+    if (!hd.ahead(list.filter(Boolean), AHEAD_MS)) ahead = stations;
   }
   // ---------------------------------------------------------------- a program with several holdings
   /** the finished part as this holding has it */
@@ -239,8 +265,9 @@ export function createStage(box, { onShare = () => {}, onCompare = () => {}, onF
     const { box: b, h } = stations[0], q = want === 'under' && places ? partOf(h) : null, low = q && q.bounds ? q.bounds.min[2] : -Infinity;
     if (want === 'under' && !(low > b.min[2] + 1e-3 && low < b.max[2] && underneath(stations, 0))) return;
     bare = want;
-    if (want === 'whole') give(wholeCuts({ key: src.key, program: src, first: stations[0], mine: movesIn(0), ended }));
-    else give({ ...given, key: `${src.key}:0${want && `:${want}`}`, bounds: { min: [b.min[0], b.min[1], want === 'under' ? low : b.min[2]], max: b.max }, before: [] });
+    if (want === 'whole') give(cutsWhole());
+    else if (want) give(once(`under ${low}`, () => ({ ...cutsIn(0), key: `${src.key}:0:under`, bounds: { min: [b.min[0], b.min[1], low], max: b.max }, before: [] })));
+    else give(cutsIn(0));
     drawn = null;
     drawBoxes();
     options();
@@ -270,8 +297,12 @@ export function createStage(box, { onShare = () => {}, onCompare = () => {}, onF
     compareMaps();
     options();
   }
-  /** the piece on its way to holding k: s, 0 to 1 */
+  /** the piece on its way to holding k: s, 0 to 1. (Somebody who stops there looks at one picture, and that gets sharp as any other at rest) */
+  let halfway = '';
   function turn(k, s) {
+    const there = `${k} ${s}`;
+    if (pose && there === halfway) return;
+    halfway = there;
     const swap = isSwap(stations[k - 1], stations[k]) ? swapPose(stations[k - 1], stations[k], s) : null, on = swap ? k - 1 + swap.k : k - 1;
     if (here !== on) enter(on);
     if (hd && hd.key) hd.target(on === k ? 0 : stations[k - 1].to - stations[k - 1].from, 0);
@@ -309,7 +340,11 @@ export function createStage(box, { onShare = () => {}, onCompare = () => {}, onF
     onShare(show.to(shareAtSeg(line, stations[k].from)), line, shareAtSeg(line, stations[k].from));
     return true;
   }
-  const lit = () => { const mine = stations[here]; viewer.highlightSegments(!marked ? [] : mine ? segs().slice(mine.from, mine.to).flatMap((s, i) => (marked.has(s.line) ? [i] : [])) : segs().filter((s) => marked.has(s.line)).map((s) => s.index)); };
+  function lit() {
+    const mine = stations[here], all = segs(), out = [];
+    if (marked) for (let i = mine ? mine.from : 0, end = mine ? mine.to : all.length; i < end; i++) if (marked.has(all[i].line)) out.push(mine ? i - mine.from : all[i].index);
+    viewer.highlightSegments(out);
+  }
   function setTool(n) {
     if (n === toolNo) return;
     toolNo = n;
@@ -382,6 +417,7 @@ export function createStage(box, { onShare = () => {}, onCompare = () => {}, onF
       }
     } else rests(!atMachine);          // nothing is in the view: no tool either
     finish.tick(now);
+    beforehand();
     const lacks = `${ledges()} ${unseen()} ${colours()}`;
     if (lacks !== toldLedges || readUnseen !== unseen()) { toldLedges = lacks; readUnseen = unseen(); onLedges(); }
   }
@@ -443,7 +479,9 @@ export function createStage(box, { onShare = () => {}, onCompare = () => {}, onF
   let second = null;          // {hd, view}: the metal and the part once more, for judgeSoon()
   /** What checkAll() finds, worked out beside the picture in steps, each after breath(): so nobody who touches the page meanwhile waits for all of it. checkAll() has the answer at hand then. Where it
    *  can't be done like that, or the program was changed meanwhile, there is none, and checkAll() does it at once */
-  async function judgeSoon(breath) {
+  let judging = Promise.resolve();
+  const judgeSoon = (breath) => (judging = judging.then(() => judgeNext(breath)));          // (one after the other: they share the metal that they look at)
+  async function judgeNext(breath) {
     const of = src, by = placed, all = stations, on = () => src === of && placed === by && !viewer.away && !!hd && !!partView && partView.active && !runningNow(state);
     if (!of || of.preview || !all.length || !places || !on() || (judged && judged.of === of && judged.by === by) || (globalThis.navigator && navigator.deviceMemory < 4)) return;
     try {
@@ -455,10 +493,9 @@ export function createStage(box, { onShare = () => {}, onCompare = () => {}, onF
         if (!on()) return;
         if (!cuts) continue;
         own.hd.set(cuts);
-        own.hd.target(s.to - s.from, 0);
         await breath();
         if (!on()) return;
-        const cut = own.hd.heightField(1024);
+        const cut = await own.hd.heightFieldSoon(1024, breath);
         await breath();
         if (!on()) return;
         own.view.set(partOf(s.h));
@@ -589,6 +626,10 @@ export function createStage(box, { onShare = () => {}, onCompare = () => {}, onF
     startOf(k) { const s = stations[k]; return !s ? 0 : k ? show.marks[k - 1].to + 1e-6 : 0; },
     /** put the time line at a share of the program (null: all of it). live: the tool is shown where the machine has it, as while it is jogged to zero */
     scrubTo(share, live = false) { scrub = share == null || share >= 1 ? null : Math.max(0, share); byHand = live && scrub !== null; },
+    /** the time line is being dragged, or is let go */
+    hold(on) { if (viewer.hold) viewer.hold(on); },
+    /** what is made of the program that is open, to be shown at once: {programs, bytes, coming}, and whether that is all; for measuring */
+    get kept() { return hd && hd.kept ? { ...hd.kept, all: ahead === stations } : null; },
     /** mark the moves of these G-code lines; hovering shows them also with the path off */
     mark(ngc, hovering = false) {
       hover = hovering;
@@ -596,7 +637,7 @@ export function createStage(box, { onShare = () => {}, onCompare = () => {}, onF
       const set = new Set(ngc || []);
       marked = set.size ? set : null;
       lit();
-      viewer.redraw();
+      viewer.requestRedraw();
     },
     /** share of the time when the last move of these G-code lines is done, or null */
     endOf(ngc) {
@@ -689,7 +730,7 @@ export function createStage(box, { onShare = () => {}, onCompare = () => {}, onF
     get heldSays() { return src && !stations.length && boxes.length && viseOn ? `On a board, held by ${boxes.length} clamp${boxes.length > 1 ? 's' : ''}` : src && !stations.length && viseOn && vise.length ? oneHold(src, shopVise()).says : ''; },
     /** for the setup sheet and Get ready, whether the vise is shown or not: 'in a vise, 0.25 in deep in the jaws, ...' */
     heldLong: (mm) => (src && !stations.length ? heldSaid(src, shopVise(), mm) : ''),
-    setVise(on = viseOn) { viseOn = on; if (!stations.length) vise = oneVise(src, shopVise()); else { vises = visesOf(stations, placesOf, (shopVise() || {}).kind); if (here >= 0 && !pose) vise = vises(here); } drawBoxes(); viewer.redraw(); },
+    setVise(on = viseOn) { viseOn = on; halfway = ''; if (!stations.length) vise = oneVise(src, shopVise()); else { vises = visesOf(stations, placesOf, (shopVise() || {}).kind); if (here >= 0 && !pose) vise = vises(here); } drawBoxes(); viewer.redraw(); },
     /** what sits over each tool, and the moves where it hits something: as next_holder.js says; on: is it shown */
     setHolders(of, bad) { holders = { ...holders, of, bad }; toolNo = drawn = null; viewer.redraw(); },
     showHolders(on) { holders.on = on; toolNo = drawn = null; viewer.redraw(); },

@@ -112,3 +112,41 @@ test('empty background does not make a strip that holds the page up', () => {
     assert.ok(r.longest < 125, `${full}: ${JSON.stringify(r)}`);
   }
 });
+test('a display that is too slow even at that gets fewer dots yet, as many as hold nobody up; any other never does', () => {
+  const go = (full, last) => { let t = 0; const q = createQuality(() => t, 0.196, 0, {}, last), out = []; for (let i = 0; i < 200; i++) { const s = q.moving, ms = 9 + full * s * s; t += Math.max(17, ms); q.measured(ms, s, true); out.push(s); } return out.slice(20); };
+  assert.ok(go(4000).every((s) => s >= 0.196), 'as long as nobody says so');
+  assert.ok(go(4000, 0.09).filter((s) => 4000 * s * s <= 45).length > 170, `${[...new Set(go(4000, 0.09))]}`);
+  for (const full of [5, 100, 400, 800]) assert.ok(go(full, 0.09).every((s) => s >= 0.196), `${full}`);
+});
+test('what is told of a program that was never drawn, and of a place with more cuts, counts before the first slow picture', () => {
+  const q = createQuality(() => 0, 0.196, 0, { full: 900, lag: 20 }, 0.09);
+  assert.ok(900 * q.moving ** 2 < 40 && q.lag === 20, `${q.moving}`);
+  const p = createQuality(() => 0, 0.196);
+  assert.equal(p.moving, 1);
+  p.heavier(100);
+  assert.equal(p.moving, 1, 'where nothing is known yet nothing follows from it');
+  let t = 0;
+  const r = createQuality(() => t, 0.196);
+  for (let i = 0; i < 40; i++) { t += 17; r.measured(8 + 5, r.moving, true); }
+  assert.equal(r.moving, 1);
+  r.heavier(60);
+  assert.ok(r.moving < 0.3, `${r.moving}`);
+  r.heavier(1 / 60);
+  while (r.moving < 1 && t < 5000) { t += 17; r.measured(8 + 5 * r.moving ** 2, r.moving, true); }
+  assert.ok(t < 2500, `${t}`);
+});
+test('a few dots that take very long: fewer dots help little there, and the sharp picture is not tried for it', () => {
+  // (a gear: 85 ms with a fifth of the dots along each side, 100 with twice as many, 1.7 s with all and every ray)
+  let t = 0;
+  const q = createQuality(() => t, 0.196, 0, { full: 150 }, 0.09), took = [];          // (it was thought to be ten times as light)
+  for (let i = 0; i < 400; i++) { const s = q.moving, ms = Math.max(80, 1700 * s * s) + 9; t += Math.max(17, ms); q.measured(ms, s, true); took.push(ms); }
+  assert.ok(took.slice(8).filter((ms) => ms > 1000).length === 0, `${took.slice(8).filter((ms) => ms > 400).map(Math.round)}`);
+});
+test('rows that take as long one by one as ten together are not drawn one by one', () => {
+  // (the teeth of a gear with the marks of the cutter on them: 40 ms for a strip there, however narrow it is)
+  const s = createStrips(), h = 750;
+  let y = 0, n = 0, ms = 0, longest = 0;
+  s.start(h, 600, 8, true);
+  while (y < h) { const rows = Math.min(h - y, s.rows), hard = y + rows > 250 && y < 560, one = 12 + (hard ? 40 : 0) + rows * 0.3; y += rows; n += 1; ms += one; longest = Math.max(longest, one); s.took(one); }
+  assert.ok(ms < 4000 && longest < 130, `${n} strips, ${Math.round(ms)} ms, ${Math.round(longest)} at the most`);
+});

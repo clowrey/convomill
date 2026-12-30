@@ -11,7 +11,9 @@ export function startView(box) {
   return viewer;
 }
 const built = () => { if (globalThis.window && window.dispatchEvent && globalThis.Event) window.dispatchEvent(new Event('exact-view')); };          // (the online copy's Python waits for that: offline.js)
-export const startMetal = (viewer, hold = false) => createStockHd(viewer.gl, { ready: () => { viewer.requestRedraw(); built(); }, wait: 2500, hold });
+/** How much of the graphics card's memory and of the page's own the holdings may take that are made beforehand and kept (bytes); undefined: as much as usual. A phone has little of either, and ends a page that takes too much */
+export const roomHere = (page = globalThis) => { const most = (page.navigator || {}).deviceMemory; return (most && most <= 4) || (page.matchMedia && page.matchMedia('(pointer: coarse)').matches) ? 48e6 : undefined; };
+export const startMetal = (viewer, hold = false) => createStockHd(viewer.gl, { ready: () => { viewer.requestRedraw(); built(); }, wait: 2500, hold, room: roomHere() });
 /** another one, beside the picture: only for the heights of a cut */
 export const heightsOnly = (viewer) => createStockHd(viewer.gl, { heights: true });
 /** all of the cuts at once, the top up: what stock_hd.js is given. key: the program's; ended: endedIn() in holdings.js; mine: the moves of the first holding */
@@ -21,6 +23,8 @@ export function wholeCuts({ key, program, first, mine, ended }) {
     before: ended.map((s, i) => ({ key: `${key}:0:whole:${i}`, segments: program.result.segments.slice(s.from, s.to), bounds: s.box, rows: s.rows, shift: s.shift, ...tables })) };
 }
 /** the moves of the k-th holding. (The move that leads there from the place it stopped at counts in the zero before) */
-export const movesOfHolding = (s, k, segments) => segments.slice(s.from, s.to).map((q, i) => ({ ...q, index: i, ...(!i && k && q.end ? { start: [q.end[0], q.end[1], Math.max(q.end[2], s.box.max[2] + 1)] } : {}) }));
+export const movesOfHolding = (s, k, segments) => segments.slice(s.from, s.to).map((q, i) => moveOf(s, k, q, i));
+/** the i-th of them */
+export const moveOf = (s, k, q, i) => ({ ...q, index: i, ...(!i && k && q.end ? { start: [q.end[0], q.end[1], Math.max(q.end[2], s.box.max[2] + 1)] } : {}) });
 /** which program this is, with what is kept of its holdings: the same words for the same picture */
 export const signOf = (program, whole) => JSON.stringify([program.version, program.title, ((whole || {}).holdings || []).map((h) => [h.n, h.ok, h.box, h.turn, h.zero, h.copies, h.fixture && h.shape])]);

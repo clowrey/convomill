@@ -84,6 +84,7 @@ import { holesSaid, edgesSaid, textSaid, sizesToCheck, forMaterial, otherTools }
 import { readDxf, dxfBehind, scriptOf, saidOf, lacking, askRows, readRows, waitBuild, pictureOf, newBuild, isBegun, buildBehind, buildBox, sendAlong, createDraft, pythonOf, linesInBlock, plateSize, stopping, warnings, writtenAnew, createSheet, createReport, createSets, createSmall, createDrawing } from './next_later.js';
 import { bringAll, later } from './later.js';
 import { createBreath } from './breath.js';
+import { dragTimeline } from './timeline_drag.js';
 import { STILL, goodLine, isPhone, unasked, whenStill } from './part-engine/soon.js';
 import { known as builderKnown, mayStay } from './part-engine/part_engine.js';
 import { programOf } from './program/moves.js';
@@ -449,9 +450,7 @@ function play(on) {
 $('b-play').onclick = () => play(!playing);
 {
   const t = $('tl');
-  const at = (e) => { const r = t.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
-  t.onpointerdown = (e) => { t.setPointerCapture(e.pointerId); seek(at(e)); t.onpointermove = (m) => seek(at(m)); };
-  t.onpointerup = t.onpointercancel = () => { t.onpointermove = null; };
+  dragTimeline(t, seek, (on) => stage.hold(on));
   t.onkeydown = (e) => {
     const d = { ArrowLeft: -0.01, ArrowRight: 0.01, Home: -1, End: 1 }[e.key];
     if (d) { e.preventDefault(); e.stopPropagation(); seek(Math.max(0, Math.min(1, Number(t.dataset.share || 1) + d))); }
@@ -816,7 +815,13 @@ function mark(st, code) {
 }
 function stepAtShare(share) {
   const seg = program && program.result && program.result.segments[segAtShare(stage.line, stage.shown.from(share).share).idx];
-  return (seg && !preview && steps.find((s) => s.ngc.includes(seg.line))) || null;
+  return (seg && !preview && stepOfLine(seg.line)) || null;
+}
+/** the step that a line of the G-code is in. (Asked at each picture while the time line is dragged, and a long program has tens of thousands of lines) */
+let linesIn = { of: null };
+function stepOfLine(line) {
+  if (linesIn.of !== steps) { linesIn = { of: steps, by: new Map() }; for (const s of steps) for (const n of s.ngc) if (!linesIn.by.has(n)) linesIn.by.set(n, s); }
+  return linesIn.by.get(line);
 }
 function follow(force = false) {
   const s = state;

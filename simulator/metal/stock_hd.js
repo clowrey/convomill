@@ -162,9 +162,16 @@ const lookupDia = (toolTable, n) => {
   return Number.isFinite(d) && d > 0 ? d : 0.25;
 };
 
+// What a program is made into for the graphics card takes seconds with a long one. So each part of that work is a function that stops after every small piece of it (function*): whoever needs
+// all of it at once goes through() it, and createStockHd()'s ahead() does a few steps of it while the page has nothing else to do. The same is made either way.
+/** all steps of a job at once, and what comes out of it */
+export function through(steps) { for (;;) { const r = steps.next(); if (r.done) return r.value; } }
+const STEP_PIECES = 4000, STEP_SQUARES = 60000;          // a millisecond or so of each
+
 // every move as straight pieces (one GPU instance each): a, b (xyz), tool params, colour tag; and
 // first[k] = the first piece of move k (first[segments.length] = the count)
-export function buildInstances(segments, toolTable, toolProfiles) {
+export const buildInstances = (segments, toolTable, toolProfiles) => through(instanceSteps(segments, toolTable, toolProfiles));
+function* instanceSteps(segments, toolTable, toolProfiles) {
   const profs = new Map();
   const params = (n) => {
     const k = Number(n) || 0;
@@ -178,29 +185,34 @@ export function buildInstances(segments, toolTable, toolProfiles) {
   let n = 0;
   for (const s of segments) {
     if (!s || s.type === 'probe') continue;
-    const pts = s.points && s.points.length >= 2 ? s.points : [s.start, s.end];
-    n += Math.max(0, pts.length - 1);
+    n += s.points && s.points.length >= 2 ? s.points.length - 1 : 1;
   }
+  yield;
   // ax ay az bx by bz shape R p1 p2 tag arcCx arcCy arcR top. A cutter with a head under its neck: shape 0, R its neck's radius, p1 the head's at its end, p2 how high the head is, top its radius up there
   const data = new Float32Array(n * PIECE);
   let heads = false;
   const first = new Int32Array(segments.length + 1);
   let i = 0;
-  segments.forEach((s, k) => {
+  for (let k = 0; k < segments.length; k++) {
+    if (k % STEP_PIECES === STEP_PIECES - 1) yield;
+    const s = segments[k];
     first[k] = i;
-    if (!s || s.type === 'probe') return;
-    const pts = s.points && s.points.length >= 2 ? s.points : [s.start, s.end];
+    if (!s || s.type === 'probe') continue;
+    const pts = s.points && s.points.length >= 2 ? s.points : null, many = pts ? pts.length - 1 : 1;
     const t = params(s.tool);
     const tag = s.type === 'rapid' ? GOUGE_TAG : slotOf(s.tool) + 1;
     // a chord of a G2/G3 arc (XY) carries its arc: centre and radius (0: a straight move)
-    const arc = Array.isArray(s.arc) && s.arc.length === 3 && pts.length === 2 ? s.arc : [0, 0, 0];
-    for (let j = 0; j + 1 < pts.length; j++) {
-      const o = i * PIECE;
-      data.set([pts[j][0], pts[j][1], pts[j][2], pts[j + 1][0], pts[j + 1][1], pts[j + 1][2], t[0], t[1], t[2], t[3], tag, arc[0], arc[1], arc[2], t[4]], o);
-      if (t[4]) heads = true;
+    const arc = Array.isArray(s.arc) && s.arc.length === 3 && many === 1 ? s.arc : null;
+    if (t[4]) heads = true;
+    for (let j = 0; j < many; j++) {
+      const o = i * PIECE, a = pts ? pts[j] : s.start, b = pts ? pts[j + 1] : s.end;
+      for (let c = 0; c < 3; c++) { data[o + c] = a[c]; data[o + 3 + c] = b[c]; if (arc) data[o + 11 + c] = arc[c]; }
+      for (let c = 0; c < 4; c++) data[o + 6 + c] = t[c];
+      data[o + 10] = tag;
+      data[o + 14] = t[4];
       i++;
     }
-  });
+  }
   first[segments.length] = i;
   return { data, first, count: i, heads };
 }
@@ -257,31 +269,38 @@ export function partialInstances(inst, k, frac, followArc = true) {
 }
 
 /** the pieces as rows of a texture, 1024 of them in each, 4 texels a piece */
-export function pieceRows(inst) {
+export const pieceRows = (inst) => through(rowSteps(inst));
+function* rowSteps(inst) {
   const rows = Math.max(1, Math.ceil(inst.count / 1024)), data = new Float32Array(4096 * rows * 4), d = inst.data;
-  for (let i = 0; i < inst.count; i++) {
-    const s = i * PIECE, o = ((Math.floor(i / 1024) * 4096) + (i % 1024) * 4) * 4;
-    data.set([d[s], d[s + 1], d[s + 2], d[s + 6], d[s + 3], d[s + 4], d[s + 5], d[s + 7], d[s + 8], d[s + 9], d[s + 10], i, d[s + 11], d[s + 12], d[s + 13], d[s + 14]], o);
+  for (let i = 0, s = 0, o = 0; i < inst.count; i++, s += PIECE, o += 16) {
+    if (i % (4 * STEP_PIECES) === 4 * STEP_PIECES - 1) yield;
+    data[o] = d[s]; data[o + 1] = d[s + 1]; data[o + 2] = d[s + 2]; data[o + 3] = d[s + 6];
+    data[o + 4] = d[s + 3]; data[o + 5] = d[s + 4]; data[o + 6] = d[s + 5]; data[o + 7] = d[s + 7];
+    data[o + 8] = d[s + 8]; data[o + 9] = d[s + 9]; data[o + 10] = d[s + 10]; data[o + 11] = i;
+    data[o + 12] = d[s + 11]; data[o + 13] = d[s + 12]; data[o + 14] = d[s + 13]; data[o + 15] = d[s + 14];
   }
   return { rows, data };
 }
 /** The cuts of several programs one under the other, as three textures: {made: [{rows, shift, lo, size, at}], pieces, bins, list: {w, h, data}, heads: one of them has a cutter with a head}. What a bin says of its list, and the
  *  list of its pieces, counts in the whole texture. all: as set() takes `before` */
-export function stacked(all, maxRows = 4096) {
-  const parts = all.map((b) => { const inst = buildInstances(b.segments || [], b.toolTable, b.toolProfiles), bins = cutBins(inst, inst.count, b.bounds, maxRows); return { b, bins, heads: inst.heads, ...pieceRows(inst) }; });
+export const stacked = (all, maxRows = 4096) => through(stackSteps(all, maxRows));
+function* stackSteps(all, maxRows, tally = { bytes: 0 }) {
+  const parts = [];
+  for (const b of all) { const inst = yield* instanceSteps(b.segments || [], b.toolTable, b.toolProfiles), bins = yield* binSteps(inst, inst.count, b.bounds, maxRows, tally); parts.push({ b, bins, heads: inst.heads, ...(yield* rowSteps(inst)) }); }
   const wide = Math.max(...parts.map((p) => p.bins.nx)), sum = (f) => parts.reduce((n, p) => n + f(p), 0);
   const pieces = { w: 4096, h: sum((p) => p.rows), data: null }, bins = { w: wide, h: sum((p) => p.bins.ny), data: null }, list = { w: 4096, h: sum((p) => p.bins.rows), data: null };
   pieces.data = new Float32Array(pieces.w * pieces.h * 4); bins.data = new Uint32Array(bins.w * bins.h * 4); list.data = new Uint32Array(list.w * list.h * 2);
   let [p0, b0, l0] = [0, 0, 0];
-  const made = parts.map(({ b, bins: q, rows, data }) => {
+  const made = [];
+  for (const { b, bins: q, rows, data } of parts) {
     pieces.data.set(data, p0 * 4096 * 4);
+    yield;
     for (let j = 0; j < q.ny; j++) for (let i = 0; i < q.nx; i++) { const from = (j * q.nx + i) * 4, to = ((b0 + j) * wide + i) * 4; bins.data[to] = q.data[from] + l0 * 4096; bins.data[to + 1] = q.data[from + 1]; bins.data[to + 2] = q.data[from + 2]; bins.data[to + 3] = q.data[from + 3]; }
-    for (let i = 0; i < q.list.length; i++) list.data[l0 * 4096 * 2 + i] = q.list[i] + p0 * 1024;
-    const one = { rows: b.rows, shift: b.shift, lo: [b.bounds.min[0], b.bounds.min[1]], size: q.size, at: [b0, q.nx, q.ny, 0] };
+    for (let i = 0, to = l0 * 4096 * 2, add = p0 * 1024; i < q.list.length;) { yield; for (const end = Math.min(q.list.length, i + 1e6); i < end; i++) list.data[to + i] = q.list[i] + add; }
+    made.push({ rows: b.rows, shift: b.shift, lo: [b.bounds.min[0], b.bounds.min[1]], size: q.size, at: [b0, q.nx, q.ny, 0] });
     p0 += rows; b0 += q.ny; l0 += q.rows;
-    return one;
-  });
-  return { made, pieces, bins, list, heads: parts.some((p) => p.heads) };
+  }
+  return { made, pieces, bins, list, heads: parts.some((p) => p.heads), load: sum((p) => p.bins.load.at(-1)) };
 }
 
 // Whole pieces before the playhead, plus at most one unfinished sweep.
@@ -319,7 +338,9 @@ export function traceTarget(inst, upto, frac) {
 // Conservative XY index for the ray tracer. A map sample can miss an entire
 // ledge, so it must never decide which cuts to keep. Enclose the arc in its
 // chord expanded by the sagitta, then reject bins too far from that chord.
-export function cutBins(inst, upto, bounds, maxRows = 4096) {
+export const cutBins = (inst, upto, bounds, maxRows = 4096) => through(binSteps(inst, upto, bounds, maxRows));
+/** (tally: told how many bytes the index and the pieces take, before they are made) -> also load: how many pieces a ray meets on its way, on the average, when so many times 256 of them are cut */
+function* binSteps(inst, upto, bounds, maxRows, tally = { bytes: 0 }) {
   const [x0, y0] = bounds.min, [x1, y1, top] = bounds.max;
   const size = Math.max(0.05, Math.max(x1 - x0, y1 - y0) / 512);
   const nx = Math.max(1, Math.ceil((x1 - x0) / size));
@@ -327,10 +348,13 @@ export function cutBins(inst, upto, bounds, maxRows = 4096) {
   // Each bin stores its offset, full count, reduced count and the first
   // playback position at which its deepest complete cover is guaranteed.
   const data = new Uint32Array(nx * ny * 4);
-  const ceiling = new Float64Array(nx * ny).fill(top);
+  const ceiling = new Float64Array(nx * ny).fill(top), load = new Float64Array((inst.count >> 8) + 1);
   const D = inst.data;
-  function visit(list) {
-    for (let i = 0; i < upto; i++) {
+  /** the pieces from this one on, as many as one step takes. -> the next one */
+  function visit(list, from) {
+    let left1 = STEP_SQUARES;
+    for (let i = from; i < upto; i++) {
+      if (left1 < 0) return i;
       const s = i * PIECE;
       const zmin = Math.min(D[s + 2], D[s + 5]);
       if (zmin >= top || isLift(inst, i)) continue;
@@ -345,6 +369,7 @@ export function cutBins(inst, upto, bounds, maxRows = 4096) {
       const right = Math.min(nx - 1, Math.floor((Math.max(ax, bx) + r - x0) / size));
       const bottom = Math.max(0, Math.floor((Math.min(ay, by) - r - y0) / size));
       const upper = Math.min(ny - 1, Math.floor((Math.max(ay, by) + r - y0) / size));
+      left1 -= 20 + Math.max(0, upper - bottom + 1) * Math.max(0, right - left + 1);
       for (let y = bottom; y <= upper; y++) for (let x = left; x <= right; x++) {
         const u = x0 + (x + 0.5) * size - ax, v = y0 + (y + 0.5) * size - ay;
         const t = len2 ? Math.min(1, Math.max(0, (u * dx + v * dy) / len2)) : 0;
@@ -364,6 +389,7 @@ export function cutBins(inst, upto, bounds, maxRows = 4096) {
             }
           }
           data[b + 1]++;
+          load[i >> 8] += 1;
         } else {
           // Both channels are in program order. Until the covering move
           // finishes, earlier shallow cuts must still be visible.
@@ -373,8 +399,9 @@ export function cutBins(inst, upto, bounds, maxRows = 4096) {
         }
       }
     }
+    return upto;
   }
-  visit(null);
+  for (let i = 0; i < upto;) { i = visit(null, i); yield; }
   let total = 0;
   for (let b = 0; b < data.length; b += 4) {
     data[b] = total;
@@ -383,9 +410,14 @@ export function cutBins(inst, upto, bounds, maxRows = 4096) {
   }
   const rows = Math.max(1, Math.ceil(total / 4096));
   if (rows > maxRows) throw new Error('stock_hd: cut index too large');
+  tally.bytes += data.byteLength + rows * 4096 * 8 + Math.ceil(inst.count / 1024) * 65536;
+  yield;
   const list = new Uint32Array(rows * 4096 * 2);
-  visit(list);
-  return { size, nx, ny, data, rows, list };
+  for (let i = 0; i < upto;) { i = visit(list, i); yield; }
+  // (from its covering cut on a bin has only its short list)
+  for (let b = 0; b < data.length; b += 4) if (data[b + 3]) load[Math.min(load.length - 1, data[b + 3] >> 8)] -= data[b + 1] - data[b + 2];
+  for (let k = 0, sum = 0; k < load.length; k++) { sum += load[k]; load[k] = sum / (nx * ny); }
+  return { size, nx, ny, data, rows, list, load };
 }
 
 // base meshes: the band (outline samples, left half from the side down to the bottom and the right
@@ -1584,13 +1616,16 @@ export function mapCells(span, most) {
 const LEAST = 1024, REST_MS = 20000;
 // How much one job for the graphics card may be. Windows stops a card that is at one job for about two seconds, and the view is gone then: nothing below hands it more than a weak one does in a small part of that
 export const MAP_CORNERS = 4e6;          // of triangles, for the height map
+const JOBS = 6;                          // so many of these lie ready for the card at once, while the map is drawn beside the picture
 export const MOST_KINDS = 4;             // kinds of the ray tracer that are kept: a program needs four at most, and each takes a driver a lot of memory
+const ROOM = 384e6;                      // bytes that the programs may take which are kept to be shown again at once, on a computer (view_start.js: how many on a phone)
+const CHUNK = 1 << 21;                   // so many bytes of a texture are handed over in one step
 const IDLE_MS = 8000;                    // the height map (128 MB for a square block) is given back when nobody has asked for it so long
 /** so many pieces of `corners` each in one draw call */
-export const mapBatch = (corners) => Math.max(1, Math.floor(MAP_CORNERS / corners));
+export const mapBatch = (corners, most = MAP_CORNERS) => Math.max(1, Math.floor(most / corners));
 /** wait: ms that the ray tracer waits for the first program, so that the kind which that one needs is built first; 0: the plain one at once. heights: only heights are asked of it (heightField(), piece), it draws nothing: no ray tracer.
- *  hold: the ray tracer is not begun before go(): while a display builds that long shader, whoever asks it for a short one waits behind it */
-export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () => {}, wait = 0, heights = false, hold = false } = {}) {
+ *  hold: the ray tracer is not begun before go(): while a display builds that long shader, whoever asks it for a short one waits behind it. room: bytes for the programs that are kept, see set() */
+export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () => {}, wait = 0, heights = false, hold = false, room = ROOM } = {}) {
   if (!hdSupported(gl)) return null;
   const sh = (type, src, deferred) => {
     const s = gl.createShader(type);
@@ -1683,7 +1718,7 @@ export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () =>
   let headed = false, teethAsked = false;
   const teethKind = () => (headed ? 'teeth heads' : 'teeth');
   // The kind with the sides before takes a driver longer than the one without, and most programs have none: it is built when a program has some, and then draws all others too
-  let begun = false, within = false, asks = 0;    // within: a side before this one is being loaded, which no view shows
+  let begun = false, asks = 0;
   let turns = false;              // the program says that it has several holdings: the first of them may be loaded alone, the next ones follow
   const able = (heads, list = built, wide = !!before) => kindsFor(heads, wide).map((k) => list[k]).find(Boolean);
   function prepareNow() {
@@ -1702,7 +1737,7 @@ export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () =>
   // page long after the first one is there, so that nobody waits for it then
   function prepareRest() { const t = setTimeout(() => { if (!Object.values(making).some(Boolean) && !built.before && !usedAt.before && !failed.before && !gone()) prepare('before').then(ready, () => {}); }, REST_MS); if (t.unref) t.unref(); }
   /** a program has come: with all that belongs to it, and as it is in a moment (a program with turns comes in two steps) */
-  function prepareSoon() { if (within || heights) return; begun = true; clearTimeout(asks); asks = setTimeout(prepareNow, 15); }
+  function prepareSoon() { if (heights) return; begun = true; clearTimeout(asks); asks = setTimeout(prepareNow, 15); }
   /** what the picture is drawn with now, or null: from the height map. COMPARE is about heights seen from above: under a ledge it would take the floor for a cut that is too deep */
   function tracerNow(teeth = false) {
     if (teeth) return (headed && built['teeth heads']) || built.teeth || null;
@@ -1717,6 +1752,21 @@ export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () =>
     gl.bindTexture(gl.TEXTURE_2D, null);
     return t;
   };
+  /** the same as steps, a few rows in each; it is in list from the first one on */
+  function* texSteps(w, h, fmt, type, data, list) {
+    const t = gl.createTexture(), each = data.length / h, rows = Math.max(1, Math.floor(CHUNK / (each * 4)));
+    list.push(t);
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, fmt, w, h);
+    for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, v);
+    for (let y = 0; y < h; y += rows) {
+      if (y) { yield; if (gone()) break; gl.bindTexture(gl.TEXTURE_2D, t); }
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, w, Math.min(rows, h - y), type, data instanceof Uint32Array ? gl.UNSIGNED_INT : gl.FLOAT, data, y * each);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+    }
+    yield;
+    return t;
+  }
   // The exact view indexes the swept pieces by XY patch.
   let pieceTex = null, binTex = null, listTex = null;
   let finishTex = null;
@@ -1724,7 +1774,7 @@ export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () =>
   let binSize = 0;
   let exactReady = false;
   let sides = false;              // the program that is drawn has sides before it, whether they can be drawn or not
-  let before = null;              // the sides before this one: {pieces, bins, list: their cuts, of all of them, all: [{size, lo, rows, shift, at}], field: what the opposite one left, with its rows, shift, bottom}
+  let before = null;              // the sides before this one: {pieces, bins, list: their cuts, of all of them, all: [{size, lo, rows, shift, at}]}
   let part = null;                // the piece cut part way (exact view)
   let uptoPieces = 0;
   let against = null;             // COMPARE: {tex, out, z, tol} of the finished part
@@ -1785,8 +1835,11 @@ export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () =>
     fbo = depthTex = tagTex = null;
     gl.flush();                 // (a driver gives memory back when it gets to it, not when it is told)
   }
-  let idle = 0;
-  function useMap() { clearTimeout(idle); idle = setTimeout(() => { if (!gone()) dropMap(); }, IDLE_MS); if (idle.unref) idle.unref(); }
+  let idle = 0, slowly = false;          // slowly: somebody is drawing it a little at a time, and is not done
+  function useMap() { clearTimeout(idle); idle = setTimeout(() => { if (!gone() && !slowly) { dropMap(); dropPieces(); } }, IDLE_MS); if (idle.unref) idle.unref(); }
+  // the pieces that the map is drawn from, on the graphics card: only of a program that somebody asked for heights of
+  let mapOf = null;
+  function dropPieces() { if (!mapOf) return; mapOf = null; gl.bindBuffer(gl.ARRAY_BUFFER, instBuf); gl.bufferData(gl.ARRAY_BUFFER, 0, gl.STATIC_DRAW); }
   function makeTargets(w, h) {
     dropMap();
     texW = w; texH = h;
@@ -1876,21 +1929,24 @@ export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () =>
     gl.vertexAttribDivisor(l, 0);
   }
 
-  function drawPieces(buf, data, first, count) {
+  function* drawPieces(buf, data, first, count) {
     if (count <= 0) return;
     const hollow = hollowIn(data, first, count);
     if (hollow[1] && !progHollow) { progHollow = link(VS_HOLLOW, FS_HOLLOW); uHollow = uni(progHollow, ['uLo', 'uSpan']); }
     for (const [prog, u, base, n, from, many] of [[progCap, uCap, capBuf, capBase.length / 3, first, count], [progBand, uBand, bandBuf, bandBase.length / 3, first, count], [progHollow, uHollow, plateBuf, plateBase.length / 3, ...hollow]]) {
       if (!many) continue;
-      gl.useProgram(prog);
-      gl.uniform3fv(u.uLo, lo);
-      gl.uniform3fv(u.uSpan, span);
-      bindBase(prog, base);
       // (a long program at once is a job of seconds)
       for (let k = 0, most = mapBatch(n); k < many; k += most) {
+        ontoMap();
+        gl.useProgram(prog);
+        gl.uniform3fv(u.uLo, lo);
+        gl.uniform3fv(u.uSpan, span);
+        bindBase(prog, base);
         bindInstances(prog, buf, from + k);
         gl.drawArraysInstanced(gl.TRIANGLES, 0, n, Math.min(most, many - k));
         if (many > most) gl.flush();
+        offMap();
+        yield;
       }
     }
   }
@@ -1902,17 +1958,8 @@ export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () =>
     }
   }
 
-  // bring the map to the wanted cut: add the new pieces, or start again when going back
-  function updateMap() {
-    if (!inst || gone()) return;
-    useMap();
-    ensureMap();
-    const fullTo = inst.first[Math.min(want.upto, inst.first.length - 1)];
-    const k = want.upto;
-    const frac = k < inst.first.length - 1 ? want.frac : 0;
-    const same = drawnFull === fullTo && drawnPartialK === (frac > 0 ? k : -1) && Math.abs(drawnPartialFrac - frac) < 1e-6;
-    if (same) return;
-    const t0 = performance.now();
+  /** what is drawn goes into the map, and no more */
+  function ontoMap() {
     gl.bindVertexArray(vao);
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
     gl.viewport(0, 0, texW, texH);
@@ -1921,51 +1968,49 @@ export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () =>
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LESS);
     gl.depthMask(true);
+  }
+  function offMap() { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindVertexArray(null); gl.depthFunc(gl.LEQUAL); }
+  // bring the map to the wanted cut: add the new pieces, or start again when going back
+  function updateMap() { const t0 = performance.now(); through(mapSteps()); lastMs = performance.now() - t0; }
+  /** the same in steps. (Between two of them the view may draw what it likes: each step says all that it needs) */
+  function* mapSteps() {
+    if (!inst || gone()) return;
+    useMap();
+    ensureMap();
+    if (mapOf !== inst) { gl.bindBuffer(gl.ARRAY_BUFFER, instBuf); gl.bufferData(gl.ARRAY_BUFFER, mapPieces(inst, bounds.max[2]), gl.STATIC_DRAW); mapOf = inst; drawnFull = -1; }
+    const fullTo = inst.first[Math.min(want.upto, inst.first.length - 1)];
+    const k = want.upto;
+    const frac = k < inst.first.length - 1 ? want.frac : 0;
+    const same = drawnFull === fullTo && drawnPartialK === (frac > 0 ? k : -1) && Math.abs(drawnPartialFrac - frac) < 1e-6;
+    if (same) return;
     const goingBack = drawnFull < 0 || fullTo < drawnFull || (drawnPartialK >= 0 && fullTo <= drawnFull && (frac < drawnPartialFrac || k !== drawnPartialK));
     let from = drawnFull;
     if (goingBack) {
+      ontoMap();
       gl.clearColor(0, 0, 0, 0);
       gl.clearDepth(1);   // the stock top (uLo.z + uSpan.z)
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      offMap();
       from = 0;
     }
-    gl.bindBuffer(gl.ARRAY_BUFFER, instBuf);
-    drawPieces(instBuf, inst.data, from, fullTo - from);
+    drawnFull = -1;             // (nothing that is only half drawn is taken for a map)
+    yield* drawPieces(instBuf, inst.data, from, fullTo - from);
     if (frac > 0 && !isLift(inst, inst.first[k])) {
       // Keep the partial preview on the same chord as the full instance.
       // The incremental depth buffer cannot undo a bulge from a prior frame.
       const part = partialInstances(inst, k, frac, false);
       gl.bindBuffer(gl.ARRAY_BUFFER, partBuf);
       gl.bufferData(gl.ARRAY_BUFFER, part, gl.DYNAMIC_DRAW);
-      drawPieces(partBuf, part, 0, part.length / PIECE);
+      yield* drawPieces(partBuf, part, 0, part.length / PIECE);
     }
     drawnFull = fullTo;
     drawnPartialK = frac > 0 ? k : -1;
     drawnPartialFrac = frac;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.bindVertexArray(null);
-    gl.depthFunc(gl.LEQUAL);
-    lastMs = performance.now() - t0;
-  }
-
-  // Upload once per program. Playback, scrubbing and camera changes only
-  // change uniforms, with no texture rebuild or GPU readback.
-  function buildExact() {
-    const t0 = performance.now();
-    if (binTex) gl.deleteTexture(binTex);
-    if (listTex) gl.deleteTexture(listTex);
-    binTex = listTex = null;
-    const bins = cutBins(inst, inst.count, bounds, Math.min(4096, mostTex));
-    binTex = dataTex(bins.nx, bins.ny, gl.RGBA32UI, gl.RGBA_INTEGER, bins.data);
-    listTex = dataTex(4096, bins.rows, gl.RG32UI, gl.RG_INTEGER, bins.list);
-    binSize = bins.size;
-    exactReady = true;
-    lastExactMs = performance.now() - t0;
   }
 
   // the depth map packed into RGBA8 at w x h (nearest samples when smaller) and read back
   let fieldCache = null;
-  function packDepth(w, h) {
+  function packDepth(w, h, into = null) {
     const fb = gl.createFramebuffer();
     const tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -1985,8 +2030,8 @@ export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () =>
     gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 8, 0);
     gl.vertexAttribDivisor(l, 0);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
-    const px = new Uint8Array(w * h * 4);
-    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const px = into ? null : new Uint8Array(w * h * 4);
+    if (into) { gl.bindBuffer(gl.PIXEL_PACK_BUFFER, into); gl.bufferData(gl.PIXEL_PACK_BUFFER, w * h * 4, gl.STREAM_READ); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); } else gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.bindVertexArray(null);
     gl.deleteFramebuffer(fb);
@@ -1995,24 +2040,123 @@ export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () =>
     return px;
   }
 
-  /** the cuts of several programs as one set of textures (see uAt2) */
-  function stackBefore(all) {
-    const { made, pieces, bins, list, heads } = stacked(all, Math.min(4096, mostTex)), most = mostTex;
-    if ([pieces.h, bins.h, list.h].some((h) => h > most)) throw new Error('too many cuts');
-    return { all: made, heads, pieces: dataTex(pieces.w, pieces.h, gl.RGBA32F, gl.RGBA, pieces.data), bins: dataTex(bins.w, bins.h, gl.RGBA32UI, gl.RGBA_INTEGER, bins.data), list: dataTex(list.w, list.h, gl.RG32UI, gl.RG_INTEGER, list.data) };
-  }
-
   let mapW = 0, mapH = 0;
-  /** what the program that was drawn has made */
-  function dropProgram() {
-    for (const t of [pieceTex, binTex, listTex, finishTex]) if (t) gl.deleteTexture(t);
-    pieceTex = binTex = listTex = finishTex = null;
-    if (inst) { gl.bindBuffer(gl.ARRAY_BUFFER, instBuf); gl.bufferData(gl.ARRAY_BUFFER, 0, gl.STATIC_DRAW); }
+  // ---------------------------------------------------------------- the programs that were made
+  // Each is made once, uploaded once, and kept as long as the source stays the same (src.of: all holdings of a program, and the finished whole, say the same there) and there is room: to go from
+  // one holding to the next only swaps what is drawn. Playback, scrubbing and camera changes only change uniforms.
+  const kept = new Map();         // src -> what it was made into, the one that was used last at the end
+  const large = new WeakMap();    // src -> how many bytes it takes, once that is known
+  let of = null, now = null, coming = null;          // the source of all that is kept; the one that is drawn; the one that ahead() is at: {m, steps}
+  const taken = () => { let n = 0; for (const m of kept.values()) n += m.bytes; return n; };
+  function drop(m) { for (const t of m.tex) if (!gone()) gl.deleteTexture(t); m.tex = []; }
+  function stopComing() { if (!coming) return; coming.steps.return(); drop(coming.m); coming = null; }
+  /** what is drawn is over, and what was kept, too */
+  function forget() {
+    stopComing();
+    for (const m of kept.values()) drop(m);
+    kept.clear();
+    if (finishTex) gl.deleteTexture(finishTex);
+    finishTex = pieceTex = binTex = listTex = before = now = inst = null;
+    if (!gone()) dropPieces();
     spindle = dish = fieldCache = part = null;
   }
-  function dropBefore() {
-    if (before) for (const t of [before.pieces, before.bins, before.list]) gl.deleteTexture(t);
-    before = null;
+  /** its pieces, and the rectangle and the depth that its height map covers */
+  function* shapeSteps({ segments, toolTable, toolProfiles, bounds: { min: [x0, y0, z0], max: [x1, y1, z1] } }) {
+    const inst = yield* instanceSteps(segments || [], toolTable, toolProfiles);
+    // depth 0..1 maps z from well below the stock (a cut through it reads as a hole) to its top
+    const lo = [x0, y0, mapFloor(inst, z0, z1 - z0)], span = [x1 - x0, y1 - y0, z1 - lo[2]];
+    return { inst, lo, span, size: mapCells(span, maxTex) };
+  }
+  /** a program, as set() takes it, into what draws it: {m, steps}, m is done when the steps are */
+  function madeOf(src) {
+    const all = [].concat(src.before || []).slice(-MOST_BEFORE), most = Math.min(4096, mostTex);
+    const m = { src, sides: all.length > 0, over: all.find((b) => b.rows[2][2] < -0.999) || null, field: undefined, before: null, exact: false, tex: [], bytes: 0 };
+    return { m, steps: (function* () {
+      if (all.length && !heights) try {
+        const { made, pieces, bins, list, heads, load } = yield* stackSteps(all, most, m);
+        if ([pieces.h, bins.h, list.h].some((h) => h > mostTex)) throw new Error('too many cuts');
+        m.before = { all: made, heads, load, pieces: yield* texSteps(pieces.w, pieces.h, gl.RGBA32F, gl.RGBA, pieces.data, m.tex), bins: yield* texSteps(bins.w, bins.h, gl.RGBA32UI, gl.RGBA_INTEGER, bins.data, m.tex), list: yield* texSteps(list.w, list.h, gl.RG32UI, gl.RG_INTEGER, list.data, m.tex) };
+      } catch (e) { m.before = null; console.warn('SOLID HD without the sides before:', e); }
+      Object.assign(m, yield* shapeSteps(src));
+      m.bytes += m.inst.data.byteLength;
+      if (heights) return;
+      // pieces as 4 RGBA32F texels each: (a, shape) (b, R) (p1, p2, tag, index) (arc centre x, y, arc radius, 0)
+      const { rows, data } = yield* rowSteps(m.inst);
+      m.pieces = yield* texSteps(4096, rows, gl.RGBA32F, gl.RGBA, data, m.tex);
+      try {
+        const bins = yield* binSteps(m.inst, m.inst.count, src.bounds, most, m);
+        m.bins = yield* texSteps(bins.nx, bins.ny, gl.RGBA32UI, gl.RGBA_INTEGER, bins.data, m.tex);
+        m.list = yield* texSteps(4096, bins.rows, gl.RG32UI, gl.RG_INTEGER, bins.list, m.tex);
+        m.binSize = bins.size;
+        m.load = bins.load;
+        m.exact = true;
+      } catch (e) { console.warn('SOLID HD using depth map:', e); }
+    }()) };
+  }
+  /** the map is about this one from now on */
+  function mapped(m) { ({ inst, lo, span, size: [mapW, mapH] } = m); bounds = m.src.bounds; drawnFull = drawnPartialK = -1; }
+  /** What the opposite side left of the piece, as a height map, or null: there is none. A card takes up to a second to draw and give it, so that is done when somebody asks for it (COMPARE, the
+   *  checks), and not whenever the holding comes into the view */
+  function sideBefore() {
+    if (!now || !now.over || gone()) return null;
+    if (now.field === undefined) {
+      const was = want, m = { src: now.over, ...through(shapeSteps(now.over)) };
+      mapped(m);
+      want = { upto: m.inst.first.length - 1, frac: 0 };
+      try { updateMap(); const f = readField(1024); if (f) { now.field = f; now.bytes += 2 * f.z.byteLength; } } finally { want = was; mapped(now); }
+    }
+    return now.field || null;
+  }
+  /** a mark behind all that the card was given so far */
+  const markHere = () => { const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); return fence; };
+  /** when the card has done all that it was given before the mark: true, or false: the display has taken the view away */
+  async function cardDone(fence = markHere()) {
+    const from = performance.now();
+    do await new Promise((r) => { setTimeout(r, 4); }); while (!gone() && fence && gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - from < 5000);
+    if (gone()) return false;
+    gl.deleteSync(fence);
+    return true;
+  }
+  /** what `now` has cut by `upto` moves of m (it, or the side before it), a little at a time. null: something else is asked of this one meanwhile */
+  async function fieldSoon(m, upto, maxCells, rest) {
+    const mine = now, on = () => !gone() && now === mine && inst === m.inst;
+    mapped(m);
+    want = { upto, frac: 0 };
+    slowly = true;
+    const given = [];
+    try {
+      // Several jobs lie ready for the card at once (JOBS): each waits behind what the view gives it meanwhile, and one small one at a time took a long program half a minute
+      const steps = mapSteps();
+      for (let from = performance.now(), more = true; more || given.length;) {
+        more = more && !steps.next().done;
+        if (more) given.push(markHere());
+        if (given.length < JOBS && more) continue;
+        if (given.length && (!await cardDone(given.shift()) || !on())) return null;
+        if (performance.now() - from > 60) { await rest(); from = performance.now(); if (!on()) return null; }
+      }
+    } finally { slowly = false; if (!gone()) { useMap(); for (const f of given) gl.deleteSync(f); } }
+    const w = Math.min(mapW, maxCells), h = Math.min(mapH, maxCells), into = gl.createBuffer(), px = new Uint8Array(w * h * 4);
+    packDepth(w, h, into);
+    if (!await cardDone()) return null;
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, into);
+    gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, px);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    gl.deleteBuffer(into);
+    await rest();
+    return on() ? heightsOf(px, w, h) : null;
+  }
+  /** the map as heights, w x h cells of it at most; null: the display has taken the view away */
+  function readField(maxCells) {
+    const w = Math.min(mapW, maxCells), h = Math.min(mapH, maxCells), px = packDepth(w, h);
+    return gone() ? null : heightsOf(px, w, h);                       // (what was read back then is nothing, not a height)
+  }
+  function heightsOf(px, w, h) {
+    const z = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) {
+      const o = i * 4;
+      z[i] = lo[2] + (px[o] / 255 + px[o + 1] / 65025 + px[o + 2] / 16581375 + px[o + 3] / 4228250625) * span[2];
+    }
+    return { lo: [...lo], span: [...span], w, h, z };
   }
   function target(upto, frac = 0) {
     want = { upto: Math.max(0, upto | 0), frac: Math.max(0, Math.min(1, Number(frac) || 0)) };
@@ -2046,6 +2190,8 @@ export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () =>
     get fine() { return active && calm && !!finishTex && !against; },
     setCalm(on) { calm = !!on; },
     get finished() { return !!finishTex; },
+    /** how much there is to trace for each dot, about: only to be held against that of another program, or of another place in this one */
+    get weight() { return now && now.load ? 3 + (before ? before.load : 0) + Math.max(0, now.load[Math.min(uptoPieces >> 8, now.load.length - 1)]) : 0; },
     /** changes with whatever a layer shows, the view aside */
     get version() { return [edition, want.upto, want.frac].join('/'); },
     setPeaks(enabled) { drawPeaks = enabled; },
@@ -2107,57 +2253,66 @@ export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () =>
     },
     /** the view is taken away, or made anew: nothing here is used any more */
     get gone() { return gone(); },
-    destroy() { dead = true; clearTimeout(asks); clearTimeout(idle); inst = null; active = false; },
+    destroy() { dead = true; clearTimeout(asks); clearTimeout(idle); coming = now = inst = null; kept.clear(); active = false; },
     /** the ray tracer may begin (hold) */
     go() { if (!hold) return; hold = false; if (inst) prepareSoon(); else prepareNow(); },
     /** the height map is given back now, and not only after a while */
-    rest() { clearTimeout(idle); if (!gone()) dropMap(); },
-    clear() { edition += 1; sides = false; dropBefore(); dropProgram(); exactReady = false; inst = null; headed = false; key = ''; drawnFull = -1; },
-    /** a program: {key, bounds, segments, toolTable, toolProfiles, before, turns: it has several holdings}. before: the program that cut the other side of
-     *  the piece first, or a list of those that cut other sides of it, the same way, each with {rows, shift}: a point p of this program is at rows * p + shift in that one */
+    rest() { clearTimeout(idle); if (!gone()) { dropMap(); dropPieces(); } },
+    clear() { edition += 1; forget(); of = null; sides = false; exactReady = false; headed = false; key = ''; drawnFull = -1; },
+    /** a program: {key, bounds, segments, toolTable, toolProfiles, before, turns: it has several holdings, of}. before: the program that cut the other side of
+     *  the piece first, or a list of those that cut other sides of it, the same way, each with {rows, shift}: a point p of this program is at rows * p + shift in that one.
+     *  of: what it is a holding of, any object: as long as the next one says the same, the ones before are kept, and one that comes back (the same object once more) is there at once */
     set(src) {
-      dropBefore();
-      const all = [].concat(src.before || []).slice(-MOST_BEFORE), over = all.find((b) => b.rows[2][2] < -0.999), { upto, frac } = want;
-      let field = null;
-      // (what the opposite side left is read back: it is what this one is held against)
-      if (over) {
-        within = true;
-        try { this.set({ ...over, before: null, key: `${src.key}:before` }); } finally { within = false; }
-        if (exactReady) { target(inst.first.length - 1, 0); field = this.heightField(1024); }
-        want = { upto, frac };
+      const t0 = performance.now();
+      if (heights || !src.of || src.of !== of) forget();
+      of = src.of || null;
+      let m = kept.get(src);
+      if (!m) {
+        const { m: made, steps } = coming && coming.m.src === src ? coming : madeOf(src);
+        if (coming && coming.m === made) coming = null;
+        through(steps);
+        m = made;
+        large.set(src, m.bytes);
       }
-      sides = all.length > 0;
-      if (sides) try { before = { ...stackBefore(all), field, ...(over ? { rows: over.rows, shift: over.shift, bottom: over.bounds.min[2] } : {}) }; } catch (e) { console.warn('SOLID HD without the sides before:', e); }
-      this.load(src);
-    },
-    load(src) {
+      kept.delete(src);
+      kept.set(src, m);
+      for (const [k, q] of kept) { if (q === m || taken() <= room) break; kept.delete(k); drop(q); }
       this.setFinish(null);
-      fieldCache = null;       // another program can have as many cuts on the same block (two holes moved)
+      if (mapOf && mapOf !== m.inst) dropPieces();
+      now = m;
+      fieldCache = part = null;       // another program can have as many cuts on the same block (two holes moved)
       key = src.key;
-      bounds = src.bounds;
-      const [x0, y0, z0] = bounds.min;
-      const [x1, y1, z1] = bounds.max;
-      const dz = z1 - z0;
-      inst = buildInstances(src.segments || [], src.toolTable, src.toolProfiles);
+      mapped(m);
+      ({ sides, before, exact: exactReady, pieces: pieceTex = null, bins: binTex = null, list: listTex = null, binSize = 0 } = m);
       headed = inst.heads || !!(before && before.heads);
       turns = !!src.turns;
       prepareSoon();
-      // depth 0..1 maps z from well below the stock (a cut through it reads as a hole) to its top
-      lo = [x0, y0, mapFloor(inst, z0, dz)];
-      span = [x1 - x0, y1 - y0, z1 - lo[2]];
-      [mapW, mapH] = mapCells(span, maxTex);
-      gl.bindBuffer(gl.ARRAY_BUFFER, instBuf);
-      gl.bufferData(gl.ARRAY_BUFFER, mapPieces(inst, z1), gl.STATIC_DRAW);
-      // pieces as 4 RGBA32F texels each: (a, shape) (b, R) (p1, p2, tag, index) (arc centre x, y, arc radius, 0)
-      if (pieceTex) gl.deleteTexture(pieceTex);
-      const { rows, data } = pieceRows(inst);
-      pieceTex = dataTex(4096, rows, gl.RGBA32F, gl.RGBA, data);
-      exactReady = false;
-      drawnFull = -1;
-      drawnPartialK = -1;
-      try { buildExact(); } catch (e) { console.warn('SOLID HD using depth map:', e); }
+      lastExactMs = performance.now() - t0;
       target(want.upto, want.frac);
     },
+    /** what is drawn is this program, too: somebody else gave it, under the same key */
+    same(src) { if (!now) return; kept.delete(now.src); now.src = src; of = src.of || null; kept.set(src, now); },
+    /** Programs of the same source that may be asked for next, the likeliest first: they are made meanwhile, for so many ms, and as long as there is room. -> is there more to do? */
+    ahead(list, ms) {
+      if (heights || !now || !of || gone()) return false;
+      const until = performance.now() + ms;
+      for (const src of list) {
+        if (kept.has(src) || src.of !== of) continue;
+        const fits = (n) => taken() + n <= room;
+        if (large.has(src) && !fits(large.get(src))) continue;
+        if (!coming || coming.m.src !== src) { stopComing(); coming = madeOf(src); }
+        for (;;) {
+          const { done } = coming.steps.next();
+          if (!fits(coming.m.bytes)) { large.set(src, coming.m.bytes); stopComing(); break; }
+          if (done) { large.set(src, coming.m.bytes); const m = coming.m; coming = null; kept.delete(now.src); kept.set(src, m); kept.set(now.src, now); break; }
+          if (performance.now() >= until) return true;
+        }
+        if (performance.now() >= until) return true;
+      }
+      return false;
+    },
+    /** what is kept: {programs, bytes, coming: ahead() is at another one} */
+    get kept() { return { programs: kept.size, bytes: taken(), coming: !!coming }; },
     target,
     reset() { drawnFull = -1; target(0); },
     /** the viewer's solid painter: {M, origin, w, h, keyDir, fillDir, viewDir}; rays: 1, 2 or 4 a pixel; layer: into a
@@ -2343,28 +2498,32 @@ export function createStockHd(gl, { maxRes = 4096, showRes = 1024, ready = () =>
       });
     },
     /** the piece as its first side left it, for part_piece.js; null when this is a first side, or that one isn't here */
-    get piece() { return before && before.field ? { ...before.field, rows: before.rows, shift: before.shift, bottom: before.bottom } : null; },
+    get piece() { const field = sideBefore(), o = field && now.over; return o ? { ...field, rows: o.rows, shift: o.shift, bottom: o.bounds.min[2] } : null; },
     /** the block, {min, max}: the height map below reaches under it */
     get bounds() { return bounds; },
     /** The cut surface as a coarse top-down height map for picking (the viewer turns the view
      *  about the point under the pointer): {lo, span, w, h, z} in world units, z[j * w + i] the
      *  height of cell (i, j). Read back once and kept until the cut changes. null: there is no program, or
-     *  the display has taken the view away */
-    heightField(maxCells = 512) {
+     *  the display has taken the view away. roughly: what the opposite side cut right through is left out, as long as nobody has asked for that side */
+    /** All of the cut as heightField() has it, for somebody who can wait: the card draws a little of it at a time, and is asked for it when it is done, so that neither the page nor the view stands still
+     *  meanwhile. rest(): done when the page has had its turn. null: there is none, or this was given something else to do before it was done. Only for one that draws no picture (heights) */
+    async heightFieldSoon(maxCells, rest) {
+      if (!inst || gone()) return null;
+      const m = now, all = m.inst.first.length - 1;
+      if (m.over && m.field === undefined) { const q = { src: m.over, ...through(shapeSteps(m.over)) }, f = await fieldSoon(q, q.inst.first.length - 1, 1024, rest); if (!f) return null; m.field = f; }
+      if (now !== m) return null;
+      const field = await fieldSoon(m, all, maxCells, rest);
+      return field && m.field ? cutThrough(field, m.field, m.over) : field;
+    },
+    heightField(maxCells = 512, roughly = false) {
       if (!inst || gone()) return null;
       const w = Math.min(mapW, maxCells), h = Math.min(mapH, maxCells), at = Math.min(want.upto, inst.first.length - 1), frac = at < inst.first.length - 1 ? want.frac : 0;
-      const k = [at, frac, w, h, ...lo, ...span].join();
+      const first = roughly && !now.field ? null : sideBefore(), k = [at, frac, w, h, !!first, ...lo, ...span].join();
       if (fieldCache && fieldCache.k === k) return fieldCache.field;
       updateMap();
-      const px = packDepth(w, h);
-      if (gone()) return null;                       // (what was read back then is nothing, not a height)
-      const z = new Float32Array(w * h);
-      for (let i = 0; i < w * h; i++) {
-        const o = i * 4;
-        z[i] = lo[2] + (px[o] / 255 + px[o + 1] / 65025 + px[o + 2] / 16581375 + px[o + 3] / 4228250625) * span[2];
-      }
-      const field = { lo: [...lo], span: [...span], w, h, z };
-      fieldCache = { k, field: before && before.field ? cutThrough(field, before.field, before) : field };
+      const field = readField(maxCells);
+      if (!field) return null;
+      fieldCache = { k, field: first ? cutThrough(field, first, now.over) : field };
       return fieldCache.field;
     },
   };

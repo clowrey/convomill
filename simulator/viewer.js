@@ -190,19 +190,27 @@ export function createFramePacer(gl, now, later, onCost = () => {}) {
 // it gets as many as this computer or phone manages in time, judged by what its frames took: down at once, up slowly and
 // not again and again. A GPU that keeps up never leaves 1. Rays go first: a pixel with one ray is as good as sharp, four
 // rays in a pixel four times the size are not. Only the stock is drawn so (see layers below), never the lines.
-export const LOOKS = [[1, 4], [1, 2], [1, 1], [0.8, 1], [0.66, 1], [0.5, 1], [0.4, 1], [0.33, 1]];   // [share of the display's pixels along each side, rays]
+export const LOOKS = [[1, 4], [1, 2], [1, 1], [0.8, 1], [0.66, 1], [0.5, 1], [0.4, 1], [0.33, 1], [0.25, 1], [0.2, 1]];   // [share of the display's pixels along each side, rays]
 export const QUALITY = LOOKS.map(([q, rays]) => q * Math.sqrt(rays / 4));     // its square: the share of the work
 const SLOW_MS = 20, GOAL_MS = 9, UP_MS = 12, STILL_MS = 390;     // for its pixels; what a frame takes besides (lag) comes on top
-const LAG_MS = 8, LAG_MOST = 100;
-/** least: never less than this; start: the level to begin with (a phone is not asked for everything at once) */
-export function createQuality(now, least = 0, start = 0) {
-  const levels = QUALITY.filter((q, i) => !i || q >= least);
-  let level = Math.min(start, levels.length - 1), full = 0, slow = [], good = 0, raised = -Infinity, hold = 400, until = 0;
-  let proven = 0, since = 0, last = -Infinity;           // frames in time with every pixel; when the slow ones began
+const LAG_MS = 8, LAG_MOST = 100, HOLDS_UP_MS = 33;
+/** least: never less than this; start: the level to begin with (a phone is not asked for everything at once); known: {lag, full: what a picture with everything is likely to take, where that can be told beforehand};
+ *  last: how much less than `least` it may be all the same while a picture takes over HOLDS_UP_MS even so: the whole page stands still that long each time */
+export function createQuality(now, least = 0, start = 0, known = {}, last = least) {
+  const levels = QUALITY.filter((q, i) => !i || q >= last), usual = levels.filter((q, i) => !i || q >= least).length;
+  let level = Math.min(start, levels.length - 1), full = known.full || 0, slow = [], good = 0, raised = -Infinity, hold = 400, until = 0;
+  let proven = 0, since = 0, seenAt = -Infinity;           // frames in time with every pixel; when the slow ones began
   let held = 0;                                          // the level it was at before it went up
-  let lag = LAG_MS, before = null, first = [];           // what fewer pixels don't make shorter: seen when the level goes down
+  let lag = known.lag || LAG_MS, before = null, first = [];           // what fewer pixels don't make shorter: seen when the level goes down
   const cost = (q) => full * q * q;
-  const fits = (most) => { const i = levels.findIndex((q) => cost(q) <= most); return i < 0 ? levels.length - 1 : i; };
+  const fits = (most) => {
+    let i = levels.findIndex((q) => cost(q) <= most);
+    if (i >= 0 && i < usual) return i;
+    i = usual - 1;
+    while (i < levels.length - 1 && cost(levels[i]) > HOLDS_UP_MS) i += 1;
+    return i;
+  };
+  if (full) level = Math.max(level, fits(GOAL_MS));
   /** one level's frames against those of the level before: the part that did not shrink with the pixels is lag */
   function learn(q, ms) {
     const share = (q / before.q) ** 2, was = before.ms;
@@ -211,7 +219,8 @@ export function createQuality(now, least = 0, start = 0) {
     if (fixed < lag + 3) return;
     lag = fixed;
     full = Math.max(0, was - lag);
-    level = Math.min(level, fits(GOAL_MS));
+    // (step by step, and not all the way up at once: a few dots that take very long are as slow in a small picture as in a middle one, and the sharp one is slower yet by far)
+    level = Math.max(level - 1, Math.min(level, fits(GOAL_MS)));
     until = now() + hold;
     slow = [];
   }
@@ -220,8 +229,11 @@ export function createQuality(now, least = 0, start = 0) {
     get still() { return levels[fits(STILL_MS)]; },
     /** a whole sharp frame is no trouble */
     get free() { return !level && full <= 40; },
+    /** there is so many times as much to draw now as in the last picture. Up it goes only when the pictures say so; down at once: the first one that is too much holds the page up for a second */
+    heavier(by) { if (!full) return; full *= by; if (by > 1 && cost(levels[level]) > SLOW_MS) level = Math.max(level, fits(GOAL_MS)); },
     /** what a frame takes besides its pixels, as far as it is known */
     get lag() { return lag; },
+    get level() { return level; },
     /** a frame drawn at q took ms; moving: one of many */
     measured(ms, q, moving) {
       const at = now();
@@ -229,8 +241,8 @@ export function createQuality(now, least = 0, start = 0) {
       const one = Math.max(0, ms - lag) / (q * q);
       // nothing was drawn for a while: what was slow before that is no part of what is slow now. (A very slow frame takes
       // longer than the pacer waits to see it done, and the GPU rests after it.)
-      if (at - ms - last > 300 + 2 * ms) slow = [];
-      last = at;
+      if (at - ms - seenAt > 300 + 2 * ms) slow = [];
+      seenAt = at;
       // a sharp frame at rest says what sharp ones take better than any guess from small ones
       if (!moving && one < full) full = one;
       if (moving && before && q < before.q) {
@@ -251,7 +263,7 @@ export function createQuality(now, least = 0, start = 0) {
         slow = [];
         const again = at - raised < 4000 && held > level;
         if (again) hold = Math.min(hold * 3, 60000);         // it was too much again: back to where it was, and wait longer the next time
-        const to = again ? held : Math.min(levels.length - 1, Math.max(level + (moving ? 1 : 0), fits(GOAL_MS)));
+        const to = again ? held : Math.max(Math.min(level + (moving ? 1 : 0), Math.max(level, usual - 1)), fits(GOAL_MS));
         if (to > level) { before = { q, ms: quickest }; first = []; }
         level = to;
         until = at + hold;
@@ -281,7 +293,7 @@ export function createQuality(now, least = 0, start = 0) {
 // ones; and after rows of empty background the next ones may be full, so they never grow far beyond what fits on average.
 const STRIP_MS = 20;
 export function createStrips() {
-  let lag = Infinity, rows = 1, usual = 1, least = 1, goal = STRIP_MS;
+  let lag = Infinity, rows = 1, usual = 1, least = 1, goal = STRIP_MS, spent = 0, ref = null;
   return {
     /** h: rows in all; workMs: what all of them take; lagMs: what is known of the lag; careful: they may take far more than that, so it begins small */
     start(h, workMs, lagMs, careful = false) {
@@ -290,10 +302,19 @@ export function createStrips() {
       rows = careful ? Math.max(4, usual / 16) : usual;
       least = careful ? 1 : usual / 2;
       if (careful) lag = Math.min(lag, lagMs);                // (what the first one takes is no lag)
+      spent = 0;
+      ref = null;
     },
     get rows() { return Math.round(rows); },
+    /** what all of them have taken since start(), without the lag */
+    get spent() { return spent; },
     took(ms) {
       lag = Math.min(lag + 0.2, ms);
+      const work = Math.max(0.5, ms - lag);
+      spent += work;
+      // one row of a gear's teeth takes as long as ten: a few rays there are very long, and all others wait for them. Then smaller strips are only more of them
+      if (!ref || rows > ref.rows || work < 0.6 * ref.work) ref = { rows, work };
+      else if (rows <= ref.rows / 2 && work > goal) { goal = Math.min(80, 1.25 * work); ref = null; }
       rows = Math.max(least, Math.min(usual * 2, rows * Math.max(0.4, Math.min(2, goal / Math.max(1, ms - lag)))));
     },
   };
@@ -976,19 +997,40 @@ export function createViewer(container, options = {}) {
   // ---------------------------------------------------------------- drawing
   let raf = 0;
   const touch = !!(doc.defaultView && doc.defaultView.matchMedia && doc.defaultView.matchMedia('(pointer: coarse)').matches);
-  const newQuality = () => createQuality(() => performance.now(), (displayDpr() >= 2 ? 1 / displayDpr() : 0.4) / 2 - 0.004, Math.max(touch ? 2 : 0, care > 1 ? 3 : 0));
+  const newQuality = (from = 0, known = {}) => { const least = (displayDpr() >= 2 ? 1 / displayDpr() : 0.4) / 2 - 0.004; return createQuality(() => performance.now(), least, Math.max(touch ? 2 : 0, care > 1 ? 3 : 0, from), known, least / 2); };
   let care = 1;                        // after the display took the view away once, less at a time
   let quality = newQuality();
   // sentShare: the share (createQuality) the last frame was traced with; 0: it says nothing about what a trace takes
   let sentMoving = false, sentShare = 0, doneAt = -Infinity, askedAt = -Infinity, wheelAt = -Infinity, sharpen = 0;
   let sentKey = '', knownKey = '', sentPixels = 1, met = false;    // the program of the last picture, and the one that wholeMs is about; met: one was traced already
   const workKey = () => `${solidPainter.key} ${solidPainter.layered ? 'traced' : ''}`;
+  // One holding of a program can take the card ten times as long as the next. So what is known of each is kept: whoever drags over the turn between them gets on either side the pictures that the card manages there,
+  // and one that was never drawn begins with one ray a pixel and not with a guess that takes half a second
+  const works = new Map(), WORKS_MOST = 16;
+  let work = '', weight = 0;             // weight: how much there is to trace in the last picture (stock_hd.js), to be held against that of the next
+  function workNow() {
+    const key = workKey(), now = solidPainter.weight || 0;
+    if (key !== work) {
+      works.delete(work);
+      if (work) works.set(work, { quality, wholeMs, wholePixels, knownKey, weight });
+      if (works.size > WORKS_MOST) works.delete(works.keys().next().value);
+      const was = works.get(key);
+      if (was) ({ quality, wholeMs, wholePixels, knownKey, weight } = was);
+      else if (work) { const told = knownKey === work && weight && now ? wholeMs * now / weight : 0; quality = newQuality(told ? 0 : Math.max(2, quality.level), { lag: quality.lag, full: told }); weight = now; }
+      work = key;
+    }
+    // (what was only assumed of a program is no measure of anything: taken so many times it made the sharp picture take ten times as long, in very small strips)
+    if (weight && now && weight !== now) { quality.heavier(now / weight); if (knownKey === key) wholeMs *= now / weight; }
+    weight = now;
+  }
+  let held = false;          // somebody drags something that the view follows: the time line
   const newPacer = () => createFramePacer(gl, () => performance.now(), (fn, ms) => setTimeout(fn, ms), (ms) => {
     if (strip) { strips.took(ms); strip = false; return; }
     doneAt = performance.now();
     if (!sentShare) return;
     const all = Math.max(ms - quality.lag, ms / 4) / sentShare ** 2;
-    wholeMs = ms >= 1000 ? Math.max(all, knownKey === sentKey ? 2 * wholeMs : 0) : all;       // (it is not waited for longer than that: so long at least)
+    const known = knownKey === sentKey, few = sentShare ** 2 < 0.05 && ms < 100;          // (few dots in a moment: most of that time was no work, and taken times a hundred it is no measure where there was a better one)
+    wholeMs = ms >= 1000 ? Math.max(all, known ? 2 * wholeMs : 0) : known && few ? Math.min(all, wholeMs) : all;       // (it is not waited for longer than that: so long at least)
     wholePixels = sentPixels;
     knownKey = sentKey;
     if (/traced$/.test(sentKey)) met = true;
@@ -1003,7 +1045,7 @@ export function createViewer(container, options = {}) {
   const filming = () => { const f = doc.defaultView && doc.defaultView.convomillFilm; return f && !f.free ? f : null; };
   let whole1 = false;                  // the last picture was such a one
   // one frame soon after another: something moves
-  const inMotion = () => !!(drag || pinch) || performance.now() - wheelAt < 200 || askedAt - doneAt < 150;
+  const inMotion = () => !!(drag || pinch) || held || performance.now() - wheelAt < 200 || askedAt - doneAt < 150;
   function draw() {
     if (raf) return;
     askedAt = performance.now();
@@ -1272,6 +1314,7 @@ export function createViewer(container, options = {}) {
     sentShare = 0;
     scale = 1;
     let layered = false, fine = false;
+    if (gl && paced() && !solidPainter.light) workNow();
     if (gl && paced() && !solidPainter.light && how !== 'full') {
       sentMoving = how !== 'still' && inMotion();
       // (the very first one with one ray for each pixel: nobody knows yet what this display can do, and the sharp one follows at once)
@@ -1438,7 +1481,7 @@ export function createViewer(container, options = {}) {
     if (!pacer.ready()) { sharpen = setTimeout(rest, 8); return; }
     if (!paced() || !solidPainter.layered) { render('still'); return; }
     const fine = !!solidPainter.fine;
-    if (fine && (drag || pinch)) { sharpen = setTimeout(rest, 200); return; }         // held, but still in hand
+    if (fine && (drag || pinch || held)) { sharpen = setTimeout(rest, 200); return; }         // held, but still in hand
     const { w, h } = size();
     const M = matrix();
     const key = stockKey(M, w, h);
@@ -1462,7 +1505,7 @@ export function createViewer(container, options = {}) {
     sharp.key = key;
     stripAt = 0;
     if (sharp.rays === 4) sharp.done = true;
-    else { sharp.rays = 4; strips.start(h, wholeMs, quality.lag, fine); }
+    else { const first = strips.spent; sharp.rays = 4; strips.start(h, fine ? Math.min(wholeMs, 4 * first) : wholeMs, quality.lag, fine); }          // (the marks of the teeth take another time than the plain cut that wholeMs is about)
     draw();
   }
 
@@ -1884,7 +1927,7 @@ export function createViewer(container, options = {}) {
     const o = origin;
     let hf = null;
     try {
-      hf = solidPainter?.active && solidPainter.heightField ? solidPainter.heightField() : null;
+      hf = solidPainter?.active && solidPainter.heightField ? solidPainter.heightField(512, true) : null;
     } catch {
       hf = null;
     }
@@ -2057,6 +2100,8 @@ export function createViewer(container, options = {}) {
     care = Math.min(4, care * 2);
     pacer = newPacer();
     quality = newQuality();
+    works.clear();
+    work = '';
     wholeMs = UNKNOWN_MS;
     knownKey = '';
     met = false;
@@ -2271,15 +2316,14 @@ export function createViewer(container, options = {}) {
   function computeHighlight() {
     hlRanges = [];
     if (!highlight) return;
-    segs.forEach((s, k) => {
-      const hit = highlight.set ? highlight.set.has(k)
-        : s.line === highlight.line && (highlight.file == null || s.file === highlight.file);
-      if (hit && segCount[k] && !(dyed && s.type === 'rapid')) {          // (thick lines in the air would hide what it cuts)
+    const look = (s, k) => {
+      if (segCount[k] && !(dyed && s.type === 'rapid')) {          // (thick lines in the air would hide what it cuts)
         const last = hlRanges[hlRanges.length - 1];
         if (last && last[0] + last[1] === segFirst[k]) last[1] += segCount[k];
         else hlRanges.push([segFirst[k], segCount[k]]);
       }
-    });
+    };
+    if (highlight.set) { for (const k of [...highlight.set].sort((a, b) => a - b)) if (segs[k]) look(segs[k], k); } else segs.forEach((s, k) => { if (s.line === highlight.line && (highlight.file == null || s.file === highlight.file)) look(s, k); });
   }
 
   // ---------------------------------------------------------------- API
@@ -2515,6 +2559,10 @@ export function createViewer(container, options = {}) {
     get onTimeChange() { return timeHandler; },
     get renderer() { return gl ? 'webgl' : '2d'; },
     get canvas() { return canvas; },
+    /** somebody drags what the view follows (the time line): until that is over each picture is one of many */
+    hold(on) { held = !!on; if (!on) draw(); },
+    /** for how many ms nothing was moved or drawn anew; 0: something is. (That the card still sharpens the picture at rest, which takes it seconds with a long program, does not count) */
+    get calmFor() { return raf || drag || pinch || held ? 0 : performance.now() - Math.max(askedAt, doneAt, wheelAt); },
     /** Schedule one draw alongside any pending camera or tool updates. */
     requestRedraw: draw,
     /** Draw now. full: with every pixel the display has, whatever that takes (for a picture) */

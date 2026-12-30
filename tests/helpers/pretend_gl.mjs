@@ -66,7 +66,7 @@ export function pretendGl(canvas, { parallel = true, slowBuild = () => false, re
     checkFramebufferStatus: () => constant(lost ? 'FRAMEBUFFER_UNSUPPORTED' : 'FRAMEBUFFER_COMPLETE'),
     viewport: (...v) => { box = v; }, scissor: (...v) => { cut = v; }, enable: (k) => on.add(k), disable: (k) => on.delete(k), isEnabled: (k) => on.has(k),
     drawArrays: (_k, _f, n) => drew(n), drawElements: (_k, n) => drew(n), drawArraysInstanced: (_k, _f, n, many) => drew(n, many),
-    flush: () => { card.flushes += 1; }, finish: () => { card.flushes += 1; }, readPixels: (_x, _y, _w, _h, _f, _t, px) => { card.flushes += 1; if (!lost && card.pixels) card.pixels(px); },
+    flush: () => { card.flushes += 1; }, finish: () => { card.flushes += 1; }, readPixels: (_x, _y, _w, _h, _f, _t, px) => { card.flushes += 1; if (!lost && card.pixels && ArrayBuffer.isView(px)) card.pixels(px); }, getBufferSubData: (_t, _from, px) => { if (!lost && card.pixels) card.pixels(px); },
     fenceSync: () => { const s = make('Sync'); if (s) s.until = busyUntil; return s; }, getSyncParameter: (s) => constant(!lost && now() >= s.until ? 'SIGNALED' : 'UNSIGNALED'),
   };
   for (const k of KINDS) { f[k === 'Sync' ? 'fence' : `create${k}`] ||= () => make(k); f[`delete${k}`] ||= drop; }

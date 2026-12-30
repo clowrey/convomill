@@ -36,7 +36,10 @@ test('ten parts one after the other, looked at in every way: nothing stays that 
   const [a, b] = [rows[0], rows.at(-1)];
   assert.ok(b.bytes <= a.bytes * 1.02 + 1e6, `${a.bytes} grew to ${b.bytes}`);
   for (const k of ['Buffer', 'Framebuffer', 'VertexArray', 'Renderbuffer']) assert.equal(b[k], a[k], k);
-  assert.ok(Math.max(...rows.map((r) => r.Texture)) <= 14 && b.Texture <= a.Texture, JSON.stringify(rows));
+  // (of a program with holdings each one that was looked at is kept, with three textures or six: its own, and those of the holdings before it. The same part has as many every time)
+  const holdings = (r) => parts.find((q) => q[1] === r.name)[0] === 'turned';
+  assert.ok(Math.max(...rows.filter((r) => !holdings(r)).map((r) => r.Texture)) <= 14 && b.Texture <= a.Texture, JSON.stringify(rows));
+  for (const r of rows.filter(holdings)) assert.ok(r.Texture <= 14 + 4 * 6 && r.Texture === rows.findLast((q) => q.name === r.name).Texture, JSON.stringify(rows));
   assert.ok(Math.max(...rows.map((r) => r.kinds)) <= MOST_KINDS, 'kinds of the ray tracer that are kept');
   assert.equal(v.card.mostBuilding, 1, 'one long shader is built at a time');
   // nothing is open any more
@@ -154,6 +157,7 @@ test('at any moment: in the middle of whatever is being made, drawn, read back o
   const all = await viewRun();
   all.card.afterCall = () => { calls += 1; };
   await walk(all);
+  all.card.afterCall = null;
   const wrong = [], some = 10;
   for (let i = 0; i < some; i++) {
     let left = 1 + Math.floor((calls * (i + 0.5)) / some), told = 'nothing';
@@ -161,6 +165,8 @@ test('at any moment: in the middle of whatever is being made, drawn, read back o
     v.card.afterCall = (k, c) => { if ((left -= 1) === 0) { told = k; c.lose(); } };
     try {
       await walk(v);
+      v.card.afterCall = null;          // (never later on: the next test would have a view that comes back in the middle of it)
+      if (told === 'nothing') wrong.push([told, i]);
       v.card.restore();
       await v.frames(12);
       const life = v.stage.life, ok = v.stage.checkAll();
