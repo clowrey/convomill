@@ -223,6 +223,10 @@ test('at the foot of the menu: what this is, which version and its source code; 
   const links = [...about.matchAll(/<a href="([^"]+)"([^>]*)>/g)];
   assert.deepEqual(links.map((l) => l[1]), ['https://github.com/clowrey/convomill', 'https://convomill.pages.dev']);
   assert.ok(html.indexOf('id="menu"') < html.indexOf('id="b-report"') && html.indexOf('id="b-report"') < html.indexOf('id="about"') && about.includes('id="about-version"'));
-  for (const l of links) assert.match(l[2], /target="_blank" rel="noopener noreferrer"/);          // (the page with a part that is not made yet stays open)
+  const discord = [...html.matchAll(/<a id="b-discord" href="([^"]+)"([^>]*)>/g)];                   // a plain link, and nothing else of Discord's
+  assert.deepEqual(discord.map((l) => l[1]), ['https://discord.gg/bThvqv9whz']);
+  assert.ok(html.indexOf('id="b-report"') < discord[0].index && discord[0].index < html.indexOf('id="about"'));
+  assert.equal(html.match(/discord\.\w+/g).length, 1);
+  for (const l of [...links, ...discord]) assert.match(l[2], /target="_blank" rel="noopener noreferrer"/);          // (the page with a part that is not made yet stays open)
   assert.match(about, /never run a real machine/);
 });

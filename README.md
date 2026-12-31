@@ -6,6 +6,8 @@ Bring in a drawing of a part, or build one on the page, and get a milling progra
 
 **Try it in your browser: [convomill.pages.dev](https://convomill.pages.dev)**
 
+Questions, problems and ideas: [Discord](https://discord.gg/bThvqv9whz)
+
 [![A gearbox cover, halfway cut out of its block. On the left the tools with their minutes, below the time line of the program](docs/pictures/cutting.webp)](https://convomill.pages.dev)
 
 The cut in 3D, at any moment of the program. Each color is a tool.
@@ -49,6 +51,7 @@ Some parts need 16 MB more.
 
 In the page: menu at the top right, **Report a problem**. It shows what would be sent, and sends nothing by itself.
 Or write [a report on GitHub](https://github.com/clowrey/convomill/issues/new/choose): *I cut a part*, or *Something is wrong*. If a program could break a tool or a machine, say that first.
+To ask something, or to talk about an idea, there is also [Discord](https://discord.gg/bThvqv9whz).
 
 ## What it can do
 

@@ -73,6 +73,8 @@ class IssueForms(unittest.TestCase):
         for link in config["contact_links"]:
             self.assertEqual(set(link), {"name", "url", "about"})
             self.assertTrue(all(isinstance(v, str) and v.strip() for v in link.values()))
+            if link["url"] == "https://discord.gg/bThvqv9whz":          # (the one place outside)
+                continue
             page = link["url"].removeprefix("https://github.com/clowrey/convomill/blob/main/")
             self.assertNotEqual(page, link["url"])
             self.assertTrue((REPO / page).is_file(), f"{page} is not there")

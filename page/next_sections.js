@@ -43,7 +43,7 @@ export function createTop({ go, opened = () => {}, doc = document, win = window 
   }
   more.onclick = () => show(menu.hidden);
   // (a choice in it leaves it open, a button that leads somewhere shuts it)
-  menu.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b && !b.closest('.seg')) show(false); });
+  menu.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button, #menu > a'); if (b && !b.closest('.seg')) show(false); });
   doc.addEventListener('pointerdown', (e) => { if (!menu.hidden && !menu.contains(e.target) && !more.contains(e.target)) show(false); }, true);
   doc.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { e.stopPropagation(); show(false, true); } }, true);
 

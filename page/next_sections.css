@@ -17,7 +17,8 @@
 #app { position: relative; }
 #menu { position: fixed; z-index: 40; top: 50px; right: 10px; width: min(320px, calc(100vw - 20px)); max-height: calc(100vh - 70px); overflow-y: auto; display: grid; gap: 1px; padding: 6px; background: var(--panel); border: 1px solid #565962; border-radius: 12px; box-shadow: 0 12px 40px #000a; }
 #menu > button, #menu #top-views button, #menu #who button { width: 100%; min-height: 42px; padding: 5px 12px; text-align: left; white-space: normal; font-weight: 500; color: var(--text); background: none; border: 0; border-radius: 8px; }
-#menu > button:hover, #menu #top-views button:hover, #menu #who button:hover { background: var(--raise); }
+#menu > a { display: flex; align-items: center; min-height: 42px; padding: 5px 12px; font-size: 14px; font-weight: 500; color: var(--text); text-decoration: none; border-radius: 8px; } #menu > a::after { content: "↗"; margin-left: auto; font-size: 14px; font-weight: 400; color: #6d7078; }
+#menu > a:hover, #menu > button:hover, #menu #top-views button:hover, #menu #who button:hover { background: var(--raise); }
 /* (an arrow says that it opens something) */
 #menu > button, #menu #top-views button { position: relative; padding-right: 32px; } #menu > button::after, #menu #top-views button::after { content: "›"; position: absolute; right: 13px; top: 50%; transform: translateY(-54%); font-size: 19px; font-weight: 400; color: #6d7078; }
 #menu b { display: block; font-weight: 500; } #menu #menu-units { border-top: 1px solid var(--line); margin-top: 5px; padding-top: 9px; } #menu #menu-kind { border-bottom: 1px solid var(--line); margin-bottom: 5px; padding-bottom: 10px; } #menu small { display: block; font-size: 12px; font-weight: 400; line-height: 1.35; color: var(--dim); }

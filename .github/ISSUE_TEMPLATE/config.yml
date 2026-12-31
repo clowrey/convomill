@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Questions and ideas
+    url: https://discord.gg/bThvqv9whz
+    about: On Discord, for all that is not a report
   - name: Your first cut
     url: https://github.com/clowrey/convomill/blob/main/docs/first-cut.md
     about: A small plate to begin with, step by step
