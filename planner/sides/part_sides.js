@@ -159,6 +159,18 @@ export function neverWords(never) {
   const holes = never.filter((q) => q.type === 'CYLINDER' && q.slant).length, what = [holes ? (holes > 1 ? 'holes at an angle' : 'a hole at an angle') : '', never.some((q) => !q.slant) ? 'an undercut' : ''].filter(Boolean).join(' and ');
   return `No side gets to all of it: ${what} can't be cut with the part square in the vise.`;
 }
+/** how much of its skin no side gets to, as a share; of: of what of it */
+const outOfSight = (res, of) => { const seen = skinSeen(withoutGrooves(res)); return seen.reduce((n, q) => n + (q.see || !of(q) ? 0 : q.area), 0) / (seen.reduce((n, q) => n + q.area, 0) || 1); };
+/** a part that is far from finished whatever is done, for its holes at an angle as well: a long search for better tools is for nothing */
+export const neverWhole = (res) => outOfSight(res, () => true) >= HIDDEN;
+/** has it nothing but the six sides of its own box? */
+export const plainBlock = (res) => !skinSeen(withoutGrooves(res)).length;
+const HIDDEN = 0.08;                // from this share of its skin on, what no side gets to is no corner of a part any more (of the 121 real parts looked at it was under 2 % in all that can be milled, and over 14 % in the others)
+/** A part that is no work for a mill, in words; '' for all others: a good deal of its skin (its holes at an angle aside) lies where no cutter gets to from any side, as in a ball bearing, a ball nut, or a tube that is pressed flat */
+export function hiddenWords(res) {
+  const share = outOfSight(res, (q) => !q.slant);
+  return share < HIDDEN ? '' : `It can't be milled whole: ${Math.round(share * 100)} % of its surface lies inside or under other metal, where no cutter gets from any side. So it is when several pieces are saved as one, as in a bearing, or a thread or a ball groove is drawn in full`;
+}
 /** A part that lies aslant in its drawing, as it does in the machine it was drawn for: its large flat faces are square to each other, and to nothing else. In words, with what to do; '' when it lies straight */
 export function asDrawn(res) {
   const by = [], v = res.verts, t = res.tris;

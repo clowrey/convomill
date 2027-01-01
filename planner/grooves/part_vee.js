@@ -203,21 +203,23 @@ function walker(g, o) {
   return w;
 }
 
-/** both ends of a way through the groove, longer where it is open and the block ends near there: then the cutter goes down beside it */
-function ends(g, [a, b], w, t, r) {
+/** both ends of a way through the groove, longer where it is open and the block ends near there: then the cutter goes down beside it. Where the block goes on further than that: `more` longer.
+ *  only: [at its beginning, at its end]: may it get longer there at all */
+function ends(g, [a, b], w, t, r, more = 0, only = [true, true]) {
   return [a, b].map((s, i) => {
     const dir = i ? 1 : -1;
-    if (i ? s < g.to + OUT - 1e-4 : s > g.from - OUT + 1e-4) return s;
+    if (!only[i] || (i ? s < g.to + OUT - 1e-4 : s > g.from - OUT + 1e-4)) return s;
     for (let q = s; Math.abs(q - s) < 2.5 * r + 0.2; q += dir * 0.01) if (w.air(q, t, r)) return q;
-    return s;
+    return s + dir * more;
   });
 }
 
 /** The stairs of an end mill as wide as D: {path, low: how deep it gets} or null when there is no room for it.
- *  o: walker()'s, and layer, step, stair, free(z): roomFor() of this cutter with a little more, had: so wide the middle is cut out already */
+ *  o: walker()'s, and layer, step, stair, free(z): roomFor() of this cutter with a little more, had: so wide the middle is cut out already, next: the radius of the pointed cutter after it. That one's edges are short:
+ *  in a block that goes on past the groove's ends there has to be room for all of it there, too. -> also out: [at its beginning, at its end]: did it go out of the block everywhere */
 function stairs(g, D, o) {
   const R = D / 2, keep = LEAVE * Math.hypot(1, g.k), half = (z) => g.flat / 2 + (z - g.lo) * g.k - keep - R;
-  const low = g.lo + Math.max(g.kind === 'sharp' ? 0 : 0.01, (R + keep - g.flat / 2) / g.k + 1e-4), w = walker(g, o), levels = [];
+  const low = g.lo + Math.max(g.kind === 'sharp' ? 0 : 0.01, (R + keep - g.flat / 2) / g.k + 1e-4), w = walker(g, o), levels = [], more = Math.max(0, o.next - R) + OUT, out = [true, true];
   if (low > g.hi - 0.03) return null;
   // a deep layer first, then its stairs up the slopes
   for (let z = g.hi + o.heap; z > low + 1e-6;) {
@@ -229,7 +231,7 @@ function stairs(g, D, o) {
   for (const l of levels) {
     const ok = o.free(l.z), A = half(l.z), mids = stretches(g, g.c, ok, g.from - OUT, g.to + OUT);
     if (A < 0 || mids.length !== 1) return null;
-    const line = (t) => { const q = stretches(g, t, ok, g.from - OUT, g.to + OUT).filter(([a, b]) => b > mids[0][0] && a < mids[0][1]).sort((p, r) => r[1] - r[0] - p[1] + p[0])[0]; return q ? ends(g, q, w, t, R) : null; };
+    const line = (t) => { const q = stretches(g, t, ok, g.from - OUT, g.to + OUT).filter(([a, b]) => b > mids[0][0] && a < mids[0][1]).sort((p, r) => r[1] - r[0] - p[1] + p[0])[0]; if (!q) return null; const e = ends(g, q, w, t, R, more); e.forEach((s, i) => { if (!w.air(s, t, R)) out[i] = false; }); return e; };
     const [a, b] = line(g.c), open = o.had >= D, a0 = l.inner === null ? (open ? (o.had - D) / 2 : 0) : l.inner, n = A - a0 < 1e-3 ? 0 : Math.ceil((A - a0) / o.step - 1e-6);
     if (l.inner === null) {
       // down where it is, or on the way through
@@ -254,18 +256,18 @@ function stairs(g, D, o) {
     }
   }
   w.go.up(o.clear);
-  return { path: w.moves, low, levels: levels.map((l) => l.z) };
+  return { path: w.moves, low, out, levels: levels.map((l) => l.z) };
 }
 
-/** The pointed cutter's way: {path, lines: [{t, z, a, b}]: where it goes in the end, steps} or null when it can't. p: pointOf(); low: how deep an end mill has been before it, or null; floor: it makes the flat bottom, too;
+/** The pointed cutter's way: {path, lines: [{t, z, a, b}]: where it goes in the end, steps} or null when it can't. p: pointOf(); low: how deep an end mill has been before it, or null, out: stairs()'s of that one: where it has not gone out of the block this one doesn't either; floor: it makes the flat bottom, too;
  *  o: walker()'s, and layer: how deep at a time, area: how much metal at a time on each side, stair, free(z): roomFor() of this cutter */
-function pointed(g, p, o, { low, floor }) {
+function pointed(g, p, o, { low, out, floor }) {
   const { e, k, R, H } = p, use = H - 5e-4, room = g.kind === 'slot' ? Math.max(0, g.lo - g.floor - 0.01) : 0;
   // how far its end goes down past the slopes' feet: into the slot under them; or how far it stays over them, when it is no point
   const past = Math.min(room, (g.flat / 2 - e) / k), z0 = g.lo - past, off0 = Math.max(0, g.flat / 2 - e - past * k), up = Math.max(0, Math.ceil((g.hi - z0) / use - 5e-3) - 1);
   if (up && (low === null || low > z0 + use - 0.02)) return null;
   const w = walker(g, o), lines = [], wide = (z) => Math.min(R, e + (o.top - z) * k), thick = LEAVE * Math.hypot(1, k) + o.stair * k;
-  const runs = (t, z) => stretches(g, t, o.free(z), g.from - OUT, g.to + OUT).map((q) => ends(g, q, w, t, wide(z)));
+  const runs = (t, z) => stretches(g, t, o.free(z), g.from - OUT, g.to + OUT).map((q) => ends(g, q, w, t, wide(z), 0, out));
   let steps = 0;
   /** what the stairs leave on the slopes, in even bites; over so much of their height */
   const shave = (high) => { const n = Math.max(1, Math.ceil(high * (thick - o.stair * k / 2) / o.area - 1e-6)); return [...Array.from({ length: n }, (_v, i) => LIGHT + (thick / k - LIGHT) * (n - 1 - i) / n), 0]; };
@@ -371,7 +373,7 @@ function wayOf(v, g, t, o) {
   const free = roomFor(v, { d: D, tip: 2 * p.e, slope: p.k }, g), how = { ...base, layer: 0.5 * o.mat.deep * D, area: 0.016 * o.mat.deep * (D > 0.5 ? (2 * D) ** 1.5 : 2 * D), free }, edge = Math.min(D, 2 * p.e + 2 * p.k * Math.min(p.H, g.hi - g.lo));
   let best = null;
   const take = (rough) => {
-    const r = pointed(g, p, how, { low: rough ? rough.low : null, floor: o.floor });
+    const r = pointed(g, p, how, { low: rough ? rough.low : null, out: rough ? rough.out : undefined, floor: o.floor });
     if (!r) return;
     // (what it takes at once: a bite on each side)
     const area = 2 * how.area, time = o.minutes(r.path, t, edge, area) + (rough ? o.minutes(rough.path, rough.mill, rough.mill.diameter, 0.6 * rough.mill.diameter * rough.layer) + o.change : 0) + (p.H < g.hi - g.lo + 0.01 && !rough ? 0.3 : 0);
@@ -380,7 +382,7 @@ function wayOf(v, g, t, o) {
   };
   take(null);
   if (!best || best.time > o.change) for (const m of o.mills) {
-    const layer = o.mat.deep * m.diameter, d = m.diameter + LEAVE, r = stairs(g, m.diameter, { ...base, layer, step: o.mat.step * m.diameter, had: o.had, free: roomFor(v, { d, tip: d, slope: 1 }, g) });
+    const layer = o.mat.deep * m.diameter, d = m.diameter + LEAVE, r = stairs(g, m.diameter, { ...base, layer, step: o.mat.step * m.diameter, had: o.had, next: p.R, free: roomFor(v, { d, tip: d, slope: 1 }, g) });
     if (r) take({ ...r, mill: m, layer, stair: base.stair });
   }
   if (best) {

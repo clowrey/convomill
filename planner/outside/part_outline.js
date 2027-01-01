@@ -5,7 +5,7 @@
 // part is cut away from outside in: every cut comes in from the air. Out of a big block a slot is cut round the
 // part's box first, and the rest (corners, notches) from that slot in.
 import { at, lengthOf, heading, isArc, withBox, distance, nearestOn, startAt, joinUp, flip, traceLoops, offsetLoops } from '../pockets/part_offset.js';
-import { viewOf, nearShadow, plainWalls, rings, runsOf, trace, onTab, behind, around, pen, turned, openSide, layersOf, tightest, tightestCurve, narrowest, rectangle } from '../pockets/part_pockets.js';
+import { viewOf, nearShadow, plainWalls, rings, runsOf, trace, onTab, behind, around, pen, turned, openSide, layersOf, tightest, tightestCurve, narrowest, rectangle, SKIM } from '../pockets/part_pockets.js';
 import { hypot } from '../length.js';
 
 const NEAR = 2e-4;
@@ -175,7 +175,7 @@ export function outlinePath(p, o) {
             if (!begin) throw new Error('there is no place to start round it');
             const turn = startAt(r.pieces, begin.i, begin.t), s = at(turn[0], 0);
             if (k === 0) {
-              const low = before === o.from ? before + o.gap : before + 0.02;
+              const low = before === o.from ? before + o.gap : before + SKIM;
               if (go.pos && hypot(go.pos[0] - s[0], go.pos[1] - s[1]) < 1e-6) go.up(low); else enter(s, low);
               trace(go, around(turn, (go.z - z) / o.ramp + total(turn)), 'slot', z, hold);
             } else {
@@ -221,7 +221,7 @@ export function outlinePath(p, o) {
             const turn = startAt(r.pieces, starts[0].i, starts[0].t), [x, y] = starts[0].s;
             let high = before;
             for (const low of layersOf(before, z, o.lane)) {
-              enter([x, y], high === o.from ? high + o.gap : high + 0.02);
+              enter([x, y], high === o.from ? high + o.gap : high + SKIM);
               trace(go, around(turn, (go.z - low) / o.ramp + total(turn)), 'slot', low, hold);
               high = low;
             }

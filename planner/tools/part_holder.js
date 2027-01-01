@@ -4,6 +4,7 @@
 // Inches, in the setup's program. No page here (node --test test_holder.mjs).
 import { holderOf, ringsOf, canStick } from './holder.js';
 import { NOSE, reachOf } from './part_reach.js';
+import { THIN } from '../part_cam.js';
 
 const CLEAR = 0.1;           // a usual length is no fact: only what is more than this too short by it gets another tool
 
@@ -60,8 +61,16 @@ export function otherTools(plan, over, { again, own, less }) {
 
 /** how many cuts of a finished program have a holder in the vise's jaws: another way to hold the piece may help (part_whole.js). made: makeProgram()'s */
 export const inVise = (made) => ((made.list || {}).tools || []).filter((t) => t.short && t.short.what === 'vise').length;
+/** Is it to be said: where its length and its holder are known, or where nobody has said how long it is and hardly any of its size is long enough */
+export const tooShort = ({ sure, long, need, most }) => sure || (!long && need > 1.4 * most);
 /** what a program says of such a tool. len(v): a length in words */
 export function shortWords(t, len) {
   const { need, most, sure, long, name, what, nose } = t.short, it = { block: 'the block', part: 'the part', vise: 'the vise', beside: 'what stands beside it' }[what] || 'the block';
   return `T${t.tool} is too short: ${nose ? 'the spindle\'s nose' : `its holder (${name.toLowerCase()})`} would hit ${it}. It must stick out ${len(need)}, and it can ${len(most)}${sure ? '' : `, as is usual for its size${long ? '' : ': its length is not said'}`}`;
+}
+
+/** what is to be said of an end mill that goes down further beside a wall than one so thin can, or '' */
+export function thinWords(c, tools, len) {
+  const t = c.tool && ['mill', 'rougher', 'bull', 'ball'].includes(c.use) && tools.find((q) => q.tool === c.tool.tool);
+  return t && t.wall > THIN * c.tool.diameter + 1e-6 ? `T${t.tool} has to reach ${Math.floor(t.wall / c.tool.diameter)} times its diameter down beside a wall, ${len(t.wall)}: so long and thin it bends, and breaks easily. Rounder inside corners or wider gaps in the part let a stouter one in` : '';
 }

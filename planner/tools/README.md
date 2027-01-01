@@ -20,6 +20,7 @@
 | [part_reach.js](part_reach.js) | how far it has to stick out, and how long its edges have to be |
 | [part_holder.js](part_holder.js) | does the holder touch anything while it is planned? |
 | [part_inserts.js](part_inserts.js) | cutters that can't go straight down |
+| [tap_force.js](tap_force.js) | can this spindle turn this tap? |
 | [part_special.js](part_special.js) | cutters that are quick at one thing |
 | [tool_levels.js](tool_levels.js) | which are at hand |
 | [part_shortlist.js](part_shortlist.js) | a long list of tools, made short before planning |

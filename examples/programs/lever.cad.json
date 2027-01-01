@@ -463,14 +463,14 @@
     "n": 3,
     "z": -0.19375200000000004,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 1200,
+    "feed": 11,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     1200,
+     11
     ],
     "choices": [
      22,
@@ -864,13 +864,13 @@
     "z": -0.072,
     "tool": 244,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -917,8 +917,6 @@
      33
     ],
     "choices": [
-     1,
-     2,
      3,
      4,
      5,
@@ -937,15 +935,6 @@
      18,
      19,
      20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
      110,
      111,
      112,
@@ -957,16 +946,6 @@
      118,
      119,
      120,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
      143,
      144,
      145,
@@ -1025,8 +1004,6 @@
      45
     ],
     "choices": [
-     1,
-     2,
      3,
      4,
      5,
@@ -1045,15 +1022,6 @@
      18,
      19,
      20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
      110,
      111,
      112,
@@ -1061,16 +1029,6 @@
      114,
      115,
      116,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
      143,
      144,
      145,
@@ -1118,8 +1076,6 @@
      45
     ],
     "choices": [
-     1,
-     2,
      3,
      4,
      5,
@@ -1138,15 +1094,6 @@
      18,
      19,
      20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
      110,
      111,
      112,
@@ -1154,16 +1101,6 @@
      114,
      115,
      116,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
      143,
      144,
      145,
@@ -1196,15 +1133,15 @@
     "kind": "face",
     "n": 1,
     "z": 0,
-    "tool": 214,
-    "rpm": 1000,
-    "feed": 16.5,
+    "tool": 216,
+    "rpm": 1950,
+    "feed": 47,
     "skip": false,
     "must": false,
     "group": "face",
     "plan": [
-     1000,
-     16.5
+     1950,
+     47
     ],
     "choices": [
      1,
@@ -1618,13 +1555,13 @@
     "z": -0.072,
     "tool": 244,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -1674,22 +1611,22 @@
   "tools": [
    {
     "tool": 214,
-    "out": 0.33,
-    "deep": 0.3,
-    "wall": 0.3,
+    "out": 0.08,
+    "deep": 0.05,
+    "wall": 0.05,
     "say": ""
    },
    {
     "tool": 5,
-    "out": 0.21,
-    "deep": 0.23,
+    "out": 0.51,
+    "deep": 0.48,
     "wall": 0.18,
     "say": ""
    },
    {
     "tool": 1,
-    "out": 0.21,
-    "deep": 0.23,
+    "out": 0.51,
+    "deep": 0.48,
     "wall": 0.18,
     "say": ""
    },
@@ -1744,8 +1681,8 @@
    },
    {
     "tool": 244,
-    "out": 0.102,
-    "deep": 0.122,
+    "out": 0.402,
+    "deep": 0.372,
     "wall": 0,
     "say": ""
    },
@@ -1754,6 +1691,13 @@
     "out": 0.2175,
     "deep": 0.2375,
     "wall": 0.1875,
+    "say": ""
+   },
+   {
+    "tool": 216,
+    "out": 0.33,
+    "deep": 0.3,
+    "wall": 0.3,
     "say": ""
    }
   ],
@@ -1913,7 +1857,7 @@
       2.98125,
       0.85
      ],
-     "minutes": 9.132650462315025,
+     "minutes": 8.426823693360511,
      "changes": 11,
      "tools": [
       214,
@@ -2021,6 +1965,7 @@
        ]
       ],
       "corners": [],
+      "holes": [],
       "r": 0.16
      },
      "needs": "two aluminum bars, each 5 in long, 2 in high and 1.25 in thick, and a spacer 1.125 in wide and no higher than 1.5 in",
@@ -2127,7 +2072,7 @@
       3.625,
       2
      ],
-     "minutes": 1.3861956837479816,
+     "minutes": 1.284854659017579,
      "changes": 2,
      "tools": [
       214,
@@ -2151,7 +2096,7 @@
       "why": "there are no two flat sides across from each other",
       "lies": {
        "z": -0.49999960937499993,
-       "share": 0.14713541666666666,
+       "share": 0.14756944444444445,
        "holds": true
       },
       "words": "In the soft jaws just cut, 0.188 in deep: an ordinary vise can't hold it, there are no two flat sides across from each other",
@@ -2217,10 +2162,10 @@
       2.98125,
       0.8
      ],
-     "minutes": 7.727274063285985,
+     "minutes": 6.212339913270966,
      "changes": 4,
      "tools": [
-      214,
+      216,
       5,
       1,
       244
@@ -2237,7 +2182,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 18.24612020934899,
+     "minutes": 15.924018265649057,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -2258,7 +2203,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 9.132650462315025,
+     "minutes": 8.426823693360511,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2320,9 +2265,13 @@
   "153": [
    0.62992,
    "16 mm end mill, carbide, sim tool"
+  ],
+  "216": [
+   1.5748,
+   "40 mm face mill, 4 inserts, sim tool"
   ]
  },
- "made_text": "e2796d9d9bb93a043555b0a0f1c9700fbc984498f51da3ebb181a4a157d09a54",
+ "made_text": "321345a144c95851f867935cccc7cafc7ee632f53f698d40ec8a6c8864d904ee",
  "title": "Lever, arm or link: two or three bores at any distance and angle, each with its fit, a keyway in the first, the arms pocketed to make it light",
  "example": true
 }

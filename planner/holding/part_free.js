@@ -5,7 +5,7 @@
 //
 // What somebody chooses, `free`: {hold: 'tabs' | 'skin' | 'through', count, high: of the tabs, thick: the skin's}: all but hold come by themselves. false: as with a vise.
 import { at, part, lengthOf, heading, withBox, distance, nearestOn, startAt, isArc, flipLoop } from '../pockets/part_offset.js';
-import { rings, trace, onTab, around, pen, turned, openSide, layersOf, quarters, runsOf } from '../pockets/part_pockets.js';
+import { rings, trace, onTab, around, pen, turned, openSide, layersOf, quarters, runsOf, lapped } from '../pockets/part_pockets.js';
 
 export const HOLDS = [['tabs', 'Tabs hold it'], ['skin', 'A thin skin stays'], ['through', 'All the way through']];
 export const SKIN = { inch: 0.01, mm: 0.25 };
@@ -213,13 +213,14 @@ export function ringPath(p, o) {
     before = z;
   }
   // the wall to size, as long as the metal under it holds the part
+  const ends = (l, { e, i, t }) => { const turn = lapped(l, i, t, o.tool); return { way: turn.way, come: quarters(at(e, t), heading(e, t), wide, side).come, leave: quarters(turn.end, turn.h, wide, side).leave }; };
   for (const z of layersOf(o.from, o.low, o.pass)) for (const l of wall) {
-    const [e, i, t] = (() => { const a = wide, ok = places(l, z).find((b) => { const q = quarters(at(b.e, b.t), heading(b.e, b.t), a, side); return [q.come, q.leave].every((c) => [0, 0.5, 1].every((s) => { const [x, y] = at(c, s), d = distance(p.walls, x, y); return !p.blocked(x, y) && d > R - 1e-6 && distance(first, x, y) < Math.max(0, d1 - d) + 1e-3; })) && gone(...at(q.come, 0), z); }); return ok ? [ok.e, ok.i, ok.t] : [null]; })();
-    if (!e) { beside(l, z, o.from, R); continue; }
-    const q = quarters(at(e, t), heading(e, t), wide, side);
+    const on = (() => { const ok = places(l, z).find((b) => { const q = ends(l, b); return [q.come, q.leave].every((c) => [0, 0.5, 1].every((s) => { const [x, y] = at(c, s), d = distance(p.walls, x, y); return !p.blocked(x, y) && d > R - 1e-6 && distance(first, x, y) < Math.max(0, d1 - d) + 1e-3; })) && gone(...at(q.come, 0), z); }); return ok || null; })();
+    if (!on) { beside(l, z, o.from, R); continue; }
+    const q = ends(l, on);
     into(at(q.come, 0), z);
     go.along(q.come, 'wall');
-    for (const m of startAt(l, i, t)) go.along(m, 'wall');
+    for (const m of q.way) go.along(m, 'wall');
     go.along(q.leave, 'wall');
   }
   // and now slowly: only the tabs or the skin hold it when this is done. Cut all the way through, the metal under it goes last of all, beside the part itself

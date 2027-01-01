@@ -44,13 +44,13 @@
     "z": -0.5,
     "tool": 154,
     "rpm": 3750,
-    "feed": 56.5,
+    "feed": 50,
     "skip": false,
     "must": false,
     "group": "light",
     "plan": [
      3750,
-     56.5
+     50
     ],
     "choices": [
      1,
@@ -123,7 +123,8 @@
      18
     ],
     "notes": [
-     "light, quick cuts: 0.500 deep and 0.142 from the side. Its edges must be that long"
+     "light, quick cuts: 0.500 deep and 0.1984 from the side. Its edges must be that long",
+     "its floor comes last, in a light pass of 0.010"
     ],
     "holding": 1
    },
@@ -225,14 +226,14 @@
     "n": 2,
     "z": -0.5804,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 2250,
+    "feed": 20.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     2250,
+     20.5
     ],
     "choices": [
      22,
@@ -431,7 +432,7 @@
       2.5,
       0.75
      ],
-     "minutes": 10.595161433589649,
+     "minutes": 10.737737505560691,
      "changes": 4,
      "tools": [
       154,
@@ -451,7 +452,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 10.595161433589649,
+     "minutes": 10.737737505560691,
      "why": "",
      "words": "Begun from its top, held once, all of it made"
     }
@@ -483,7 +484,7 @@
    "[DRILL 118] #7 drill (1/4-20 tap drill), sim tool, length 0"
   ]
  },
- "made_text": "5d035d1d807efb3fcd61bbd6585d119cb62ae65a204001d8d255d325e998231d",
+ "made_text": "53061f3c82207464662b2f2c6b0be9c61edb36fcfc761c7ef166ee57c1d8f2b5",
  "title": "Heat sink: straight fins with slots between them, by its sizes or by the heat it has to carry off, with holes for usual parts",
  "example": true
 }

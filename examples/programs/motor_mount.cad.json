@@ -147,14 +147,14 @@
     "n": 8,
     "z": -0.10393700787401576,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 2200,
+    "feed": 20,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     2200,
+     20
     ],
     "choices": [
      22,
@@ -267,8 +267,8 @@
     ],
     "options": [
      482,
-     107,
-     141
+     143,
+     2
     ],
     "notes": [],
     "holding": 1
@@ -279,18 +279,18 @@
     "kind": "bore",
     "n": 1,
     "z": -0.4237007874015748,
-    "tool": 8,
+    "tool": 9,
     "size": [
      0.88583
     ],
     "rpm": 3750,
-    "feed": 42,
+    "feed": 45,
     "skip": false,
     "must": false,
     "group": "bore",
     "plan": [
      3750,
-     42
+     45
     ],
     "choices": [
      1,
@@ -352,7 +352,7 @@
      156
     ],
     "options": [
-     8
+     9
     ],
     "notes": [],
     "holding": 1
@@ -417,15 +417,15 @@
     "kind": "outline",
     "n": 1,
     "z": -0.4137007874015748,
-    "tool": 8,
+    "tool": 9,
     "rpm": 3750,
-    "feed": 42,
+    "feed": 48.5,
     "skip": false,
     "must": false,
-    "group": "clear",
+    "group": "light",
     "plan": [
      3750,
-     42
+     48.5
     ],
     "choices": [
      1,
@@ -501,7 +501,9 @@
      152,
      6
     ],
-    "notes": [],
+    "notes": [
+     "light, quick cuts: 10.51 deep and 4.92 from the side. Its edges must be that long"
+    ],
     "holding": 1
    },
    {
@@ -510,15 +512,15 @@
     "kind": "edge",
     "n": 1,
     "z": -0.4137007874015748,
-    "tool": 8,
+    "tool": 9,
     "rpm": 3750,
-    "feed": 42,
+    "feed": 45,
     "skip": false,
     "must": false,
     "group": "finish",
     "plan": [
      3750,
-     42
+     45
     ],
     "choices": [
      1,
@@ -603,15 +605,15 @@
     "kind": "face",
     "n": 1,
     "z": 0,
-    "tool": 214,
-    "rpm": 1000,
-    "feed": 16.5,
+    "tool": 216,
+    "rpm": 1950,
+    "feed": 47,
     "skip": false,
     "must": false,
     "group": "face",
     "plan": [
-     1000,
-     16.5
+     1950,
+     47
     ],
     "choices": [
      1,
@@ -736,9 +738,9 @@
   "tools": [
    {
     "tool": 214,
-    "out": 0.345,
-    "deep": 0.315,
-    "wall": 0.315,
+    "out": 0.0694,
+    "deep": 0.0394,
+    "wall": 0.0394,
     "say": ""
    },
    {
@@ -763,7 +765,7 @@
     "say": ""
    },
    {
-    "tool": 8,
+    "tool": 9,
     "out": 0.4537,
     "deep": 0.4631,
     "wall": 0.4237,
@@ -774,6 +776,13 @@
     "out": 0.1678,
     "deep": 0.1772,
     "wall": 0.1378,
+    "say": ""
+   },
+   {
+    "tool": 216,
+    "out": 0.345,
+    "deep": 0.315,
+    "wall": 0.315,
     "say": ""
    }
   ],
@@ -867,14 +876,14 @@
       2.99213,
       0.74803
      ],
-     "minutes": 4.156540791529255,
+     "minutes": 3.599091584636471,
      "changes": 7,
      "tools": [
       214,
       22,
       466,
       482,
-      8,
+      9,
       681
      ],
      "ok": true,
@@ -991,10 +1000,10 @@
       2.99213,
       0.70866
      ],
-     "minutes": 2.577535697930606,
+     "minutes": 1.4268202669640322,
      "changes": 1,
      "tools": [
-      214
+      216
      ],
      "ok": true,
      "errors": [],
@@ -1008,7 +1017,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 6.734076489459861,
+     "minutes": 5.025911851600503,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1029,7 +1038,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 4.156540791529255,
+     "minutes": 3.599091584636471,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1060,16 +1069,20 @@
    0.25984,
    "[DRILL 118] 6.6 mm drill, sim tool"
   ],
-  "8": [
-   0.5625,
-   "9/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  "9": [
+   0.625,
+   "5/8 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ],
   "681": [
    0.25591,
    "M3 socket head screw counterbore, sim tool"
+  ],
+  "216": [
+   1.5748,
+   "40 mm face mill, 4 inserts, sim tool"
   ]
  },
- "made_text": "f3130721647bdb633dbdb90912f685065dac0045e17b6f46a5fab4c267a2f7f8",
+ "made_text": "307333d223510a394e557368ab3906f3c4aedf227d1a0fc654cb397d85e85017",
  "title": "Mounting plate for a NEMA 17 motor: pilot bore, motor screws with sunk heads, four holes to bolt it down",
  "example": true
 }

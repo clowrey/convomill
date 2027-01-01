@@ -146,19 +146,19 @@
     "kind": "pocket",
     "n": 1,
     "z": -0.2755905511811024,
-    "tool": 18,
+    "tool": 149,
     "size": [
      1.42377,
      4.08268
     ],
     "rpm": 3750,
-    "feed": 45,
+    "feed": 29.5,
     "skip": false,
     "must": false,
     "group": "clear",
     "plan": [
      3750,
-     45
+     29.5
     ],
     "choices": [
      1,
@@ -235,23 +235,23 @@
    },
    {
     "key": "pocket 2.3491 0.000 0.2756",
-    "title": "POCKET 36.16 \u00d7 103.70, ITS WIDE PLACES",
+    "title": "POCKET 36.16 \u00d7 103.70",
     "kind": "pocket",
     "n": 1,
     "z": -0.2755905511811024,
-    "tool": 18,
+    "tool": 149,
     "size": [
      1.42377,
      4.08268
     ],
     "rpm": 3750,
-    "feed": 45,
+    "feed": 29.5,
     "skip": false,
     "must": false,
     "group": "clear",
     "plan": [
      3750,
-     45
+     29.5
     ],
     "choices": [
      1,
@@ -322,6 +322,192 @@
      10,
      153,
      9
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "walls -2.3491 0.000 0.2756",
+    "title": "WALLS OF POCKET 36.16 \u00d7 103.70",
+    "kind": "walls",
+    "n": 1,
+    "z": -0.2755905511811024,
+    "tool": 149,
+    "size": [
+     1.42377,
+     4.08268
+    ],
+    "rpm": 3750,
+    "feed": 29.5,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     3750,
+     29.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     5,
+     148,
+     114,
+     147,
+     4
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "walls 2.3491 0.000 0.2756",
+    "title": "WALLS OF POCKET 36.16 \u00d7 103.70",
+    "kind": "walls",
+    "n": 1,
+    "z": -0.2755905511811024,
+    "tool": 149,
+    "size": [
+     1.42377,
+     4.08268
+    ],
+    "rpm": 3750,
+    "feed": 29.5,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     3750,
+     29.5
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     5,
+     148,
+     114,
+     147,
+     4
     ],
     "notes": [],
     "holding": 1
@@ -584,196 +770,6 @@
      143
     ],
     "notes": [],
-    "holding": 1
-   },
-   {
-    "key": "walls -2.3491 0.000 0.2756",
-    "title": "WALLS OF POCKET 36.16 \u00d7 103.70",
-    "kind": "walls",
-    "n": 1,
-    "z": -0.2755905511811024,
-    "tool": 147,
-    "size": [
-     1.42377,
-     4.08268
-    ],
-    "rpm": 3750,
-    "feed": 29.5,
-    "skip": false,
-    "must": false,
-    "group": "light",
-    "plan": [
-     3750,
-     29.5
-    ],
-    "choices": [
-     1,
-     2,
-     3,
-     4,
-     5,
-     6,
-     7,
-     8,
-     9,
-     10,
-     11,
-     12,
-     13,
-     14,
-     15,
-     16,
-     17,
-     18,
-     19,
-     20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
-     110,
-     111,
-     112,
-     113,
-     114,
-     115,
-     116,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
-     143,
-     144,
-     145,
-     146,
-     147,
-     148,
-     149,
-     150,
-     151,
-     152,
-     153,
-     154,
-     155,
-     156,
-     157
-    ],
-    "options": [
-     5,
-     148,
-     114,
-     147,
-     4
-    ],
-    "notes": [
-     "light, quick cuts: 7.00 deep and 1.60 from the side. Its edges must be that long"
-    ],
-    "holding": 1
-   },
-   {
-    "key": "walls 2.3491 0.000 0.2756",
-    "title": "WALLS OF POCKET 36.16 \u00d7 103.70, AND NARROW PLACES",
-    "kind": "walls",
-    "n": 1,
-    "z": -0.2755905511811024,
-    "tool": 147,
-    "size": [
-     1.42377,
-     4.08268
-    ],
-    "rpm": 3750,
-    "feed": 29.5,
-    "skip": false,
-    "must": false,
-    "group": "light",
-    "plan": [
-     3750,
-     29.5
-    ],
-    "choices": [
-     1,
-     2,
-     3,
-     4,
-     5,
-     6,
-     7,
-     8,
-     9,
-     10,
-     11,
-     12,
-     13,
-     14,
-     15,
-     16,
-     17,
-     18,
-     19,
-     20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
-     110,
-     111,
-     112,
-     113,
-     114,
-     115,
-     116,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
-     143,
-     144,
-     145,
-     146,
-     147,
-     148,
-     149,
-     150,
-     151,
-     152,
-     153,
-     154,
-     155,
-     156,
-     157
-    ],
-    "options": [
-     5,
-     148,
-     114,
-     147,
-     4
-    ],
-    "notes": [
-     "light, quick cuts: 7.00 deep and 1.60 from the side. Its edges must be that long"
-    ],
     "holding": 1
    },
    {
@@ -1043,14 +1039,14 @@
     "n": 6,
     "z": -0.07874015748031497,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 2250,
+    "feed": 20.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     2250,
+     20.5
     ],
     "choices": [
      22,
@@ -1319,13 +1315,13 @@
     "z": -0.011811023622047244,
     "tool": 243,
     "rpm": 3750,
-    "feed": 3,
+    "feed": 6,
     "skip": false,
     "must": false,
     "group": "engrave",
     "plan": [
      3750,
-     3
+     6
     ],
     "choices": [
      22,
@@ -1596,13 +1592,13 @@
     "z": -0.07574803149606299,
     "tool": 22,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -1640,15 +1636,15 @@
     "kind": "face",
     "n": 1,
     "z": 0,
-    "tool": 214,
-    "rpm": 1000,
-    "feed": 16.5,
+    "tool": 217,
+    "rpm": 1550,
+    "feed": 39,
     "skip": false,
     "must": false,
     "group": "face",
     "plan": [
-     1000,
-     16.5
+     1550,
+     39
     ],
     "choices": [
      1,
@@ -1746,13 +1742,13 @@
     "z": -0.07574803149606299,
     "tool": 244,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -1810,16 +1806,16 @@
   "tools": [
    {
     "tool": 214,
-    "out": 0.2662,
-    "deep": 0.2362,
-    "wall": 0.2362,
+    "out": 0.0694,
+    "deep": 0.0394,
+    "wall": 0.0394,
     "say": ""
    },
    {
-    "tool": 18,
-    "out": 0.5718,
-    "deep": 0.5418,
-    "wall": 0.3843,
+    "tool": 149,
+    "out": 0.3056,
+    "deep": 0.315,
+    "wall": 0.2756,
     "say": ""
    },
    {
@@ -1844,6 +1840,13 @@
     "say": ""
    },
    {
+    "tool": 18,
+    "out": 0.5718,
+    "deep": 0.5418,
+    "wall": 0.3843,
+    "say": ""
+   },
+   {
     "tool": 243,
     "out": 0.0418,
     "deep": 0.0512,
@@ -1865,8 +1868,15 @@
     "say": ""
    },
    {
+    "tool": 217,
+    "out": 0.2662,
+    "deep": 0.2362,
+    "wall": 0.2362,
+    "say": ""
+   },
+   {
     "tool": 244,
-    "out": 0.1057,
+    "out": 0.342,
     "deep": 0.312,
     "wall": 0,
     "say": ""
@@ -1965,14 +1975,15 @@
       5.74803,
       0.74803
      ],
-     "minutes": 27.92822222485878,
+     "minutes": 24.81080947254335,
      "changes": 10,
      "tools": [
       214,
-      18,
+      149,
       147,
       22,
       475,
+      18,
       243,
       556,
       118
@@ -2093,10 +2104,10 @@
       5.74803,
       0.70866
      ],
-     "minutes": 10.025419123346165,
+     "minutes": 7.2908716737955235,
      "changes": 2,
      "tools": [
-      214,
+      217,
       244
      ],
      "ok": true,
@@ -2111,7 +2122,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 37.95364134820494,
+     "minutes": 32.101681146338876,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -2132,7 +2143,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 27.92822222485878,
+     "minutes": 24.81080947254335,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2151,9 +2162,9 @@
    3.0,
    "3 in face mill, 6 inserts, sim tool"
   ],
-  "18": [
-   0.6,
-   "0.6 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  "149": [
+   0.3937,
+   "10 mm end mill, carbide, sim tool"
   ],
   "147": [
    0.31496,
@@ -2167,6 +2178,10 @@
    0.19685,
    "[DRILL 118] 5 mm drill, sim tool"
   ],
+  "18": [
+   0.6,
+   "0.6 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  ],
   "243": [
    0.25,
    "[CHAMFER 90] 1/4 90-deg chamfer mill, sim tool"
@@ -2179,12 +2194,16 @@
    1.25,
    "1 1/4 end mill, 4 flute, carbide, sim tool"
   ],
+  "217": [
+   1.9685,
+   "50 mm face mill, 5 inserts, sim tool"
+  ],
   "244": [
    0.375,
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ]
  },
- "made_text": "445209cb425cac003cf2f9335481617b386052c08ad7f79f30e5acfa2da90252",
+ "made_text": "735cad0ac8ef9810d5b8f0ad162b93e575422f0abc0cf84bf8ccdc3b57459b8e",
  "title": "Mounting plate for a router's spindle: a big bore, four long slots to move it up and down, pockets that save weight, a name",
  "example": true
 }

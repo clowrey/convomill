@@ -44,13 +44,13 @@
     "z": -0.01,
     "tool": 244,
     "rpm": 3750,
-    "feed": 3,
+    "feed": 3.8,
     "skip": false,
     "must": false,
     "group": "engrave",
     "plan": [
      3750,
-     3
+     3.8
     ],
     "choices": [
      22,
@@ -106,13 +106,13 @@
     "z": -0.035,
     "tool": 244,
     "rpm": 3750,
-    "feed": 15,
+    "feed": 19,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     15
+     19
     ],
     "choices": [
      22,
@@ -260,7 +260,7 @@
    "0.4 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ]
  },
- "made_text": "11ddd0155b4263d0641b66f1133224059b616abd16f51ae34b17fa41c1c137da",
+ "made_text": "80d6870cd6ac9e3f1887471b11c97fce61e144bea334d90a6b7fdd480be763ea",
  "title": "Open-end wrench with a size at each end, inch or metric, from plate, with its sizes engraved",
  "example": true
 }

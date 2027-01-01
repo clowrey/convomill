@@ -42,15 +42,15 @@
     "kind": "face",
     "n": 1,
     "z": 0,
-    "tool": 214,
-    "rpm": 1000,
-    "feed": 22,
+    "tool": 213,
+    "rpm": 1200,
+    "feed": 31.5,
     "skip": false,
     "must": false,
     "group": "face",
     "plan": [
-     1000,
-     22
+     1200,
+     31.5
     ],
     "choices": [
      1,
@@ -269,14 +269,14 @@
     "n": 10,
     "z": -0.10640000000000002,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 2150,
+    "feed": 19.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     2150,
+     19.5
     ],
     "choices": [
      22,
@@ -659,13 +659,13 @@
     "z": -0.006,
     "tool": 243,
     "rpm": 3750,
-    "feed": 3,
+    "feed": 6,
     "skip": false,
     "must": false,
     "group": "engrave",
     "plan": [
      3750,
-     3
+     6
     ],
     "choices": [
      22,
@@ -935,13 +935,13 @@
     "z": -0.32,
     "tool": 22,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -979,15 +979,15 @@
     "kind": "face",
     "n": 1,
     "z": 0,
-    "tool": 214,
-    "rpm": 1000,
-    "feed": 33,
+    "tool": 218,
+    "rpm": 1250,
+    "feed": 45,
     "skip": false,
     "must": false,
     "group": "face",
     "plan": [
-     1000,
-     33
+     1250,
+     45
     ],
     "choices": [
      1,
@@ -1271,13 +1271,13 @@
     "z": -0.06999999999999999,
     "tool": 244,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -1349,7 +1349,7 @@
   ],
   "tools": [
    {
-    "tool": 214,
+    "tool": 213,
     "out": 0.105,
     "deep": 0.075,
     "wall": 0.075,
@@ -1364,14 +1364,14 @@
    },
    {
     "tool": 22,
-    "out": 0.35,
+    "out": 0.425,
     "deep": 0.395,
     "wall": 0,
     "say": ""
    },
    {
     "tool": 380,
-    "out": 0.6578,
+    "out": 0.7328,
     "deep": 0.7028,
     "wall": 0.6278,
     "say": ""
@@ -1385,7 +1385,7 @@
    },
    {
     "tool": 6,
-    "out": 0.56,
+    "out": 0.635,
     "deep": 0.605,
     "wall": 0.28,
     "say": ""
@@ -1399,7 +1399,7 @@
    },
    {
     "tool": 532,
-    "out": 0.655,
+    "out": 0.73,
     "deep": 0.7,
     "wall": 0.625,
     "say": ""
@@ -1409,6 +1409,13 @@
     "out": 0.425,
     "deep": 0.47,
     "wall": 0.395,
+    "say": ""
+   },
+   {
+    "tool": 218,
+    "out": 0.08,
+    "deep": 0.05,
+    "wall": 0.05,
     "say": ""
    },
    {
@@ -1516,10 +1523,10 @@
       4.5,
       0.625
      ],
-     "minutes": 16.43310173398753,
+     "minutes": 13.875937264941166,
      "changes": 10,
      "tools": [
-      214,
+      213,
       145,
       22,
       380,
@@ -1642,10 +1649,10 @@
       4.5,
       0.55
      ],
-     "minutes": 3.9450990649717808,
+     "minutes": 3.4829759925463284,
      "changes": 3,
      "tools": [
-      214,
+      218,
       11,
       244
      ],
@@ -1661,7 +1668,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 20.378200798959313,
+     "minutes": 17.358913257487494,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1682,7 +1689,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 16.43310173398753,
+     "minutes": 13.875937264941166,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1697,9 +1704,9 @@
   }
  },
  "made_with": {
-  "214": [
-   3.0,
-   "3 in face mill, 6 inserts, sim tool"
+  "213": [
+   2.5,
+   "2 1/2 in face mill, 5 inserts, sim tool"
   ],
   "145": [
    0.23622,
@@ -1733,6 +1740,10 @@
    0.55118,
    "14 mm end mill, carbide, sim tool"
   ],
+  "218": [
+   2.48031,
+   "63 mm face mill, 6 inserts, sim tool"
+  ],
   "11": [
    0.75,
    "3/4 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
@@ -1742,7 +1753,7 @@
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ]
  },
- "made_text": "f5afd41704b72101163e3bea8a85e16243ae104c05251ac58f38dcd8d2ef1712",
+ "made_text": "295e5959d2c3dcecb3778ac6968e8ebb38474a477ee5a0045aaa0d60fb7e1b0a",
  "title": "Motor adapter, put together on the page with Build: change its numbers with Change the part",
  "example": true
 }

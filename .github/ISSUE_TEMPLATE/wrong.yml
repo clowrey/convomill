@@ -21,7 +21,7 @@ body:
       label: Version, browser and part
       description: The version stands in the menu under "About ConvoMill". On the website or on your own computer? With which LinuxCNC? The first lines of the program help, too.
       placeholder: |
-        ConvoMill 0.1.0-test.3, the online copy
+        ConvoMill 0.1.0-test.4, the online copy
         Browser: Firefox 140, Windows
         Part: BRACKET.ngc
       render: text

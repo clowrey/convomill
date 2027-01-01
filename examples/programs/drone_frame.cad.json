@@ -699,14 +699,14 @@
     "n": 24,
     "z": -0.10236220472440946,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 2250,
+    "feed": 20.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     2250,
+     20.5
     ],
     "choices": [
      22,
@@ -770,8 +770,8 @@
     ],
     "options": [
      464,
-     104,
-     103
+     105,
+     138
     ],
     "notes": []
    },
@@ -827,8 +827,8 @@
     ],
     "options": [
      481,
-     107,
-     108
+     2,
+     143
     ],
     "notes": []
    },
@@ -1089,7 +1089,7 @@
    "8 mm end mill, carbide, sim tool"
   ]
  },
- "made_text": "d8561689a10b26900b611b95085914ae05a5d89d754aba3d4f22fbacef711eff",
+ "made_text": "a9841696bd0567d1c7c9c25a2108bf9b7fbb18e737ffbe0e0ce01f1440f80e25",
  "title": "Drone frame from 3 mm plate: four arms with windows and motor mounts, held by tabs in a ring",
  "example": true
 }

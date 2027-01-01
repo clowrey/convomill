@@ -2,6 +2,15 @@
 
 The number of a version stands in the menu under *About ConvoMill*, and near the top of each G-code file that is saved.
 
+## 0.1.0-test.4
+
+The programs are other ones. **Make programs of an older version again before you cut with them:** some of them could break a cutter.
+
+- **Safer:** these could happen before. A narrow slot that goes on from a wide one was begun straight down in full metal. A chamfer cutter ran its shank into a slope that was not cut yet. Thin end mills and ball end mills were sent down many times further than they can stand. A tap was used that a small spindle can't turn. A wide bore of the helical bore cycle was opened out at its whole depth at once. Now they don't, and where a thin cutter would have to reach too far, a stouter one leaves a bigger radius in the corner and the program says so.
+- **Quicker:** the examples take about a tenth less time. Feeds are where they may be for the metal and the cutter, ways down are steeper in soft metals, and there is less travel.
+- **Better walls and floors:** the last cut laps over its beginning, so no mark stays there. Walls are finished in one depth where the cutter is long enough, and a floor that was cleared deep gets a light cut of its own.
+- **More parts come out whole:** parts that lean in their drawing, spools and knobs, balls on a stalk. What can't be milled, such as a closed ball bearing, is said at once.
+
 ## 0.1.0-test.3
 
 Mostly the 3D view. The programs are the same.

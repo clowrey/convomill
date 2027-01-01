@@ -59,3 +59,15 @@ test('a real part: fewer tools, nothing left on that was not before, and it says
   assert.ok(few.fewer.changes > 0 && few.fewer.minutes > 0);
   assert.deepEqual(few.cuts.map((c) => c.title.replace(/^CORNERS OF .*/, '')).filter(Boolean).length > 0, true);
 });
+
+test('with few cutters a hole that a thin one winds itself down into for minutes is made by the widest that goes in: straight down, and once round', () => {
+  const part = { notes: [], edges: [], holding: [], threads: [], ...JSON.parse(fs.readFileSync(fileNamed('part_deep.json'), 'utf8')) }, mill = (tool, diameter) => ({ tool, diameter, comment: `${diameter} end mill, carbide` });
+  const made = makeProgram(part, { tools: [mill(1, 0.125), mill(2, 0.1875), mill(3, 0.5)], material: 'aluminum', partial: true, clock: true }), hole = made.cuts.find((c) => c.title === 'BORE 0.201');
+  assert.ok(made.ok, made.errors.join());
+  assert.equal(hole.tool, 2);
+  // (with the thin one it was 15.8)
+  assert.ok(made.clock.minutes < 10, `${made.clock.minutes} minutes`);
+  // one that somebody picked stays
+  const own = makeProgram(part, { tools: [mill(1, 0.125), mill(2, 0.1875), mill(3, 0.5)], material: 'aluminum', partial: true, over: { 'bore 0.201': { tool: 1 } } });
+  assert.equal(own.cuts.find((c) => c.title === 'BORE 0.201').tool, 1);
+});

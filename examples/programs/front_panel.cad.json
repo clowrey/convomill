@@ -830,17 +830,17 @@
     "key": "spot",
     "title": "SPOT",
     "kind": "spot",
-    "n": 13,
+    "n": 11,
     "z": -0.20000000000000004,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 1150,
+    "feed": 10.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     1150,
+     10.5
     ],
     "choices": [
      22,
@@ -1013,33 +1013,8 @@
     ],
     "options": [
      340,
-     5,
-     115
-    ],
-    "notes": [],
-    "holding": 1
-   },
-   {
-    "key": "pilot 0.6406 0.9488",
-    "title": "PILOT DRILL 16.27 FOR 24.10",
-    "kind": "drill",
-    "n": 2,
-    "z": -0.3405719011011904,
-    "tool": 340,
-    "rpm": 1200,
-    "feed": 12,
-    "skip": false,
-    "must": false,
-    "group": "drill",
-    "plan": [
-     1200,
-     12
-    ],
-    "choices": [
-     340
-    ],
-    "options": [
-     340
+     151,
+     116
     ],
     "notes": [],
     "holding": 1
@@ -1050,18 +1025,18 @@
     "kind": "bore",
     "n": 2,
     "z": -0.14811023622047242,
-    "tool": 8,
+    "tool": 9,
     "size": [
      0.94882
     ],
     "rpm": 3750,
-    "feed": 42,
+    "feed": 45,
     "skip": false,
     "must": false,
     "group": "bore",
     "plan": [
      3750,
-     42
+     45
     ],
     "choices": [
      1,
@@ -1124,7 +1099,7 @@
      156
     ],
     "options": [
-     8
+     9
     ],
     "notes": [],
     "holding": 1
@@ -1137,13 +1112,13 @@
     "z": -0.007874015748031496,
     "tool": 248,
     "rpm": 3750,
-    "feed": 3,
+    "feed": 6,
     "skip": false,
     "must": false,
     "group": "engrave",
     "plan": [
      3750,
-     3
+     6
     ],
     "choices": [
      22,
@@ -1240,13 +1215,13 @@
     "z": -0.027874015748031496,
     "tool": 244,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -1440,7 +1415,7 @@
     "say": ""
    },
    {
-    "tool": 8,
+    "tool": 9,
     "out": 0.1781,
     "deep": 0.1481,
     "wall": 0.1481,
@@ -1542,7 +1517,7 @@
       5.98819,
       0.11811
      ],
-     "minutes": 33.96480728871855,
+     "minutes": 28.62714004702524,
      "changes": 12,
      "tools": [
       3,
@@ -1551,7 +1526,7 @@
       402,
       460,
       340,
-      8,
+      9,
       248,
       553,
       513,
@@ -1570,7 +1545,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 33.96480728871855,
+     "minutes": 28.62714004702524,
      "why": "",
      "words": "Begun from its top, held once, all of it made"
     },
@@ -1620,9 +1595,9 @@
    0.64062,
    "[DRILL 118] 41/64 drill, sim tool"
   ],
-  "8": [
-   0.5625,
-   "9/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  "9": [
+   0.625,
+   "5/8 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ],
   "248": [
    0.25,
@@ -1645,7 +1620,7 @@
    "1/2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ]
  },
- "made_text": "5975d923b9e408479591f45981f0672a3539f8381ee49b086005c808b491bf73",
+ "made_text": "9ca07ac2e365059946095204fa953bb3bd206546d39d1f492e7801eb2170f822",
  "title": "Front panel for instruments: 19 in rack or your own size, with openings for meters, buttons, plugs and fans, and engraved words",
  "example": true
 }

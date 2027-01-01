@@ -8,13 +8,14 @@
 //
 // What it finds, `kind`:
 //   heavy   a cutter takes more at once than it stands: how many times what it takes in a slot as deep as is allowed, at the feed that goes with it; or more than the spindle has
+//           (a tap too: more than the spindle can turn)
 //   deep    a slot as wide as the cutter, deeper than allowed, however slowly
 //   plunge  a cutter that can't cut at its middle goes straight down into metal; packs: one that can, so deep in a hole as narrow as itself that the chips stay in there
 //   solid   a tap, a reamer or a thread mill goes where there is no hole, or not deep enough; narrow, wide: the hole has not the size it needs
 //   rapid   metal stands in the way of a rapid move (slivers along a wall are left to check_sides.mjs, which holds the shape against the part)
 //   held    the program says that the part is sawn out of its frame, and more than tabs still holds it there
 //   loose   the last metal between the part and the block round it goes, and nothing was left to hold them together: no tabs, and no stop to saw it out
-//   neck    the neck of a T-slot or dovetail cutter goes where no slot has been cut for it
+//   neck    the neck of a T-slot or dovetail cutter goes where no slot has been cut for it, or the shank of a chamfer cutter goes against metal
 //   air     a cut goes at feed where nothing is, for a long time; nothing: all of a cut finds nothing to cut
 import fs from 'node:fs';
 import path from 'node:path';
@@ -129,7 +130,7 @@ export function checkLoad(m, part, { programs, block }, tools, o = {}) {
         if (!q) { shapes.set(tool, null); return null; }
         const p = q.profile || {}, use = m.toolUse(q), r = q.diameter / 2, slope = p.tip_angle ? Math.tan(p.tip_angle * Math.PI / 360) : 0, tip = (p.tip_dia || 0) / 2, form = m.roundShape && m.roundShape(q.comment, q.diameter), head = m.headOf && m.headOf({ ...q, use });
         const low = form ? (d) => m.roundOver(form, d) : p.shape === 'ball' ? (d) => r - Math.sqrt(Math.max(0, r * r - d * d)) : p.shape === 'bull' ? (d) => p.corner_radius - Math.sqrt(Math.max(0, p.corner_radius ** 2 - Math.max(0, d - r + p.corner_radius) ** 2)) : slope ? (d) => Math.max(0, d - tip) / slope : () => 0;
-        shapes.set(tool, { q, use, r, low, head, wide: form || head ? () => r : (h) => wideAt(p, r, h), flat: p.shape === 'flat' || p.shape === 'bull', insert: use === 'insert' || use === 'face', limits: m.limitsOf ? m.limitsOf(q) : null });
+        shapes.set(tool, { q, use, r, low, head, cone: use === 'chamfer' && slope && !form ? (r - tip) / slope : 0, wide: form || head ? () => r : (h) => wideAt(p, r, h), flat: p.shape === 'flat' || p.shape === 'bull', insert: use === 'insert' || use === 'face', limits: m.limitsOf ? m.limitsOf(q) : null });
       }
       return shapes.get(tool);
     };
@@ -163,7 +164,7 @@ export function checkLoad(m, part, { programs, block }, tools, o = {}) {
       if (L2 < 1e-16) return (x, y) => Math.hypot(x - px, y - py);
       return (x, y) => { const t = ((x - way.x) * ux + (y - way.y) * uy) / L2; return t > 1 ? Infinity : Math.hypot(x - way.x - Math.max(0, t) * ux, y - way.y - Math.max(0, t) * uy); };
     };
-    const cutBlock = ({ r: full, low, head, wide }, px, py, pz, way) => {
+    const cutBlock = ({ r: full, low, head, wide, cone }, px, py, pz, way) => {
       const own = pz < top ? wide(top - pz) : full, near = way && !head && own >= full - 1e-9 && pz < top ? between(way, px, py) : null, r = near ? own + HAIR + Math.hypot(px - way.x, py - way.y) : own;
       res[3] = 0;
       if (pz >= top) return;
@@ -185,6 +186,8 @@ export function checkLoad(m, part, { programs, block }, tools, o = {}) {
         }
         const z = Math.max(Z0, z0 + low(d));
         if (got[c] <= z) continue;
+        // (over a pointed cutter's cone is its shank, which cuts nothing: what goes against that)
+        if (cone && d < own - 0.7 * Math.max(dx, dy) && got[c] - pz - cone > res[3]) { const sum = sums.get(c), a = pz + cone, h = sum ? under(sum, got[c]) - under(sum, a) : got[c] - a; if (h > res[3]) res[3] = h; }
         const sum = sums.get(c), h = sum ? under(sum, got[c]) - under(sum, z) : got[c] - z;
         got[c] = z;
         if (h > 1e-6 && counts) { res[0] += h * area; res[1] += h * h * area; if (h > res[2]) res[2] = h; }
@@ -223,6 +226,11 @@ export function checkLoad(m, part, { programs, block }, tools, o = {}) {
       if (load > HARD) find('heavy', load, q, p, `${n3(deep)} deep and ${n3(wide)} wide with a ${n3(D1)} cutter at ${n3(feed)} in/min: ${load.toFixed(1)} times what it stands in a slot`).long += win[win.length - 1][2];
       // (as long as nearly half the cutter without an end: less than that is the way into a corner)
       if (wide > 0.8 * D1 && deep > 1.6 * allowed * (wavy > 1 ? 1.5 : 1)) { cut.slot = (cut.slot || 0) + win[win.length - 1][2]; if (cut.slot > 0.4 * D1) find('deep', deep / allowed, q, p, `a slot ${n3(wide)} wide and ${n3(deep)} deep with a ${n3(D1)} cutter: ${n3(allowed)} is what it stands`).long += cut.slot; } else cut.slot = 0;
+    };
+    /** can the spindle turn this tap at its speed: what makers of taps reckon for a sharp one, against all that the motor's plate says. Where it stands still, the feed goes on and the tap breaks */
+    const turnsTap = (s, q, p) => {
+      const pitch = q.feed / (q.rpm || 1), needs = pitch * pitch * s.q.diameter * 396000 / mat.power / 8, has = m.powerAt(spindle, q.rpm) / 0.65 * 63025 / (q.rpm || 1);
+      if (needs > 1.02 * has) find('heavy', needs / has, q, p, `turning this tap takes ${Math.round(needs)} inch-pounds, and the spindle has ${Math.round(has)} at ${Math.round(q.rpm)} rpm`).long += s.q.diameter;
     };
     /** a tap, a reamer or a thread mill at the end of its way down: is there a hole for it */
     const inHole = (s, q, p) => {
@@ -277,7 +285,7 @@ export function checkLoad(m, part, { programs, block }, tools, o = {}) {
         while (win.length > 1 && S - win[0][2] > span) S -= win.shift()[2];
         if (steep && res[0] > 0) { const hp = res[0] / ds * q.feed / mat.power, has = m.powerAt(spindle, q.rpm || 1000) / 0.65; if (hp > cut.hp) cut.hp = hp; if (hp > has * 1.3 && hp > 0.1 && s.use !== 'drill') find('heavy', hp / has, q, p, `goes down through metal with ${hp.toFixed(1)} hp, and the spindle has ${has.toFixed(1)}`).long += ds; }
         if (res[0] > 0 && S > 0.9 * span) weigh(s, q, p, steep, span);
-        if (res[3] > 0.02) find('neck', 1 + res[3] / (2 * s.r), q, p, `its neck goes through ${n3(res[3])} of metal that nobody has cut`).long += ds;
+        if (res[3] > 0.02) find('neck', 1 + res[3] / (2 * s.r), q, p, s.cone ? `its shank goes against metal that stands ${n3(res[3])} higher than its edges go` : `its neck goes through ${n3(res[3])} of metal that nobody has cut`).long += ds;
         if (steep && res[0] > 0 && s.use === 'drill') { const u = m.speedsOf(mat, 'drill', 2 * s.r, s.q, limit, spindle), more = Math.max(q.feed / (q.rpm || 1000) / (u.feed / u.rpm), (q.rpm || 0) / u.rpm); if (more > HARD) find('heavy', more, q, p, `drills at ${n3(q.feed)} in/min and ${q.rpm} rpm: ${more.toFixed(1)} times what such a drill stands`).long += ds; }
         if (steep && res[0] > 0 && s.use !== 'tap') {
           const share = res[0] / ds * (long / Math.max(1e-9, a[2] - b[2])) / (Math.PI * s.r * s.r);
@@ -290,6 +298,7 @@ export function checkLoad(m, part, { programs, block }, tools, o = {}) {
         // out of the hole: the chips can fall
         if (cut.since === undefined || walled(p[0], p[1], s.r, p[2]) < 0.6) cut.since = p[2];
       }
+      if (!q.rapid && s.use === 'tap' && b[2] < a[2]) turnsTap(s, q, b);
       if (!q.rapid && ['tap', 'ream', 'boring'].includes(s.use) && b[2] < a[2]) { inHole(s, q, b); if (s.use === 'ream') inSites(s, ...b); }
       if (!q.rapid && s.use === 'threadmill' && q.arc) inHole(s, q, b);
       if (q.rapid && b[2] > a[2]) cut.since = undefined;

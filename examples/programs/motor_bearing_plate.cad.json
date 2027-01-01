@@ -42,15 +42,15 @@
     "kind": "face",
     "n": 1,
     "z": 0,
-    "tool": 214,
-    "rpm": 1000,
-    "feed": 22,
+    "tool": 217,
+    "rpm": 1550,
+    "feed": 46.5,
     "skip": false,
     "must": false,
     "group": "face",
     "plan": [
-     1000,
-     22
+     1550,
+     46.5
     ],
     "choices": [
      1,
@@ -147,14 +147,14 @@
     "n": 8,
     "z": -0.10640000000000002,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 2150,
+    "feed": 19.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     2150,
+     19.5
     ],
     "choices": [
      22,
@@ -825,13 +825,13 @@
     "z": -0.006,
     "tool": 243,
     "rpm": 3750,
-    "feed": 3,
+    "feed": 6,
     "skip": false,
     "must": false,
     "group": "engrave",
     "plan": [
      3750,
-     3
+     6
     ],
     "choices": [
      22,
@@ -913,13 +913,13 @@
     "z": -0.22,
     "tool": 22,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -957,15 +957,15 @@
     "kind": "face",
     "n": 1,
     "z": 0,
-    "tool": 214,
-    "rpm": 1000,
-    "feed": 33,
+    "tool": 218,
+    "rpm": 1250,
+    "feed": 45,
     "skip": false,
     "must": false,
     "group": "face",
     "plan": [
-     1000,
-     33
+     1250,
+     45
     ],
     "choices": [
      1,
@@ -1249,13 +1249,13 @@
     "z": -0.06999999999999999,
     "tool": 244,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -1335,7 +1335,7 @@
   ],
   "tools": [
    {
-    "tool": 214,
+    "tool": 217,
     "out": 0.105,
     "deep": 0.075,
     "wall": 0.075,
@@ -1391,6 +1391,13 @@
     "say": ""
    },
    {
+    "tool": 218,
+    "out": 0.08,
+    "deep": 0.05,
+    "wall": 0.05,
+    "say": ""
+   },
+   {
     "tool": 11,
     "out": 0.28,
     "deep": 0.3,
@@ -1399,7 +1406,7 @@
    },
    {
     "tool": 244,
-    "out": 0.1,
+    "out": 0.15,
     "deep": 0.12,
     "wall": 0,
     "say": ""
@@ -1561,10 +1568,10 @@
       5,
       0.875
      ],
-     "minutes": 12.861378157435043,
+     "minutes": 9.825059158079155,
      "changes": 10,
      "tools": [
-      214,
+      217,
       22,
       380,
       25,
@@ -1686,10 +1693,10 @@
       5,
       0.8
      ],
-     "minutes": 3.5244562015910534,
+     "minutes": 3.1981327927259353,
      "changes": 3,
      "tools": [
-      214,
+      218,
       11,
       244
      ],
@@ -1705,7 +1712,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 16.385834359026095,
+     "minutes": 13.02319195080509,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1726,7 +1733,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 12.861378157435043,
+     "minutes": 9.825059158079155,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1741,9 +1748,9 @@
   }
  },
  "made_with": {
-  "214": [
-   3.0,
-   "3 in face mill, 6 inserts, sim tool"
+  "217": [
+   1.9685,
+   "50 mm face mill, 5 inserts, sim tool"
   ],
   "22": [
    0.5,
@@ -1773,6 +1780,10 @@
    0.19,
    "#10-32 tap for a #21 hole, sim tool"
   ],
+  "218": [
+   2.48031,
+   "63 mm face mill, 6 inserts, sim tool"
+  ],
   "11": [
    0.75,
    "3/4 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
@@ -1782,7 +1793,7 @@
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ]
  },
- "made_text": "b0aec2c17e1e5c1d76b7e62802820b04e3203f43bf622f46a94e9896a4030e12",
+ "made_text": "f941866c24b2b3284ae6252ddac43295f918bf737e586e631a49a976a66c7049",
  "title": "Mounting plate for a NEMA 23 motor, put together with Ready-made: its ring and its screws, and a bearing for its shaft in the middle",
  "example": true
 }

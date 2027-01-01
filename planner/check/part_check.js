@@ -127,8 +127,8 @@ export function stampCuts(map, v, cuts, top, shelf = null) {
   return map;
 }
 
-/** is what stands on these cells just what a ball of this size can't get to? */
-function onlyRadius(v, map, cells, R, drop) {
+/** Is what stands on these cells just what a ball of this size can't get to? more: for a ball that is stouter than the corner asks for, on purpose: where it can't get down to the part anyway so much more may stand there */
+function onlyRadius(v, map, cells, R, drop, more = 0) {
   const { nx, ny, cx, cy, X0, Y0 } = v, a = Math.ceil(R / cx), b = Math.ceil(R / cy);
   // (how low a ball of this size gets hangs on the part alone)
   const known = (v.balls ||= new Map()), was = known.get(R) || { tips: new Map(), least: new Map() }, { tips, least } = was;
@@ -160,6 +160,10 @@ function onlyRadius(v, map, cells, R, drop) {
     if (low(i, j) >= z) return true;
     // on a steep side a cell further on may be meant
     for (let q = Math.max(0, j - 1); q <= Math.min(ny - 1, j + 1); q++) for (let p = Math.max(0, i - 1); p <= Math.min(nx - 1, i + 1); p++) if (low(p, q) >= z) return true;
+    // (its passes lie some way apart, and end where the part does: it could only roll over that end. Never the skin of a wall: that is measured at the height of the part here)
+    if (!(more > 0) || low(i, j) < v.height[c] + TOL) return false;
+    const near = Math.ceil(more / Math.max(cx, cy));
+    for (let q = Math.max(0, j - near); q <= Math.min(ny - 1, j + near); q++) for (let p = Math.max(0, i - near); p <= Math.min(nx - 1, i + near); p++) if (v.height[q * nx + p] <= v.height[c] + more && low(p, q) + more >= z) return true;
     return false;
   });
 }
@@ -244,7 +248,7 @@ export function uncut(res, setup, plan, o) {
     const own = round ? edge : near.filter((c) => c.kind === 'walls').pop() || near[near.length - 1] || null, R = own && own.tool ? own.tool.diameter / 2 : 0;
     // beside a curved face a ball leaves its radius where another face meets it
     // (where several went over a face, one after the other, the smallest says what none of them got)
-    const corner = (c) => ((c.tool.profile || {}).shape === 'bull' ? c.tool.profile.corner_radius : c.tool.diameter / 2), curve = o.drop && plan.cuts.filter((c) => c.curves && c.tool).sort((a, b) => corner(a) - corner(b)).find((c) => !c.skip && c.curves && c.tool && c.curves.some((r) => cells.some((q) => beside(v, r)[q])) && alone(o.drop, () => onlyRadius(v, map, cells, corner(c), o.drop)));
+    const corner = (c) => ((c.tool.profile || {}).shape === 'bull' ? c.tool.profile.corner_radius : c.tool.diameter / 2), curve = o.drop && plan.cuts.filter((c) => c.curves && c.tool).sort((a, b) => corner(a) - corner(b)).find((c) => !c.skip && c.curves && c.tool && c.curves.some((r) => cells.some((q) => beside(v, r)[q])) && alone(o.drop, () => onlyRadius(v, map, cells, corner(c), o.drop, c.rather ? Math.min(0.03, corner(c) / 4) : 0)));
     const drilled = !!own && by < (own.kind === 'drill' ? own.tool.diameter : own.d || 0) * 0.45 && (own.kind === 'drill' || [...own.notes].some((t) => /drill point's cone/.test(t)));
     places.push({ x, y, by, w, h, area: cells.length * cx * cy, cell: Math.max(cx, cy), z: o.work ? Math.min(map[at], o.work.to[at]) : map[at], through: height[at] === -Infinity, in: curve || own ? (curve || own).title.replace(/^WALLS OF /, '') : '', tool: curve ? curve.tool.tool : own && own.tool ? own.tool.tool : 0,
       corner: !!curve || !!own && (round ? o.corner < R + 1e-3 : !!own.of && own.of.corner < R + 1e-3) && w <= R + 2 * cx && h <= R + 2 * cy

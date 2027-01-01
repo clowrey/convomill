@@ -152,13 +152,13 @@
      2.80355
     ],
     "rpm": 3750,
-    "feed": 32,
+    "feed": 28,
     "skip": false,
     "must": false,
     "group": "light",
     "plan": [
      3750,
-     32
+     28
     ],
     "choices": [
      1,
@@ -213,7 +213,8 @@
      3
     ],
     "notes": [
-     "light, quick cuts: 6.00 deep and 1.75 from the side. Its edges must be that long"
+     "light, quick cuts: 6.00 deep and 2.62 from the side. Its edges must be that long",
+     "its floor comes last, in a light pass of 0.25"
     ],
     "holding": 1
    },
@@ -277,13 +278,13 @@
      2.80355
     ],
     "rpm": 3750,
-    "feed": 29.5,
+    "feed": 26.5,
     "skip": false,
     "must": false,
     "group": "light",
     "plan": [
      3750,
-     29.5
+     26.5
     ],
     "choices": [
      1,
@@ -338,7 +339,7 @@
      112
     ],
     "notes": [
-     "light, quick cuts: 6.00 deep and 1.59 from the side. Its edges must be that long"
+     "light, quick cuts: 6.00 deep and 2.06 from the side. Its edges must be that long"
     ],
     "holding": 1
    },
@@ -349,14 +350,14 @@
     "n": 12,
     "z": -0.08661417322834648,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 2250,
+    "feed": 20.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     2250,
+     20.5
     ],
     "choices": [
      22,
@@ -427,8 +428,8 @@
     ],
     "options": [
      477,
-     140,
-     107
+     108,
+     141
     ],
     "notes": [],
     "holding": 1
@@ -706,15 +707,15 @@
     "kind": "face",
     "n": 1,
     "z": 0,
-    "tool": 214,
-    "rpm": 1000,
-    "feed": 16.5,
+    "tool": 216,
+    "rpm": 1950,
+    "feed": 47,
     "skip": false,
     "must": false,
     "group": "face",
     "plan": [
-     1000,
-     16.5
+     1950,
+     47
     ],
     "choices": [
      1,
@@ -824,9 +825,9 @@
   "tools": [
    {
     "tool": 214,
-    "out": 0.2662,
-    "deep": 0.2362,
-    "wall": 0.2362,
+    "out": 0.0694,
+    "deep": 0.0394,
+    "wall": 0.0394,
     "say": ""
    },
    {
@@ -883,6 +884,13 @@
     "out": 0.6012,
     "deep": 0.6106,
     "wall": 0.5712,
+    "say": ""
+   },
+   {
+    "tool": 216,
+    "out": 0.2662,
+    "deep": 0.2362,
+    "wall": 0.2362,
     "say": ""
    }
   ],
@@ -979,7 +987,7 @@
       4.48819,
       0.82677
      ],
-     "minutes": 22.66397554267304,
+     "minutes": 19.623415302961956,
      "changes": 9,
      "tools": [
       214,
@@ -1108,10 +1116,10 @@
       4.48819,
       0.7874
      ],
-     "minutes": 5.082417987211937,
+     "minutes": 3.2972926704948753,
      "changes": 1,
      "tools": [
-      214
+      216
      ],
      "ok": true,
      "errors": [],
@@ -1125,7 +1133,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 27.746393529884976,
+     "minutes": 22.92070797345683,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1146,7 +1154,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 22.66397554267304,
+     "minutes": 19.623415302961956,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1196,9 +1204,13 @@
   "7": [
    0.5,
    "1/2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  ],
+  "216": [
+   1.5748,
+   "40 mm face mill, 4 inserts, sim tool"
   ]
  },
- "made_text": "5d6f9a214a01d1c23458b1caa6dba49afce250b95cea9f9c044d386e3e8f26d6",
+ "made_text": "30a8fc1c82ddcb08552dabc6f77d12782373be95b4bd3a3795f7a67cb82c5062",
  "title": "Heat exchanger plate: a long channel winding to and fro, a groove for its seal, two threaded ports from below, screw holes round the edge",
  "example": true
 }

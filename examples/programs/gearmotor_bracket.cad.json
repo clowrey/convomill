@@ -146,15 +146,15 @@
     "kind": "pocket",
     "n": 1,
     "z": -1.574803149606299,
-    "tool": 120,
-    "rpm": 420,
-    "feed": 12.5,
+    "tool": 117,
+    "rpm": 2700,
+    "feed": 26.5,
     "skip": false,
     "must": false,
-    "group": "light",
+    "group": "clear",
     "plan": [
-     420,
-     12.5
+     2700,
+     26.5
     ],
     "choices": [
      1,
@@ -230,9 +230,7 @@
      117,
      15
     ],
-    "notes": [
-     "light, quick cuts: 40.00 deep and 10.16 from the side. Its edges must be that long"
-    ],
+    "notes": [],
     "holding": 1
    },
    {
@@ -241,15 +239,15 @@
     "kind": "walls",
     "n": 1,
     "z": -1.574803149606299,
-    "tool": 120,
-    "rpm": 420,
-    "feed": 10,
+    "tool": 117,
+    "rpm": 2700,
+    "feed": 57,
     "skip": false,
     "must": false,
     "group": "finish",
     "plan": [
-     1550,
-     37
+     2700,
+     57
     ],
     "choices": [
      1,
@@ -334,15 +332,15 @@
     "kind": "outline",
     "n": 1,
     "z": -1.688503937007874,
-    "tool": 120,
-    "rpm": 420,
-    "feed": 9.6,
+    "tool": 117,
+    "rpm": 2700,
+    "feed": 24.5,
     "skip": false,
     "must": false,
     "group": "clear",
     "plan": [
-     420,
-     9.6
+     2700,
+     24.5
     ],
     "choices": [
      1,
@@ -429,15 +427,15 @@
     "kind": "edge",
     "n": 1,
     "z": -1.688503937007874,
-    "tool": 120,
-    "rpm": 420,
-    "feed": 10,
+    "tool": 117,
+    "rpm": 2700,
+    "feed": 57,
     "skip": false,
     "must": false,
     "group": "finish",
     "plan": [
-     1550,
-     37
+     2700,
+     57
     ],
     "choices": [
      1,
@@ -507,11 +505,11 @@
      157
     ],
     "options": [
-     120,
-     119,
-     118,
      117,
-     15
+     15,
+     118,
+     157,
+     14
     ],
     "notes": [],
     "holding": 1
@@ -524,13 +522,13 @@
     "z": -1.6466110236220473,
     "tool": 244,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -570,14 +568,14 @@
     "n": 7,
     "z": -0.20000000000000004,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 1150,
+    "feed": 10.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     1150,
+     10.5
     ],
     "choices": [
      22,
@@ -998,13 +996,13 @@
     "z": -0.18991102362204723,
     "tool": 22,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -1500,13 +1498,13 @@
     "z": -0.07181102362204725,
     "tool": 244,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -1569,10 +1567,10 @@
     "say": ""
    },
    {
-    "tool": 120,
+    "tool": 117,
     "out": 1.6048,
     "deep": 1.7279,
-    "wall": 1.6885,
+    "wall": 1.6875,
     "say": ""
    },
    {
@@ -1708,11 +1706,11 @@
       2.20472,
       2.00787
      ],
-     "minutes": 6.098867182688128,
+     "minutes": 5.480791125919455,
      "changes": 3,
      "tools": [
       214,
-      120,
+      117,
       244
      ],
      "ok": true,
@@ -1829,7 +1827,7 @@
       2.20472,
       1.9685
      ],
-     "minutes": 3.372085059419744,
+     "minutes": 3.0638240671104056,
      "changes": 5,
      "tools": [
       22,
@@ -1951,7 +1949,7 @@
       1.9685,
       2.20472
      ],
-     "minutes": 10.439999259686164,
+     "minutes": 8.303824216205474,
      "changes": 2,
      "tools": [
       110,
@@ -1969,7 +1967,7 @@
      "done": true,
      "taken": false,
      "planned": true,
-     "minutes": 24.055988852236784,
+     "minutes": 21.307751605013152,
      "why": "",
      "words": "Begun from its back, turned 2 times, all of it made"
     },
@@ -1979,7 +1977,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 19.910951501794038,
+     "minutes": 16.848439409235333,
      "why": "",
      "words": "Begun from its top, turned 2 times, all of it made"
     },
@@ -1989,7 +1987,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 6.098867182688128,
+     "minutes": 5.480791125919455,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2008,9 +2006,9 @@
    3.0,
    "3 in face mill, 6 inserts, sim tool"
   ],
-  "120": [
-   2.0,
-   "2 in end mill, 4 flute, carbide, sim tool"
+  "117": [
+   1.125,
+   "1 1/8 end mill, 4 flute, carbide, sim tool"
   ],
   "244": [
    0.375,
@@ -2037,7 +2035,7 @@
    "13/64 end mill, 2 flute, carbide, sim tool"
   ]
  },
- "made_text": "320e395d86f89323d2c3104bb846a26c45fb325ae140d69febbc56d801cacaea",
+ "made_text": "9b24635e4f4aa15a558a83cbbdb941b756254b6d8090622e3a01e47d03f2684f",
  "title": "Bracket for a 37 mm gear motor, milled from a thick bar, with slots to tighten the belt",
  "example": true
 }

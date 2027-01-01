@@ -265,14 +265,14 @@
     "n": 6,
     "z": -0.10640000000000002,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 2150,
+    "feed": 19.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     2150,
+     19.5
     ],
     "choices": [
      22,
@@ -392,8 +392,8 @@
     ],
     "options": [
      25,
-     2,
-     143
+     143,
+     16
     ],
     "notes": [],
     "holding": 1
@@ -719,13 +719,13 @@
     "z": -0.06999999999999999,
     "tool": 22,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -763,15 +763,15 @@
     "kind": "face",
     "n": 1,
     "z": 0,
-    "tool": 214,
-    "rpm": 1000,
-    "feed": 16.5,
+    "tool": 212,
+    "rpm": 1550,
+    "feed": 37,
     "skip": false,
     "must": false,
     "group": "face",
     "plan": [
-     1000,
-     16.5
+     1550,
+     37
     ],
     "choices": [
      1,
@@ -869,13 +869,13 @@
     "z": -0.06999999999999999,
     "tool": 244,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -933,9 +933,9 @@
   "tools": [
    {
     "tool": 214,
-    "out": 0.38,
-    "deep": 0.35,
-    "wall": 0.35,
+    "out": 0.08,
+    "deep": 0.05,
+    "wall": 0.05,
     "say": ""
    },
    {
@@ -992,6 +992,13 @@
     "out": 0.57,
     "deep": 0.59,
     "say": "its neck must be 0.31 in long"
+   },
+   {
+    "tool": 212,
+    "out": 0.38,
+    "deep": 0.35,
+    "wall": 0.1,
+    "say": ""
    },
    {
     "tool": 244,
@@ -1091,7 +1098,7 @@
       3.8,
       1.15
      ],
-     "minutes": 25.095062185522643,
+     "minutes": 23.61470373131249,
      "changes": 10,
      "tools": [
       214,
@@ -1217,10 +1224,10 @@
       3.8,
       1.1
      ],
-     "minutes": 5.565736908382329,
+     "minutes": 3.952175216153262,
      "changes": 2,
      "tools": [
-      214,
+      212,
       244
      ],
      "ok": true,
@@ -1235,7 +1242,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 30.66079909390497,
+     "minutes": 27.56687894746575,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1245,7 +1252,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 25.095062185522643,
+     "minutes": 23.61470373131249,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1316,12 +1323,16 @@
    0.5625,
    "[TSLOT H0.234 N0.25] 1/4 T-slot cutter, sim tool"
   ],
+  "212": [
+   2.0,
+   "2 in face mill, 4 inserts, sim tool"
+  ],
   "244": [
    0.375,
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ]
  },
- "made_text": "86aed4bf08e96aefbfbd028c19b288cc56f754e204e4a43e28098237496d5f27",
+ "made_text": "bc018876aed68312346dd3bed3ec71eecd91de8b30aafba85e34a69f612fd184",
  "title": "T-slot fixture plate: two slots for 1/4 T-nuts, sunk screws at the corners, two pins, edges broken",
  "example": true
 }

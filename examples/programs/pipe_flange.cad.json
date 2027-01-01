@@ -146,15 +146,15 @@
     "kind": "pocket",
     "n": 1,
     "z": -0.19000000000000017,
-    "tool": 11,
-    "rpm": 2250,
-    "feed": 27.5,
+    "tool": 154,
+    "rpm": 1900,
+    "feed": 16,
     "skip": false,
     "must": false,
     "group": "light",
     "plan": [
-     2250,
-     27.5
+     1900,
+     16
     ],
     "choices": [
      1,
@@ -231,7 +231,7 @@
      15
     ],
     "notes": [
-     "light, quick cuts: 0.190 deep and 0.090 from the side. Its edges must be that long"
+     "light, quick cuts: 0.190 deep and 0.248 from the side. Its edges must be that long"
     ],
     "holding": 1
    },
@@ -241,15 +241,15 @@
     "kind": "walls",
     "n": 1,
     "z": -0.19000000000000017,
-    "tool": 11,
-    "rpm": 1800,
-    "feed": 14.5,
+    "tool": 154,
+    "rpm": 1900,
+    "feed": 15,
     "skip": false,
     "must": false,
     "group": "finish",
     "plan": [
-     1800,
-     14.5
+     1900,
+     15
     ],
     "choices": [
      1,
@@ -332,17 +332,17 @@
     "key": "spot",
     "title": "SPOT",
     "kind": "spot",
-    "n": 5,
+    "n": 4,
     "z": -0.39000000000000024,
     "tool": 22,
-    "rpm": 370,
-    "feed": 2.2,
+    "rpm": 460,
+    "feed": 2.8,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     370,
-     2.2
+     460,
+     2.8
     ],
     "choices": [
      22,
@@ -362,10 +362,10 @@
     ],
     "options": [
      22,
+     222,
+     223,
      224,
-     227,
-     233,
-     234
+     225
     ],
     "notes": [],
     "holding": 1
@@ -428,33 +428,8 @@
     ],
     "options": [
      339,
-     114,
-     148
-    ],
-    "notes": [],
-    "holding": 1
-   },
-   {
-    "key": "pilot 0.9688 1.950",
-    "title": "PILOT DRILL 0.969 FOR 1.950",
-    "kind": "drill",
-    "n": 1,
-    "z": -1.1910418623414747,
-    "tool": 354,
-    "rpm": 320,
-    "feed": 3.2,
-    "skip": false,
-    "must": false,
-    "group": "drill",
-    "plan": [
-     320,
-     3.2
-    ],
-    "choices": [
-     354
-    ],
-    "options": [
-     354
+     151,
+     150
     ],
     "notes": [],
     "holding": 1
@@ -465,18 +440,18 @@
     "kind": "bore",
     "n": 1,
     "z": -0.9000000000000001,
-    "tool": 11,
+    "tool": 154,
     "size": [
      1.95
     ],
-    "rpm": 1800,
-    "feed": 14.5,
+    "rpm": 1900,
+    "feed": 15,
     "skip": false,
     "must": false,
     "group": "bore",
     "plan": [
-     1800,
-     14.5
+     1900,
+     15
     ],
     "choices": [
      1,
@@ -545,7 +520,7 @@
      157
     ],
     "options": [
-     11
+     154
     ],
     "notes": [],
     "holding": 1
@@ -556,15 +531,15 @@
     "kind": "outline",
     "n": 1,
     "z": -0.8900000000000001,
-    "tool": 11,
-    "rpm": 2250,
-    "feed": 27.5,
+    "tool": 154,
+    "rpm": 2400,
+    "feed": 29.5,
     "skip": false,
     "must": false,
     "group": "light",
     "plan": [
-     2250,
-     27.5
+     2400,
+     29.5
     ],
     "choices": [
      1,
@@ -641,7 +616,7 @@
      6
     ],
     "notes": [
-     "light, quick cuts: 0.890 deep and 0.090 from the side. Its edges must be that long"
+     "light, quick cuts: 0.890 deep and 0.085 from the side. Its edges must be that long"
     ],
     "holding": 1
    },
@@ -651,15 +626,15 @@
     "kind": "edge",
     "n": 1,
     "z": -0.8900000000000001,
-    "tool": 11,
-    "rpm": 1800,
-    "feed": 14.5,
+    "tool": 154,
+    "rpm": 1900,
+    "feed": 15,
     "skip": false,
     "must": false,
     "group": "finish",
     "plan": [
-     1800,
-     14.5
+     1900,
+     15
     ],
     "choices": [
      1,
@@ -755,8 +730,6 @@
      33
     ],
     "choices": [
-     1,
-     2,
      3,
      4,
      5,
@@ -775,15 +748,6 @@
      18,
      19,
      20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
      110,
      111,
      112,
@@ -795,16 +759,6 @@
      118,
      119,
      120,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
      143,
      144,
      145,
@@ -862,8 +816,6 @@
      45
     ],
     "choices": [
-     1,
-     2,
      3,
      4,
      5,
@@ -882,15 +834,6 @@
      18,
      19,
      20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
      110,
      111,
      112,
@@ -902,16 +845,6 @@
      118,
      119,
      120,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
      143,
      144,
      145,
@@ -1045,14 +978,14 @@
     "n": 1,
     "z": -0.06000000000000005,
     "tool": 120,
-    "rpm": 550,
-    "feed": 13.5,
+    "rpm": 420,
+    "feed": 7,
     "skip": false,
     "must": false,
     "group": "light",
     "plan": [
-     550,
-     13.5
+     420,
+     7
     ],
     "choices": [
      1,
@@ -1129,7 +1062,7 @@
      15
     ],
     "notes": [
-     "light, quick cuts: 0.060 deep and 0.240 from the side. Its edges must be that long"
+     "light, quick cuts: 0.060 deep and 0.700 from the side. Its edges must be that long"
     ],
     "holding": 3
    },
@@ -1140,8 +1073,8 @@
     "n": 1,
     "z": -0.06000000000000005,
     "tool": 120,
-    "rpm": 650,
-    "feed": 10.5,
+    "rpm": 420,
+    "feed": 6.8,
     "skip": false,
     "must": false,
     "group": "finish",
@@ -1252,7 +1185,7 @@
     "say": ""
    },
    {
-    "tool": 11,
+    "tool": 154,
     "out": 0.93,
     "deep": 0.95,
     "wall": 0.9,
@@ -1270,13 +1203,6 @@
     "out": 1.1178,
     "deep": 1.1378,
     "wall": 0.8978,
-    "say": ""
-   },
-   {
-    "tool": 354,
-    "out": 1.221,
-    "deep": 1.241,
-    "wall": 1.191,
     "say": ""
    },
    {
@@ -1384,14 +1310,13 @@
       5.2,
       1.22
      ],
-     "minutes": 30.757874615876535,
-     "changes": 6,
+     "minutes": 26.879530327746785,
+     "changes": 5,
      "tools": [
       214,
-      11,
+      154,
       22,
-      339,
-      354
+      339
      ],
      "ok": true,
      "errors": [],
@@ -1434,6 +1359,7 @@
        ]
       ],
       "corners": [],
+      "holes": [],
       "r": 0.16
      },
      "needs": "two aluminum bars, each 6.5 in long, 2 in high and 2 in thick, and a spacer 1.875 in wide and no higher than 1.375 in",
@@ -1540,7 +1466,7 @@
       5.875,
       2
      ],
-     "minutes": 3.266031062429532,
+     "minutes": 3.267617714995853,
      "changes": 2,
      "tools": [
       214,
@@ -1630,7 +1556,7 @@
       5.2,
       1.17
      ],
-     "minutes": 14.757551847525894,
+     "minutes": 14.26873999206046,
      "changes": 2,
      "tools": [
       214,
@@ -1648,7 +1574,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 48.78145752583196,
+     "minutes": 44.4158880348031,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1669,7 +1595,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 30.757874615876535,
+     "minutes": 26.879530327746785,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1688,9 +1614,9 @@
    3.0,
    "3 in face mill, 6 inserts, sim tool"
   ],
-  "11": [
-   0.75,
-   "3/4 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  "154": [
+   0.70866,
+   "18 mm end mill, carbide, sim tool"
   ],
   "22": [
    0.5,
@@ -1699,10 +1625,6 @@
   "339": [
    0.625,
    "[DRILL 118] 5/8 drill, sim tool"
-  ],
-  "354": [
-   0.96875,
-   "[DRILL 118] 31/32 drill, sim tool"
   ],
   "19": [
    0.8,
@@ -1713,7 +1635,7 @@
    "2 in end mill, 4 flute, carbide, sim tool"
   ]
  },
- "made_text": "2ed75cb6c41b6cb78f98b50b0e59d3a2bd3669bbd6175973464d28e1f7818a50",
+ "made_text": "aabea3a654d19201743fb1d9597741a558bc7f3e33d90895b394ce2d70197261",
  "title": "Pipe flange: ASME class 150 or EN PN16, slip-on or blind, from 1/2 to 4 in and DN 15 to DN 100, or your own bolt circle",
  "example": true
 }

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as module from 'node:module';
 import { SHAPES, usualShape, holderOf, ringsOf, canStick, cleanHolders, rowsFrom, rowsText, NOSE_USUAL } from '../../../planner/tools/holder.js';
+import { thinWords, tooShort } from '../../../planner/tools/part_holder.js';
 import { setTools, checkHolders, hitWords } from '../../../planner/check/holder_check.js';
 import { ringMesh } from '../../../simulator/holder_view.js';
 import { reachOf, stickOut, splitLong, withLong } from '../../../planner/tools/part_reach.js';
@@ -230,4 +231,12 @@ test('in the form of a tool, and the spindle\'s nose', async () => {
   l.value = '2 1/2';
   await n.onsubmit({ preventDefault() {} });
   assert.deepEqual(p.saved.at(-1), { action: 'holder', nose: { d: 4, long: 2.5 } });
+});
+
+test('what is said of a tool that is too short or too thin for how far down it goes', () => {
+  // a usual length is no fact, but one that is half as long again as is usual is hardly to be had
+  assert.deepEqual([{ sure: false, need: 1.2, most: 1 }, { sure: false, need: 1.65, most: 1 }, { sure: true, need: 1.05, most: 1 }, { sure: false, long: true, need: 1.65, most: 1 }].map(tooShort), [false, true, true, false]);
+  const cut = (use = 'mill') => ({ use, tool: { tool: 4, diameter: 0.125 } }), len = (v) => `${v} in`;
+  assert.match(thinWords(cut(), [{ tool: 4, wall: 1.7 }], len), /^T4 has to reach 13 times its diameter down beside a wall, 1\.7 in: /);
+  assert.deepEqual([thinWords(cut(), [{ tool: 4, wall: 1.5 }], len), thinWords(cut('drill'), [{ tool: 4, wall: 1.7 }], len)], ['', '']);
 });

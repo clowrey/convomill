@@ -101,8 +101,11 @@ test('what is cut is what is drawn: from outside, from an entry hole, across, at
   assert.match(make('t14').program, /T71: ITS NECK MUST BE 0\.306 LONG OR MORE/);
   // in full metal it goes slower, and the conversational program goes the same way
   const g = make('t14').program, d = make('t14', { out: 'dp' });
-  assert.match(g, /G1 X4\.4 Y2\.2 F4\.5\n/);
-  assert.ok(d.ok && /\(1\)X4\.4Y2\.2F4\.5\$/.test(d.program));
+  // (to X4.4, all of it slowly until its middle is well out of the block, which ends at X4. The short rest is air, and goes faster where the program may still get a line longer: part_quicken.js)
+  const slowTo = /G0 Z-0\.534\nG1 X(4\.\d+) Y2\.2 F4\.5\n(?:G1 X4\.4 Y2\.2 F\d+\n)?G1 X4\.4 Y2\.2038 F7\.5\n/.exec(g);
+  assert.ok(slowTo && +slowTo[1] > 4.2, g);
+  const slowDp = /\(1\)X(4\.\d+)Y2\.2F4\.5\$\s*(?:N\d+)?\s*(?:\(1\)X4\.4Y2\.2F\d+\.?\$\s*(?:N\d+)?\s*)?\(1\)X4\.4Y2\.2038F7\.5\$/.exec(d.program);
+  assert.ok(d.ok && slowDp && +slowDp[1] > 4.2, d.program);
 });
 
 test('the tool: what fits, what is chosen, and what is asked for when none does', () => {

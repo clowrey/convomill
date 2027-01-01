@@ -140,62 +140,24 @@
     ]
    },
    {
-    "key": "spot",
-    "title": "SPOT",
-    "kind": "spot",
-    "n": 1,
-    "z": -0.10280000000000002,
-    "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
-    "skip": false,
-    "must": true,
-    "group": "spot",
-    "plan": [
-     900,
-     8.1
-    ],
-    "choices": [
-     22,
-     221,
-     222,
-     223,
-     224,
-     225,
-     226,
-     227,
-     229,
-     230,
-     231,
-     232,
-     233,
-     234
-    ],
-    "options": [
-     22,
-     221,
-     222,
-     223,
-     224
-    ],
-    "notes": []
-   },
-   {
     "key": "drill 0.257",
-    "title": "DRILL 0.257",
-    "kind": "drill",
+    "title": "BORE 0.257",
+    "kind": "bore",
     "n": 1,
-    "z": -0.4822105895450416,
-    "tool": 23,
-    "rpm": 2950,
-    "feed": 13.5,
+    "z": -0.405,
+    "tool": 2,
+    "size": [
+     0.257
+    ],
+    "rpm": 3750,
+    "feed": 14,
     "skip": false,
     "must": false,
-    "group": "drill",
+    "group": "bore",
     "plain": true,
     "plan": [
-     2950,
-     13.5
+     3750,
+     14
     ],
     "choices": [
      23,
@@ -204,6 +166,8 @@
      2,
      3,
      16,
+     101,
+     102,
      103,
      104,
      105,
@@ -214,6 +178,9 @@
      110,
      111,
      112,
+     133,
+     134,
+     135,
      136,
      137,
      138,
@@ -226,9 +193,8 @@
      145
     ],
     "options": [
-     23,
-     107,
-     108
+     2,
+     23
     ],
     "notes": []
    },
@@ -240,13 +206,13 @@
     "z": -0.06,
     "tool": 245,
     "rpm": 3750,
-    "feed": 7.2,
+    "feed": 14.5,
     "skip": false,
     "must": false,
     "group": "chamfer",
     "plan": [
      3750,
-     7.2
+     14.5
     ],
     "choices": [
      22,
@@ -283,13 +249,13 @@
     "z": -0.1,
     "tool": 245,
     "rpm": 3750,
-    "feed": 7.2,
+    "feed": 14.5,
     "skip": false,
     "must": false,
     "group": "carve",
     "plan": [
      3750,
-     7.2
+     14.5
     ],
     "choices": [
      22,
@@ -436,17 +402,10 @@
     "say": ""
    },
    {
-    "tool": 22,
-    "out": 0.1328,
-    "deep": 0.1328,
-    "wall": 0,
-    "say": ""
-   },
-   {
-    "tool": 23,
-    "out": 0.5122,
-    "deep": 0.5122,
-    "wall": 0.4822,
+    "tool": 2,
+    "out": 0.435,
+    "deep": 0.435,
+    "wall": 0.405,
     "say": ""
    },
    {
@@ -470,13 +429,9 @@
    1.25,
    "1 1/4 end mill, 4 flute, carbide, sim tool"
   ],
-  "22": [
-   0.5,
-   "[CHAMFER 90] 1/2 90-deg spot drill, sim tool, length 0"
-  ],
-  "23": [
-   0.257,
-   "[DRILL 118] F drill (5/16-18 tap drill), sim tool, length 0"
+  "2": [
+   0.1875,
+   "3/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ],
   "245": [
    0.5,
@@ -487,7 +442,7 @@
    "1/2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ]
  },
- "made_text": "8db1e9e63cee97019d955252a82c51d26e7d67c7e60167134355f59300cdc607",
+ "made_text": "3544c2e9e1b5d9560c255ac67e9eaf4f490c8ad435d21510875605dd3ed16cc6",
  "title": "Compass rose: eight points and a ring, carved into a round plate with a V tool, with a hole in the middle",
  "example": true
 }

@@ -146,15 +146,15 @@
     "kind": "pocket",
     "n": 1,
     "z": -0.5,
-    "tool": 118,
-    "rpm": 2450,
-    "feed": 57,
+    "tool": 117,
+    "rpm": 2700,
+    "feed": 41.5,
     "skip": false,
     "must": false,
     "group": "light",
     "plan": [
-     2450,
-     57
+     2700,
+     41.5
     ],
     "choices": [
      1,
@@ -231,7 +231,7 @@
      15
     ],
     "notes": [
-     "light, quick cuts: 0.500 deep and 0.250 from the side. Its edges must be that long"
+     "light, quick cuts: 0.500 deep and 0.450 from the side. Its edges must be that long"
     ],
     "holding": 1
    },
@@ -241,14 +241,14 @@
     "kind": "walls",
     "n": 1,
     "z": -0.5,
-    "tool": 118,
-    "rpm": 2450,
+    "tool": 117,
+    "rpm": 2700,
     "feed": 57,
     "skip": false,
     "must": false,
     "group": "finish",
     "plan": [
-     2450,
+     2700,
      57
     ],
     "choices": [
@@ -335,14 +335,14 @@
     "n": 1,
     "z": -0.20000000000000004,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 1150,
+    "feed": 10.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     1150,
+     10.5
     ],
     "choices": [
      22,
@@ -500,15 +500,15 @@
     "kind": "outline",
     "n": 1,
     "z": -0.895,
-    "tool": 118,
-    "rpm": 2450,
-    "feed": 19,
+    "tool": 117,
+    "rpm": 2700,
+    "feed": 23,
     "skip": false,
     "must": false,
     "group": "clear",
     "plan": [
-     2450,
-     19
+     2700,
+     23
     ],
     "choices": [
      1,
@@ -593,14 +593,14 @@
     "kind": "edge",
     "n": 1,
     "z": -0.895,
-    "tool": 118,
-    "rpm": 2450,
+    "tool": 117,
+    "rpm": 2700,
     "feed": 57,
     "skip": false,
     "must": false,
     "group": "finish",
     "plan": [
-     2450,
+     2700,
      57
     ],
     "choices": [
@@ -671,11 +671,11 @@
      157
     ],
     "options": [
-     118,
      117,
      15,
-     119,
-     157
+     118,
+     157,
+     14
     ],
     "notes": [],
     "holding": 1
@@ -697,8 +697,6 @@
      33
     ],
     "choices": [
-     1,
-     2,
      3,
      4,
      5,
@@ -717,15 +715,6 @@
      18,
      19,
      20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
      110,
      111,
      112,
@@ -737,16 +726,6 @@
      118,
      119,
      120,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
      143,
      144,
      145,
@@ -790,22 +769,20 @@
     "kind": "bore",
     "n": 1,
     "z": -0.875,
-    "tool": 119,
+    "tool": 120,
     "size": [
      2.0024
     ],
-    "rpm": 2050,
-    "feed": 10.5,
+    "rpm": 420,
+    "feed": 10,
     "skip": false,
     "must": false,
     "group": "bore",
     "plan": [
-     2050,
-     10.5
+     420,
+     10
     ],
     "choices": [
-     1,
-     2,
      3,
      4,
      5,
@@ -824,15 +801,6 @@
      18,
      19,
      20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
      110,
      111,
      112,
@@ -844,16 +812,6 @@
      118,
      119,
      120,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
      143,
      144,
      145,
@@ -877,7 +835,9 @@
      15,
      157
     ],
-    "notes": [],
+    "notes": [
+     "plunged: the end mill must cut to its centre"
+    ],
     "holding": 2
    },
    {
@@ -886,15 +846,15 @@
     "kind": "face",
     "n": 1,
     "z": 0,
-    "tool": 214,
-    "rpm": 1000,
-    "feed": 15.5,
+    "tool": 216,
+    "rpm": 1950,
+    "feed": 47,
     "skip": false,
     "must": false,
     "group": "face",
     "plan": [
-     1000,
-     15.5
+     1950,
+     47
     ],
     "choices": [
      1,
@@ -1004,13 +964,13 @@
   "tools": [
    {
     "tool": 214,
-    "out": 0.33,
-    "deep": 0.3,
-    "wall": 0.3,
+    "out": 0.08,
+    "deep": 0.05,
+    "wall": 0.05,
     "say": ""
    },
    {
-    "tool": 118,
+    "tool": 117,
     "out": 0.58,
     "deep": 0.945,
     "wall": 0.895,
@@ -1038,10 +998,17 @@
     "say": ""
    },
    {
-    "tool": 119,
+    "tool": 120,
     "out": 0.4675,
     "deep": 0.4875,
     "wall": 0.4375,
+    "say": ""
+   },
+   {
+    "tool": 216,
+    "out": 0.33,
+    "deep": 0.3,
+    "wall": 0.1,
     "say": ""
    }
   ],
@@ -1135,11 +1102,11 @@
       4.3,
       1.225
      ],
-     "minutes": 6.46945420827115,
+     "minutes": 5.649125626892017,
      "changes": 6,
      "tools": [
       214,
-      118,
+      117,
       22,
       25,
       355
@@ -1185,6 +1152,7 @@
        ]
       ],
       "corners": [],
+      "holes": [],
       "r": 0.16
      },
      "needs": "two aluminum bars, each 3.5 in long, 2 in high and 1.25 in thick, and a spacer 0.375 in wide and no higher than 1.25 in",
@@ -1291,11 +1259,11 @@
       2.875,
       2
      ],
-     "minutes": 5.919373717004006,
+     "minutes": 0.516723764153859,
      "changes": 2,
      "tools": [
       214,
-      119
+      120
      ],
      "ok": true,
      "errors": [],
@@ -1381,10 +1349,10 @@
       4.3,
       1.175
      ],
-     "minutes": 3.12714896832849,
+     "minutes": 2.1449366700240398,
      "changes": 1,
      "tools": [
-      214
+      216
      ],
      "ok": true,
      "errors": [],
@@ -1398,7 +1366,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 15.515976893603645,
+     "minutes": 8.310786061069916,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1419,7 +1387,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 6.46945420827115,
+     "minutes": 5.649125626892017,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1438,9 +1406,9 @@
    3.0,
    "3 in face mill, 6 inserts, sim tool"
   ],
-  "118": [
-   1.25,
-   "1 1/4 end mill, 4 flute, carbide, sim tool"
+  "117": [
+   1.125,
+   "1 1/8 end mill, 4 flute, carbide, sim tool"
   ],
   "22": [
    0.5,
@@ -1454,12 +1422,16 @@
    1.0,
    "[DRILL 118] 1 in drill, sim tool"
   ],
-  "119": [
-   1.5,
-   "1 1/2 end mill, 4 flute, carbide, sim tool"
+  "120": [
+   2.0,
+   "2 in end mill, 4 flute, carbide, sim tool"
+  ],
+  "216": [
+   1.5748,
+   "40 mm face mill, 4 inserts, sim tool"
   ]
  },
- "made_text": "7e06f139e53dfe9fe8c874663d2d31eadc33c1364f127f4a8c2904d1187aac6f",
+ "made_text": "bc1f8769be5b3e468cc42a6adde16a535e0b44ea4df2379c83d8cbf51639f908",
  "title": "Round flange with a raised hub, a bore through it and a ring of screw holes",
  "example": true
 }

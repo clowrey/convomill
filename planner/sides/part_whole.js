@@ -24,7 +24,7 @@ import { Planned } from './planned_once.js';
 import { boundsIn, freshPart, setupFrame, otherFace } from '../part_geom.js';
 import { stockFor, stockIn, turnBetween } from '../part_program.js';
 import { withoutGrooves } from '../grooves/part_bore_groove.js';
-import { sidesNeeded, sideOf, standWords, afterFirst, neverWords, asDrawn } from './part_sides.js';
+import { sidesNeeded, sideOf, standWords, afterFirst, neverWords, hiddenWords, neverWhole, plainBlock, asDrawn } from './part_sides.js';
 import { cleanCopies, outOfPlate, tooLong, placesOf } from '../several-parts/part_copies.js';
 import { SIDES } from '../read-files/step_design.js';
 import { leftOfWhole, checked, ROUNDER } from './part_left.js';
@@ -47,6 +47,7 @@ export { leftOfWhole, checked };
 
 const NOTHING = 'There is nothing to cut from this side', RIM = 0.5625;          // RIM: so much bigger all round a block has to be that a 3/8 cutter leaves a rim of it (outline() in part_cam.js)
 const HELD = 0.06;                 // a part with nothing to spare under it is held by no less than this from each side: of a plate of 5 mm the two ways round it still meet
+const JAWS = 45;                   // minutes: what soft jaws may take to cut
 const TURN = 10;                   // minutes: what one holding more may cost, for turning the part and all that can go wrong with it
 /** a cut's key in the whole program: that of the first holding stays as it is, so that choices made for a program of one side go on */
 export const keyIn = (first, face, key) => (face === first ? key : `${face} ${key}`);
@@ -165,9 +166,16 @@ function planWay(part, way, o, say) {
     for (const relief of [1, 1.6]) {
       if (relief > 1) { const p = planJaws(all, setup, piece, { ...how.wish, relief }); if (!p.shape) return no(p.why); shape = p.shape; }
       [held, says, box] = [barsHeld(shape, vise), jawsWords(shape, len), barsBox(shape)];
-      cut = o.shelf.jaws(jawsPart(shape, part.units), { ...o, block: box, material: 'aluminum', setup: SETUP, clamps: null, was: null, piece: null, copies: more.copies || null, tools: toolsNow(), ...(free ? { free } : {}), over: overOf(first.face, jawsFace(setup.face), o.over), heights: true, clock: true, paths: true, last: lastOf(holdings), partial: false }, ['shelf', 'alone', 'low', 'show', 'plain']);          // (plain: that is about curved faces, and they have none)
+      // (they are only to hold it: cutters that get into the round holes behind its corners are thin enough, and hours go into thinner ones. Those come when it is not to be done without)
+      const tools = toolsNow(), stout = tools.filter((t) => t.diameter >= 1.2 * shape.r || !/end mill|\[BALL\]|\[BULL/i.test(t.comment || '')), open = () => cut.ok && cornersOpen(shape, cut.paths);
+      for (const some of stout.length < tools.length ? [stout, tools] : [tools]) {
+        cut = o.shelf.jaws(jawsPart(shape, part.units), { ...o, block: box, material: 'aluminum', setup: SETUP, clamps: null, was: null, piece: null, copies: more.copies || null, tools: some, ...(free ? { free } : {}), over: overOf(first.face, jawsFace(setup.face), o.over), heights: true, clock: true, paths: true, last: lastOf(holdings), partial: false }, ['shelf', 'alone', 'low', 'show', 'plain']);          // (plain: that is about curved faces, and they have none)
+        if (open()) break;
+      }
       if (!cut.ok) return no(`they can't be cut here: ${cut.errors[0]}`);
-      if (cornersOpen(shape, cut.paths)) break;
+      // (hours with a thin cutter in their corners: these jaws are only to hold it once. Drilled out wider there it goes sooner, or somebody makes them in another way)
+      if (cut.clock && cut.clock.minutes > JAWS) { if (relief > 1) return no(`they would take ${Math.round(cut.clock.minutes)} minutes to cut`); continue; }
+      if (open()) break;
       if (relief > 1) return no('no cutter here gets into the corners');
     }
     delete how.wish;
@@ -389,14 +397,22 @@ function boltedWay(part, own, block, way) {
     other: { min: [block.min[0], block.min[1], bounds.max[2] - (plate || high)], max: [block.max[0], block.max[1], bounds.max[2]] } };
 }
 
+/** the part's own way out of a block with as much to spare underneath as a vise needs to hold it, rounded up to a height that is easily sawn */
+function higherWay(way, bounds, block, mm) {
+  const high = bounds.max[2] - bounds.min[2], step = mm ? 1 / 25.4 : 1 / 16, higher = Math.ceil((high + 0.31) / step - 1e-6) * step - high;
+  return { ...way, higher, block: { min: [block.min[0], block.min[1], bounds.min[2] - higher], max: [...block.max] } };
+}
+
 // ------------------------------------------------------------------ all of it
 const axisOf = (rows) => ['X', 'Y', 'Z'][[0, 1, 2].find((i) => Math.abs(rows[i][i] - 1) < 1e-6) ?? 2];
 /** the share of its time that stays when better tools are searched for, at the least (a third did in some eighty parts) */
 const SURE = 0.3;
+/** makeWhole()'s answer when there is no program, and why */
+const noProgram = (own, o, errors) => ({ ok: false, program: '', kind: o.out === 'dp' ? 'dp' : 'ngc', setup: own ? own.name : '', errors, warnings: [], tools: [], cuts: [], holdings: [], cutBy: [], ways: [], list: { cuts: [], holes: [] }, check: { done: false, words: errors[0], left: [] } });
 /** The plan of the whole part: see the top of this file. planned: Planned, with what is known already */
 export function makeWhole(part, { planned, ...o } = {}, say = () => {}) {
   part = freshPart(withoutGrooves(part));
-  const own = part.setups[0], mm = part.units === 'mm', kind = o.out === 'dp' ? 'dp' : 'ngc', none = (errors) => ({ ok: false, program: '', kind, setup: own ? own.name : '', errors, warnings: [], tools: [], cuts: [], holdings: [], cutBy: [], ways: [], list: { cuts: [], holes: [] }, check: { done: false, words: errors[0], left: [] } });
+  const own = part.setups[0], mm = part.units === 'mm', kind = o.out === 'dp' ? 'dp' : 'ngc', none = (errors) => noProgram(own, o, errors);
   if (part.nest) return { ...makeProgram(part, o, say), holdings: [], cutBy: [], ways: [], check: null };          // (a plate with different parts in it is cut from one side)
   const bounds = boundsIn(part, own), block = stockFor(bounds, o.block || null);
   if (o.block && block.own) return none(['The part does not fit in the block']);
@@ -463,6 +479,24 @@ export function makeWhole(part, { planned, ...o } = {}, say = () => {}) {
   }
   // (flat, and its other side is in nobody's reach as it is held: then on a plate of its own)
   if (boltable && !o.begin && (!best.check.done || !good(best) || best.holdings.some((h) => (h.how.kind === 'soft' && !h.how.cut) || h.how.kind === 'loose'))) { const mine = onPlate(); if (mine && worth(mine) < worth(best)) best = mine; }
+  // (no metal to spare under it, and something slopes down to where the jaws hold it, as the foot of a dome does: neither side gets to that. Out of a block that is a little higher, held by what is to spare, all of it is cut from above,
+  // and the other side faces that off. It is looked at without the long search first: most parts that are not finished are that for another reason)
+  const higher = !best.check.done && good(best) && (!o.begin || o.begin === 'own') && !(o.clamps || plate || o.copies || o.bolt || leave.length || Object.keys(o.held || {}).length) && bounds.min[2] - block.min[2] < 0.002 && best.first === own && best.holdings[0].how.kind === 'vise' && best.check.left.some((q) => q.at && q.at[2] < bounds.min[2] + best.holdings[0].how.grip + 0.1) && higherWay(ways.find((w) => w.id === 'own'), bounds, block, mm);
+  if (higher) {
+    const plan = (way, more) => {
+      const p = planWay(part, way, { ...o, without: leave, shelf, ...more }, (share, words) => say(0.95, `Out of a higher block: ${words}`));
+      p.check = good(p) ? checked(leftOfWhole(p.all, p.first, p.block, p.maps), p, p.all, own, mm, leave) : checked({ places: [], cell: 0 }, p, p.all, own, mm, leave);
+      p.way = way;
+      return p;
+    };
+    // (whether it needs that block is the part's business, not that of a cut that is left out by hand, or gets another cutter)
+    const hand = byHand(o.over), bare = { over: {}, few: false };
+    if (!hand || !plan(ways.find((w) => w.id === 'own'), bare).check.done) {
+      let p = plan(higher, { ...bare, block: higher.block });
+      if (p.check.done && (hand || o.few !== false)) p = plan(higher, { block: higher.block });
+      if (good(p) && (hand ? p.holdings.length > 1 : p.check.done && worth(p) < worth(best))) { best = p; tried.set('own', p); }
+    }
+  }
   // (a side that can't be cut with the tools here cuts nothing: when what can be made is enough, the others do without it)
   const { first, maps, all } = best, vise = cleanVise(o.vise), holdings = [...best.holdings.filter((h) => h.made.ok), ...best.holdings.filter((h) => !h.made.ok)], some = o.partial && !!holdings.length && holdings[0].made.ok;
   if (!holdings.length) return none([NOTHING]);
@@ -536,6 +570,7 @@ export function makeWhole(part, { planned, ...o } = {}, say = () => {}) {
   const sharp = part.broken > 0 && out.list.cuts.some((c) => c.kind === 'broken' && !c.skip) ? sharpWords(neverOnTop(part, out.holdings.filter((r) => r.ok && !r.fixture).map((r) => r.face))) : '';
   if (sharp) out.warnings.push(sharp);
   if (best.way && best.way.plate) out.warnings.unshift(`It is cut out of plate ${sizeWords(best.way.plate, mm)} thick, not out of the higher block: take that. Its underside stays as it comes`);
+  else if (best.way && best.way.higher) out.warnings.unshift(`It is cut out of a block ${sizeWords(bounds.max[2] - bounds.min[2] + best.way.higher, mm)} high, ${sizeWords(best.way.higher, mm)} more than the part: take that. The vise holds it by what is to spare, and the other side takes that off`);
   else if (best.way && best.way.id === 'bolted') out.warnings.unshift('The underside of its plate stays as it comes');
   out.cutBy = maps.map(({ setup, ends, under: _u, ...m }) => ({ ...m, face: setup.face, origin: setup.origin, holding: (out.holdings.find((r) => r.face === setup.face && !r.fixture) || { n: 0 }).n }));
   out.raw = { min: [...block.min], max: [...block.max] };                                     // (as the part's own first side has it, whichever side is begun from)
@@ -572,7 +607,17 @@ export function makeWhole(part, { planned, ...o } = {}, say = () => {}) {
  *  that one is held in the vise twice, when the vise holds it both ways: what the jaws have in the first holding is cut away in the second. So is one whose sharp edges are all to be broken (part.broken):
  *  those of its underside are never on top otherwise. Where the vise can't hold it both ways it is said that they stay (o.edges: makeWhole() turns it for them, too).
  *  Whether it is held twice is the part's business: a cut that is left out by hand, or gets another cutter, is only that cut (o.over) */
-export const makeNeeded = (part, o = {}, say = () => {}) => needed(part, o, say).made;
+export function makeNeeded(part, o = {}, say = () => {}) {
+  // (no work for a mill: that is known at once, and nobody waits minutes for a program that makes half of it. Who wants that half gets it, without a long search for better tools)
+  const hidden = part.nest ? '' : hiddenWords(part);
+  if (!hidden) {
+    const { made } = needed(part, !part.nest && neverWhole(part) ? { ...o, few: false } : o, say);
+    return !made.ok && !o.partial && made.errors[0] === NOTHING && plainBlock(part) ? { ...made, errors: ['There is nothing to cut: the part is a plain block, as big as the one it is made of. Out of a bigger block it is cut to size'] } : made;
+  }
+  if (!o.partial) return noProgram(part.setups[0], o, [hidden]);
+  const { made } = needed(part, { ...o, few: false }, say);
+  return made.ok ? { ...made, warnings: [hidden, ...made.warnings.filter((w) => w !== made.never)] } : made;
+}
 /** -> {made, twice: it is held twice, although it could be made from its top alone} */
 function needed(part, o, say) {
   const chosen = (o.begin && o.begin !== 'own') || (o.without || []).length || Object.keys(o.held || {}).length;

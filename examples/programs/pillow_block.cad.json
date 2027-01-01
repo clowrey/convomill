@@ -148,13 +148,13 @@
     "z": -0.7500001000000004,
     "tool": 154,
     "rpm": 3750,
-    "feed": 56.5,
+    "feed": 45,
     "skip": false,
     "must": false,
-    "group": "light",
+    "group": "clear",
     "plan": [
      3750,
-     56.5
+     45
     ],
     "choices": [
      1,
@@ -230,9 +230,7 @@
      15,
      157
     ],
-    "notes": [
-     "light, quick cuts: 0.750 deep and 0.142 from the side. Its edges must be that long"
-    ],
+    "notes": [],
     "holding": 1
    },
    {
@@ -243,13 +241,13 @@
     "z": -0.7500001000000004,
     "tool": 154,
     "rpm": 3750,
-    "feed": 56.5,
+    "feed": 45,
     "skip": false,
     "must": false,
-    "group": "light",
+    "group": "clear",
     "plan": [
      3750,
-     56.5
+     45
     ],
     "choices": [
      1,
@@ -325,9 +323,7 @@
      15,
      157
     ],
-    "notes": [
-     "light, quick cuts: 0.750 deep and 0.142 from the side. Its edges must be that long"
-    ],
+    "notes": [],
     "holding": 1
    },
    {
@@ -811,14 +807,14 @@
     "n": 5,
     "z": -0.10280000000000002,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 2250,
+    "feed": 20.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     2250,
+     20.5
     ],
     "choices": [
      22,
@@ -1147,13 +1143,13 @@
     "z": -0.5627571940422058,
     "tool": 154,
     "rpm": 3750,
-    "feed": 56.5,
+    "feed": 45,
     "skip": false,
     "must": false,
-    "group": "light",
+    "group": "clear",
     "plan": [
      3750,
-     56.5
+     45
     ],
     "choices": [
      1,
@@ -1216,9 +1212,7 @@
      9,
      18
     ],
-    "notes": [
-     "light, quick cuts: 0.563 deep and 0.142 from the side. Its edges must be that long"
-    ],
+    "notes": [],
     "holding": 1
    },
    {
@@ -1281,13 +1275,13 @@
     "z": -0.825,
     "tool": 244,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -1573,13 +1567,13 @@
     "z": -0.075,
     "tool": 244,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -1616,14 +1610,14 @@
     "n": 1,
     "z": -0.0750001000000012,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 2250,
+    "feed": 20.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     2250,
+     20.5
     ],
     "choices": [
      22,
@@ -1787,13 +1781,13 @@
     "z": -0.075,
     "tool": 244,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -2025,7 +2019,7 @@
       2.25,
       1.6
      ],
-     "minutes": 14.345938318646246,
+     "minutes": 13.122309496899078,
      "changes": 10,
      "tools": [
       214,
@@ -2151,7 +2145,7 @@
       2.25,
       1.55
      ],
-     "minutes": 4.104749037049658,
+     "minutes": 3.891998026216838,
      "changes": 3,
      "tools": [
       214,
@@ -2271,7 +2265,7 @@
       1.25,
       2
      ],
-     "minutes": 3.9740362763571375,
+     "minutes": 2.2459954080403057,
      "changes": 5,
      "tools": [
       22,
@@ -2294,7 +2288,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 22.42472363205304,
+     "minutes": 19.26030293115622,
      "why": "",
      "words": "Begun from its top, turned 2 times, all of it made"
     },
@@ -2304,7 +2298,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 14.345938318646246,
+     "minutes": 13.122309496899078,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2364,7 +2358,7 @@
    "1/8-27 NPT tap for a Q hole, sim tool"
   ]
  },
- "made_text": "2e3887255ffecec5138a67a1714fedceebae71e0aae2b6e0daaf372396a77b2d",
+ "made_text": "fc21a8a8029fd518e0e9c4c021f83e7ba271236e9db90c04092bb1e98788c40c",
  "title": "Pillow block, the lower half: a half bore, slots in its feet, a grease port that meets the bore",
  "example": true
 }

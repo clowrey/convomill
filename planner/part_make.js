@@ -21,7 +21,7 @@ import { sidesNeeded, sideOf, sideEnd, standWords, afterFirst, neverWords, mainS
 import { roomFor } from './holding/part_free.js';
 import { stockIn, stockFor } from './part_program.js';
 import { sticksOf } from './tools/part_reach.js';
-import { otherTools, shortWords } from './tools/part_holder.js';
+import { otherTools, shortWords, thinWords, tooShort } from './tools/part_holder.js';
 import { makeNest } from './several-parts/part_nest_make.js';
 import { holeWays } from './holes/part_bored.js';
 import { noted } from './part_noted.js';
@@ -29,8 +29,9 @@ import { leftOfWhole, checked } from './sides/part_left.js';
 import { tightOf, toolsWanted, splitCuts } from './tight-sizes/part_tight.js';
 import { easeCuts } from './speeds-and-feeds/part_load.js';
 import { quickenCuts } from './speeds-and-feeds/part_quicken.js';
+import { shortWays, lowWays } from './speeds-and-feeds/part_travel.js';
 import { slowInTime } from './speeds-and-feeds/slow_in_time.js';
-import { MATERIALS, forced } from './part_cam.js';
+import { MATERIALS, forced, finerCuts } from './part_cam.js';
 
 /** a try with fewer tools that takes too much working out */
 class TooMuch extends Error {}
@@ -233,9 +234,13 @@ function makeOne(part, o, say) {
     const r = splitCuts(plan, tight, { over: o.over, measure: !!o.measure, sized: o.sized || null, mm: part.units === 'mm', copies: !!plan.copies, halves: !!plan.second, why: unheld });
     out.sizes = r.sizes; out.warnings.push(...r.warnings); plan.errors.push(...r.errors); Object.assign(out, r.ends ? { stop: true } : r.stop && !o.sized ? { mayStop: true } : {});
   }
+  finerCuts(plan);
   // the last look at what each cutter has to take (part_load.js). Where it is not known what earlier programs left, nothing is said of it
   if (holdable) {
     easeCuts(plan, how);
+    // (less way through the air: part_travel.js)
+    shortWays(plan, how);
+    lowWays(plan, how);
     // (and faster where there is nothing to cut, or next to nothing: part_quicken.js)
     if (o.steady !== true) quickenCuts(plan, { ...how, slices: o.steady !== 'slices' });
   }
@@ -263,7 +268,9 @@ function makeOne(part, o, say) {
   const rests = plan.errors.length || left.some((q) => !q.small) ? [] : (plan.rests || []).sort((a, b) => b.by - a.by), mm1 = part.units === 'mm', len1 = (v) => (v * (mm1 ? 25.4 : 1)).toFixed(mm1 ? 2 : 3);
   if (rests.length) { const [q] = rests; out.warnings.push(`${len1(q.by)} stays uncut at X${len1(q.x)} Y${len1(q.y)}, ${len1(q.w)} × ${len1(q.h)} wide${rests.length > 1 ? ` and at ${rests.length - 1} more place${rests.length > 2 ? 's' : ''}` : ''}: T${q.tool} can go no lower there`); }
   for (const c of cuts) if (c.beside) out.warnings.push(c.beside);
-  for (const t of out.list.tools || []) if (t.short && t.short.sure) out.warnings.push(shortWords(t, (v) => (part.units === 'mm' ? `${+(v * 25.4).toFixed(1)} mm` : `${+v.toFixed(2)} in`)));
+  const far1 = (v) => (part.units === 'mm' ? `${+(v * 25.4).toFixed(1)} mm` : `${+v.toFixed(2)} in`), thin = new Map(cuts.filter((c) => c.tool).map((c) => [c.tool.tool, thinWords(c, out.list.tools || [], far1)]).filter(([n, says]) => says && !out.warnings.some((w) => w.includes(`T${n} has to reach`))));
+  out.warnings.push(...thin.values());
+  for (const t of out.list.tools || []) if (t.short && !thin.has(t.tool) && tooShort(t.short)) out.warnings.push(shortWords(t, far1));
   for (const c of cuts) if (c.lacks) (o.partial || o.leave ? out.warnings : out.errors).push(`${ofPocket(c.title).replace(/^WALLS OF |^FINISH THE /, '')}: ${c.lacks}`);
   if (plan.lowered) out.lowered = true;
   if (o.heights && plan.now) { out.heights = heightsOf(plan); out.uncut = left.filter((q) => !q.small && !q.clamp).flatMap((q) => q.places || []).concat(rests.map((q) => ({ ...q, much: q.by })));

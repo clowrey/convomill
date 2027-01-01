@@ -43,14 +43,14 @@
     "n": 2,
     "z": -0.10640000000000002,
     "tool": 22,
-    "rpm": 410,
-    "feed": 2.5,
+    "rpm": 950,
+    "feed": 5.7,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     410,
-     2.5
+     950,
+     5.7
     ],
     "choices": [
      22,
@@ -131,8 +131,8 @@
     ],
     "options": [
      25,
-     141,
-     108
+     16,
+     143
     ],
     "notes": [],
     "holding": 1
@@ -145,13 +145,13 @@
     "z": -0.07181102362204725,
     "tool": 244,
     "rpm": 3750,
-    "feed": 15,
+    "feed": 19,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     15
+     19
     ],
     "choices": [
      22,
@@ -275,7 +275,7 @@
       0.75,
       0.125
      ],
-     "minutes": 1.795402706466898,
+     "minutes": 1.4587918522461487,
      "changes": 3,
      "tools": [
       22,
@@ -294,7 +294,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 1.795402706466898,
+     "minutes": 1.4587918522461487,
      "why": "",
      "words": "Begun from its top, held once, all of it made"
     },
@@ -339,7 +339,7 @@
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ]
  },
- "made_text": "4693bc2b19678d4ec07117d53062e45c79770c7f075d896ddacdd41cdb59e50d",
+ "made_text": "2151d7b6b03011a1a0caca4eb07045bb3fac22933115d2339c471a76f7df5d8b",
  "title": "Bus bar or terminal bar in copper or aluminum: from the current or your own section, with holes for its bolts",
  "example": true
 }

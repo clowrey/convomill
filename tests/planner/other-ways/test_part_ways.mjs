@@ -115,7 +115,8 @@ test('on the page: the rows, and one press takes another way without planning it
   const page = await cutsPage({ name: 'gauge', tools: TOOLS, cam: { partial: true }, machine: { rapid: 100, accel: 10, change: 2, taps: true }, ways: () => new PageWorker('/ways_worker.js') }), rows = () => page.$('cuts').querySelectorAll('.mways .way');
   await page.wait(() => rows().length > 1 && !page.cuts.working);
   const name = (b) => b.querySelector('b').textContent, drills = rows().find((b) => /^A drill for each/.test(name(b)));
-  assert.match(name(rows()[0]), /^Least time in all/);
+  // (since bores go down quicker one end mill for all holes is done sooner, only less exact: then that is said)
+  assert.match(name(rows()[0]), /^Least time(?: in all|, nothing less exact)/);
   assert.equal(rows()[0].getAttribute('aria-checked'), 'true');
   const posts = page.posts.length;
   drills.click();

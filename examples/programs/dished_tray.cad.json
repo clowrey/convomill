@@ -449,8 +449,6 @@
      33
     ],
     "choices": [
-     1,
-     2,
      3,
      4,
      5,
@@ -469,15 +467,6 @@
      18,
      19,
      20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
      110,
      111,
      112,
@@ -489,16 +478,6 @@
      118,
      119,
      120,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
      143,
      144,
      145,
@@ -557,8 +536,6 @@
      55.5
     ],
     "choices": [
-     1,
-     2,
      3,
      4,
      5,
@@ -577,15 +554,6 @@
      18,
      19,
      20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
      110,
      111,
      112,
@@ -597,16 +565,6 @@
      118,
      119,
      120,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
      143,
      144,
      145,
@@ -654,8 +612,6 @@
      57
     ],
     "choices": [
-     1,
-     2,
      3,
      4,
      5,
@@ -674,15 +630,6 @@
      18,
      19,
      20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
      110,
      111,
      112,
@@ -694,16 +641,6 @@
      118,
      119,
      120,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
      143,
      144,
      145,
@@ -736,15 +673,15 @@
     "kind": "face",
     "n": 1,
     "z": 0,
-    "tool": 214,
-    "rpm": 1000,
-    "feed": 16.5,
+    "tool": 212,
+    "rpm": 1550,
+    "feed": 37,
     "skip": false,
     "must": false,
     "group": "face",
     "plan": [
-     1000,
-     16.5
+     1550,
+     37
     ],
     "choices": [
      1,
@@ -839,9 +776,9 @@
   "tools": [
    {
     "tool": 214,
-    "out": 0.33,
-    "deep": 0.3,
-    "wall": 0.3,
+    "out": 0.08,
+    "deep": 0.05,
+    "wall": 0.05,
     "say": ""
    },
    {
@@ -863,6 +800,13 @@
     "out": 0.28,
     "deep": 0.3,
     "wall": 0.25,
+    "say": ""
+   },
+   {
+    "tool": 212,
+    "out": 0.33,
+    "deep": 0.3,
+    "wall": 0.3,
     "say": ""
    }
   ],
@@ -956,7 +900,7 @@
       3.75,
       0.975
      ],
-     "minutes": 7.594850759587328,
+     "minutes": 7.581233237764564,
      "changes": 4,
      "tools": [
       214,
@@ -1056,6 +1000,7 @@
        ]
       ],
       "corners": [],
+      "holes": [],
       "r": 0.16
      },
      "needs": "two aluminum bars, each 5 in long, 2 in high and 1.5 in thick, and a spacer 1.375 in wide and no higher than 1.375 in",
@@ -1162,7 +1107,7 @@
       4.375,
       2
      ],
-     "minutes": 1.5609950386987137,
+     "minutes": 1.4554409977496308,
      "changes": 2,
      "tools": [
       214,
@@ -1252,10 +1197,10 @@
       3.75,
       0.925
      ],
-     "minutes": 2.655568639628837,
+     "minutes": 1.6878175811528162,
      "changes": 1,
      "tools": [
-      214
+      212
      ],
      "ok": true,
      "errors": [],
@@ -1269,7 +1214,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 11.811414437914879,
+     "minutes": 10.72449181666701,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1279,7 +1224,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 7.594850759587328,
+     "minutes": 7.581233237764564,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1309,9 +1254,13 @@
   "117": [
    1.125,
    "1 1/8 end mill, 4 flute, carbide, sim tool"
+  ],
+  "212": [
+   2.0,
+   "2 in face mill, 4 inserts, sim tool"
   ]
  },
- "made_text": "3809005e7486eb08a24c9ba3308347c625a0edec8127b73fe63f53c039e275f0",
+ "made_text": "7e17710f294c2d66f81bf7e45c9f1c922cacf344b3640ccb1c2c346bf4579bd1",
  "title": "Dished tray: a round hollow like the inside of a ball, a rounded rim, cut with a ball end mill",
  "example": true
 }

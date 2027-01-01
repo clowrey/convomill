@@ -11,7 +11,7 @@
 //
 //   planJaws(res, setup, piece, o)  -> {shape} or {why}: what the bars are like, and what is cut into them. shape: {deep, top: Z of their finished top, floor: Z of the pocket's, raw: their top as they go in,
 //        bottom, jaws: 'X' | 'Y': which way they close, at: [the lower bar's outer face, the higher one's], along: [from, to], bar: [long, high, thick], gap: the spacer's width, low: how high the spacer may be,
-//        loops: the pocket's outline, lines and arcs, corners: [[x, y]], the sharp ones, which are drilled out, r: how wide}
+//        loops: the pocket's outline, lines and arcs, corners: [[x, y]], the sharp ones, holes: [[x, y]]: the middles of the round holes that open them, r: how wide those are}
 //   jawsPart(shape, units)          -> the bars as a part for makeProgram(), with one setup, SETUP. (The gap between them is not in it: cutting air there is no harm)
 //   cornersOpen(shape, paths)       -> has a cutter really been all along the part's outline, and in every sharp corner of it? paths: makeProgram()'s of the bars
 //   goesIn(shape, heights, piece)   -> how far the piece is from sitting down in the jaws as they were cut; 0: it does
@@ -106,11 +106,18 @@ function pocketFor(res, setup, deep, R, more) {
   const under = blankSetup(res, otherFace(setup.face)), v = viewOf(res, under), z = v.topZ - deep, size = Math.min(v.X1 - v.X0, v.Y1 - v.Y0), box = [v.X0, v.Y0, v.X1, v.Y1];
   const own = grown(v.wallsOver(z), v.standsOver(z), box, R, BIGGER);
   if (!own) return { why: "its outline can't be followed" };
-  const r = (size > 1.5 ? 0.16 : size > 0.75 ? 0.08 : 0.05) * more, sharp = cornersOf(own, r);
+  const r = (size > 1.5 ? 0.16 : size > 0.75 ? 0.08 : 0.05) * more, sharp = cornersOf(own, r), here = insideOf(own), holes = sharp.map((p) => inwards(p, 0.8 * r, here));
   let loops = own;
-  if (sharp.length) { const here = insideOf(own); loops = traced((x, y) => here(x, y) || sharp.some(([a, b]) => hypot(x - a, y - b) < r), box.map((w, i) => w + (i < 2 ? -r : r))); if (!loops.length) return { why: "its corners can't be drilled out" }; }
+  if (sharp.length) { loops = traced((x, y) => here(x, y) || holes.some(([a, b]) => hypot(x - a, y - b) < r), box.map((w, i) => w + (i < 2 ? -r : r))); if (!loops.length) return { why: "its corners can't be drilled out" }; }
   const turn = turnBetween(res, under, setup);
-  return { loops: loops.map((l) => l.map((e) => moved(e, turn))), sides: own.map((l) => l.map((e) => moved(e, turn))), corners: sharp.map(([x, y]) => [0, 1].map((i) => turn.rows[i][0] * x + turn.rows[i][1] * y + turn.shift[i])), r, v, turn };
+  return { loops: loops.map((l) => l.map((e) => moved(e, turn))), sides: own.map((l) => l.map((e) => moved(e, turn))), ...Object.fromEntries(Object.entries({ corners: sharp, holes }).map(([k, all]) => [k, all.map(([x, y]) => [0, 1].map((i) => turn.rows[i][0] * x + turn.rows[i][1] * y + turn.shift[i]))])), r, v, turn };
+}
+/** So far in from a corner, along the middle of it. (A round hole right on the corner is open to the pocket by only 0.7 of its width: no cutter that is worth anything gets through there, and some corners stayed shut) */
+function inwards([x, y], far, here) {
+  let [u, w] = [0, 0];
+  for (let i = 0; i < 64; i++) { const a = (i + 0.5) / 64 * TAU, [c, d] = [Math.cos(a), Math.sin(a)]; if (here(x + 0.25 * far * c, y + 0.25 * far * d)) { u += c; w += d; } }
+  const l = hypot(u, w);
+  return l < 1e-6 ? [x, y] : [x + far * u / l, y + far * w / l];
 }
 /** where an outline bends outward so sharply that a cutter of radius r leaves metal in it: [[x, y], ...] */
 function cornersOf(loops, r) {
@@ -176,7 +183,7 @@ export function planJaws(res, setup, piece, { vise, prefer = 'Y', R = 0.375, rel
     const gap = Math.max(up(0.25, G), up(wide + 2 * WALL - 2 * thick, G)), all = 2 * thick + gap, mid = (box.min[a] + box.max[a]) / 2, long = up(box.max[b] - box.min[b] + 1, S), at0 = (box.min[b] + box.max[b]) / 2;
     if (all > vise.open + 1e-6) { why = `the bars with it take ${len(all)} and the vise opens ${len(vise.open)}`; continue; }
     const top = low + deep, high = up(vise.high + 0.25, Q), raw = top + FACED;
-    return { shape: { deep, top, floor: low, raw, bottom: raw - high, jaws, at: [mid - all / 2, mid + all / 2], along: [at0 - long / 2, at0 + long / 2], bar: [long, high, thick], gap, low: Math.floor((high - FACED - deep - 0.25) / G) * G, loops: pocket.loops.map((l) => l.map(tidy)), corners: pocket.corners.map((p) => p.map((v) => +v.toFixed(6))), r: +pocket.r.toFixed(4) } };
+    return { shape: { deep, top, floor: low, raw, bottom: raw - high, jaws, at: [mid - all / 2, mid + all / 2], along: [at0 - long / 2, at0 + long / 2], bar: [long, high, thick], gap, low: Math.floor((high - FACED - deep - 0.25) / G) * G, loops: pocket.loops.map((l) => l.map(tidy)), corners: pocket.corners.map((p) => p.map((v) => +v.toFixed(6))), holes: pocket.holes.map((p) => p.map((v) => +v.toFixed(6))), r: +pocket.r.toFixed(4) } };
   }
   return { why };
 }
@@ -265,7 +272,7 @@ export function barsMesh(s, { side: only = null } = {}) {
 // ------------------------------------------------------------------ looked at once they are cut
 /** (a map of heights is too coarse for that: a corner stands off by as little as a hundredth when a cutter does not get through the neck of the round hole there) */
 export function cornersOpen(s, paths) {
-  const round = (e) => isArc(e) && Math.abs(e.r - s.r) < 1e-3 && s.corners.some((c) => hypot(c[0] - e.cx, c[1] - e.cy) < 2e-3);
+  const round = (e) => isArc(e) && Math.abs(e.r - s.r) < 1e-3 && (s.holes || s.corners).some((c) => hypot(c[0] - e.cx, c[1] - e.cy) < 2e-3);
   const all = [...s.corners.map((p) => [...p, 1e-4]), ...s.loops.flatMap((l) => l.filter((e) => !round(e)).flatMap((e) => { const n = Math.max(1, Math.ceil(lengthOf(e) / 0.05)); return Array.from({ length: n }, (_q, i) => [...at(e, (i + 0.5) / n), 0.0015]); }))], open = all.map(() => false);
   for (const c of paths) {
     const R = c.tool ? c.tool.diameter / 2 : 0, been = (x1, y1, z, by) => { if (z < s.floor + 0.002) all.forEach(([x, y, e], i) => { if (!open[i] && hypot(x1 - x, y1 - y) < by + e) open[i] = true; }); };

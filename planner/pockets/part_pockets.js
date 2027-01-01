@@ -170,7 +170,18 @@ export function findPockets(res, setup, clamps = [], windows = true, round = fal
         .flat().map((e) => withBox(isArc(e) && e.sw < 0 ? flip(e) : e));
       let own = rough ? traced() : joinUp((isOpen ? walls : walls.filter((w) => { const n = Math.min(400, Math.ceil(lengthOf(w) / cx) + 1); for (let i = 0; i <= n; i++) if (nearby(...at(w, i / n))) return true; return false; })));
       // (a ring with teeth inside has many hundreds, and most are true arcs: those are taken as they are. Found place by place it gets sharp corners that it has not)
-      const plain = !rough && (own.length <= 400 || (!isOpen && own.length <= 2000 && own.filter(isArc).length > 0.5 * own.length));
+      // (what is widest somewhere between two heights, as a ball on its stalk, has no outline there: where the cells end with no wall near, the edge is found place by place)
+      const bulges = () => {
+        const far = 3 * Math.max(cx, cy);
+        let [n, no] = [0, 0];
+        for (const c of cells) {
+          const i = c % nx, j = (c - i) / nx;
+          if (![[c - 1, i > 0], [c + 1, i < nx - 1], [c - nx, j > 0], [c + nx, j < ny - 1]].some(([q, ok]) => ok && !free(q)) || (n += 1) % 4) continue;
+          if (distance(own, X0 + (i + 0.5) * cx, Y0 + (j + 0.5) * cy, far + 1e-3) > far) no += 1;
+        }
+        return no > Math.max(3, 0.02 * n / 4);
+      };
+      const plain = !rough && (own.length <= 400 || (!isOpen && own.length <= 2000 && own.filter(isArc).length > 0.5 * own.length)) && !bulges();
       if (!plain && !rough) own = traced();
       // (a thread of single places with no wall anywhere beside them is no window: two faces of the skin don't quite meet there, as along a long rounded edge)
       if (floor.through && !isOpen && !own.length && cells.length <= 2 * (i1 - i0 + j1 - j0 + 1)) continue;
@@ -689,6 +700,21 @@ function rowsOf(lines) {
 export const clearedUnder = (p, tool, x, y, r) => !!p.cells[p.cellAt(x, y)] && x > p.bounds.x0 && x < p.bounds.x1 && y > p.bounds.y0 && y < p.bounds.y1 && distance(p.walls, x, y) >= Math.max(r, tool) - 1e-6
   && (!reachedBy(p, tool) || insideOf(reachedBy(p, tool), x, y));
 
+/** does metal as wide as half of this pocket's narrowest place still stand in it, over the floor of the one that it starts from? That one's cutter, of radius rough with what it left, may have been too wide
+ *  for a slot that goes on from there: then this one begins at the top of that metal, and not under it */
+export function stillFull(p, up, rough) {
+  if (!(p.narrow < 2 * rough)) return false;
+  const { nx, X0, Y0, cx, cy } = p.grid, half = 0.25 * p.narrow, every = Math.max(1, Math.floor(Math.sqrt(p.count / 600)));
+  const swept = (x, y) => { for (const k of [0, 0.5, 1]) for (let i = 0; i < (k ? 24 : 1); i++) if (clearedUnder(up, rough, x + k * rough * Math.cos(i * TAU / 24), y + k * rough * Math.sin(i * TAU / 24), 0)) return true; return false; };
+  for (let c = 0; c < p.cells.length; c++) {
+    const i = c % nx, j = (c - i) / nx;
+    if (!p.cells[c] || i % every || j % every) continue;
+    const x = X0 + (i + 0.5) * cx, y = Y0 + (j + 0.5) * cy, round = [[0, 0], [half, 0], [-half, 0], [0, half], [0, -half]].map(([a, b]) => [x + a, y + b]);
+    if (round.every(([a, b]) => a > p.bounds.x0 && a < p.bounds.x1 && b > p.bounds.y0 && b < p.bounds.y1 && p.cells[p.cellAt(a, b)] && !swept(a, b))) return true;
+  }
+  return false;
+}
+
 // ---------------------------------------------------------------- the paths
 // A path is a list of moves: {g: 0|1|2|3, x, y, z, cx, cy, f}: f is 'cut', 'slot' (full width: slower),
 // 'ramp', 'wall' or 'down'. g 0 moves are up or down, or sideways over what is cleared.
@@ -940,6 +966,13 @@ export function quarters(s, h, a, k = 1) {
   return { come: { cx: c[0], cy: c[1], r: a, a0: t0 - k * Math.PI / 2, sw: k * Math.PI / 2 }, leave: { cx: c[0], cy: c[1], r: a, a0: t0, sw: k * Math.PI / 2 } };
 }
 
+const LAP = 0.06;                  // so far over its beginning the last cut round a wall goes, and no further than a quarter of its cutter
+/** Once round a closed curve from a place on it, and a little over its beginning before it comes off: where both are at one place a mark stays on the wall. {way: its pieces, end, h: where they end, and where it goes there} */
+export function lapped(loop, i, t, tool) {
+  const turn = startAt(loop, i, t), way = around(turn, turn.reduce((n, e) => n + lengthOf(e), 0) + Math.min(LAP, 0.25 * tool)), last = way[way.length - 1];
+  return { way, end: at(last, 1), h: heading(last, 1) };
+}
+
 export function pen(moves) {
   const go = {
     pos: null, z: null,
@@ -958,6 +991,9 @@ export function pen(moves) {
   };
   return go;
 }
+/** so far over a floor that it has just cut itself a cutter still goes at rapid */
+export const SKIM = 0.01;
+const OVER = 0.02;                 // and sideways over it: a thin rib may stand a little higher than that floor
 export const layersOf = (from, z, step) => { const n = Math.max(1, Math.ceil((from - z) / step - 1e-6)); return Array.from({ length: n }, (_v, i) => (i === n - 1 ? z : from + (z - from) * (i + 1) / n)); };
 
 /**
@@ -966,7 +1002,8 @@ export const layersOf = (from, z, step) => { const n = Math.max(1, Math.ceil((fr
  * o: {tool: diameter, fin, step: stepover, deep: a layer, ramp: slope, from: the metal's top, gap, clear,
  *     sure(x, y): true where the metal over from is known to be gone, top: how high it stands elsewhere,
  *     flat: how wide its flat end is, for one with round corners, enter(loop): for one with nothing in its middle: how steep it may go down along
- *     that curve, 0: not there; then the next curve round it is taken, and what is inside comes after that, against: turned()}
+ *     that curve, 0: not there; then the next curve round it is taken, and what is inside comes after that, against: turned(),
+ *     floor: how far down, when that is not the pocket's own floor: something stays on that for skimmed()}
  */
 export const floorOf = (p) => (p.through ? p.z - BREAK : p.z);
 export function clearPath(p, o) {
@@ -1000,7 +1037,7 @@ export function clearPath(p, o) {
   }
   const roots = [...levels.slice(1).flat().filter((l) => l.root), ...levels[0]];
   const moves = [], go = pen(moves);
-  const zs = layersOf(o.from, floorOf(p), o.deep);
+  const zs = layersOf(o.from, o.floor ?? floorOf(p), o.deep);
   let before = o.from;                     // the metal's top in this layer
   // out of an open side the block may go on: there only what the layer above has cut is free, not all that has room
   let above = [], mark = 0;
@@ -1013,8 +1050,8 @@ export function clearPath(p, o) {
     return true;
   };
   const travel = (q, first) => {
-    const low = first ? before + o.gap : before + 0.02;
-    if (go.pos && safe(go.pos, q, d0) && (first || free(go.pos, q)) && (!first || !o.sure || [0, 0.25, 0.5, 0.75, 1].every((t) => o.sure(go.pos[0] + (q[0] - go.pos[0]) * t, go.pos[1] + (q[1] - go.pos[1]) * t)))) { if (Math.abs(go.z - low) > 1e-9) go.up(low); go.over(...q); return; }
+    const low = first ? before + o.gap : before + SKIM;
+    if (go.pos && safe(go.pos, q, d0) && (first || free(go.pos, q)) && (!first || !o.sure || [0, 0.25, 0.5, 0.75, 1].every((t) => o.sure(go.pos[0] + (q[0] - go.pos[0]) * t, go.pos[1] + (q[1] - go.pos[1]) * t)))) { const over = first ? low : before + OVER; if (Math.abs(go.z - over) > 1e-9) go.up(over); go.over(...q); if (over !== low) go.up(low); return; }
     if (go.pos) go.up(o.clear);
     go.over(...q);
     // what the pocket round it has left on its walls may reach under a cutter that just fits in: down at feed there
@@ -1043,8 +1080,8 @@ export function clearPath(p, o) {
       const drop = go.z - z;
       let left = drop / ramp;
       const total = segs.reduce((a, e) => a + lengthOf(e), 0);
-      // hardly more than a point: straight down there, slowly
-      if (left > total * 40 && !o.enter) { go.down(z); left = 0; }
+      // hardly more than a point, twice as deep as it is round or forty times round: straight down there, slowly
+      if ((left > total * 40 || drop > 2 * total) && !o.enter) { go.down(z); left = 0; }
       const zAt = () => z + left * ramp;
       for (let i = 0; left > 1e-9; i++) {
         const e = segs[i % segs.length], len = lengthOf(e);
@@ -1090,6 +1127,15 @@ export function clearPath(p, o) {
   });
   go.up(o.clear);
   return moves;
+}
+
+/**
+ * A pocket that was cleared down to o.skim over its floor, and then that floor in a light pass of its own, half the cutter's width at a time: what clears comes down in many places, and each of them would
+ * stay to be seen on the floor. moves: the way that cleared it, f: what the feed of this pass is called, o: as clearPath's for the same cutter
+ */
+export function skimmed(p, moves, o, f = 'cut') {
+  const last = clearPath(p, { ...o, sure: undefined, floor: undefined, from: floorOf(p) + o.skim, step: 0.48 * o.tool, deep: 1 });
+  return [...moves, ...last.map((m) => (m.f === 'cut' || m.f === 'slot' ? { ...m, f } : m))];
 }
 
 /**
@@ -1204,6 +1250,8 @@ export function wallPath(p, o) {
   const found = rings(p, f, R), beside = p.open && !p.outline ? found.filter((l) => l.some((e) => [0, 0.25, 0.5, 0.75, 1].some((t) => distance(p.walls, ...at(e, t), R + 1) < R + 3e-3))) : found, walls = (beside.length ? beside : found).map((l) => turned(l, o)), side = openSide(o);
   if (!walls.length) throw new Error('the cutter does not fit in it');
   if (!p.outline) setReached(p, R, found);
+  /** how well the place where a cut begins and ends is seen on this piece: 0: there is no wall, as along an open side; 1: round a sharp corner of the part, where it is only on the edge; 2: on a wall */
+  const seenAt = (e) => (p.open && [0.1, 0.25, 0.5].every((t) => distance(p.walls, ...at(e, t), R + 1) > R + 3e-3) ? 0 : isArc(e) && Math.abs(e.r - R) < 1e-4 && distance(p.walls, e.cx, e.cy, R) < 1e-4 ? 1 : 2);
   const room = roomIn(p, f), free = (x, y) => room(x, y) >= R - 1e-6 && !f.blocked(x, y) && (!o.within || o.within(x, y));
   // o.stays: metal stands on the walls beside such a stretch as well, for a cut of its own: nowhere down there at rapid
   // o.arcs: both ends of such a stretch lie on a wall that is made already, or where no more than the usual stays on it. It comes to that and leaves it along a quarter circle; and quickly
@@ -1228,14 +1276,17 @@ export function wallPath(p, o) {
         if (!some[0].closed) { for (const r of some) { const { come, leave } = o.arcs ? besides(r.pieces, z) : {}, q = come ? at(come, 0) : at(r.pieces[0], 0), stands = !!o.stays || o.touches(...q) || (!!o.arcs && (!come || (!o.only && room(...q) < R + rest - 1e-6))); enter(q, z, stands, above); if (come) go.along(come, 'wall'); trace(go, r.pieces, 'wall', z, hold); if (leave) go.along(leave, 'wall'); } continue; }
         loop = some[0].pieces;
       }
-      // start where there is room to come on and off the wall along a quarter circle, on a long piece
-      const order = loop.map((e, i) => ({ e, i })).sort((a, b) => lengthOf(b.e) - lengthOf(a.e)).slice(0, 12)
-        .flatMap(({ e, i }) => [0.5, 0.25, 0.1].map((t) => ({ e, i, t }))).filter(({ e, t }) => !onTab(hold, z, ...at(e, t), 0.2));
+      // start where there is room to come on and off the wall along a quarter circle: where nobody sees it, or else on a long piece
+      // (round a corner right where that begins, after the longest side: so the way on and off lies along that side, where there is room)
+      const order = loop.map((e, i) => { const seen = seenAt(e); return { e, i, seen, long: lengthOf(seen === 1 ? loop[(i + loop.length - 1) % loop.length] : e) }; }).sort((a, b) => a.seen - b.seen || b.long - a.long).slice(0, 12)
+        .flatMap(({ e, i, seen }) => (seen === 1 ? [0.02, 0.25, 0.5] : [0.5, 0.25, 0.1]).map((t) => ({ e, i, t }))).filter(({ e, t }) => !onTab(hold, z, ...at(e, t), 0.2));
       let on = null;
       for (const a of [0.1, 0.05, 0.025].map((v) => Math.min(v, R))) {
         for (const { e, i, t: t1 } of order) {
-          const { come, leave } = quarters(at(e, t1), heading(e, t1), a, side);
-          if ([0, 0.25, 0.5, 0.75].every((t) => free(...at(come, t)) && free(...at(leave, 1 - t)))) { on = { i, t: t1, come, leave }; break; }
+          const { come } = quarters(at(e, t1), heading(e, t1), a, side), can = (arc, way) => [0, 0.25, 0.5, 0.75].every((t) => free(...at(arc, way ? 1 - t : t)));
+          if (!can(come, 0)) continue;
+          const { way, end, h } = lapped(loop, i, t1, o.tool), { leave } = quarters(end, h, a, side);
+          if (can(leave, 1)) { on = { way, come, leave }; break; }
         }
         if (on) break;
       }
@@ -1244,15 +1295,17 @@ export function wallPath(p, o) {
       if (!on) for (const { e, i, t } of order) {
         const s = at(e, t), h = heading(e, t);
         const a = [0.03, 0.02, 0.0125, o.fin].find((v) => { const p = [s[0] - side * h[1] * v, s[1] + side * h[0] * v]; return room(...p) >= R + o.fin - 1e-6 && !f.blocked(...p) && (!o.within || o.within(...p)); });
-        if (a) { from = { i, t, p: [s[0] - side * h[1] * a, s[1] + side * h[0] * a], s }; break; }
+        if (a) { from = { ...lapped(loop, i, t, o.tool), a, p: [s[0] - side * h[1] * a, s[1] + side * h[0] * a], s }; break; }
       }
       const start = on ? at(on.come, 0) : from ? from.p : at(loop[0], 0);
       const same = go.pos && hypot(go.pos[0] - start[0], go.pos[1] - start[1]) < 0.25 && Math.abs(go.z - z) < 1e-9;
       if (same && walls.length === 1) go.line(start[0], start[1], 'wall'); else { const stands = left(start) || !went(...start); enter(start, z, stands || room(...start) < R + rest - 1e-6, stands ? above : undefined); }
       if (on) go.along(on.come, 'wall');
       if (from) go.line(from.s[0], from.s[1], 'wall');
-      trace(go, on || from ? startAt(loop, (on || from).i, (on || from).t) : loop, 'wall', z, hold);
+      trace(go, on || from ? (on || from).way : loop, 'wall', z, hold);
       if (on) go.along(on.leave, 'wall');
+      // (and straight off it again: not up along a wall that is made)
+      if (from) { const { end, h, a } = from, q = [end[0] - side * h[1] * a, end[1] + side * h[0] * a]; if (room(...q) >= R + o.fin - 1e-6 && !f.blocked(...q) && (!o.within || o.within(...q))) go.line(...q, 'wall'); }
     }
   }
   go.up(o.clear);

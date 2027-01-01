@@ -146,15 +146,15 @@
     "kind": "pocket",
     "n": 1,
     "z": -0.25,
-    "tool": 154,
+    "tool": 115,
     "rpm": 3750,
-    "feed": 45,
+    "feed": 32,
     "skip": false,
     "must": false,
-    "group": "clear",
+    "group": "light",
     "plan": [
      3750,
-     45
+     32
     ],
     "choices": [
      1,
@@ -217,7 +217,10 @@
      6,
      150
     ],
-    "notes": [],
+    "notes": [
+     "light, quick cuts: 0.250 deep and 0.138 from the side. Its edges must be that long",
+     "its floor comes last, in a light pass of 0.010"
+    ],
     "holding": 1
    },
    {
@@ -226,15 +229,15 @@
     "kind": "walls",
     "n": 1,
     "z": -0.25,
-    "tool": 154,
+    "tool": 115,
     "rpm": 3750,
-    "feed": 45,
+    "feed": 30.5,
     "skip": false,
     "must": false,
     "group": "finish",
     "plan": [
      3750,
-     45
+     30.5
     ],
     "choices": [
      1,
@@ -301,75 +304,47 @@
     "holding": 1
    },
    {
-    "key": "spot",
-    "title": "SPOT",
-    "kind": "spot",
+    "key": "bore 0.8125",
+    "title": "BORE 0.8125",
+    "kind": "bore",
     "n": 2,
-    "z": -0.20000000000000004,
-    "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
-    "skip": false,
-    "must": true,
-    "group": "spot",
-    "plan": [
-     900,
-     8.1
+    "z": -0.54,
+    "tool": 115,
+    "size": [
+     0.8125
     ],
-    "choices": [
-     22,
-     221,
-     222,
-     223,
-     224,
-     225,
-     226,
-     227,
-     229,
-     230,
-     231,
-     232,
-     233,
-     234
-    ],
-    "options": [
-     22,
-     222,
-     223,
-     224,
-     225
-    ],
-    "notes": [],
-    "holding": 1
-   },
-   {
-    "key": "drill 0.5313",
-    "title": "DRILL 0.531",
-    "kind": "drill",
-    "n": 2,
-    "z": -1.1896036019291958,
-    "tool": 333,
-    "rpm": 1450,
-    "feed": 14,
+    "rpm": 3750,
+    "feed": 30.5,
     "skip": false,
     "must": false,
-    "group": "drill",
-    "plain": true,
+    "group": "bore",
     "plan": [
-     1450,
-     14
+     3750,
+     30.5
     ],
     "choices": [
-     333,
-     503,
+     1,
      2,
      3,
      4,
      5,
      6,
      7,
+     8,
+     9,
+     10,
+     11,
+     12,
      16,
      17,
+     18,
+     19,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
      107,
      108,
      109,
@@ -380,6 +355,91 @@
      114,
      115,
      116,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155
+    ],
+    "options": [
+     115
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "drill 0.5313",
+    "title": "BORE 0.531",
+    "kind": "bore",
+    "n": 2,
+    "z": -1.03,
+    "tool": 115,
+    "size": [
+     0.5313
+    ],
+    "rpm": 3750,
+    "feed": 30.5,
+    "skip": false,
+    "must": false,
+    "group": "bore",
+    "plain": true,
+    "plan": [
+     3750,
+     30.5
+    ],
+    "choices": [
+     333,
+     503,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     16,
+     17,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
      140,
      141,
      142,
@@ -394,89 +454,8 @@
      151
     ],
     "options": [
-     333,
-     147,
-     4
-    ],
-    "notes": [],
-    "holding": 1
-   },
-   {
-    "key": "bore 0.8125",
-    "title": "COUNTERBORE 0.8125",
-    "kind": "plunge",
-    "n": 2,
-    "z": -0.54,
-    "tool": 12,
-    "rpm": 3750,
-    "feed": 18,
-    "skip": false,
-    "must": false,
-    "group": "plunge",
-    "plan": [
-     3750,
-     45
-    ],
-    "choices": [
-     1,
-     2,
-     3,
-     4,
-     5,
-     6,
-     7,
-     8,
-     9,
-     10,
-     11,
-     12,
-     16,
-     17,
-     18,
-     19,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
-     110,
-     111,
-     112,
-     113,
-     114,
      115,
-     116,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
-     143,
-     144,
-     145,
-     146,
-     147,
-     148,
-     149,
-     150,
-     151,
-     152,
-     153,
-     154,
-     155,
-     680
-    ],
-    "options": [
-     12
+     333
     ],
     "notes": [],
     "holding": 1
@@ -487,15 +466,15 @@
     "kind": "outline",
     "n": 1,
     "z": -1.02,
-    "tool": 154,
+    "tool": 115,
     "rpm": 3750,
-    "feed": 56.5,
+    "feed": 30.5,
     "skip": false,
     "must": false,
-    "group": "light",
+    "group": "clear",
     "plan": [
      3750,
-     56.5
+     30.5
     ],
     "choices": [
      1,
@@ -571,9 +550,7 @@
      152,
      6
     ],
-    "notes": [
-     "light, quick cuts: 1.020 deep and 0.142 from the side. Its edges must be that long"
-    ],
+    "notes": [],
     "holding": 1
    },
    {
@@ -582,15 +559,15 @@
     "kind": "edge",
     "n": 1,
     "z": -1.02,
-    "tool": 154,
+    "tool": 115,
     "rpm": 3750,
-    "feed": 45,
+    "feed": 30.5,
     "skip": false,
     "must": false,
     "group": "finish",
     "plan": [
      3750,
-     45
+     30.5
     ],
     "choices": [
      1,
@@ -660,11 +637,11 @@
      157
     ],
     "options": [
-     7,
-     151,
-     116,
-     152,
-     6
+     115,
+     17,
+     149,
+     150,
+     5
     ],
     "notes": [],
     "holding": 1
@@ -677,13 +654,13 @@
     "z": -0.615,
     "tool": 244,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -827,13 +804,13 @@
     "z": -0.075,
     "tool": 244,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -890,31 +867,10 @@
     "say": ""
    },
    {
-    "tool": 154,
-    "out": 1.05,
-    "deep": 1.07,
+    "tool": 115,
+    "out": 1.06,
+    "deep": 1.08,
     "wall": 1.02,
-    "say": ""
-   },
-   {
-    "tool": 22,
-    "out": 0.23,
-    "deep": 0.25,
-    "wall": 0,
-    "say": ""
-   },
-   {
-    "tool": 333,
-    "out": 1.2196,
-    "deep": 1.2396,
-    "wall": 1.1896,
-    "say": ""
-   },
-   {
-    "tool": 12,
-    "out": 0.57,
-    "deep": 0.59,
-    "wall": 0.54,
     "say": ""
    },
    {
@@ -1015,14 +971,11 @@
       1.95,
       1.35
      ],
-     "minutes": 5.229416904616553,
-     "changes": 7,
+     "minutes": 9.92700899230381,
+     "changes": 3,
      "tools": [
       214,
-      154,
-      22,
-      333,
-      12,
+      115,
       244
      ],
      "ok": true,
@@ -1138,7 +1091,7 @@
       1.95,
       1.3
      ],
-     "minutes": 3.3145521011077643,
+     "minutes": 3.0913392258098864,
      "changes": 2,
      "tools": [
       214,
@@ -1156,7 +1109,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 8.543969005724318,
+     "minutes": 13.018348218113696,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1166,7 +1119,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 5.229416904616553,
+     "minutes": 9.92700899230381,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1185,28 +1138,16 @@
    3.0,
    "3 in face mill, 6 inserts, sim tool"
   ],
-  "154": [
-   0.70866,
-   "18 mm end mill, carbide, sim tool"
-  ],
-  "22": [
-   0.5,
-   "[CHAMFER 90] 1/2 90-deg spot drill, sim tool, length 0"
-  ],
-  "333": [
-   0.53125,
-   "[DRILL 118] 17/32 drill, sim tool"
-  ],
-  "12": [
-   0.8125,
-   "13/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini"
+  "115": [
+   0.40625,
+   "13/32 end mill, 2 flute, carbide, sim tool"
   ],
   "244": [
    0.375,
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ]
  },
- "made_text": "56e29a4d1b00c644a2cc932959bd771b104217d676663a0fb20cd2c6528cee7e",
+ "made_text": "7de3790329e03a559536bde565970f503d07e13d9100e2bbceb8fa53bf2a1d83",
  "title": "Soft jaw for a 4 or 6 in vise, with its bolt holes: plain, with a step, or with a V for round parts. Make two",
  "example": true
 }

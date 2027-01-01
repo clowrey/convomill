@@ -145,19 +145,19 @@
     "kind": "bore",
     "n": 1,
     "z": -0.14811023622047242,
-    "tool": 137,
+    "tool": 111,
     "size": [
      0.23622
     ],
     "rpm": 3750,
-    "feed": 5.3,
+    "feed": 15,
     "skip": false,
     "must": false,
     "group": "bore",
     "plain": true,
     "plan": [
      3750,
-     5.3
+     15
     ],
     "choices": [
      314,
@@ -193,10 +193,15 @@
      145
     ],
     "options": [
-     137,
+     109,
+     142,
+     2,
+     141,
      479
     ],
-    "notes": []
+    "notes": [
+     "plunged: the end mill must cut to its centre"
+    ]
    },
    {
     "key": "outline",
@@ -285,10 +290,17 @@
     "say": ""
    },
    {
-    "tool": 137,
+    "tool": 111,
     "out": 0.1781,
     "deep": 0.1681,
     "wall": 0.1481,
+    "say": ""
+   },
+   {
+    "tool": 137,
+    "out": 0.1681,
+    "deep": 0.1581,
+    "wall": 0.1381,
     "say": ""
    }
   ]
@@ -298,12 +310,16 @@
    3.0,
    "3 in face mill, 6 inserts, sim tool"
   ],
+  "111": [
+   0.21875,
+   "7/32 end mill, 2 flute, carbide, sim tool"
+  ],
   "137": [
    0.07874,
    "2 mm end mill, carbide, sim tool"
   ]
  },
- "made_text": "3fb3e00f10fa927b1cfe06dbc0f1da68bd980377446137b422c76a64e55eb1a1",
+ "made_text": "bb107885f125a8c2c3bb52f7c0341ba63017b1a80be3fa2ae5e6f8211499f22c",
  "title": "Clock wheel, or the pinion it drives, with cycloidal teeth of BS 978: any count, module and bore",
  "example": true
 }

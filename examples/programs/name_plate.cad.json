@@ -146,14 +146,14 @@
     "n": 2,
     "z": -0.08040000000000003,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 2250,
+    "feed": 20.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     2250,
+     20.5
     ],
     "choices": [
      22,
@@ -224,8 +224,8 @@
     ],
     "options": [
      24,
-     106,
-     139
+     107,
+     141
     ],
     "notes": []
    },
@@ -237,13 +237,13 @@
     "z": -0.05000000000000007,
     "tool": 245,
     "rpm": 3750,
-    "feed": 6,
+    "feed": 12,
     "skip": false,
     "must": false,
     "group": "chamfer",
     "plan": [
      3750,
-     6
+     12
     ],
     "choices": [
      22,
@@ -280,13 +280,13 @@
     "z": -0.045516648509446644,
     "tool": 245,
     "rpm": 3750,
-    "feed": 3.3,
+    "feed": 6.6,
     "skip": false,
     "must": false,
     "group": "carve",
     "plan": [
      3750,
-     3.3
+     6.6
     ],
     "choices": [
      22,
@@ -489,7 +489,7 @@
    "1/2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ]
  },
- "made_text": "03c75f3a5545a4e648d1719a904493cb07cad934ad879bda2186095720a15581",
+ "made_text": "c767127882b28237983c41aa20469bf28faeabe0860498730b5337725834b1b5",
  "title": "Name plate: two lines of letters with serifs, carved with a V tool, in a plate with round corners and two holes",
  "example": true
 }

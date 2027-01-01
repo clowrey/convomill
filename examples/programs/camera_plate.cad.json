@@ -423,14 +423,14 @@
     "n": 2,
     "z": -0.051968503937007866,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 2250,
+    "feed": 20.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     2250,
+     20.5
     ],
     "choices": [
      22,
@@ -1278,7 +1278,7 @@
       1.73228,
       0.66929
      ],
-     "minutes": 3.5093306714721586,
+     "minutes": 3.192098582466569,
      "changes": 7,
      "tools": [
       218,
@@ -1401,7 +1401,7 @@
       1.73228,
       0.62992
      ],
-     "minutes": 5.238032943903101,
+     "minutes": 4.915030132170911,
      "changes": 3,
      "tools": [
       218,
@@ -1420,7 +1420,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 8.74736361537526,
+     "minutes": 8.10712871463748,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1430,7 +1430,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 3.5093306714721586,
+     "minutes": 3.192098582466569,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1478,7 +1478,7 @@
    "[BALL] 1/2 ball end mill, carbide, sim tool, length 0"
   ]
  },
- "made_text": "239f10247cf1741a5b592c97f78daee25b0ad2a2fe7fa80b05c3b4deda508169",
+ "made_text": "1002f5020947eb184ca15bcffebc5e7ba23953e99affd696ce623c83fbd28510",
  "title": "Quick release plate for a camera: bevelled sides for the clamp, a slot for the camera's screw, two threads for stops, a recess for rubber",
  "example": true
 }

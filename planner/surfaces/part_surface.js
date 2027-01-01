@@ -412,6 +412,18 @@ export function outOfBall(region, drop, R, flat = 0, places = 600, low = -Infini
   });
   return all ? no / all : 0;
 }
+/** how far down beside the finished part a cutter's tip gets on a region: what stands right beside it, at the worst place. stands(x, y, r): how high the part is within r of there */
+export function downBeside(region, drop, R, flat, stands) {
+  const r = R - flat, near1 = R + 0.02 + region.cell;          // (so near each other are the places it is looked at)
+  let [deep, much] = [0, 0];
+  for (const f of region.faces) sample(f, region.cell, (x, y, _z, nx, ny, nz, part) => {
+    if (nz < -0.02 || (much += part) < region.area / 2000) return;
+    much = 0;
+    const k = r + (flat ? flat / Math.max(1e-6, hypot(nx, ny)) : 0), [X, Y] = [x + k * nx, y + k * ny];
+    deep = Math.max(deep, stands(X, Y, near1) - drop(X, Y, R).z);
+  });
+  return deep;
+}
 /** Where a cutter leaves its radius all along the foot of a region, as where a curved face runs down to a floor: too long for a corner of a pocket, and the same thing. null, or {x0, y0, w, h: from where to where, by: how high it
  *  is held up there at the most, wide: how wide what stays can be} */
 export function footOf(region, drop, R, flat = 0) {
@@ -1093,8 +1105,9 @@ export function surfacePath(passes, m, o) {
   };
   /** straight over the part's own shape from a to p, with hardly any metal in the way. Or null */
   const wayTo = (a, p, most) => {
-    // (a hair of how the part is measured must not send it up a wall that it runs along)
-    const way = fit([a, p], (x, y, z) => { const t = tipFrom(o.drop, x, y, R, o.low); return t > z + 2e-5 && !tipOver(o.drop, x, y, R - HAIR, z + HAIR) ? z : t; }, r0);
+    // (no deeper than both ends by more than its radius: beside the part's outside it went down all of that, as far as it may go, and up again.
+    //  And a hair of how the part is measured must not send it up a wall that it runs along)
+    const low = Math.max(o.low, Math.min(a[2], p[2]) - R), way = fit([a, p], (x, y, z) => { const t = tipFrom(o.drop, x, y, R, low); return t > z + 2e-5 && !tipOver(o.drop, x, y, R - HAIR, z + HAIR) ? z : t; }, r0);
     let long = 0, high = -Infinity;
     way.forEach((q, i) => { if (i) long += hypot3(q[0] - way[i - 1][0], q[1] - way[i - 1][1], q[2] - way[i - 1][2]); high = Math.max(high, q[2]); });
     // (over a rib too, where that is no longer than going up and coming down again takes)
@@ -1249,11 +1262,34 @@ export function longOf(passes, m, R, deep) {
   return { long, pieces: passes.length };
 }
 
-/** what still stands on and beside a region that the ball can get to, in straight lines: more passes */
-export function restOf(region, m, drop, R, low, cusp = CUSP, r0 = R) {
+/** Is a square of a map beside a region and far under it: what stands there is another cut's, as where a flat end of the part falls off upright to a shaft that comes later. A ball that goes after it makes
+ *  a hole as narrow as itself beside that wall, many times its diameter deep. beside(c), r: how far off the region it is looked at */
+function farUnder(region, m, R, r) {
+  const { nx, ny, cell } = m, span = Math.ceil(r / cell) + 1;
+  let lows = null;
+  return (c) => {
+    if (m.metal[c] - m.part[c] <= 2 * R) return false;
+    if (!lows) {
+      lows = new Float64Array(nx * ny).fill(Infinity);
+      for (const f of region.faces) sample(f, cell, (x, y, z, _nx, _ny, nz) => { const i = Math.floor((x - m.X0) / cell), j = Math.floor((y - m.Y0) / cell); if (nz > -0.02 && i >= 0 && j >= 0 && i < nx && j < ny) lows[j * nx + i] = Math.min(lows[j * nx + i], z); });
+    }
+    const i = c % nx, j = (c - i) / nx;
+    let low = Infinity;
+    for (let b = Math.max(0, j - span); b <= Math.min(ny - 1, j + span); b++) for (let a = Math.max(0, i - span); a <= Math.min(nx - 1, i + span); a++) low = Math.min(low, lows[b * nx + a]);
+    return low < Infinity && m.part[c] < low - R;
+  };
+}
+/** the squares of a map that a region lies over: 1 */
+export function squaresOf(region, m) {
+  const { nx, ny, cell } = m, mark = new Uint8Array(nx * ny);
+  for (const f of region.faces) sample(f, cell, (x, y, _z, _nx, _ny, nz) => { const i = Math.floor((x - m.X0) / cell), j = Math.floor((y - m.Y0) / cell); if (nz > -0.02 && i >= 0 && j >= 0 && i < nx && j < ny) mark[j * nx + i] = 1; });
+  return mark;
+}
+/** what still stands on and beside a region that the ball can get to, in straight lines: more passes. taken(c): does a later cut take what stands in that square: only then it may be left to it */
+export function restOf(region, m, drop, R, low, cusp = CUSP, r0 = R, taken = () => false) {
   const { nx, ny, cell } = m, mark = new Uint8Array(nx * ny), near0 = new Uint8Array(nx * ny);
   for (const f of region.faces) sample(f, Math.max(cell, region.cell), (x, y) => { near0[Math.max(0, Math.min(ny - 1, Math.floor((y - m.Y0) / cell))) * nx + Math.max(0, Math.min(nx - 1, Math.floor((x - m.X0) / cell)))] = 1; });
-  const away = distances(near0, nx, ny, cell), step = Math.sqrt(8 * r0 * cusp) * 0.8;
+  const away = distances(near0, nx, ny, cell), step = Math.sqrt(8 * r0 * cusp) * 0.8, under = farUnder(region, m, R, Math.max(R, 0.025));
   let [i0, i1, j0, j1, any] = [nx, 0, ny, 0, 0];
   for (let c = 0; c < mark.length; c++) {
     if (away[c] > Math.max(R, 0.025) || m.part[c] === -Infinity || !(m.metal[c] > m.part[c] + 0.003) || m.part[c] < low) continue;
@@ -1263,7 +1299,7 @@ export function restOf(region, m, drop, R, low, cusp = CUSP, r0 = R) {
     for (let b = Math.max(0, j - 1); b <= Math.min(ny - 1, j + 1); b++) for (let a = Math.max(0, i - 1); a <= Math.min(nx - 1, i + 1); a++) high = Math.max(high, m.part[b * nx + a]);
     if (m.metal[c] < high + 0.003) continue;
     const [x, y] = [m.X0 + (i + 0.5) * cell, m.Y0 + (j + 0.5) * cell];
-    if (tipOver(drop, x, y, R, m.metal[c] - 0.0015)) continue;
+    if (tipOver(drop, x, y, R, m.metal[c] - 0.0015) || (under(c) && taken(c))) continue;
     mark[c] = 1; any += 1;
     i0 = Math.min(i0, i); i1 = Math.max(i1, i); j0 = Math.min(j0, j); j1 = Math.max(j1, j);
   }
@@ -1381,7 +1417,8 @@ export function bulkPath(bulk, m, o) {
         else {
           if (go.pos) go.up(o.clear);
           go.over(p[0], p[1]);
-          go.up(Math.min(o.clear, Math.max(top, z) + 0.02));
+          // (quickly only to over all that stands a little further off, too: of what earlier ways went over at their very rim a sliver may be left that the map does not show)
+          go.up(Math.min(o.clear, Math.max(top, z, top > z + 0.002 ? z : highest(m, m.metal, p[0], p[1], R + 3 * m.cell)) + 0.02));
           if (top > z + 0.002) { if (!rampOn(go, pts, z, o.ramp, 0.3 * R)) { moves.length = from.n; if (from.x == null) go.pos = null; else { go.pos = [from.x, from.y]; go.z = from.z; if (from.z < o.clear) go.up(o.clear); } continue; } } else go.down(z);
         }
         draw(go, pts, !beside && top > z + 0.002 ? 'slot' : 'cut');

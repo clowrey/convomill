@@ -146,19 +146,19 @@
     "kind": "pocket",
     "n": 1,
     "z": -0.27,
-    "tool": 10,
+    "tool": 8,
     "size": [
      2.96326,
      1.25
     ],
     "rpm": 3750,
-    "feed": 45,
+    "feed": 42,
     "skip": false,
     "must": false,
     "group": "clear",
     "plan": [
      3750,
-     45
+     42
     ],
     "choices": [
      1,
@@ -329,14 +329,14 @@
     "n": 1,
     "z": -0.09520000000000002,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 2250,
+    "feed": 20.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     2250,
+     20.5
     ],
     "choices": [
      22,
@@ -423,13 +423,13 @@
     "z": -0.005,
     "tool": 243,
     "rpm": 3750,
-    "feed": 3,
+    "feed": 6,
     "skip": false,
     "must": false,
     "group": "engrave",
     "plan": [
      3750,
-     3
+     6
     ],
     "choices": [
      22,
@@ -482,13 +482,13 @@
     "z": -0.006,
     "tool": 243,
     "rpm": 3750,
-    "feed": 3,
+    "feed": 6,
     "skip": false,
     "must": false,
     "group": "engrave",
     "plan": [
      3750,
-     3
+     6
     ],
     "choices": [
      22,
@@ -564,15 +564,110 @@
     "kind": "outline",
     "n": 1,
     "z": -0.27,
-    "tool": 10,
+    "tool": 8,
     "rpm": 3750,
-    "feed": 45,
+    "feed": 43,
     "skip": false,
     "must": false,
-    "group": "clear",
+    "group": "light",
     "plan": [
      3750,
-     45
+     43
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
+    ],
+    "options": [
+     7,
+     151,
+     116,
+     152,
+     6
+    ],
+    "notes": [
+     "light, quick cuts: 0.270 deep and 0.225 from the side. Its edges must be that long"
+    ],
+    "holding": 1
+   },
+   {
+    "key": "edge",
+    "title": "FINISH THE OUTLINE 5.000 \u00d7 3.000",
+    "kind": "edge",
+    "n": 1,
+    "z": -0.27,
+    "tool": 8,
+    "rpm": 3750,
+    "feed": 42,
+    "skip": false,
+    "must": false,
+    "group": "finish",
+    "plan": [
+     3750,
+     42
     ],
     "choices": [
      1,
@@ -652,99 +747,6 @@
     "holding": 1
    },
    {
-    "key": "edge",
-    "title": "FINISH THE OUTLINE 5.000 \u00d7 3.000",
-    "kind": "edge",
-    "n": 1,
-    "z": -0.27,
-    "tool": 10,
-    "rpm": 3750,
-    "feed": 45,
-    "skip": false,
-    "must": false,
-    "group": "finish",
-    "plan": [
-     3750,
-     45
-    ],
-    "choices": [
-     1,
-     2,
-     3,
-     4,
-     5,
-     6,
-     7,
-     8,
-     9,
-     10,
-     11,
-     12,
-     13,
-     14,
-     15,
-     16,
-     17,
-     18,
-     19,
-     20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
-     110,
-     111,
-     112,
-     113,
-     114,
-     115,
-     116,
-     117,
-     118,
-     119,
-     120,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
-     143,
-     144,
-     145,
-     146,
-     147,
-     148,
-     149,
-     150,
-     151,
-     152,
-     153,
-     154,
-     155,
-     156,
-     157
-    ],
-    "options": [
-     10,
-     154,
-     153,
-     9,
-     11
-    ],
-    "notes": [],
-    "holding": 1
-   },
-   {
     "key": "broken",
     "title": "BREAK SHARP EDGES 0.010",
     "kind": "broken",
@@ -752,13 +754,13 @@
     "z": -0.06999999999999999,
     "tool": 244,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -794,15 +796,15 @@
     "kind": "face",
     "n": 1,
     "z": 0,
-    "tool": 214,
-    "rpm": 1000,
-    "feed": 16.5,
+    "tool": 212,
+    "rpm": 1550,
+    "feed": 37,
     "skip": false,
     "must": false,
     "group": "face",
     "plan": [
-     1000,
-     16.5
+     1550,
+     37
     ],
     "choices": [
      1,
@@ -900,13 +902,13 @@
     "z": -0.06999999999999999,
     "tool": 244,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -949,13 +951,13 @@
   "tools": [
    {
     "tool": 214,
-    "out": 0.38,
-    "deep": 0.35,
-    "wall": 0.35,
+    "out": 0.08,
+    "deep": 0.05,
+    "wall": 0.05,
     "say": ""
    },
    {
-    "tool": 10,
+    "tool": 8,
     "out": 0.3,
     "deep": 0.32,
     "wall": 0.27,
@@ -1001,6 +1003,13 @@
     "out": 0.1,
     "deep": 0.12,
     "wall": 0,
+    "say": ""
+   },
+   {
+    "tool": 212,
+    "out": 0.38,
+    "deep": 0.35,
+    "wall": 0.1,
     "say": ""
    }
   ],
@@ -1094,11 +1103,11 @@
       3.3,
       0.65
      ],
-     "minutes": 10.787044501272847,
+     "minutes": 7.9780634310907645,
      "changes": 9,
      "tools": [
       214,
-      10,
+      8,
       3,
       22,
       422,
@@ -1215,10 +1224,10 @@
       3.3,
       0.6
      ],
-     "minutes": 5.299038822283487,
+     "minutes": 3.6626042881727057,
      "changes": 2,
      "tools": [
-      214,
+      212,
       244
      ],
      "ok": true,
@@ -1233,7 +1242,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 16.086083323556334,
+     "minutes": 11.64066771926347,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1243,7 +1252,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 10.787044501272847,
+     "minutes": 7.9780634310907645,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1262,9 +1271,9 @@
    3.0,
    "3 in face mill, 6 inserts, sim tool"
   ],
-  "10": [
-   0.6875,
-   "11/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini"
+  "8": [
+   0.5625,
+   "9/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ],
   "3": [
    0.25,
@@ -1289,9 +1298,13 @@
   "244": [
    0.375,
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
+  ],
+  "212": [
+   2.0,
+   "2 in face mill, 4 inserts, sim tool"
   ]
  },
- "made_text": "fcf72c79747a611534e3c7440773c7083d548fb71a363d8833c0e21cedff4ac7",
+ "made_text": "4bb185735113b5866a91bf97acd7833276afdc481a83b690d97ea750a2861bd8",
  "title": "Angle gauge: a half disc with an engraved scale from 0 to 180 degrees and an arm's pivot, edges broken",
  "example": true
 }

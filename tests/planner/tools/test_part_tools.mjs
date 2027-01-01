@@ -164,7 +164,8 @@ test('a plate with fits: both programs feed the reamer in and out, every hole ha
       assert.match(m.program, /\(T\)REAM 0\.250 - 2\$\nN\d+\(0\)X[\d.]+Y[\d.]+Z-0\.84W0\.1O0\.1G5F[\d.]+\$/);
       continue;
     }
-    const mine = movesOf(m.program).filter((q) => q.tool >= 621 && q.tool <= 663 && Math.min(q.from[2], q.to[2]) < 0.1 - 1e-6);
+    // (the feed begins 0.06 over a raw block: part_travel.js)
+    const mine = movesOf(m.program).filter((q) => q.tool >= 621 && q.tool <= 663 && Math.min(q.from[2], q.to[2]) < 0.06 - 1e-6);
     assert.equal(mine.length, 12);
     for (const q of mine) assert.ok(q.g === 1 && q.from[0] === q.to[0] && q.from[1] === q.to[1], 'only straight up and down, at feed: ' + JSON.stringify(q));
   }

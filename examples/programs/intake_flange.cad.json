@@ -713,14 +713,14 @@
     "n": 7,
     "z": -0.17322834645669294,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 1700,
+    "feed": 15.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     1700,
+     15.5
     ],
     "choices": [
      22,
@@ -842,8 +842,8 @@
     ],
     "options": [
      489,
-     2,
-     143
+     3,
+     145
     ],
     "notes": [],
     "holding": 1
@@ -1067,15 +1067,15 @@
     "kind": "face",
     "n": 1,
     "z": 0,
-    "tool": 214,
-    "rpm": 1000,
-    "feed": 16.5,
+    "tool": 216,
+    "rpm": 1950,
+    "feed": 47,
     "skip": false,
     "must": false,
     "group": "face",
     "plan": [
-     1000,
-     16.5
+     1950,
+     47
     ],
     "choices": [
      1,
@@ -1237,9 +1237,9 @@
   "tools": [
    {
     "tool": 214,
-    "out": 0.345,
-    "deep": 0.315,
-    "wall": 0.315,
+    "out": 0.0694,
+    "deep": 0.0394,
+    "wall": 0.0394,
     "say": ""
    },
    {
@@ -1278,8 +1278,15 @@
     "say": ""
    },
    {
+    "tool": 216,
+    "out": 0.345,
+    "deep": 0.315,
+    "wall": 0.315,
+    "say": ""
+   },
+   {
     "tool": 31,
-    "out": 0.2803,
+    "out": 0.5952,
     "deep": 0.5652,
     "wall": 0.2503,
     "say": ""
@@ -1375,7 +1382,7 @@
       3.07087,
       0.90551
      ],
-     "minutes": 7.938611325313837,
+     "minutes": 6.922538073755643,
      "changes": 7,
      "tools": [
       214,
@@ -1498,10 +1505,10 @@
       3.07087,
       0.86614
      ],
-     "minutes": 5.9451081930746925,
+     "minutes": 4.4161178142564275,
      "changes": 2,
      "tools": [
-      214,
+      216,
       31
      ],
      "ok": true,
@@ -1516,7 +1523,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 13.88371951838853,
+     "minutes": 11.33865588801207,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1537,7 +1544,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 7.938611325313837,
+     "minutes": 6.922538073755643,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1576,12 +1583,16 @@
    0.31496,
    "M8x1.25 tap for a 6.75 mm hole, sim tool"
   ],
+  "216": [
+   1.5748,
+   "40 mm face mill, 4 inserts, sim tool"
+  ],
   "31": [
    0.5,
    "[BALL] 1/2 ball end mill, carbide, sim tool, length 0"
   ]
  },
- "made_text": "2b1cca205672d36f00526a8a7939a07ddebaaaa384036db1461b084bf00e1df1",
+ "made_text": "5546500ffe66e0b3a65ceb0b7d3a6512ec0fbad4768ab6a576401909f1a8eb63",
  "title": "Intake flange for two oval ports: rounded entries, raised gasket faces, M8 studs",
  "example": true
 }

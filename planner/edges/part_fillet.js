@@ -2,8 +2,8 @@
 // that very radius: once round the wall, where a ball end mill climbs it in many passes. Only where that is exact: the
 // fillet is measured all along the wall, and so is the finished path; with any doubt the answer is null and the ball stays.
 // Lengths are inches in the setup's program coordinates. No page and no GPU here.
-import { rings, pen, turned, openSide, quarters, follow, clearedUnder, checkPath } from '../pockets/part_pockets.js';
-import { at, heading, lengthOf, distance, nearestOnLoop, startAt } from '../pockets/part_offset.js';
+import { rings, pen, turned, openSide, quarters, lapped, follow, clearedUnder, checkPath } from '../pockets/part_pockets.js';
+import { at, heading, lengthOf, distance, nearestOnLoop } from '../pockets/part_offset.js';
 
 const HAIR = 5e-4;             // how far the cutter may be into the part as it is measured: its walls' flat pieces lie that near to it
 
@@ -57,8 +57,8 @@ export function filletPath(up, low, o) {
     const a = r + Math.max(0.02, o.cleared - R + 0.01);
     for (const { e, i } of loop.map((q, n) => ({ e: q, i: n })).sort((p, q) => lengthOf(q.e) - lengthOf(p.e)).slice(0, 12)) {
       for (const t of [0.5, 0.25, 0.75, 0.1, 0.9]) {
-        const s = at(e, t), { come, leave } = quarters(s, heading(e, t), a, openSide(o));
-        if (!on && clearedUnder(low, o.cleared, ...at(come, 0), R) && [0, 0.25, 0.5, 0.75].every((k) => free(...at(come, k)) && free(...at(leave, 1 - k)))) on = { i, t, come, leave };
+        const { come } = quarters(at(e, t), heading(e, t), a, openSide(o)), { way, end, h } = lapped(loop, i, t, o.tool), { leave } = quarters(end, h, a, openSide(o));
+        if (!on && clearedUnder(low, o.cleared, ...at(come, 0), R) && [0, 0.25, 0.5, 0.75].every((k) => free(...at(come, k)) && free(...at(leave, 1 - k)))) on = { way, come, leave };
       }
       if (on) break;
     }
@@ -68,7 +68,7 @@ export function filletPath(up, low, o) {
     go.up(z + 0.05);
     go.down(z);
     go.along(on.come, 'wall');
-    for (const e of startAt(loop, on.i, on.t)) go.along(e, 'wall');
+    for (const e of on.way) go.along(e, 'wall');
     go.along(on.leave, 'wall');
   }
   go.up(o.clear);

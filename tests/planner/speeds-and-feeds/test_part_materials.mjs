@@ -29,11 +29,12 @@ test('each material has all of its numbers, a word for it, and a line that says 
   assert.equal(cam.materialOf, materialOf);
 });
 
+// (but for how steep a way down may be, the sixth one: 0.05 in the soft ones and 0.03 in steel until January 2027)
 test('the numbers of the five that were there first are what they were', () => {
   assert.deepEqual(ALL.slice(0, 5).map((k) => [k, ...Object.values(MATERIALS[k]), ...Object.values(CARBIDE[k]), ...Object.values(LIGHT[k])].join(' ')), [
-    'aluminum ALUMINUM 200 300 50 0.018 0.008 0.05 0.5 0.4 2 4 400 800 0.01 0.006 0.2 0.5 1', 'brass BRASS 150 200 50 0.016 0.007 0.05 0.5 0.4 2 2.5 250 500 0.009 0.005 0.18 0.5 1.2',
-    'steel MILD STEEL 80 80 25 0.012 0.005 0.03 0.25 0.35 3 1.2 180 350 0.006 0.004 0.12 0.35 1.25', 'stainless STAINLESS 45 50 12 0.01 0.004 0.02 0.2 0.3 3 0.9 100 200 0.005 0.0035 0.1 0.28 1.2',
-    'plastic PLASTIC 200 300 50 0.016 0.01 0.05 0.75 0.45 1 10 300 800 0.012 0.008 0.25 0.75 1']);
+    'aluminum ALUMINUM 200 300 50 0.018 0.008 0.07 0.5 0.4 2 4 400 800 0.01 0.006 0.2 0.5 1', 'brass BRASS 150 200 50 0.016 0.007 0.07 0.5 0.4 2 2.5 250 500 0.009 0.005 0.18 0.5 1.2',
+    'steel MILD STEEL 80 80 25 0.012 0.005 0.04 0.25 0.35 3 1.2 180 350 0.006 0.004 0.12 0.35 1.25', 'stainless STAINLESS 45 50 12 0.01 0.004 0.02 0.2 0.3 3 0.9 100 200 0.005 0.0035 0.1 0.28 1.2',
+    'plastic PLASTIC 200 300 50 0.016 0.01 0.07 0.75 0.45 1 10 300 800 0.012 0.008 0.25 0.75 1']);
 });
 
 // the middle of what the sources give, README "Materials and their speeds": [HSS milling, HSS drilling, carbide milling, carbide drilling, tapping], ft/min. Nothing here may be over it

@@ -97,6 +97,11 @@ function longIn(tool) { const D = Number(tool && tool.diameter) || 0, n = find('
 const tells = (l) => l.said || l.neck || l.wide;
 /** how deep a pass may be: no deeper than the edges are long, where that is known */
 export const passFor = (tool, deep) => { const l = lengthsOf(tool); return l.said ? Math.min(deep, 0.95 * l.edge) : deep; };
+/** The same for the last cut along a wall: all of it at once where the cutter's edges are as long, or as long as an end mill's usually are (3 diameters at the most, as with tight sizes). Between two
+ *  layers a step stays on the wall, as the cutter gives way a little differently in each. Deeper walls in layers of `deep` */
+const ONCE = 3;
+const onceFor = (tool) => { const l = lengthsOf(tool); return Math.min(ONCE * ((tool && tool.diameter) || 0), (l.said ? 0.95 : 1) * l.edge); };
+export const lastPass = (tool, high, deep) => (high <= onceFor(tool) + 1e-6 ? Math.max(high, passFor(tool, deep)) : passFor(tool, deep));
 /** a shank that is thicker than the cutter stays over a wall of this height */
 export const staysOver = (tool, deep) => { const l = lengthsOf(tool); return !l.wide || l.free >= deep - 1e-3; };
 /** and its edges are as long as this, as far as anybody has said */
@@ -143,7 +148,7 @@ const HOLES = ['drill', 'bore', 'plunge', 'ream', 'tap', 'thread', 'npt'], POINT
 /** how far from its place a hole's cutter goes round */
 const orbit = (c) => (c.kind === 'bore' ? Math.max(0, (c.d - c.tool.diameter) / 2) : c.kind === 'thread' || c.kind === 'npt' ? Math.max(0, ((c.major || c.d) - c.tool.diameter) / 2) : 0);
 /** how deep it goes into the metal that a hole begins in */
-const holeDeep = (c) => Math.max(0, ...c.at.map((p) => (p.metal ?? p.top ?? p.face ?? p.from - (c.kind === 'tap' ? Math.max(0.2, 4 * c.pitch) : 0.1)) - p.z));
+const holeDeep = (c) => Math.max(0, ...c.at.map((p) => (p.metal ?? p.top ?? p.face ?? p.from - (c.kind === 'tap' ? Math.max(0.2, 4 * c.pitch) : p.gap ?? 0.1)) - p.z));
 /** how deep its edges are in the metal at once */
 const biteOf = (c) => (['drill', 'plunge'].includes(c.kind) || (c.kind === 'bore' && !c.at.some((p) => p.path)) ? holeDeep(c) : c.light ? c.light.layer
   : c.layer ? Math.min(c.layer, Math.max(...c.at.map((p) => (p.from ?? Infinity) - p.z))) : 0);
@@ -288,6 +293,9 @@ export function clearOf(view, r, ball) {
   }
   return r.clear.get(key);
 }
+
+/** how high the finished part stands within r of a place */
+export const standsBeside = (view, x, y, r) => highest(view, view.height, x, y, r);
 
 /**
  * For the cuts of a finished plan, in their order: how far each tool must stick out of a holder this wide, and of its own, and how long its edges, or

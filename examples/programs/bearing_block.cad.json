@@ -147,14 +147,14 @@
     "n": 6,
     "z": -0.09134000000000002,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 2250,
+    "feed": 20.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     2250,
+     20.5
     ],
     "choices": [
      22,
@@ -439,13 +439,13 @@
     "z": -0.005905511811023622,
     "tool": 243,
     "rpm": 3750,
-    "feed": 3,
+    "feed": 6,
     "skip": false,
     "must": false,
     "group": "engrave",
     "plan": [
      3750,
-     3
+     6
     ],
     "choices": [
      22,
@@ -675,13 +675,13 @@
     "z": -0.35134803149606303,
     "tool": 244,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -823,13 +823,13 @@
     "z": -0.07574803149606299,
     "tool": 244,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -1053,7 +1053,7 @@
       2.20472,
       1.06299
      ],
-     "minutes": 8.649558338984406,
+     "minutes": 6.243733231638884,
      "changes": 11,
      "tools": [
       214,
@@ -1180,7 +1180,7 @@
       2.20472,
       1.02362
      ],
-     "minutes": 2.987496166265008,
+     "minutes": 2.848825945244499,
      "changes": 2,
      "tools": [
       214,
@@ -1198,7 +1198,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 11.637054505249413,
+     "minutes": 9.092559176883382,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1219,7 +1219,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 8.649558338984406,
+     "minutes": 6.243733231638884,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1275,7 +1275,7 @@
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ]
  },
- "made_text": "f4c711ef78ecd59db5d1f3cd78bfd4552fa860cdd1bf0bfd25e931c17c97340a",
+ "made_text": "c2649a23146c238f27ff82722c97096182b30b48464d9527b230109b8c0b6deb",
  "title": "Bearing block for a 22 mm bearing: reamed for two dowels, four tapped holes, its number engraved, edges broken",
  "example": true
 }

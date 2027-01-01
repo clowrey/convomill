@@ -128,7 +128,7 @@ export function toolsWanted(plan, tight, over, mine = over) {
 /** the last cut of a bored hole: down its middle, onto the wall and off it along quarter circles, a full turn or two. Of two the first one leaves a little for the second, so that both have something to cut
  *  (left: what stands on its wall, each side) */
 function boredTo(x, y, D, d, { from, z, clear, pass, again, against, left = 0 }) {
-  const moves = [], go = pen(moves), end = (d - D) / 2, r = end - (again ? 0.4 * left : 0), a = Math.min(r * 0.5, 0.1), m = against ? -1 : 1, sw = m * Math.PI / 2;
+  const moves = [], go = pen(moves), end = (d - D) / 2, r = end - (again ? 0.4 * left : 0), a = Math.min(r * 0.5, 0.1), m = against ? -1 : 1, sw = m * Math.PI / 2, lap = m * Math.min(0.06, 0.25 * D, 0.5 * end) / end;
   // (where there is room it goes down beside the wall, and from one layer to the next there: all that it would go to the middle and back is air)
   const near = 0.29 * r > left + 0.01;
   go.over(x, y);
@@ -141,7 +141,9 @@ function boredTo(x, y, D, d, { from, z, clear, pass, again, against, left = 0 })
     go.along({ cx: x + r - a, cy: y, r: a, a0: -m * Math.PI / 2, sw }, 'wall');
     go.along({ cx: x, cy: y, r, a0: 0, sw: 4 * sw }, 'wall');
     if (again) { go.line(x + end, y, 'wall'); go.along({ cx: x, cy: y, r: end, a0: 0, sw: 4 * sw }, 'wall'); }
-    go.along({ cx: x + end - a, cy: y, r: a, a0: 0, sw }, 'wall');
+    // (a little over its beginning, so that no mark stays there)
+    go.along({ cx: x, cy: y, r: end, a0: 0, sw: lap }, 'wall');
+    go.along({ cx: x + (end - a) * Math.cos(lap), cy: y + (end - a) * Math.sin(lap), r: a, a0: lap, sw }, 'wall');
     if (!near) go.line(x, y, 'wall');
   }
   go.up(clear);

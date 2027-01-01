@@ -1376,6 +1376,12 @@ def check_dp_helix_bore(rep, case, args, opts, label):
     rep.check(max_r <= dia / 2 - tr + 1e-3, "%s: helix bore overcut (r %.4f > %.4f)" % (label, max_r, dia / 2 - tr))
     helices = [m for m in case.moves if m.kind == "arc" and not near(m.start[2], m.end[2])]
     rep.check(bool(helices), "%s: expected helical arc moves" % label)
+    # a bore that is opened out: never deeper at once than half the cutter's diameter (or one turn, where that is more)
+    core = max(math.hypot(px - cx, py - cy) for m in helices for px, py, _ in m.pts)
+    if dia / 2 - tr - fin > core + 1e-3:
+        levels = [r1] + sorted({round(p[2], 4) for p in pts if math.hypot(p[0] - cx, p[1] - cy) >= dia / 2 - tr - fin - 1e-3}, reverse=True)
+        most = max(a - b for a, b in zip(levels, levels[1:]))
+        rep.check(most <= max(0.5 * case.tool, pitch) + 1e-3, "%s: opened out %.4f deep at once" % (label, most))
 
 
 def check_dp_thread_mill(rep, case, args, opts, label):

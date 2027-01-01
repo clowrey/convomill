@@ -147,14 +147,14 @@
     "n": 1,
     "z": -0.20000000000000004,
     "tool": 22,
-    "rpm": 370,
-    "feed": 2.2,
+    "rpm": 460,
+    "feed": 2.8,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     370,
-     2.2
+     460,
+     2.8
     ],
     "choices": [
      22,
@@ -538,13 +538,13 @@
     "z": -0.06937499999999999,
     "tool": 244,
     "rpm": 3670,
-    "feed": 14.5,
+    "feed": 18.5,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3670,
-     14.5
+     18.5
     ],
     "choices": [
      22,
@@ -611,11 +611,6 @@
      18,
      19,
      20,
-     101,
-     102,
-     103,
-     104,
-     105,
      106,
      107,
      108,
@@ -631,11 +626,6 @@
      118,
      119,
      120,
-     133,
-     134,
-     135,
-     136,
-     137,
      138,
      139,
      140,
@@ -684,7 +674,7 @@
     "kind": "bore",
     "n": 1,
     "z": -0.4687501,
-    "tool": 18,
+    "tool": 12,
     "size": [
      1.5024
     ],
@@ -718,11 +708,6 @@
      18,
      19,
      20,
-     101,
-     102,
-     103,
-     104,
-     105,
      106,
      107,
      108,
@@ -737,11 +722,6 @@
      117,
      118,
      119,
-     133,
-     134,
-     135,
-     136,
-     137,
      138,
      139,
      140,
@@ -764,7 +744,7 @@
      157
     ],
     "options": [
-     18
+     12
     ],
     "notes": [],
     "holding": 2
@@ -881,13 +861,13 @@
     "z": -0.06937499999999999,
     "tool": 244,
     "rpm": 3670,
-    "feed": 14.5,
+    "feed": 18.5,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3670,
-     14.5
+     18.5
     ],
     "choices": [
      22,
@@ -1089,13 +1069,13 @@
     "z": -0.6,
     "tool": 221,
     "rpm": 3750,
-    "feed": 15,
+    "feed": 19,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     15
+     19
     ],
     "choices": [
      22,
@@ -1217,7 +1197,7 @@
     "say": ""
    },
    {
-    "tool": 18,
+    "tool": 12,
     "out": 0.155,
     "deep": 0.175,
     "wall": 0.125,
@@ -1383,7 +1363,7 @@
       1.69718,
       0.81875
      ],
-     "minutes": 7.365269716200713,
+     "minutes": 7.0954451899406275,
      "changes": 7,
      "tools": [
       218,
@@ -1484,6 +1464,7 @@
        ]
       ],
       "corners": [],
+      "holes": [],
       "r": 0.08
      },
      "needs": "two aluminum bars, each 3 in long, 2 in high and 1 in thick, and a spacer 0.375 in wide and no higher than 1.5 in",
@@ -1590,11 +1571,11 @@
       2.375,
       2
      ],
-     "minutes": 0.9067356395305018,
+     "minutes": 0.7398383520909607,
      "changes": 2,
      "tools": [
       214,
-      18
+      12
      ],
      "ok": true,
      "errors": [],
@@ -1680,7 +1661,7 @@
       1.69718,
       0.76875
      ],
-     "minutes": 2.333295930362807,
+     "minutes": 2.2228916339684477,
      "changes": 2,
      "tools": [
       218,
@@ -1794,7 +1775,7 @@
       1.49718,
       1.5
      ],
-     "minutes": 1.6394145954566561,
+     "minutes": 1.6316531656148257,
      "changes": 5,
      "tools": [
       380,
@@ -1815,7 +1796,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 12.244715881550679,
+     "minutes": 11.689828341614861,
      "why": "",
      "words": "Begun from its top, turned 2 times, all of it made"
     },
@@ -1825,7 +1806,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 7.365269716200713,
+     "minutes": 7.0954451899406275,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1872,9 +1853,9 @@
    3.0,
    "3 in face mill, 6 inserts, sim tool"
   ],
-  "18": [
-   0.6,
-   "0.6 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  "12": [
+   0.8125,
+   "13/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini"
   ],
   "380": [
    0.159,
@@ -1897,7 +1878,7 @@
    "[CHAMFER 90] 1/8 90-deg spot drill, sim tool"
   ]
  },
- "made_text": "d0e1f420aef04a42400e7580f9b3d27e813ea39ff27f3d6c1932f5fed9c0564d",
+ "made_text": "67d65eb284631766bdf38e6d1b156911faf877df3d11ebbebf49e6f969f2ca13",
  "title": "Shaft collar for any shaft from 1/4 to 2 in or 6 to 50 mm: clamping in one piece, in two halves, or with a set screw",
  "example": true
 }

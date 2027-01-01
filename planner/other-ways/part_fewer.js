@@ -2,7 +2,8 @@
 // are changed by hand a program with thirteen of them stands still longer than it cuts. Here the finished plan is looked at as a
 // whole: can the cuts of one tool be made by others that are in the program anyway, and is that done sooner, the change counted in?
 // Where a shop has said which tools are at hand (part_cost.js), a tool that has to be fetched costs that too, and it is also tried with others that are at hand and not in
-// the program yet. swap: when nothing more comes of that, one end mill, or two, is tried for all plain holes together (part_bored.js), and bigger cutters where most of the time goes.
+// the program yet. swap: when nothing more comes of that, one end mill, or two, is tried for all plain holes together (part_bored.js), and bigger cutters where most of the time goes,
+// also for a hole that a thin one winds itself down into for minutes.
 // Nothing may get worse by it: no metal more that stays, no corner rounder, nothing refused. No page here (node --test).
 //
 // fewerTools() plans nothing itself. It is given the plan, and again(over), which plans with other tools for some cuts: over is {cut's key: {tool, ...}}, as in
@@ -238,6 +239,13 @@ export function fewerTools(plan, over, { again, clock, change, most = 30, may = 
     const can = (c) => c && c.tool && !c.skip && c.key && !own.has(c.key) && !HOLES.has(c.kind), now = (key) => best.plan.cuts.find((c) => c.key === key), first = (list) => list.sort((a, b) => order(a) - order(b) || a.diameter - b.diameter || a.tool - b.tool)[0] || null;
     const wider = (c, more, long) => first((c.choices || []).filter((t) => t.use === c.tool.use && t.diameter >= more * c.tool.diameter && t.diameter < 1.7 * more * c.tool.diameter && price(t) < 0.7 * long));
     let any = false;
+    // (Holes that a thin cutter winds itself down into for minutes: the widest that goes in goes straight down and once round. The planner takes that one by itself only where no other fits)
+    for (const c of best.plan.cuts.filter((q) => q.kind === 'bore' && q.use === 'mill' && !q.skip && q.tool && q.key && q.d && !own.has(q.key) && takes(q) > 1).sort((a, b) => takes(b) - takes(a) || (a.key < b.key ? -1 : 1)).slice(0, 2)) {
+      const fits = (c.choices || []).filter((t) => t.use === 'mill' && t.diameter > 0.9 * c.d && t.diameter <= c.d - 0.002 && t.diameter > c.tool.diameter && price(t) < 0.7 * takes(c)), wide = Math.max(0, ...fits.map((t) => t.diameter)), t = first(fits.filter((q) => q.diameter === wide));
+      const r = t ? look(nextOf([c], [t])) : false;
+      if (r === null) return null;
+      any ||= r;
+    }
     for (const [tool, cuts] of [...byTool(best.plan)].sort(([s], [t]) => (by.get(t) || 0) - (by.get(s) || 0) || s - t).slice(0, 4)) {
       const long = best.time.by.get(tool) || 0, of = cuts.map((c) => now(c.key)).filter((c) => can(c) && c.tool.tool === tool);
       if (long < 0.75 || of.length < 2) continue;

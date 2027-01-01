@@ -1055,12 +1055,13 @@ def _tight_in(round_ones: list, k: float) -> list:
     return out
 
 
-def step(up="+Z", turn=0, body=None, size=1):
+def step(up="+Z", turn=0, body=None, size=1, flat=True):
     """The part in the STEP file kept with the program, in the script's units, with the side up= of the
     drawing on top and turned about the upright by turn= degrees.
 
     Of a file with several bodies it is the largest; body=2 takes the next smaller one. size=25.4 is for a file whose
-    inches were saved as millimetres, size=1/25.4 for the other way round."""
+    inches were saved as millimetres, size=1/25.4 for the other way round. A part that leans in its drawing, as in the
+    machine it was drawn for, is laid flat first, its largest flat face square to the axes; flat=False leaves it as drawn."""
     from build123d import Rotation, import_step, scale
     if not os.path.isfile(STEP_FILE):
         raise ValueError("There is no STEP file with this program")
@@ -1084,9 +1085,51 @@ def step(up="+Z", turn=0, body=None, size=1):
     _s.bodies = _bodies(shape, solids, by) if len(solids) > 1 else []
     if abs(by - 1) > 1e-9:
         one = scale(one, by)
+    if flat:
+        one, lean = _laid_flat(one)
+        if lean:
+            _s.notes.append(f"It leans by {lean:.3g} degrees in its drawing: it is laid flat here. step(flat=False) leaves it as drawn")
     x, y, z = UP[_face(up)]
     one = Rotation(0, 0, float(turn)) * (Rotation(x, y, z) * one)
     return one
+
+
+def _laid_flat(one) -> tuple:
+    """A solid that lies aslant, turned no further than needed until its largest flat face is square to an axis and the next one
+    beside it to another; and by how many degrees that face leant. As it is, and 0, when it lies straight, or when its flat faces
+    are not square to each other: nobody knows then how it is meant to lie. (The same limits as asDrawn() in part_sides.js, which says it of a part that is drawn in Python.)"""
+    from build123d import GeomType, Location, Plane, Vector
+    groups = []          # [direction, area] of the flat faces that look the same way, or the opposite one
+    for f in one.faces():
+        if f.geom_type != GeomType.PLANE:
+            continue
+        n = f.normal_at()
+        same = next((g for g in groups if abs(g[0].dot(n)) > 0.9999), None)
+        if same:
+            same[1] += f.area
+        else:
+            groups.append([n, f.area])
+    if not groups:
+        return one, 0
+    groups.sort(key=lambda g: -g[1])
+    flat = sum(g[1] for g in groups)
+    axes = [Vector(1, 0, 0), Vector(0, 1, 0), Vector(0, 0, 1)]
+    lean = lambda n: math.degrees(math.acos(min(1.0, max(abs(n.dot(a)) for a in axes))))  # noqa: E731
+    first = groups[0][0]
+    straight = sum(a for n, a in groups if lean(n) < 0.3)
+    square = [(n, a) for n, a in groups if abs(n.dot(first)) < 0.02 or abs(n.dot(first)) > 0.999]
+    if groups[0][1] < 0.35 * flat or lean(first) < 0.5 or straight > 0.4 * flat or sum(a for _n, a in square) < 0.7 * flat:
+        return one, 0
+    # where the two directions are to go: each to the axis it is nearest to
+    to = lambda n, free: max((a * s for a in free for s in (1, -1)), key=lambda a: round(n.dot(a), 9))  # noqa: E731
+    up = to(first, axes)
+    rest = [a for a in axes if abs(a.dot(up)) < 0.5]
+    beside = next((n for n, _a in square if abs(n.dot(first)) < 0.02), None)
+    if beside is None:          # (a disc: the axis that is turned least)
+        beside = min(rest, key=lambda a: round(abs(a.dot(first)), 9))
+    beside = (beside - first * beside.dot(first)).normalized()
+    drawn, lies = Plane((0, 0, 0), x_dir=beside, z_dir=first), Plane((0, 0, 0), x_dir=to(beside, rest), z_dir=up)
+    return (Location(lies) * Location(drawn).inverse()) * one, lean(first)
 
 
 def plate(parts) -> None:

@@ -2,7 +2,7 @@
 // fast, in what order. It knows nothing of G-code or the conversational: part_post.js writes either
 // from this list. Lengths are inches (as the tool table), in the setup's program coordinates.
 import { ONLY, slantName, sharedNames, outlineSize, openSize } from './pockets/pocket_name.js';
-import { leftBy, rings, fence, bayOf, floorOf as bottomOf, afresh, kept, clearPath, wallPath, follow, outOfReach, ridgeLeft, clearedUnder, wentLow, pen, layersOf } from './pockets/part_pockets.js';
+import { leftBy, rings, fence, bayOf, hangsOut, stillFull, floorOf as bottomOf, afresh, kept, clearPath, skimmed, wallPath, follow, outOfReach, ridgeLeft, clearedUnder, wentLow, pen, layersOf } from './pockets/part_pockets.js';
 import { outlinePath, tabsOf, tabPair, farthest, outOf } from './outside/part_outline.js';
 import { withBox, part as pieceOf, distance, at as along, lengthOf, least as leastOf, most as mostOf, DRAWN } from './pockets/part_offset.js';
 import { faceRegion, facePath, overAll } from './outside/part_face.js';
@@ -13,7 +13,7 @@ import { spaceOf, sizesOf, bestWay } from './pockets/part_rough.js';
 import { cleanMachine, MACHINE, speedKind, mineFor, isBy } from './speeds-and-feeds/machine_time.js';
 import { sharpEdges, standing, edgeRuns } from './edges/part_edges.js';
 import { engraveCuts } from './letters/part_engrave.js';
-import { passFor, staysOver, goesDown, longer, clearOf, barsOf, checkReach } from './tools/part_reach.js';
+import { passFor, lastPass, staysOver, goesDown, longer, clearOf, standsBeside, barsOf, checkReach } from './tools/part_reach.js';
 import { inTheWay, clipped } from './holding/part_clamps.js';
 import { cutShort, bridges } from './holding/part_moved.js';
 import { planRing, splitAt, rimIn, fitsIn, clampsFit, blockFor, ringWide, cutsInMetal, slower } from './holding/part_free.js';
@@ -24,6 +24,7 @@ import { carveCuts } from './letters/part_carve.js';
 import { insertOf, comesFlat, asInsert, limitsOf, layerFor, insertSpeeds, insertDrill, slopeOn, windPath, checkMiddle } from './tools/part_inserts.js';
 import { roundCuts, nearOnly } from './edges/part_forms.js';
 import { formUse, pilotIn } from './tools/tool_forms.js';
+import { tapSpeed } from './tools/tap_force.js';
 import { MATERIALS, CARBIDE, materialOf } from './speeds-and-feeds/part_materials.js';
 import { clearBy } from './speeds-and-feeds/part_quicken.js';
 import { openAbove } from './grooves/part_vee.js';
@@ -32,7 +33,7 @@ import { Sum } from './part_shelf.js';
 import { canStick, holderOf, ringsOf } from './tools/holder.js';
 import { costOf, fetchOf, hasLevels, orderOf, near, thin } from './other-ways/part_cost.js';
 import { bullsOf, cornerOf, flatOf, dropOf, withBull } from './surfaces/part_bull.js';
-import { FINISH, alone, outOfBall, overBall, longOf, passesOf, afterBall, surfacePath, metalMap, bulkOver, bulkPath, getsOf, restOf, heldUp, footOf, levelAll } from './surfaces/part_surface.js';
+import { FINISH, alone, outOfBall, overBall, longOf, passesOf, afterBall, surfacePath, metalMap, bulkOver, bulkPath, getsOf, restOf, squaresOf, heldUp, footOf, downBeside, levelAll } from './surfaces/part_surface.js';
 
 export { MATERIALS, materialOf };
 /** the spindle: hp, what its motor's plate says; full: the spindle speed at which the motor gives all of that; low: up to
@@ -56,6 +57,8 @@ export function cleanSpindle(s) {
 }
 export const GAP = 0.1;                 // feed starts this far above the metal, and tools travel this far above everything
 const SIZE = 0.0025;                    // a drill this close to the hole's size makes it
+export const THIN = 12;                 // times its diameter: with a neck behind its edges that is about as far down as an end mill is sold
+const DEEPEST = 8;                      // times its diameter: as far down as an end mill makes a hole
 const EXACT = 0.0015;                   // an end mill this close to the counterbore's size plunges it
 const SAME = 3e-4;                      // one and the same size, as a tool table and a drawing say it
 /** How wide a pocket is in X and Y, for its name: that of what is cut there. Its box may go on into a room that another side makes, under metal that stays: then it is as wide as what is open from above there, up to the wall (a window or a deeper pocket in it belongs to that) */
@@ -219,9 +222,59 @@ export function speedsOf(mat, use, d, tool, limit, spindle = SPINDLE, reach = 0,
     : rpm * clamp(mat.turn * d, 0.0008, 0.010) * (use === 'chamfer' ? 0.5 : 1);
   return { rpm, feed: clamp(feed, 0.5, 60) };
 }
+/**
+ * How far down a cutter winds itself into a hole in one turn. Its middle goes round on a small circle there: no steeper than any other way down through metal (mat.ramp). But its feed counts at its
+ * rim, so in a hole hardly wider than itself its middle creeps, and down it came ten times slower than down a ramp: there up to twice as steep, and never faster down than a ramp is at half the feed
+ */
+export function windsBy(mat, D, d) {
+  const round = Math.PI * Math.min(d - D, 0.85 * D), rim = round + Math.PI * D;          // (in a wide hole it winds down first and goes out to the wall after that)
+  return Math.min(0.15 * D, mat.ramp * Math.max(round, Math.min(2 * round, 0.5 * rim)));
+}
+/**
+ * The feed of a pointed cutter along an edge or a line. Where it cuts it is as thin as its groove is wide, and went at the feed of an end mill that thin, less than half a thousandth a tooth: there it
+ * rubs more than it cuts. But a point is a cone, a good deal stouter than such an end mill: twice its bite, at the least a tenth of what a 1 in cutter of this material may take (0.0008 in aluminum, 0.0005
+ * in steel), at the most 0.003. wide: how wide the cutter is there
+ */
+export const pointFeed = (mat, wide, rpm, teeth) => clamp(rpm * teeth * clamp(2 * mat.tooth * wide, Math.max(0.0004, 0.1 * mat.tooth), 0.003), 0.5, 60);
+/** how wide a pointed cutter is so far over its tip */
+const wideOver = (t, high) => Math.min(t.diameter, ((t.profile || {}).tip_dia || 0) + 2 * high * tan(((t.profile || {}).tip_angle || 90) / 2));
+/** how far a way goes straight down at a feed at once, at the most: in a place hardly wider than the cutter the chips stay in there */
+function plunges(path) {
+  let [z, most] = [null, 0];
+  for (const m of path || []) { if (m.g && z !== null && m.z !== undefined && m.x === undefined && m.y === undefined) most = Math.max(most, z - m.z); z = m.z ?? z; }
+  return most;
+}
+/** What is better and not quicker, once it is settled which cutters make what: walls at once where they went in layers, floors with a light pass of their own. A cut that was changed since (a tight size) stays as it is.
+ *  Nor does a wall come at once where the cutter would have to go further straight down for that than in layers (most). plan.cuts are changed -> how many */
+export function finerCuts(plan) {
+  let n = 0;
+  for (const c of plan.cuts) for (const p of c.at) {
+    const q = p.finer;
+    if (!q) continue;
+    delete p.finer;
+    const r = !c.skip && !c.error && !plan.errors.length && q.of === p.path ? q.make() : {}, first = r.path && r.path.find((m) => m.x !== undefined);
+    if (!first || (q.most && plunges(r.path) > q.most + 1e-6)) continue;
+    Object.assign(p, { path: r.path, x: first.x, y: first.y });
+    if (q.layer && !c.light) c.layer = q.layer;
+    if (q.note) c.notes = [...c.notes, q.note];
+    n += 1;
+  }
+  return n;
+}
 /** the feed's share for a path's moves that aren't plain cutting: the cutter buried in a slot, going down a ramp, straight down */
 export const SHARES = { slot: 0.6, ramp: 0.5, down: 0.4 };
 const nice = (f) => (f >= 10 ? Math.round(f * 2) / 2 : Math.round(f * 10) / 10);
+/**
+ * How deep the control's own pockets go at a time. Each of their layers begins with a slot as wide as the cutter, and they know one feed only, the whole one, where a slot gets 0.6 of it (SHARES): as
+ * deep as usual that is 1.7 times what a cutter stands. So three quarters of that, 1.25 times, as much as easeCuts() lets a cutter of a G-code program take
+ */
+const pocketCycle = (mat, D) => 0.75 * mat.deep * D;
+/** ... and its circles, a quarter of the cutter's diameter: less in hard metal. (Its first way round has the hole beside it that the cutter came down in, so it is no whole slot: 1.25 times as deep as usual stays well under what it stands) */
+const circleCycle = (mat, D) => Math.min(0.25, 1.25 * mat.deep) * D;
+/** how fast an end mill may go straight down into full metal: as in any other way down, but no faster than the spindle turns it there, as its whole end cuts at once */
+const downFeed = (c, mat, spindle) => Math.min(SHARES.down * c.feed, powerAt(spindle, c.rpm) * mat.power / (Math.PI / 4 * c.tool.diameter ** 2));
+/** (in tenths, and never more than it was: a small spindle's feed is so low that rounding up is much) */
+const niceDown = (f) => Math.max(0.1, Math.floor(f * 10 + 1e-6) / 10);
 
 const tables = new WeakMap();
 /** the tools with what each is for, levels: whether it matters where they are (part_cost.js), and exact: notes are to say all that is less exact, as plans are compared by them: one and the same list for all plans with these tools, as it is asked whether two cuts have the same tool */
@@ -317,9 +370,16 @@ export function planHoles(found, tools, opts) {
   const speed = (c, use, d) => {
     if (!c.tool) return;
     const s = c.light || speeds(mat, use, d, c.tool, limit, spindle, top - Math.min(...c.at.map((p) => p.z ?? top)), c.area);
+    // (a spot drill only cuts as wide as its spots are: it turns as fast as a drill of that size would, by as much slower as it does at its own, and goes in as far a turn)
+    if (c.kind === 'spot' && c.tool.profile && c.tool.profile.tip_angle) {
+      const wide = Math.max(0.25 * d, ...c.at.map((p) => wideOver(c.tool, p.from - GAP - p.z))), q = speeds(mat, 'spot', Math.min(d, wide), c.tool, limit, spindle);
+      if (q.rpm > s.rpm) { s.feed = Math.min(60, s.feed * q.rpm / s.rpm); s.rpm = q.rpm; }
+    }
+    if (c.edge && ['chamfer', 'bevel', 'engrave', 'carve'].includes(c.kind) && (c.tool.profile || {}).tip_angle) s.feed = Math.max(s.feed, pointFeed(mat, c.edge, s.rpm, c.tool.profile.flutes || 2));
     // the hair that comes off a sharp edge is no load: a tooth takes what a small end mill's would, not what the point's own size says
     // (nor does it need a countersink's careful speed, which has its whole edge in the metal)
-    if (c.kind === 'broken') { s.rpm = Math.min(limit, Math.round(s.rpm / 0.6 / 10) * 10); s.feed = Math.max(s.feed, Math.min(60, s.rpm * ((c.tool.profile || {}).flutes || 2) * clamp(0.4 * mat.tooth * Math.min(1, 0.02 / (opts.broken || 0.02)), 0.0004, 0.003))); }
+    if (c.kind === 'broken') { s.rpm = Math.min(limit, Math.round(s.rpm / 0.6 / 10) * 10); s.feed = Math.max(s.feed, Math.min(60, s.rpm * ((c.tool.profile || {}).flutes || 2) * clamp(0.5 * mat.tooth * Math.min(1, 0.02 / (opts.broken || 0.02)), 0.0004, 0.004))); }
+    if (use === 'tap') s.rpm = tapSpeed(mat, { ...threadIn(c.tool.comment), major: d, pitch: c.pitch }, s.rpm, (r) => powerAt(spindle, r), spindle.low) || s.rpm;
     let o = typed(c);
     // what somebody wants of this tool in this material for this kind of work, unless something else is typed for this very cut
     const mine = !o.rpm && !o.feed && mineFor(opts.machine, c.tool, opts.material, speedKind(c.kind, !!c.light));
@@ -347,7 +407,7 @@ export function planHoles(found, tools, opts) {
   const boreMinutes = (t, d, deep) => {
     const tr = t.diameter / 2, rf = d / 2 - tr, rr = rf > 0.03 ? rf - 0.008 : rf, rc = Math.min(rr, 0.85 * tr);
     const round = (r) => 2 * Math.PI * (r + tr) / speeds(mat, 'mill', t.diameter, t, limit, spindle).feed;
-    const pitch = Math.min(0.15 * t.diameter, mat.ramp * Math.PI * Math.min(d - t.diameter, 0.85 * t.diameter));
+    const pitch = windsBy(mat, t.diameter, d);
     const step = boreStep(t.diameter, d, deep, mat);
     return (Math.ceil((deep + GAP) / pitch) + 1) * round(rc) + (Math.ceil(2 * (rr - rc) / step) / 2) * round((rr + rc) / 2) + round(rr) + round(rf);
   };
@@ -365,10 +425,10 @@ export function planHoles(found, tools, opts) {
     return best;
   };
   const drillMinutes = (t, z) => { const first = t.tool && thinnerFirst(t, z); return first ? first.minutes : drilling(t, z) / speeds(mat, 'drill', t.diameter, t, limit, spindle).feed; };
-  // the same for the control's own cycle ((4) in part_post.js, dp_circle.ngc): layers of a quarter of its diameter, each from the middle outwards
+  // the same for the control's own cycle ((4) in part_post.js, dp_circle.ngc): layers of a quarter of its diameter, or less in hard metal (circleCycle()), each from the middle outwards
   const cycleMinutes = (t, d, deep) => {
-    const D = t.diameter, feed = speeds(mat, 'mill', D, t, limit, spindle).feed, rf = (d - D) / 2, rr = rf - 0.008, rounds = Math.max(1, Math.ceil(rr / (0.5 * D) - 1e-4));
-    return Math.ceil((deep + GAP) / (0.25 * D)) * (0.25 * D / (0.4 * feed) + (Math.PI * rr * (rounds + 1) + 2 * rr) / feed) + 2 * Math.PI * rf / feed;
+    const D = t.diameter, feed = speeds(mat, 'mill', D, t, limit, spindle).feed, rf = (d - D) / 2, rr = rf - 0.008, rounds = Math.max(1, Math.ceil(rr / (0.5 * D) - 1e-4)), layer = circleCycle(mat, D);
+    return Math.ceil((deep + GAP) / layer) * (layer / (0.4 * feed) + (Math.PI * rr * (rounds + 1) + 2 * rr) / feed) + 2 * Math.PI * rf / feed;
   };
   // an end mill of the hole's own size follows a drilled hole down
   const plungeMinutes = (t, d, deep) => (deep + GAP) / (0.4 * speeds(mat, 'mill', t.diameter, t, limit, spindle).feed) * (deep > 1.5 * d ? 1.3 : 1);
@@ -447,6 +507,11 @@ export function planHoles(found, tools, opts) {
   // quick roughing: how, with this tool, deep at a time and all in all; and the minutes a path takes, with those speeds or the usual ones
   // (a conversational program has the control's own event for a plain upright rectangle, to be read and changed: that stays. Everything else is moves one by one there too)
   const lightly = opts.fast !== false && !(opts.without || []).includes('light'), mayBe = (p) => lightly && (opts.quick || !p.rect), change = (t, c) => ([...cuts.values()].some((q) => q !== c && q.tool === t && !skipped(q.key)) ? 0 : cost(t));
+  // What makes a cut better and not quicker waits until the plan is settled (finerCuts()): with it in every plan that is tried, thinner cutters were taken for the minutes that it saves or costs.
+  // path(): {path} or {error}; layer: how deep it goes at a time then, note: what is said of it
+  const finer = (c, path, more) => { for (const p of c.at) if (p.path) p.finer = { of: p.path, make: path, ...more }; };
+  // how deep the last cut along a wall can go at once, when that is more than it goes: 0: no deeper. (Whoever has switched the deep, light cuts off has said that the cutters are not to go that deep)
+  const atOnce = (t, high, layer) => (lightly && high > layer + 1e-6 && lastPass(t, high, layer) >= high - 1e-6 ? high : 0);
   // a cutter with inserts (part_inserts.js): what is at the walls' foot when it has been there is what a flat one as wide as its flat end leaves, that
   // much further off the wall. It comes down in ramps of its own, its path is looked at once more, and it only clears
   const inserted = (t) => t.use === 'insert', roundOf = (t) => (inserted(t) ? limitsOf(t).corner : 0), layerOf = (t) => (inserted(t) ? layerFor(mat, t, { limit, power: (r) => powerAt(spindle, r), low: spindle.low }) : mat.deep * t.diameter), stepOf = (t) => (inserted(t) ? limitsOf(t).step : mat.step * t.diameter);
@@ -455,7 +520,7 @@ export function planHoles(found, tools, opts) {
   const entersOf = (t) => (inserted(t) ? { flat: limitsOf(t).flat, enter: (loop) => slopeOn(loop, limitsOf(t), mat.ramp) } : {}), looked = (t, path, from, at) => (inserted(t) ? checkMiddle(path, limitsOf(t), { from, stock: at }) : path);
   const clears = (t) => inserted(t) && !!limitsOf(t) && !opts.half;
   const tellInsert = (c, next) => { if (c.tool && inserted(c.tool)) { c.rect = null; c.notes.add(`it comes in from the side or down a flat ramp: nothing cuts at its middle`); if (roundOf(c.tool) > 0.0005) c.notes.add(next ? `T${next.tool} takes the radius of ${size(roundOf(c.tool))} it leaves at the foot of the wall` : `a radius of ${size(roundOf(c.tool))} stays at the foot of the wall: no cutter comes after it`); } };
-  const lightOf = (t, deep, reach) => lightCut({ tool: t, material: opts.material, force, deep, full: mat.deep, slot: speeds(mat, 'mill', t.diameter, t, limit, spindle, reach), limit, carbide: edgeOf(t) === 'carbide', power: (r) => powerAt(spindle, r) * mat.power, most });
+  const lightOf = (t, deep, reach) => lightCut({ tool: t, material: opts.material, force, deep, full: mat.deep, step: mat.step, slot: speeds(mat, 'mill', t.diameter, t, limit, spindle, reach), limit, carbide: edgeOf(t) === 'carbide', power: (r) => powerAt(spindle, r) * mat.power, most });
   const feedFor = (t, reach, area) => speeds(mat, 'mill', t.diameter, t, limit, spindle, reach, area).feed, timed = (r, feed, shares) => ({ ...r, minutes: r.path ? minutesOf(r.path, feed, shares, machine) : Infinity });
   const better = (c) => (t) => (levels ? 4 * (3 - orderOf(t, inIt(t, c))) + (inIt(t, c) ? 2 : 0) : change(t, c) ? 0 : 2) + (edgeOf(t) === 'carbide' ? 1 : 0), noWay = () => { throw new Error('not lightly'); };
   // one tool of each size, and of those that have to be fetched not every size
@@ -536,19 +601,29 @@ export function planHoles(found, tools, opts) {
     const [w, h] = [p.box.x1 - p.box.x0, p.box.y1 - p.box.y0], wide = widthsOf(p), round = !p.through && !p.open && !!p.rect && Math.abs(w - h) < 1e-3 && p.rect.r > w / 2 - 1e-3;
     const what = p.through ? 'WINDOW' : p.open ? 'OPEN POCKET' : p.rect && p.rect.r > Math.min(w, h) / 2 - 1e-3 ? 'SLOT' : 'POCKET';
     const deep = top - p.z;
-    const goesIn = (t) => t.diameter <= p.room + 5e-4 && (p.open || t.diameter < Math.min(w, h) + 5e-4), high = (p.parent ? p.parent.z : top) - p.z, fits = (t) => goesIn(t) && staysOver(t, high);
-    // through its narrowest place: with room to finish both sides (0), just so (5), not at all (10)
-    const way1 = Math.min(p.narrow, bayOf(p)), gap = (t) => (t.diameter <= way1 - Math.min(0.01, 0.1 * t.diameter) ? 0 : t.diameter <= way1 + 5e-4 ? 5 : 10);
-    const long = (t) => (t.diameter * 4 < deep ? 3 : 0), roomy1 = (t) => (t.diameter <= 0.7 * p.room ? 0 : t.diameter <= p.room - 0.01 ? 1 : 2);
-    const roundIt = () => (p.space ||= spaceOf(p.box, (x, y) => !!p.cells[p.cellAt(x, y)], () => true)).round;
-    // the walls' cutter: the biggest that goes into the corners; the clearing one: with room to turn, which of those is seen below
-    const wallT = choose('walls ' + id, 'mill', fits, (t) => (t.diameter <= (p.corner === 0 ? Math.min(0.3 * p.room, Math.max(SHARP, high / 4)) : p.soft && !p.mouth && !p.vee ? 0.3 * p.room : 2 * p.corner + 1e-3) ? -t.diameter : 20 + t.diameter) + gap(t) + long(t), undefined, (t, b) => sharper(t, b, p.soft && !p.mouth && !p.vee ? 0 : p.corner) && gap(t) <= gap(b) && long(t) <= long(b), (t) => alongIt(t, roundIt(), Math.max(0, high)));
-    const clearT = choose('pocket ' + id, 'mill', fits, (t) => (inserted(t) ? 1e3 : 0) + (t.diameter <= 0.7 * p.room ? -t.diameter : t.diameter <= p.room - 0.01 ? 10 + t.diameter : 15 + t.diameter) + long(t), clears, (t, b) => inserted(t) === inserted(b) && roomy1(t) <= roomy1(b) && long(t) <= long(b));
     // where the block goes on outside its open side, what clears it goes out only a little: a wider cutter would run into the block there
     const [s0, s1] = [opts.stock.min, opts.stock.max], goesOn = p.open ? Math.max(p.open.x0 ? p.bounds.x0 - s0[0] : 0, p.open.x1 ? s1[0] - p.bounds.x1 : 0, p.open.y0 ? p.bounds.y0 - s0[1] : 0, p.open.y1 ? s1[1] - p.bounds.y1 : 0) : 0;
+    // the pocket whose floor it starts from: what that one's cutter was too wide for still stands in here, and then it is the one over that
+    const over1 = (q) => q.parent && cleared.find((e) => e.p === q.parent);
+    let up = over1(p), full = false;
+    // (and where the block goes on outside its open side, this one may go further out than that one did)
+    const further = (q) => goesOn > 0.02 && hangsOut(p, q.rough, q.rough) > hangsOut(q.p, q.rough, q.rough) + 0.01;
+    while (up && (further(up) || stillFull(p, up.p, up.rough))) { full = true; up = over1(up.p); }
+    const goesIn = (t) => t.diameter <= p.room + 5e-4 && (p.open || t.diameter < Math.min(w, h) + 5e-4), high = (full ? (up ? up.p.z : top) : p.parent ? p.parent.z : top) - p.z, fits = (t) => goesIn(t) && staysOver(t, high);
+    // through its narrowest place: with room to finish both sides (0), just so (5), not at all (10)
+    const way1 = Math.min(p.narrow, bayOf(p)), gap = (t) => (t.diameter <= way1 - Math.min(0.01, 0.1 * t.diameter) ? 0 : t.diameter <= way1 + 5e-4 ? 5 : 10);
+    // (and one that is longer than any is sold only where no thicker one goes in: rather a radius stays in the corners. But not where a stouter one doesn't get through to some of it at all:
+    // up to where it breaks for sure the thin one goes there then, and is warned of)
+    const long = (t) => (1.5 * THIN * t.diameter < high - 1e-6 ? 50 : THIN * t.diameter < high - 1e-6 ? 29.5 : t.diameter * 4 < deep ? 3 : 0), roomy1 = (t) => (t.diameter <= 0.7 * p.room ? 0 : t.diameter <= p.room - 0.01 ? 1 : 2);
+    const roundIt = () => (p.space ||= spaceOf(p.box, (x, y) => !!p.cells[p.cellAt(x, y)], () => true)).round;
+    // the walls' cutter: the biggest that goes into the corners; the clearing one: with room to turn, which of those is seen below
+    // (where all that would go into the corners are too long, the thinnest of the others that is stout enough)
+    const into = p.corner === 0 ? Math.min(0.3 * p.room, Math.max(SHARP, high / 4)) : p.soft && !p.mouth && !p.vee ? 0.3 * p.room : 2 * p.corner + 1e-3;
+    const inThem = Number.isFinite(p.corner) ? table.filter((t) => t.use === 'mill' && fits(t) && t.diameter <= into) : [], less = inThem.length > 0 && inThem.every((t) => THIN * t.diameter < high - 1e-6), longWall = (t) => (less && THIN * t.diameter >= high - 1e-6 ? (DEEPEST * t.diameter < deep - 1e-4 ? 3 : 0) : long(t));
+    const wallT = choose('walls ' + id, 'mill', fits, (t) => (t.diameter <= into ? -t.diameter : 20 + t.diameter) + gap(t) + longWall(t), undefined, (t, b) => sharper(t, b, p.soft && !p.mouth && !p.vee ? 0 : p.corner) && gap(t) <= gap(b) && longWall(t) <= longWall(b), (t) => alongIt(t, roundIt(), Math.max(0, high)));
+    const clearT = choose('pocket ' + id, 'mill', fits, (t) => (inserted(t) ? 1e3 : 0) + (t.diameter <= 0.7 * p.room ? -t.diameter : t.diameter <= p.room - 0.01 ? 10 + t.diameter : 15 + t.diameter) + long(t), clears, (t, b) => inserted(t) === inserted(b) && roomy1(t) <= roomy1(b) && long(t) <= long(b));
     const outside = (t, by) => t.diameter > by.diameter + 1e-6 && goesOn > by.diameter / 2;
-    const up = p.parent && cleared.find((q) => q.p === p.parent);
-    const from = up ? Math.min(p.parent.z, p.starts ?? Infinity) : p.vee && p.vee.from !== undefined ? p.vee.from + 0.01 : Math.min(top, p.over === undefined ? top : Math.max(p.over, p.z) + 0.01);
+    const from = up ? Math.min(up.p.z, p.starts ?? Infinity) : p.vee && p.vee.from !== undefined ? p.vee.from + 0.01 : Math.min(top, p.over === undefined ? top : Math.max(p.over, p.z) + 0.01);
     const nest = p.parent ? p.parent.nest + 1 : 0;
     p.nest = nest;
     // (an open one's box is as fine as the map it was found on; how wide it is at its narrowest is known exactly)
@@ -580,17 +655,22 @@ export function planHoles(found, tools, opts) {
     const set = (q, r) => { if (r.error) q.error ||= /does not fit in it$/.test(r.error) ? (q.tool && p.narrow > q.tool.diameter ? `No way was found into it for T${q.tool.tool}: what stands in it leaves too little room` : `${q.tool ? `T${q.tool.tool}` : 'The end mill'} does not fit in it${Number.isFinite(p.narrow) ? `: at its narrowest it is ${size(p.narrow)} wide` : ''}`) : /went over the part$/.test(r.error) ? 'No way was found through it that keeps clear of the part: try another tool for it' : `This pocket can't be worked out: ${r.error}`; else { const first = r.path.find((m) => m.x !== undefined); Object.assign(q.at[0], { path: r.path, x: first.x, y: first.y }); } };
     // clearing with this tool, in rings or lightly, and the walls after that
     const by = (d, t = null) => ({ ...o, ...(t && entersOf(t)), tool: trueD(d), fin: leaves(d), sure: up && ((x, y) => clearedUnder(up.p, up.rough, x, y, trueD(d) / 2 + (up.fin || 0))) });
+    // Cleared lightly, deep at once, as much as on the walls stays on the floor too, for a pass of its own over it: that way comes down in a hundred places. (In rings, half a diameter deep at a time, it does so once)
+    const skimOf = (t, cut) => (!p.through && shared(down, cut.layer) >= 0.6 * t.diameter ? leaves(t.diameter) : 0);
+    const lightO = (t, cut) => ({ ...by(t.diameter), bite: cut.bite, layer: cut.layer, quick: cut.quick, next: v.tool ? v.tool.diameter : 0, stock, nothing }), lightKey = (cut) => `light ${cut.bite} ${cut.layer} ${cut.quick} ${p.open && v.tool ? v.tool.diameter : 0}`;
+    const withSkim = (t, cut, skim) => make(t, `${lightKey(cut)} over ${skim}`, () => { const q = lightO(t, cut), path = lightPocket(p, { ...q, floor: p.z + skim }); return path ? skimmed(p, path, { ...by(t.diameter), skim }, 'ring') : noWay(); });
     const rings = (t) => make(t, inserted(t) ? `clear ${JSON.stringify([limitsOf(t), layerOf(t)])}` : 'clear', () => looked(t, clearPath(p, { ...by(t.diameter, t), step: stepOf(t), deep: layerOf(t) }), from, stock)), leftBy1 = (t) => leaves(t.diameter) + roundOf(t);
     // what the one before it (rough) could not get at, with a smaller one: as much as that one left stays on the walls
     const rest = (t, big, left) => make(t, `rest ${big} ${left}`, () => wallPath(p, { ...o, rest: true, fin: left, left, tool: t.diameter, rough: big, cleared: trueD(big), step: mat.step * t.diameter, deep: mat.deep * t.diameter, sure: up && ((x, y) => clearedUnder(up.p, up.rough, x, y, t.diameter / 2 + (up.fin || 0))) }));
     // (what stays on the walls for a small cutter comes off with the last cut, unless that is too much for it)
     const finOf = (left) => { const t = v.tool.diameter, own = leaves(t); return own && left <= 0.15 * t ? Math.max(own, left) : own || left; };
-    const wallsO = (rough, left, rest, more = 0) => { const t = v.tool.diameter; return { ...o, fin: finOf(left), left, rest, tool: trueD(t) + more, rough, cleared: trueD(rough), step: mat.step * t, deep: mat.deep * t, pass: passFor(v.tool, leaves(t) ? 1.5 * t : mat.deep * t), sure: up && ((x, y) => clearedUnder(up.p, up.r, x, y, t / 2 + up.left)) }; };
+    const wallPass = (t) => passFor(v.tool, leaves(t) ? 1.5 * t : mat.deep * t);
+    const wallsO = (rough, left, rest, more = 0) => { const t = v.tool.diameter; return { ...o, fin: finOf(left), left, rest, tool: trueD(t) + more, rough, cleared: trueD(rough), step: mat.step * t, deep: mat.deep * t, pass: wallPass(t), sure: up && ((x, y) => clearedUnder(up.p, up.r, x, y, t / 2 + up.left)) }; };
     const walls = (rough, left) => make(v.tool, `walls ${rough} ${left}`, (more) => wallPath(p, wallsO(rough, left, undefined, more)));
     const down = from - bottomOf(p), inRings = (t) => slotOf(t, shared(down, layerOf(t)));
     // what the walls' cutter takes at once: in the corners a bigger one left, and along the wall
     const inCorners = (t) => mat.step * t * shared(down, mat.deep * t);
-    const atWalls = (rough, left) => { const t = v.tool.diameter, own = leaves(t); return Math.max(rough > t + 1e-6 ? inCorners(t) : 0, (left || own || 0.002) * shared(down, own ? 1.5 * t : mat.deep * t)); };
+    const atWalls = (rough, left) => { const t = v.tool.diameter, own = leaves(t); return Math.max(rough > t + 1e-6 ? inCorners(t) : 0, (left || own || 0.002) * shared(down, wallPass(t))); };
     const own = over[c.key] && over[c.key].tool, turns = c.choices.filter((t) => t.use === 'mill' && t.diameter <= 0.7 * p.room), stout = turns.filter((t) => 4 * t.diameter >= deep);
     // rather a stout one; where all are too thin for that depth, none thinner than the walls need anyway
     const roomy = [...(stout.length ? stout : turns.filter((t) => !v.tool || t.diameter > v.tool.diameter)), ...(v.tool && v.tool.diameter <= p.room - 0.0014 ? [v.tool] : [])];
@@ -612,7 +692,7 @@ export function planHoles(found, tools, opts) {
     const pool = wound.length ? [...roomy, ...wound] : roomy, named = wanted(pool), find = (once, tools = named) => bestWay({ ...rough, space: p.space, down, open: !!p.open, once, many: once ? 0 : p.walls.length > 150 || (p.traced && p.traced.yes) ? 1 : 2, last: skipped(v.key) ? null : v.tool,
       tools: own || snug || !roomy.length ? [c.tool, ...sizesFor(tools.filter(inserted), c)] : [...sizesFor(tools.filter((t) => !inserted(t)), c, [usual, v.tool]), ...sizesFor(tools.filter(inserted), c)], sure: usual, layer: layerOf, wide: stepOf, apart: inserted, change: (t) => change(t, c),
       feed: (t) => feedFor(t, deep, inRings(t)), rings: (t) => timed(rings(t), feedFor(t, deep, inRings(t)), SHARES), light: mayBe(p) && !snug && !once ? (t) => (winding || inserted(t) ? null : lightOf(t, down, deep)) : null,
-      lightly: (t, cut) => timed(make(t, `light ${cut.bite} ${cut.layer} ${cut.quick} ${p.open && v.tool ? v.tool.diameter : 0}`, () => lightPocket(p, { ...by(t.diameter), bite: cut.bite, layer: cut.layer, quick: cut.quick, next: v.tool ? v.tool.diameter : 0, stock, nothing }) || noWay()), cut.feed, cut.shares),
+      lightly: (t, cut) => timed(make(t, lightKey(cut), () => lightPocket(p, lightO(t, cut)) || noWay()), cut.feed, cut.shares),
       ...extra, rest: (t, big, first) => trims(t, widthOf(big, t), leftBy1(first)), after: (t, first) => sides(widthOf(t, v.tool), leftBy1(first)).minutes });
     let way = find(vast && !!usual);
     if (!way.tool && vast && usual) way = find(false);
@@ -636,6 +716,7 @@ export function planHoles(found, tools, opts) {
     tellInsert(c, skipped(v.key) ? null : v.tool);
     if (inserted(c.tool)) v.rect = null;
     set(c, way);
+    if (way.cut && skimOf(c.tool, way.cut)) { const { tool: t } = c, { cut } = way, skim = skimOf(t, cut); finer(c, () => withSkim(t, cut, skim), { note: `its floor comes last, in a light pass of ${size(skim)}` }); }
     let floorFor = R + fin, hair = 0;
     if (snug && wallT.tool === c.tool) {
       cuts.delete(v.key);
@@ -645,9 +726,11 @@ export function planHoles(found, tools, opts) {
       if (p.corner === 0) q.notes.add(`its sharp inside corners keep the cutter's radius, ${size(t / 2)}`); else if (!p.soft && t / 2 > p.corner + 1e-3) q.notes.add(`its corners of radius ${size(p.corner)} keep the cutter's radius, ${size(t / 2)}`);
     } else if (!skipped(v.key) && v.tool) {
       const r = lastCut(v, wallT.choices, last, () => sides(widthOf(last, v.tool), fin)), t = v.tool.diameter;
-      Object.assign(v, { step: mat.step * t, layer: t < c.tool.diameter - 1e-6 || !leaves(t) ? mat.deep * t : passFor(v.tool, 1.5 * t), area: atWalls(widthOf(last, v.tool), fin) });
+      Object.assign(v, { step: mat.step * t, layer: t < c.tool.diameter - 1e-6 || !leaves(t) ? mat.deep * t : wallPass(t), area: atWalls(widthOf(last, v.tool), fin) });
       set(v, r);
       if (r.cut) lightCuts(v, r.cut);
+      const once = leaves(t) && !v.error && mayBe(p) ? atOnce(v.tool, down, wallPass(t)) : 0, before = widthOf(last, v.tool);
+      if (once) finer(v, () => make(v.tool, `walls at once ${before} ${fin} ${JSON.stringify(r.cut ? [r.cut.bite, r.cut.layer, r.cut.quick] : 0)}`, (more) => [...(r.cut ? lightRest(p, inLeft(v.tool, before, fin, r.cut)) || noWay() : []), ...wallPath(p, { ...wallsO(before, fin, r.cut ? false : undefined, more), pass: once })]), { layer: once, most: plunges(r.path) });
       // (to leave s on its walls, or the last cut after one that left `was`: part_tight.js)
       // (touches(x, y): only where the cutter's middle is there)
       if (opts.tight && r.path) v.toSize = (s, was, pass, again = 0, touches = undefined) => {
@@ -804,10 +887,12 @@ export function planHoles(found, tools, opts) {
       if (ream && ream.made) continue;
       const d = ream ? ream.d : l.r * 2;
       const drill = drillFor(d), mill = millFor(d, top - l.bottom);
-      const mustMill = end === 'step' || (end === 'flat' && !l.thread && mill.tool);
+      // (a flat floor further down than any end mill of that width gets: it would bend and break, and the drill of the hole's size goes there. Its point stops on the floor)
+      const tooDeep = end === 'flat' && !l.thread && !ream && !!drill.tool && !(over['bore ' + dia(d)] || {}).tool && !mill.choices.some((t) => t.use === 'mill' && boresIt(t, d) && DEEPEST * t.diameter >= top - l.bottom);
+      const mustMill = end === 'step' || (end === 'flat' && !l.thread && mill.tool && !tooDeep);
       // an end mill instead of the drill: the cut keeps the drill's name (key), so that the drill can be picked again
       const rather = !mustMill && !l.drilled && (byHand(d) || (end === 'open' && !ream && !!mill.tool && ratherMilled(d)));
-      const job = { l, at, lt, d, ream, end, gap, cone: isPoint(l, next), stays, drilled: !!l.drilled, under: end === 'open' ? h.under : null, flare: end === 'open' ? h.flare : 0, mouth: end === 'open' && !!h.mouth, entry, rather, milled: mustMill || rather || !(drill.tool || (l.thread && !mill.tool)), pilot: false, inner: 0, floor: end === 'point' && next && next.type === 'cone' && next.r2 > 0 && !isPoint(l, next) ? next.bottom : null };
+      const job = { l, at, lt, d, ream, end, gap, cone: isPoint(l, next), stays, tooDeep, drilled: !!l.drilled, under: end === 'open' ? h.under : null, flare: end === 'open' ? h.flare : 0, mouth: end === 'open' && !!h.mouth, entry, rather, milled: mustMill || rather || !(drill.tool || (l.thread && !mill.tool)), pilot: false, inner: 0, floor: end === 'point' && next && next.type === 'cone' && next.r2 > 0 && !isPoint(l, next) ? next.bottom : null };
       if (l.thread && end === 'open' && !l.drilled) { job.tapped = tapRoom(l, gap, job.milled || !drill.tool ? 0 : tip(drill.tool)); job.forTap = job.tapped.past; }
       job.key = (job.milled && !rather ? 'bore ' : 'drill ') + dia(d);
       jobs.push(job);
@@ -837,7 +922,7 @@ export function planHoles(found, tools, opts) {
       if (room < 0.005) c.error = `The drill's point needs ${size(point)} below the hole and hits the part first`;
     } else if (j.end === 'flat') {
       if (j.l.thread) c.notes.add(`the drill's point goes ${size(point)} below the hole's flat floor`);
-      else { z = j.l.bottom; c.notes.add('no end mill for the flat floor: the drill stops with its point on it'); }
+      else { z = j.l.bottom; c.notes.add(j.tooDeep ? 'its flat floor is too far down for an end mill: the drill stops with its point on it' : 'no end mill for the flat floor: the drill stops with its point on it'); }
     }
     if (j.floor !== null) z = Math.max(z, j.floor);              // (a chamfer round a flat floor is no drill's point)
     if (z < opts.bottom - 1e-6 && j.end === 'flat') c.error = 'The drill\'s point comes out of the part\'s underside';
@@ -886,6 +971,11 @@ export function planHoles(found, tools, opts) {
     const from = c.use === 'counterbore' ? metalOf(j) + c.pilotLong + GAP : j.entry < j.lt ? j.entry + 0.05 : Math.max(j.lt, j.l.top) + GAP;
     c.deep = Math.max(c.deep, from - z);
     if (c.tool && top - z > 4.5 * c.tool.diameter) c.notes.add(`reaches ${size(top - z)} down, over 4 times the tool's diameter`);
+    // (hardly any end mill is sold that goes down so far; and none half as far again: there the hole waits for a drill)
+    if (c.tool && top - z > THIN * c.tool.diameter + 1e-6 && !(over[c.key] || {}).tool) {
+      const far = Math.floor((top - z) / c.tool.diameter + 1e-6), text = `T${c.tool.tool} has to reach ${far} times its diameter down${far >= 1.5 * THIN ? ', and breaks there' : ': so long and thin it bends, and breaks easily'}. ${j.end === 'step' ? 'A wider hole or a shorter one lets a stouter one in' : `Better put a ${drillName(j.d)} drill in the tool table`}`;
+      if (far >= 1.5 * THIN) c.error ||= text; else if (!warnings.some((w) => w.startsWith(`${c.title}: T`))) warnings.push(`${c.title}: ${text}`);
+    }
     // (the same bore in two walls, one under the other: once through both, from where the upper one begins)
     const same = c.kind === 'bore' && !tight && c.at.find((p) => !p.path && Math.hypot(p.x - j.at.x, p.y - j.at.y) < 1e-4);
     if (same) { const upper = same.metal >= metalOf(j) || same.z > z; Object.assign(same, { from: upper ? same.from : from, metal: Math.max(same.metal, metalOf(j)), z: Math.min(same.z, z) }); if (upper && same.metal > same.from) same.metal = same.from - 0.05; c.deep = Math.max(c.deep, same.from - same.z); continue; }
@@ -1041,7 +1131,15 @@ export function planHoles(found, tools, opts) {
       const n = jobs.filter((q) => q.l && q.l.thread && q.l.thread.name === t.name).length, turns = (t.depth ?? l.top - l.bottom) / t.pitch + 2;
       return n * (0.1 + mat.passes * turns * Math.PI * (t.major - mill.tool.diameter) / speeds(mat, 'threadmill', mill.tool.diameter, mill.tool, limit, spindle).feed) + (inIt(mill.tool) ? 0 : cost(mill.tool)) < 0.1 * n + cost(tap.tool);
     };
-    const how = t.method === 'thread_mill' ? 'mill' : t.method === 'machine_tap' || (machine.taps !== false && tap.tool && canTap && !npt && !(big && mill.tool && !over[keyTap]) && !milledSooner()) ? 'tap' : mill.tool ? 'mill' : tap.tool ? 'tap' : '';
+    // nor does a small motor turn every smaller one: then it is milled, or left to be tapped by hand
+    const weak = !!tap.tool && !tapSpeed(mat, { ...threadIn(tap.tool.comment), major: t.major, pitch: t.pitch }, speeds(mat, 'tap', t.major, tap.tool, limit, spindle).rpm, (r) => powerAt(spindle, r), spindle.low), asked = t.method === 'machine_tap' || !!over[keyTap];
+    const how = t.method === 'thread_mill' ? 'mill' : t.method === 'machine_tap' || (machine.taps !== false && tap.tool && canTap && !npt && !((big || weak) && mill.tool && !over[keyTap]) && !milledSooner()) ? 'tap' : mill.tool ? 'mill' : tap.tool ? 'tap' : '';
+    if (how === 'tap' && weak && !asked) {
+      const text = `${t.name}: this spindle is too weak to turn its tap. The holes are made; tap them by hand`;
+      if (!warnings.includes(text)) warnings.push(text);
+      handTaps.push(t);
+      continue;
+    }
     if (t.depth == null && end !== 'open') { errors.push(`${t.name} at ${where(t)} is declared through, but its hole is blind: give it a depth`); continue; }
     if (t.depth != null && t.depth > l.top - l.bottom + 1e-6 && end !== 'open') { errors.push(`${t.name}: the thread is deeper than its hole`); continue; }
     if (!how) {
@@ -1052,6 +1150,7 @@ export function planHoles(found, tools, opts) {
     if (how === 'tap') {
       const c = cut(keyTap, () => ({ kind: 'tap', use: 'tap', title: `TAP ${t.name}`, d: t.major, pitch: t.pitch, must: true, ...tap }));
       if (!c.tool) c.error = `No ${t.name} tap in the tool table: on TOOLS, put "${t.name} tap" in its comment`;
+      if (weak) c.notes.add('this spindle may be too weak to turn it: then it stands still and the tap breaks. By hand is safer');
       if (npt) { pipeTap(c, t, l, at, end, gap, Math.max(j.lt, l.top) + Math.max(0.2, 4 * t.pitch)); continue; }
       if (!canTap) c.error = 'The hole must be drilled at least one pitch deeper than the thread to tap it: give a drill_depth, or thread mill it';
       // (a pitch of the drilled hole stays under its tip, wherever that ends in metal: the block under the part, or what another side takes later)
@@ -1172,7 +1271,10 @@ export function planHoles(found, tools, opts) {
     }
   }
   const ORDER = { face: -1, pocket: 0, rest: 0.5, walls: 1, fillet: 1.5, spot: 2, drill: 3, bore: 4, plunge: 4, trough: 4.6, vee: 4.7, sink: 5, chamfer: 5, engrave: 5.1, hollow: 5.12, carve: 5.14, ream: 5.2, under: 5.25, bulk: 5.3, rounding: 5.5, surface: 5.6, tap: 6, thread: 6, npt: 6, outline: 7, trim: 7.5, edge: 8, bevel: 9, broken: 12 };
-  const turn = (c) => (c.freesIt ? 20 : c.before ? 6.5 : c.wide ? (c.early ? 7.2 : 7.8) : ORDER[c.kind]) + (c.late ? 5 : c.first ? -5 : 0) + (['trough', 'vee'].includes(c.kind) ? 0.2 * c.nest : 0);        // (a V groove in the bottom of another one comes after it)
+  // A chamfer beside a slope or a hollow comes after it: until that is cut the metal there stands upright, and the pointed cutter would go into it with its shank, where nothing cuts, or come down in it
+  const curved1 = [...cuts.values()].filter((c) => ['hollow', 'bulk', 'surface'].includes(c.kind) && c.tool && !skipped(c.key));
+  const beside1 = new Map([...cuts.values()].filter((c) => ['chamfer', 'bevel'].includes(c.kind) && c.tool && !c.before).map((c) => [c, curved1.filter((q) => goBeside(c, q))]));
+  const turn = (c) => ((beside1.get(c) || []).length ? Math.max(ORDER[c.kind], ...beside1.get(c).map(turn)) + 0.05 : c.freesIt ? 20 : c.before ? 6.5 : c.wide ? (c.early ? 7.2 : 7.8) : ORDER[c.kind]) + (c.late ? 5 : c.first ? -5 : 0) + (['trough', 'vee'].includes(c.kind) ? 0.2 * c.nest : 0);        // (a V groove in the bottom of another one comes after it)
   const list = [...cuts.values()].sort((a, b) => turn(a) - turn(b) || (inPocket(a) ? a.nest - b.nest || ((a.tool || {}).tool || 0) - ((b.tool || {}).tool || 0) : a.kind === 'engrave' ? ((a.tool || {}).tool || 0) - ((b.tool || {}).tool || 0) : a.kind === 'drill' ? a.d - b.d : a.kind === 'bore' || a.kind === 'plunge' || a.kind === 'ream' ? b.d - a.d : 0));
   // pockets in an order with few tool changes: a tool does all it can, the outer pocket before the one in it
   const wait = list.filter(inPocket), order = [];
@@ -1194,14 +1296,19 @@ export function planHoles(found, tools, opts) {
     const gear = spindle.low && c.tool && list.find((q) => q !== c && q.tool === c.tool && q.rpm && q.rpm <= spindle.low);
     if (gear && c.rpm > spindle.low) { c.feed = nice(c.feed * gear.rpm / c.rpm); c.rpm = gear.rpm; }
     if (c.tool && (c.kind === 'bore' || c.kind === 'plunge')) {
-      if (c.kind === 'plunge' && c.use === 'mill') c.feed = typed(c).feed || nice(c.feed * 0.4);
-      c.plunge = nice(c.feed * 0.4);
-      c.pitch = Math.min(0.15 * c.tool.diameter, mat.ramp * Math.PI * Math.min(c.d - c.tool.diameter, 0.85 * c.tool.diameter));
+      // (where a drill went before there is little in its way down)
+      const down = c.pilot ? c.feed * 0.4 : downFeed(c, mat, spindle), slower = down < c.feed * 0.4 - 1e-9;
+      if (c.kind === 'plunge' && c.use === 'mill') c.feed = typed(c).feed || (slower ? niceDown : nice)(down);
+      c.plunge = c.kind === 'bore' && slower ? niceDown(down) : nice(c.feed * 0.4);
+      c.cycle = circleCycle(mat, c.tool.diameter);
+      c.pitch = windsBy(mat, c.tool.diameter, c.d);
       c.step = boreStep(c.tool.diameter, c.d, c.deep, mat);
+      c.high = 0.6 * mat.deep * c.tool.diameter ** 2 / 0.008;          // (the last way round takes 0.008 off the wall: no higher at once than is as much as a slot)
     }
+    if (c.tool && c.rect) { c.down = Math.min(c.feed * 0.4, downFeed(c, mat, spindle)); c.cycle = Math.min(c.layer, pocketCycle(mat, c.tool.diameter)); }
     if (c.tool && c.kind === 'drill') { c.peck = c.tool.diameter; if (!plain(c)) { const far = Math.max(...c.at.map((p) => p.top - p.z)); c.peck = 4 * far; c.notes.push(`goes down in one stroke${far > 3 * c.d ? `, ${size(far)} deep: over 3 times its diameter its chips may jam` : ''}`); } }
     if (c.kind === 'bore' && c.pilot) c.open = opening(mat, c.tool, c.d, c.pilot);
-    if (opts.tight && c.kind === 'bore' && c.tool && c.use === 'mill' && !c.error && c.tool.diameter <= c.d - 0.015 && !c.at.some((p) => p.path)) c.toSize = boreHook(c, (d) => ({ pitch: Math.min(0.15 * c.tool.diameter, mat.ramp * Math.PI * Math.min(d - c.tool.diameter, 0.85 * c.tool.diameter)), ...(c.pilot ? { open: opening(mat, c.tool, d, c.pilot) } : {}) }), { clear, against });
+    if (opts.tight && c.kind === 'bore' && c.tool && c.use === 'mill' && !c.error && c.tool.diameter <= c.d - 0.015 && !c.at.some((p) => p.path)) c.toSize = boreHook(c, (d) => ({ pitch: windsBy(mat, c.tool.diameter, d), ...(c.pilot ? { open: opening(mat, c.tool, d, c.pilot) } : {}) }), { clear, against });
     if (c.kind === 'plunge' && c.pilot && c.deep > 1.5 * c.d) c.peck = 0.5 * c.tool.diameter;
     // (and into full metal: out for the chips every time)
     else if (c.kind === 'plunge' && c.use === 'mill' && c.deep > 1.1 * c.d) c.peck = 0.5 * c.tool.diameter;
@@ -1384,7 +1491,7 @@ export function planHoles(found, tools, opts) {
       const on = way && !way.all ? way : null, spare = !way && t <= p.narrow + 5e-4 ? (p.narrow - t) / 2 - 2e-4 : 1, own = spare < 5e-4 ? 0 : Math.min(foot && fin > 0.15 * t ? fin - foot : fin, spare), pass = passFor(tool, own ? 1.5 * t : mat.deep * t);
       const off = wide ? clearBy(t, (stock.x1 - stock.x0) * (stock.y1 - stock.y0)) : 1;
       const w = { ...o, aside: off < 0.02 ? off : 0, from, fin: own || fin, left: fin, tool: own ? t : Math.min(t, p.narrow) - 2e-4, rough: D, step: mat.step * t, deep: mat.deep * t, pass, near: (x, y) => outOf(near, x, y) < t / 2 - 1e-3 && !(made && made(x, y, t / 2)), touches: (x, y) => outOf(near, x, y) < t / 2 - 1e-3 && !(made && made(x, y, t / 2)) && (!wide || leftOver(tool, wide, first)(x, y)) && (!on || distance(on.reach, x, y, 0.01) < 5e-4), arcs: !!wide || !!made || !!on, only: wide ? leftOver(tool, wide, first).only : null, within: frame ? (x, y) => outOf(b, x, y) + t / 2 < fin + 1.4 * first.diameter - 2 * foot : null };
-      return { pass, o: w, area: Math.max(D > t + 1e-6 ? inCorners(t) : 0, (foot ? own || fin : fin) * shared(deep, pass)), make: () => make(tool, `edge ${D} ${first.diameter} ${from}${wide ? ` ${wide.diameter}` : ''}${on ? ' most' : ''}`, (more) => wallPath(q, { ...w, tool: w.tool + more }), first) };
+      return { pass, once: own ? atOnce(tool, deep, pass) : 0, o: w, area: Math.max(D > t + 1e-6 ? inCorners(t) : 0, (foot ? own || fin : fin) * shared(deep, pass)), make: () => make(tool, `edge ${D} ${first.diameter} ${from}${wide ? ` ${wide.diameter}` : ''}${on ? ' most' : ''}`, (more) => wallPath(q, { ...w, tool: w.tool + more }), first) };
     };
     const inLeft = (t, big, first, cut) => ({ ...by(first).o, from: by(first).frame ? top : roof(), left: by(first).left, tool: t.diameter, ...(made ? { touches: inBlock(first, t.diameter) } : {}), rough: widthOf(big, t), bite: cut.bite, layer: cut.layer, quick: cut.quick,
       usual: (near) => { const on = inBlock(first, t.diameter); return wallPath(q, { ...by(first).o, from: by(first).frame ? top : roof(), touches: (x, y) => near(x, y) && on(x, y), rest: true, left: by(first).left, tool: t.diameter, rough: widthOf(big, t), step: mat.step * t.diameter, deep: mat.deep * t.diameter }); } });
@@ -1458,6 +1565,13 @@ export function planHoles(found, tools, opts) {
       if (tooWide(t, c.tool)) v.error = `T${v.tool.tool} is wider than the slot that the ${size(D)} cutter makes round the part: take one of ${size(1.4 * D)} or less`;
       set(v, r);
       if (r.cut) lightCuts(v, r.cut);
+      const atOnce1 = (v, f, light) => {
+        if (!f.once || v.error || !mayBe(p) || partly('outline')) return;
+        const tool = v.tool;
+        finer(v, () => make(tool, `edge at once ${JSON.stringify([c.tool.diameter, f.o.rough, f.o.from, f.o.tool, f.o.fin, f.o.left, f.o.arcs, light ? [light.bite, light.layer, light.quick] : 0, f.o.only ? f.o.only.R : 0])}`, (more) => [...(light ? lightRest(q, { ...inLeft(tool, last, c.tool, light), from: f.o.from }) || noWay() : []), ...wallPath(q, { ...f.o, ...(light ? { rest: false } : {}), tool: f.o.tool + more, pass: f.once })], c.tool), { layer: f.once, most: plunges(v.at[0].path) });
+      };
+      atOnce1(v, f, r.cut);
+      if (r.wide) atOnce1(e, r.wide.f, null);
       const sized = (v, f, light, t) => (s, was, pass, again = 0) => {
         const w = { ...f.o, tool: f.o.tool + 2 * s }, run = was === null ? () => [...(light ? lightRest(q, { ...inLeft(v.tool, last, c.tool, light), from: f.o.from }) || noWay() : []), ...wallPath(q, { ...w, ...(light ? { rest: false } : {}), fin: Math.max(1e-3, w.fin - s) })]
           : () => wallPath(q, { ...w, rest: false, fin: was - s, left: was, rough: t, pass }), { path } = checked(q, () => run(), t + 2 * s, top), first = path.find((m) => m.x !== undefined);
@@ -1543,7 +1657,9 @@ export function planHoles(found, tools, opts) {
     if (!v.still || v.still.key !== key1 || v.still.by !== opts.stands || v.still.had !== opts.gone) {
       const mine = [...found.elsewhere, ...found.holes].map((h) => ({ x: h.x, y: h.y, r: Math.max(0, ...(found.elsewhere.includes(h) ? h.levels : h.cut || []).map((l) => l.r || 0)) })).filter((h) => h.r);
       // what an earlier side was to cut is gone, unless it is known to stand
-      const gone = (x, y, z) => !!(opts.gone && opts.gone(x, y, z)) || mine.some((h) => Math.hypot(h.x - x, h.y - y) < h.r) || ((out(x, y) ? round.state === 'earlier' : !!opts.later && opts.chamfers.through(x, y)) && !(opts.stands && opts.stands(x, y)));
+      // (a hole that no tool here makes is none: its edge would be cut into full metal, and the cutter comes down to it quickly)
+      const full = (x, y, z) => (opts.stands ? opts.stands(x, y) : !!opts.metal && opts.metal(x, y, -0.75 * opts.chamfers.cell) > z + 0.004);          // (as it really was left: just there, not what is beside it)
+      const gone = (x, y, z) => (!!(opts.gone && opts.gone(x, y, z)) || (mine.some((h) => Math.hypot(h.x - x, h.y - y) < h.r) || (out(x, y) ? round.state === 'earlier' : !!opts.later && opts.chamfers.through(x, y)))) && !full(x, y, z);
       v.still = { top, keys: new Set(before.map((c) => c.key)), key: key1, by: opts.stands, had: opts.gone, id: ((v.still || {}).id || 0) + 1, ...standing(v, { stock: { x0: s.min[0], y0: s.min[1], x1: s.max[0], y1: s.max[1] }, top, cuts: before, gone, wide: reach }) };
     }
     done = v.still;
@@ -1681,7 +1797,10 @@ export function planHoles(found, tools, opts) {
     function bevel(bands, t, slope, high) {
       const tip = t.profile.tip_dia || 0, { lo, hi } = bands[0], outer = bands.some((b) => b.outer), metal = outer && inMetal(bands[0].angle);
       if (metal && !cutsInMetal(t)) return { at: [], missed: 0, error: 'Its flat end is too wide to cut in full metal' };
-      const low = outer ? Math.max(round.low ?? -Infinity, opts.jaws ? opts.jaws.top + 0.02 : -Infinity) : -Infinity;
+      // (lower than the way round it goes from here the side before this one has been round it: down there nothing is in the way but the jaws)
+      const reach = t.diameter / 2 + 0.03, gone = outer && opts.later && opts.left > 0 && round.state === 'cut' && !round.tabbed && !round.big
+        && (!opts.below || bands.every((q) => [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1].every((n) => { const [x, y] = along(q.edge, n), u = q.up(x, y); return [0.02, 0.33 * reach, 0.66 * reach, reach].every((d) => opts.below(x - u[0] * d, y - u[1] * d) > round.z - 0.003); })));
+      const low = outer ? Math.max(gone ? -Infinity : round.low ?? -Infinity, opts.jaws ? opts.jaws.top + 0.02 : -Infinity) : -Infinity;
       const passes = Math.max(1, Math.ceil((metal ? (high + 0.02) * ((high + 0.02) * slope + tip) : high * high * slope / 2) / (mat.deep * 0.008) - 1e-6));
       // in a slot round the part there is only so much room
       const room = outer && round.big && !round.free ? 1.4 * round.D + (round.fin || 0) : Infinity, b = opts.outline && opts.outline.box;
@@ -1795,6 +1914,7 @@ export function planHoles(found, tools, opts) {
     const cover = (t) => Math.sqrt(8 * cornerOf(t) * cusp) * feedOf(t);      // of its area in a minute
     const earlier = (late) => [...cuts.values()].filter((c) => c.kind !== 'surface' && c.kind !== 'bulk' && !skipped(c.key) && (late || (!c.late && !['outline', 'trim', 'edge', 'bevel'].includes(c.kind))));
     const phases = [{ late: false, groups: new Map() }, { late: true, groups: new Map() }], CURVED = 'Planning its curved faces';
+    const AS_WELL = 0.15;         // of a curved face a stouter ball may miss so much more than one that is too thin for the depth
     const STEP = 0.002;           // so much of a step beside the jaws is seen and felt in a rounded edge
     const lower = { deep: new Set(), strip: new Map() };          // regions a cutter goes further down on, and those with another cutter for the strip that the usual one leaves: region -> {tool, from: under this}
     const nameOf = (t) => (isBall(t) ? `${t.diameter}` : `${t.diameter} ${cornerOf(t)}`), passes = Math.min(0.005, Math.max(0.003, 2 * Math.max(stock.x1 - stock.x0, stock.y1 - stock.y0) / 1024));
@@ -1831,7 +1951,7 @@ export function planHoles(found, tools, opts) {
       }
       const long = (list) => list.reduce((n, p) => { for (let i = 1; i < p.pts.length; i++) n += Math.hypot(...[0, 1, 2].map((a) => p.pts[i][a] - p.pts[i - 1][a])); return n; }, 0), first = long(waysOver(r, usual, null, low0));
       const price = (t) => ([...cuts.values(), ...phases.flatMap((p) => [...p.groups.values()].map((g) => ({ tool: g.best })))].some((q) => q.tool === t) ? 0 : CHANGE + (levels ? cost(t) - CHANGE : 0)), seen = new Set();
-      const others = [...balls, ...(onlyBalls(r) || !levelAll(r) ? [] : bulls)].filter((t) => 1.1 * cornerOf(t) < cornerOf(usual)).map((t) => [t, price(t)]).sort((a, b) => a[1] - b[1] || cornerOf(b[0]) - cornerOf(a[0])).filter(([t]) => !seen.has(nameOf(t)) && seen.add(nameOf(t)) && clearOf(q.view, r, t)).filter((_t, i, l) => i < 6 || i > l.length - 7);
+      const others = [...balls, ...(onlyBalls(r) || !levelAll(r) ? [] : bulls)].filter((t) => 1.1 * cornerOf(t) < cornerOf(usual)).map((t) => [t, price(t)]).sort((a, b) => a[1] - b[1] || cornerOf(b[0]) - cornerOf(a[0])).filter(([t]) => !seen.has(nameOf(t)) && seen.add(nameOf(t)) && clearOf(q.view, r, t) && stout(r, t)).filter((_t, i, l) => i < 6 || i > l.length - 7);
       let best = null;
       const look = (o) => { const by = counts(o.rest, true) ? o.rest.by : 0; if (by > 0.25 * was.rest.by) return; if (!best || by < best.by - 0.002 || (by < best.by + 0.002 && o.time < best.time)) best = { ...o, by }; };
       // (further down with the cutter that is in is the least there is to do: looked at first, it spares the look at all of the others, as none is fetched in less time)
@@ -1856,7 +1976,7 @@ export function planHoles(found, tools, opts) {
       if (!was || counts(was) || was.by < STEP) return null;
       const long = (t) => waysOver(r, t, null, low).reduce((n, p) => { for (let i = 1; i < p.pts.length; i++) n += Math.hypot(...[0, 1, 2].map((a) => p.pts[i][a] - p.pts[i - 1][a])); return n; }, 0) / feedOf(t), most = 1.35 * long(usual) + 0.1, seen = new Set();
       for (const t of balls) {
-        if (t.diameter >= usual.diameter || t.diameter < 0.6 * usual.diameter || seen.has(t.diameter) || (levels && !inIt(t)) || !clearOf(q.view, r, t)) continue;
+        if (t.diameter >= usual.diameter || t.diameter < 0.6 * usual.diameter || seen.has(t.diameter) || (levels && !inIt(t)) || !clearOf(q.view, r, t) || !stout(r, t)) continue;
         seen.add(t.diameter);
         const now = restOn(r, t, low).rest;
         if ((!now || now.by < STEP) && left(t) <= left(usual) + 1e-9 && long(t) <= most) return t;
@@ -1865,6 +1985,30 @@ export function planHoles(found, tools, opts) {
     }
     /** what a ball of this size can't get to, as a share of a region */
     function leftIn(r) { r.left ||= new Map(); return (t) => { const k = reachKey(t); if (!r.left.has(k)) r.left.set(k, alone(q.drop, () => outOfBall(r, dropOf(q.drop, t), t.diameter / 2, flatOf(t)))); return r.left.get(k); }; }
+    /** how far down it has to get beside what stands there, when that is more than such a cutter is stout enough for; else 0 */
+    function tooFar(r, t) {
+      const most = THIN * t.diameter + 1e-6;
+      if ((r.tall ??= mostOf(r.view.faces.map((f) => f.hi))) - r.lo <= most) return 0;
+      r.downs ||= new Map();
+      const k = reachKey(t);
+      if (!r.downs.has(k)) r.downs.set(k, alone(q.drop, () => downBeside(r, dropOf(q.drop, t), t.diameter / 2, flatOf(t), (x, y, by) => standsBeside(r.view, x, y, by))));
+      const deep = r.downs.get(k);
+      return deep > most ? deep : 0;
+    }
+    function stout(r, t) { return !!t.named || !tooFar(r, t); }
+    /** The same choice once more without the cutters that are too long and thin there: rather a bigger radius stays in the corners. pick(may) -> {ways}: may(t): is it one to choose from.
+     *  A stouter one has to get to about as much of it: in a groove or on a fillet that none goes into it is no choice. Then the ones that only bend; those that would break never
+     *  -> {ways, long: {tool, deep}: the one that is too thin and how far down it would have to get, bends: one that bends is in it} */
+    function sturdy(r, pick) {
+      const first = pick(() => true), long = first.ways.find((t) => t && !stout(r, t));
+      if (!long) return first;
+      const left = leftIn(r), missed = (w) => (w.ways[0] ? left(w.ways[w.ways.length - 1]) : 2), least = missed(first), o = { tool: long, deep: tooFar(r, long) };
+      const again = pick((t) => stout(r, t));
+      if (missed(again) <= least + AS_WELL) return { ...again, long: o };
+      const bends = pick((t) => stout(r, t) || tooFar(r, t) < 1.5 * THIN * t.diameter), thin = missed(bends) < missed(again) - 0.03 ? bends : again;
+      // (nothing gets as far that doesn't break: what gets to most of it)
+      return missed(thin) <= Math.max(least + AS_WELL, 0.5) ? { ...thin, long: o, ...(thin === bends ? { bends: true } : {}) } : { ways: [null], time: 0, far: Infinity, long: o };
+    }
     /** how low a cutter may go */
     // (round a part that is turned over the first side has cut all that is under this side's way round it: a cutter goes on down there, as far as the jaws let it)
     function lowest(r = null) { return Math.max(round.state === 'cut' && !lower.deep.has(r) ? round.low : opts.bottom - 0.02, opts.jaws ? opts.jaws.top + 0.02 : -Infinity); }
@@ -1905,7 +2049,7 @@ export function planHoles(found, tools, opts) {
         for (const b of bigger) if (b.diameter > 1.3 * a.diameter) look([b, a, last], inside(b, null) + inside(a, b) + inside(last, a));
       }
       const exactly = (t) => { const k = `all ${reachKey(t)}`; if (!r.left.has(k)) r.left.set(k, alone(q.drop, () => outOfBall(r, dropOf(q.drop, t), t.diameter / 2, flatOf(t), 6000))); return r.left.get(k); }, ofBulls = [];
-      least = onlyBalls(r) ? least : withBull(r, least, bulls.filter((t) => !levels || inIt(t) || price(t) < least.time), [...new Set([...list, last])].filter((t) => t.diameter < 0.51), { left, exactly, inside, clear: (t) => clearOf(q.view, r, t), seen: (ways, time) => ofBulls.push({ ways, time }) });
+      least = onlyBalls(r) ? least : withBull(r, least, bulls.filter((t) => !levels || inIt(t) || price(t) < least.time), [...new Set([...list, last])].filter((t) => t.diameter < 0.51), { left, exactly, inside, clear: (t) => clearOf(q.view, r, t) && stout(r, t), seen: (ways, time) => ofBulls.push({ ways, time }) });
       // where a thin ball has minutes to do the best few are looked at pass by pass
       if (m && least.time > 4 && !onlyBalls(r)) {
         const low = lowest(), takes = (w) => w.ways.reduce((n, t, k) => { const { long, pieces } = longOf(waysOver(r, t, k ? w.ways[k - 1] : null, low), m, t.diameter / 2, mat.deep * t.diameter / 2); return n + long / feedOf(t) + 0.01 * pieces + price(t); }, 0);
@@ -1920,20 +2064,19 @@ export function planHoles(found, tools, opts) {
     function endsOf(list, last) { return [...list.filter((t) => t.diameter > 2.2 * last.diameter && t.diameter < 0.26).slice(0, 1), last]; }
     function isLate(r) { return (r.outer || r.faces.some((f) => lateVees.has(f.index))) && round.state === 'cut'; }
     /** its cutters, one after the other, where nothing has to be fetched */
-    function chainOf(r) {
+    function chainOf(r) { const w = ways ? ways.get(r) : sturdy(r, (may) => ({ ways: chainWith(r, may) })); r.long = w.long || null; return w.ways; }
+    function chainWith(r, may) {
       // the biggest ball that gets everywhere, and no bigger than half an inch; else the one that leaves least
       // (what is left beside a sharp inside corner is left by any of them)
       const late = isLate(r), groups = phases[+late].groups, left = leftIn(r);
       let best = null, list = [];
-      if (!levels) {
-        const clears = balls.filter((b) => clearOf(q.view, r, b)), able = clears.length ? clears : balls;
-        list = [...able.filter((b) => b.diameter < 0.51), ...able.filter((b) => b.diameter >= 0.51).reverse()];
-        r.thick = clears.length < balls.length;
-        best = list.find((t) => left(t) < 0.01) || null;
-        if (!best && list.length) { const least = Math.min(...list.map(left)); best = list.find((t) => left(t) < least + 0.03); }
-      }
+      const clears = balls.filter((b) => clearOf(q.view, r, b)), able = (clears.length ? clears : balls).filter(may);
+      list = [...able.filter((b) => b.diameter < 0.51), ...able.filter((b) => b.diameter >= 0.51).reverse()];
+      r.thick = clears.length < balls.length;
+      best = list.find((t) => left(t) < 0.01) || null;
+      if (!best && list.length) { const least = Math.min(...list.map(left)); best = list.find((t) => left(t) < least + 0.03); }
       // a small one only for the corners: one or two bigger balls go over the faces first, where that is done sooner
-      return ways ? ways.get(r) : best ? onlyEnds(r) ? endsOf(list, best) : before(r, best, list, (t) => (groups.has(keyOf(t, late)) ? 0 : CHANGE)).ways : [null];
+      return best ? onlyEnds(r) ? endsOf(list, best) : before(r, best, list, (t) => (groups.has(keyOf(t, late)) ? 0 : CHANGE)).ways : [null];
     }
     /** The same for all regions together where some balls have to be fetched: Map(region -> its balls). Of all that get as far those that are done first, all in all, or one that is named for this job.
      *  First each region pays its share of a ball's cost; then each that has to be fetched is tried without, for all that it does. One is looked at after the other, the soonest first: a list has thousands */
@@ -1944,9 +2087,9 @@ export function planHoles(found, tools, opts) {
       const heads = thin([...kinds.values()].map((of) => of[0]), (t) => fetch(t) > 0), ofHead = new Map([...kinds.values()].map((of) => [of[0], of]));
       // the first of a size and price whose shank stays clear of the part there
       const clearIn = (r, head) => { if (!clear.has(r)) clear.set(r, new Map()); const known = clear.get(r); if (!known.has(head)) known.set(head, ofHead.get(head).find((t) => clearOf(q.view, r, t)) || null); r.thick ||= known.get(head) !== head; return known.get(head); };
-      const wayOf = (r) => {
+      const wayOf = (r) => sturdy(r, (may) => wayWith(r, may)), wayWith = (r, may) => {
         const left = leftIn(r), price = (t) => (inIt(t) ? 0 : CHANGE + fetch(t) * r.area / area), whole = (t) => (t.named ? 0 : 1e6) + (t.diameter < 0.51 ? 0 : 1e4) + r.area / cover(t) + price(t);
-        const sooner = heads.filter((t) => !gone.has(t.diameter) || !fetch(t)).map((t) => [t, whole(t)]).sort((a, b) => a[1] - b[1]).map(([t]) => t);
+        const sooner = heads.filter((t) => (!gone.has(t.diameter) || !fetch(t)) && may(t)).map((t) => [t, whole(t)]).sort((a, b) => a[1] - b[1]).map(([t]) => t);
         let best = null, far = 0.01;
         for (const h of sooner) { const t = clearIn(r, h); if (t && left(t) < 0.01) { best = t; break; } }
         if (!best) {
@@ -1967,18 +2110,19 @@ export function planHoles(found, tools, opts) {
         for (const t of [...used(now)].filter((t) => fetch(t) > 0 && !t.named).sort((a, b) => a.diameter - b.diameter || a.tool - b.tool)) {
           gone.add(t.diameter);
           const next = plan();
-          // (as exact as before, in every region)
-          if ([...next].every(([r, w]) => w.ways[0] && (w.far < 0.01 || w.far <= now.get(r).far + 1e-9)) && total(next) < total(now) - 0.05) { now = next; more = true; break; }
+          // (as exact as before, in every region, and with none that bends where there was a stouter one)
+          if ([...next].every(([r, w]) => w.ways[0] && (!w.bends || now.get(r).bends) && (w.far < 0.01 || w.far <= now.get(r).far + 1e-9)) && total(next) < total(now) - 0.05) { now = next; more = true; break; }
           gone.delete(t.diameter);
         }
       }
-      return new Map([...now].map(([r, w]) => [r, w.ways]));
+      return now;
     }
-    const ways = levels ? ballsFor() : null;
+    const ways = levels ? ballsFor() : null, chained = new Map(), timesDown = (o) => Math.floor(o.deep / o.tool.diameter + 0.01);
     for (const [i, r] of regions.entries()) {
       say(0.48 + 0.1 * i / regions.length, CURVED);
       if (opts.blocked && r.outer && round.state === 'uncut' && round.over > 0.002) continue;
       const late = isLate(r), groups = phases[+late].groups, chain = [...chainOf(r)];
+      chained.set(r, [...chain]);
       if (chain.length === 1) { const t = insteadOf(r, chain[0]); if (t) chain[0] = t; }
       lowerOn(r, chain[chain.length - 1]);
       if (lower.strip.has(r)) chain.push(lower.strip.get(r).tool);
@@ -2010,6 +2154,8 @@ export function planHoles(found, tools, opts) {
         const bull = g.best && !isBall(g.best), c = cut(g.key, () => ({ kind: 'surface', late, use: bull ? 'mill' : 'ball', title: `${bull ? 'CORNER-RADIUS' : 'BALL'} MILL ${vee || name}`, ...choose(g.key, bull ? 'bull' : 'ball', bull ? (t) => bulls.includes(t) : isBall, (t) => (t === g.best ? 0 : 1)) }));
         for (const f of g.regions.flatMap((r) => r.faces)) { if (shaped.hints.has(f.index)) c.notes.add(shaped.hints.get(f.index)); for (const t of shaped.tools.get(f.index) || []) if (!c.choices.includes(t)) c.choices.push(t); }
         const nowhere = () => { for (const r of g.regions) { const [x, y] = r.faces[0].pts[0]; c.at.push({ x, y, from: r.hi + GAP, z: r.lo }); } };
+        const long = (g.regions.find((r) => !chained.get(r)[0] && r.long) || {}).long;
+        if (long && (!c.tool || !(over[g.key] || {}).tool)) { c.tool = null; c.error = `T${long.tool.tool} has to reach ${timesDown(long)} times its diameter down beside a wall, and breaks there${g.regions.some((r) => r.long && balls.some((t) => stout(r, t))) ? '. A stouter ball end mill doesn\'t get into it: a bigger radius in the part, or a place that is wider or less deep, lets one in' : ': a stouter ball end mill is needed'}`; nowhere(); continue; }
         if (!c.tool) { c.error = 'No ball end mill in the tool table: put [BALL] in its comment on TOOLS'; nowhere(); continue; }
         if (g.why) { c.error = g.why + ', or skip this too'; nowhere(); continue; }
         if (skipped(c.key)) { nowhere(); continue; }
@@ -2023,7 +2169,9 @@ export function planHoles(found, tools, opts) {
       const key = JSON.stringify([late, low, mine.map((r) => [lowest(r), (lower.strip.get(r) || {}).from ?? 0]), clear, top, CHANGE, lightly && machine, machine.rapid, stuff, stock, opts.guard, [...curved], shaped.partly.size ? [...shaped.partly] : 0, jobs.map(({ c, g }) => [c.key, c.tool.diameter, cornerOf(c.tool), feedOf(c.tool), passFor(c.tool, Infinity), g.regions.map((r) => regions.indexOf(r)), g.regions.map((r) => [g.after.get(r), !!(r.first && r.first.has(c.key)), !!r.thick])]), cusp, over['bulk' + +late], skipped('bulk' + +late), mat.deep, mat.step, mat.ramp, table.filter((t) => t.use === 'mill' && t.diameter < 0.76).map((t) => [t.tool, t.use, t.diameter, t.comment, levels ? orderOf(t, inIt(t)) : 0, bars.never('bulk' + +late, t), bars.rather('bulk' + +late, t)])]);
       // (the metal that the cuts before them leave there is all they have to do with those: when it is the same, so are their ways)
       const wide = Math.max(...jobs.map(({ c }) => c.tool.diameter)) + 0.8, pts = jobs.flatMap(({ g }) => g.regions).flatMap((r) => r.faces.flatMap((f) => f.pts)), box = { x0: leastOf(pts.map((p) => p[0])) - wide, x1: mostOf(pts.map((p) => p[0])) + wide, y0: leastOf(pts.map((p) => p[1])) - wide, y1: mostOf(pts.map((p) => p[1])) + wide };
-      const m = under(metalMap(q.view, box, stock, top, before, q.shelf), jobs.flatMap(({ g }) => g.regions)), id = `${key} ${m.id} ${new Sum().map(m.metal).map(m.most)}`;
+      // what is cut only after them: the other cuts, and the curved faces that wait for the outline
+      const then = [...cuts.values()].filter((c) => !before.includes(c) && c.kind !== 'surface' && c.kind !== 'bulk' && !skipped(c.key) && c.tool && !c.error && c.at.length), waits = late ? [] : [...phases[1].groups.values()].flatMap((g) => (skipped(g.key) || !g.best ? [] : g.regions));
+      const m = under(metalMap(q.view, box, stock, top, before, q.shelf), jobs.flatMap(({ g }) => g.regions)), id = `${key} ${m.id} ${new Sum().map(m.metal).map(m.most)} ${JSON.stringify([then.map((c) => [c.key, c.tool.diameter, c.at.map((p) => (p.path ? String(new Sum().path(p.path)) : [p.x, p.y, p.z]))]), waits.map((r) => regions.indexOf(r))])}`;
       if (!q.paths.has(id)) { if (q.paths.size > 40) q.paths.clear(); q.paths.set(id, alone(q.drop, work)); }
       const made = q.paths.get(id);
       // (one that finds nothing to do after the bigger one before it, as with too big a tool, is no cut: what stays is that one's then)
@@ -2038,6 +2186,9 @@ export function planHoles(found, tools, opts) {
         const last = g.regions.filter((p) => !p.first || !p.first.has(c.key)), no = last.length ? last.reduce((n, p) => n + p.area * (table.exact ? leftIn(p)(c.tool) : p.left.get(reachKey(c.tool)) ?? 0), 0) / last.reduce((n, p) => n + p.area, 0) : 0;
         c.ends = last;
         if (!c.skip) for (const p of last) { const o = restOn(p, c.tool, lowest(p)).rest; if (counts(o)) rests.push({ ...o, tool: c.tool.tool }); const foot = leftIn(p)(c.tool) > 0 && alone(q.drop, () => footOf(p, dropOf(q.drop, c.tool), c.tool.diameter / 2, flatOf(c.tool))); if (foot) feet.push(foot); }
+        const long = last.map((p) => p.long).filter((o) => o && cornerOf(o.tool) < cornerOf(c.tool) - 1e-6).sort((a, b) => cornerOf(a.tool) - cornerOf(b.tool))[0];
+        c.rather = !!long;          // (what its radius leaves there stays on purpose: uncut() in part_check.js)
+        if (long) c.notes.add(`a radius of ${size(cornerOf(c.tool))} stays in the deep inside corners: a ball of ${size(long.tool.diameter)} would have to reach ${timesDown(long)} times its diameter down there`);
         c.misses = last.map((p) => [p.faces[0].index, leftIn(p)(c.tool)]);          // (the share of each that nothing gets to)
         if (g.regions.some((p) => lower.strip.has(p) && last.includes(p))) c.notes.add('a strip near the jaws, where the bigger cutter can go no lower');
         else if (g.regions.every((p) => jobs.some((j) => j.c.key === g.after.get(p) && cornerOf(j.c.tool) > 1.1 * cornerOf(c.tool)))) c.notes.add('only the corners that the bigger ball leaves');
@@ -2105,18 +2256,22 @@ export function planHoles(found, tools, opts) {
             } catch (e) { out.bulk.error = `It can't be worked out: ${e.message}`; out.bulk.at.push({ x: pts[0][0], y: pts[0][1], from: heap.hi, z: heap.lo }); }
           }
         }
+        // is what stands in a square of the map taken by what comes after the k-th region of the i-th of them?
+        const squares = new Map(), onIt = (p, s) => { if (!squares.has(p)) squares.set(p, squaresOf(p, m)); return squares.get(p)[s] === 1; };
+        let gone = null;
+        const taken = (i, k) => { const next = [...new Set([...jobs[i].g.regions.slice(k + 1), ...jobs.slice(i + 1).flatMap(({ g }) => g.regions), ...waits])].filter((p) => p !== jobs[i].g.regions[k]); return (s) => next.some((p) => onIt(p, s)) || (gone ||= metalMap(q.view, box, stock, top, [...before, ...then], q.shelf).metal)[s] < m.part[s] + 0.003; };
         jobs.forEach(({ g, c }, i) => {
           const R = c.tool.diameter / 2, r = { at: [], error: '' }, some = ways[i].some((w) => w.length);
           g.regions.forEach((p, k) => {
             const spot = { x: p.faces[0].pts[0][0], y: p.faces[0].pts[0][1], from: p.hi + GAP, z: p.lo };
             say(0.8 + 0.12 * (done += 1) / all.length, CURVED);
-            if (onlyEnds(p)) ways[i][k] = round1(restOf(p, m, q.drop, R, low, cusp), R);          // (after the bigger ball)
+            if (onlyEnds(p)) ways[i][k] = round1(restOf(p, m, q.drop, R, low, cusp, R, taken(i, k)), R);          // (after the bigger ball)
             // (the bigger ball got everywhere: this one, the last, still takes what stands all the same, as beside a wall where no pass goes)
             const nothing = !ways[i][k].length && g.after.has(p) && !onlyEnds(p) && !(p.first && p.first.has(c.key));
             if (!nothing && !ways[i][k].length && (g.after.has(p) || onlyEnds(p) || p.faces.every((f) => shaped.partly.has(f.index)))) return;               // the bigger ball, or the pointed cutter, got everywhere
             if (!nothing && !ways[i][k].length) { const { by } = ways[i][k]; if (!by || !some) { r.at.push(spot); r.error ||= by ? inTheWay(by) : `No ball end mill gets to it from here${p.thick ? ': the shank of a thin enough one would hit the part' : ': the part is over it, or it lies lower than a cutter may go'}`; } return; }
             try {
-              const o = { R, deep: mat.deep * R, edge: passFor(c.tool, Infinity), clear, ramp: isBall(c.tool) ? 3 * mat.ramp : mat.ramp, drop: dropOf(q.drop, c.tool), flat: flatOf(c.tool), ok: okay(R), why: why(R), low, cusp, against, feed: feedOf(c.tool), rapid: machine && machine.rapid }, path = nothing ? [] : surfacePath(ways[i][k], m, o), rest = (p.first && p.first.has(c.key)) ? [] : round1(leftOver(p, restOf(p, m, dropOf(q.drop, c.tool), R, low, cusp, cornerOf(c.tool)), c), R);
+              const o = { R, deep: mat.deep * R, edge: passFor(c.tool, Infinity), clear, ramp: isBall(c.tool) ? 3 * mat.ramp : mat.ramp, drop: dropOf(q.drop, c.tool), flat: flatOf(c.tool), ok: okay(R), why: why(R), low, cusp, against, feed: feedOf(c.tool), rapid: machine && machine.rapid }, path = nothing ? [] : surfacePath(ways[i][k], m, o), rest = (p.first && p.first.has(c.key)) ? [] : round1(leftOver(p, restOf(p, m, dropOf(q.drop, c.tool), R, low, cusp, cornerOf(c.tool), taken(i, k)), c), R);
               if (rest.length) path.push(...surfacePath(rest, m, o)); else if (nothing) return;
               const first = path.find((n) => n.x !== undefined);
               r.at.push({ x: first.x, y: first.y, from: p.hi + GAP, z: leastOf(path.map((n) => n.z ?? Infinity)), path });
@@ -2197,16 +2352,23 @@ export function planHoles(found, tools, opts) {
       Object.assign(c.at[0], { path, x: path[0].x, y: path[0].y });
       if (partly('face')) c.error = c.error || cutShort([c], { stock: s, from: s.max[2], clear, ramp: mat.ramp, guard });
     } catch (e) { c.error = `The top can't be faced: ${e.message}`; }
-    /** a cutter with inserts goes over all of the block, an end mill only round the part, or between the clamps: whichever is done sooner */
+    /** a cutter with inserts goes over all of the block, an end mill only round the part, or between the clamps: whichever is done sooner. And where no face mill takes all of it in one pass, the one
+     *  that is done soonest: a big one turns slowly, and then the spindle has little strength: 0.9 hp of its 5 at 1000 a minute, and twice that with one half as wide */
     function settleFace() {
       const mine = c.tool, other = !own1 && mine && inserted(mine) && c.choices.filter((t) => t.use === 'mill').sort((a, b) => b.diameter - a.diameter)[0];
-      if (!other || !facing) return;
-      const takes = (t) => {
-        c.tool = t;
-        try { return minutesOf(wayOver(faceRegion(box, stock, margin(), t.diameter)), speeds(mat, 'face', t.diameter, t, limit, spindle, off, share(faceRegion(box, stock, margin(), t.diameter), t) * Math.min(layer1(), off)).feed, SHARES, machine) + change(t, c); } catch { return Infinity; }
-      };
+      if (!facing) return;
+      if (!own1 && mine && mine.use === 'face' && mine.diameter < 1.3 * Math.min(stock.x1 - stock.x0, stock.y1 - stock.y0) - 1e-3 && !partly('face')) {
+        const all1 = c.choices.filter((t) => t.use === 'face' && t.diameter < mine.diameter + 1e-6).map((t) => ({ t, minutes: takes(t) })), best = all1.reduce((a, b) => (b.minutes < a.minutes - 0.1 ? b : a), { t: mine, minutes: takes(mine) });
+        c.tool = best.t;
+        return;
+      }
+      if (!other) return;
       const [a, b] = without('insert') ? [1, 0] : [mine, other].map(takes);
       c.tool = a <= b && a < Infinity ? mine : other;
+      function takes(t) {
+        c.tool = t;
+        try { return minutesOf(wayOver(faceRegion(box, stock, margin(), t.diameter)), speeds(mat, 'face', t.diameter, t, limit, spindle, off, share(faceRegion(box, stock, margin(), t.diameter), t) * Math.min(layer1(), off)).feed, SHARES, machine) + change(t, c); } catch { return Infinity; }
+      }
     }
   }
 }
@@ -2239,6 +2401,16 @@ export function opening(mat, tool, d, p) {
   const r0 = Math.max(0, Math.min(rr, (p - D) / 2 - 0.005)), halves = Math.max(1, Math.ceil(2 * (rr - r0) / (0.15 * D) - 1e-6));
   const bite = Math.min(2 * (rr - r0) / halves, (d - p) / 2);
   return { r0, rr, rf, fin, halves, layer: Math.min(passFor(tool, 1.5 * D), mat.deep * mat.step * D * D / Math.max(bite, 0.02 * D)) };
+}
+
+/** do the ways of two cuts come so near to each other that their cutters reach the same places? By squares, a little further than that */
+function goBeside(a, b) {
+  const wide = (a.tool.diameter + b.tool.diameter) / 2, cell = Math.max(0.05, wide / 3), near = Math.ceil(wide / cell), squares = (c, each) => { let was = NaN; for (const p of c.at) if (p.path) follow(p.path, (m) => { const i = Math.floor(m.x / cell), j = Math.floor(m.y / cell), k = i * 65536 + j; if (m.g && k !== was) { was = k; each(i, j); } }, cell); };
+  const has = new Set();
+  squares(b, (i, j) => has.add(i * 65536 + j));
+  let found = false;
+  squares(a, (i, j) => { for (let s = -near; s <= near && !found; s++) for (let t = -near; t <= near; t++) if (has.has((i + s) * 65536 + j + t)) { found = true; break; } });
+  return found;
 }
 
 /** the holes in a short order: nearest first, then crossings taken out */

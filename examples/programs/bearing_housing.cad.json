@@ -147,14 +147,14 @@
     "n": 4,
     "z": -0.10393700787401576,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 2200,
+    "feed": 20,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     2200,
+     20
     ],
     "choices": [
      22,
@@ -224,8 +224,8 @@
     ],
     "options": [
      482,
-     2,
-     143
+     143,
+     2
     ],
     "notes": [],
     "holding": 1
@@ -236,7 +236,7 @@
     "kind": "bore",
     "n": 1,
     "z": -0.6141732283464567,
-    "tool": 10,
+    "tool": 12,
     "rpm": 3750,
     "feed": 45,
     "skip": false,
@@ -312,7 +312,7 @@
      157
     ],
     "options": [
-     10
+     12
     ],
     "notes": [
      "0.127 mm stays for the last cut"
@@ -325,7 +325,7 @@
     "kind": "bore",
     "n": 1,
     "z": -0.7780314960629922,
-    "tool": 10,
+    "tool": 12,
     "size": [
      1.2126
     ],
@@ -403,7 +403,7 @@
      157
     ],
     "options": [
-     10
+     12
     ],
     "notes": [],
     "holding": 1
@@ -479,15 +479,15 @@
     "kind": "outline",
     "n": 1,
     "z": -0.7680314960629921,
-    "tool": 10,
+    "tool": 12,
     "rpm": 3750,
-    "feed": 56.5,
+    "feed": 45,
     "skip": false,
     "must": false,
-    "group": "light",
+    "group": "clear",
     "plan": [
      3750,
-     56.5
+     45
     ],
     "choices": [
      1,
@@ -563,18 +563,16 @@
      152,
      6
     ],
-    "notes": [
-     "light, quick cuts: 19.51 deep and 3.49 from the side. Its edges must be that long"
-    ],
+    "notes": [],
     "holding": 1
    },
    {
-    "key": "edge wide",
+    "key": "edge",
     "title": "FINISH THE OUTLINE 55.00 \u00d7 55.00",
     "kind": "edge",
     "n": 1,
     "z": -0.7680314960629921,
-    "tool": 10,
+    "tool": 12,
     "rpm": 3750,
     "feed": 45,
     "skip": false,
@@ -585,14 +583,78 @@
      45
     ],
     "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
      9,
      10,
-     153
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
     ],
     "options": [
-     10,
-     153,
-     9
+     12,
+     19,
+     155,
+     156,
+     11
     ],
     "notes": [],
     "holding": 1
@@ -603,7 +665,7 @@
     "kind": "bore",
     "n": 1,
     "z": -0.6141732283464567,
-    "tool": 10,
+    "tool": 12,
     "size": [
      1.37844
     ],
@@ -655,13 +717,13 @@
     "z": -0.07181102362204725,
     "tool": 22,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -699,15 +761,15 @@
     "kind": "face",
     "n": 1,
     "z": 0,
-    "tool": 214,
-    "rpm": 1000,
-    "feed": 16.5,
+    "tool": 212,
+    "rpm": 1550,
+    "feed": 37,
     "skip": false,
     "must": false,
     "group": "face",
     "plan": [
-     1000,
-     16.5
+     1550,
+     37
     ],
     "choices": [
      1,
@@ -805,13 +867,13 @@
     "z": -0.07181102362204725,
     "tool": 244,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -877,9 +939,9 @@
   "tools": [
    {
     "tool": 214,
-    "out": 0.345,
-    "deep": 0.315,
-    "wall": 0.315,
+    "out": 0.0812,
+    "deep": 0.0512,
+    "wall": 0.0512,
     "say": ""
    },
    {
@@ -897,7 +959,7 @@
     "say": ""
    },
    {
-    "tool": 10,
+    "tool": 12,
     "out": 0.808,
     "deep": 0.8292,
     "wall": 0.768,
@@ -917,6 +979,13 @@
     "say": "its neck must be 3 mm long"
    },
    {
+    "tool": 212,
+    "out": 0.345,
+    "deep": 0.315,
+    "wall": 0.1,
+    "say": ""
+   },
+   {
     "tool": 244,
     "out": 0.1018,
     "deep": 0.3868,
@@ -931,7 +1000,7 @@
      "what": "hole",
      "name": "Hole",
      "how": "finish",
-     "tool": 10,
+     "tool": 12,
      "n": 1,
      "at": [
       [
@@ -1049,13 +1118,13 @@
       2.40157,
       1.11417
      ],
-     "minutes": 6.852969996386369,
+     "minutes": 5.882363408708196,
      "changes": 8,
      "tools": [
       214,
       22,
       482,
-      10,
+      12,
       150,
       706
      ],
@@ -1071,19 +1140,19 @@
      "origin": "corner",
      "words": "Bottom up",
      "stand": "Turn the part over front to back, so that its left side stays on the left.",
-     "say": "Turn the part over front to back, so that its left side stays on the left. Push it against the stop, down on the parallels, and clamp it. Only 41.9 mm of the jaws touch it. If it is not in their middle, clamp a 55 mm spacer between them at their other end, or the jaw tilts.",
+     "say": "Turn the part over front to back, so that its left side stays on the left. Push it against the stop, down on the parallels, and clamp it. Only 43.8 mm of the jaws touch it. If it is not in their middle, clamp a 55 mm spacer between them at their other end, or the jaw tilts.",
      "how": {
       "kind": "vise",
       "jaws": "Y",
       "grip": 0.25,
-      "long": 1.651082677165353,
-      "from": 0.25713582677165353,
-      "to": 1.9082185039370079,
+      "long": 1.726131889763778,
+      "from": 0.21961122047244097,
+      "to": 1.9457431102362204,
       "at": [
-       -0.0028346135657603354,
-       2.168188944274423
+       0.001970783608103674,
+       2.1633835471005582
       ],
-      "open": 2.1710235578401833,
+      "open": 2.1614127634924545,
       "thin": false,
       "lies": {
        "z": -0.7480314110943651,
@@ -1110,7 +1179,7 @@
       "wide": 6,
       "high": 1.75,
       "thick": 2.1653543307086616,
-      "along": "Only 41.9 mm of the jaws touch it. If it is not in their middle, clamp a 55 mm spacer between them at their other end, or the jaw tilts"
+      "along": "Only 43.8 mm of the jaws touch it. If it is not in their middle, clamp a 55 mm spacer between them at their other end, or the jaw tilts"
      },
      "turn": {
       "rows": [
@@ -1173,10 +1242,10 @@
       2.40157,
       1.06299
      ],
-     "minutes": 2.7841464964407674,
+     "minutes": 1.9111808962893133,
      "changes": 2,
      "tools": [
-      214,
+      212,
       244
      ],
      "ok": true,
@@ -1191,7 +1260,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 9.637116492827136,
+     "minutes": 7.793544304997509,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1201,7 +1270,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 6.852969996386369,
+     "minutes": 5.882363408708196,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1228,9 +1297,9 @@
    0.25984,
    "[DRILL 118] 6.6 mm drill, sim tool"
   ],
-  "10": [
-   0.6875,
-   "11/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini"
+  "12": [
+   0.8125,
+   "13/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini"
   ],
   "150": [
    0.43307,
@@ -1240,12 +1309,16 @@
    0.5,
    "[TSLOT H0.0625 N0.19] #204 key seat cutter, sim tool"
   ],
+  "212": [
+   2.0,
+   "2 in face mill, 4 inserts, sim tool"
+  ],
   "244": [
    0.375,
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ]
  },
- "made_text": "7c9f1572e7be3ccd304c3bdfec8dbf4a4be8432ed1841dc1b4418a7302d9e921",
+ "made_text": "ca519dba5c1e787011a5ffa445ac14734f07b214b35a8b38345e8e345b337da3",
  "title": "Housing for a ball bearing, 608 and 6000 to 6206: a square or round flange, or a pillow block, with its fit, holding ring and screws",
  "example": true
 }

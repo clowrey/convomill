@@ -147,14 +147,14 @@
     "n": 1,
     "z": -0.281,
     "tool": 154,
-    "rpm": 2400,
-    "feed": 29.5,
+    "rpm": 1900,
+    "feed": 18,
     "skip": false,
     "must": false,
     "group": "light",
     "plan": [
-     2400,
-     29.5
+     1900,
+     18
     ],
     "choices": [
      1,
@@ -218,7 +218,7 @@
      150
     ],
     "notes": [
-     "light, quick cuts: 0.281 deep and 0.085 from the side. Its edges must be that long"
+     "light, quick cuts: 0.281 deep and 0.170 from the side. Its edges must be that long"
     ],
     "holding": 1
    },
@@ -229,14 +229,14 @@
     "n": 1,
     "z": -0.281,
     "tool": 154,
-    "rpm": 2400,
-    "feed": 29.5,
+    "rpm": 1900,
+    "feed": 18,
     "skip": false,
     "must": false,
     "group": "light",
     "plan": [
-     2400,
-     29.5
+     1900,
+     18
     ],
     "choices": [
      1,
@@ -300,7 +300,7 @@
      150
     ],
     "notes": [
-     "light, quick cuts: 0.281 deep and 0.085 from the side. Its edges must be that long"
+     "light, quick cuts: 0.281 deep and 0.170 from the side. Its edges must be that long"
     ],
     "holding": 1
    },
@@ -469,16 +469,16 @@
     "title": "SPOT",
     "kind": "spot",
     "n": 1,
-    "z": -0.05000000000000001,
-    "tool": 221,
-    "rpm": 1450,
-    "feed": 2.2,
+    "z": -0.16876000000000005,
+    "tool": 22,
+    "rpm": 550,
+    "feed": 3.3,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     1450,
-     2.2
+     550,
+     3.3
     ],
     "choices": [
      22,
@@ -498,10 +498,10 @@
     ],
     "options": [
      22,
-     221,
      222,
      223,
-     224
+     224,
+     225
     ],
     "notes": [],
     "holding": 1
@@ -781,13 +781,13 @@
     "z": -0.3385,
     "tool": 221,
     "rpm": 3750,
-    "feed": 15,
+    "feed": 19,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     15
+     19
     ],
     "choices": [
      22,
@@ -931,13 +931,13 @@
     "z": -0.06999999999999999,
     "tool": 244,
     "rpm": 3670,
-    "feed": 14.5,
+    "feed": 18.5,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3670,
-     14.5
+     18.5
     ],
     "choices": [
      22,
@@ -993,9 +993,9 @@
     "say": ""
    },
    {
-    "tool": 221,
-    "out": 0.3685,
-    "deep": 0.3885,
+    "tool": 22,
+    "out": 0.1988,
+    "deep": 0.2188,
     "wall": 0,
     "say": ""
    },
@@ -1011,6 +1011,13 @@
     "out": 0.9627,
     "deep": 0.9827,
     "wall": 0.9327,
+    "say": ""
+   },
+   {
+    "tool": 221,
+    "out": 0.3685,
+    "deep": 0.3885,
+    "wall": 0,
     "say": ""
    },
    {
@@ -1112,14 +1119,15 @@
       1.2,
       0.975
      ],
-     "minutes": 4.360712176155854,
+     "minutes": 4.19540292975198,
      "changes": 7,
      "tools": [
       216,
       154,
-      221,
+      22,
       326,
-      521
+      521,
+      221
      ],
      "ok": true,
      "errors": [],
@@ -1235,7 +1243,7 @@
       1.2,
       0.925
      ],
-     "minutes": 2.0264283630946487,
+     "minutes": 1.9396885467670022,
      "changes": 2,
      "tools": [
       216,
@@ -1253,7 +1261,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 6.3871405392505025,
+     "minutes": 6.135091476518982,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1263,7 +1271,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 4.360712176155854,
+     "minutes": 4.19540292975198,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1286,9 +1294,9 @@
    0.70866,
    "18 mm end mill, carbide, sim tool"
   ],
-  "221": [
-   0.125,
-   "[CHAMFER 90] 1/8 90-deg spot drill, sim tool"
+  "22": [
+   0.5,
+   "[CHAMFER 90] 1/2 90-deg spot drill, sim tool, length 0"
   ],
   "326": [
    0.42188,
@@ -1298,12 +1306,16 @@
    0.5,
    "1/2-13 tap for a 27/64 hole, sim tool"
   ],
+  "221": [
+   0.125,
+   "[CHAMFER 90] 1/8 90-deg spot drill, sim tool"
+  ],
   "244": [
    0.375,
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ]
  },
- "made_text": "839e88b763dc47ee57cee46dc00e4eb993ad9cd999f0a67f4f94e637b10d24f1",
+ "made_text": "d52c0d873625f9aefe26b7c25f75db82162d5193a040ffe7078c80b8e78dfc9f",
  "title": "T-nut for the slots of a mill's table: 7/16 to 13/16 in, and 8 to 22 mm (DIN 508), with its thread",
  "example": true
 }

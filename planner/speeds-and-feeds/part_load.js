@@ -28,6 +28,7 @@ const MOST = 1.25;                // times what a slot of the usual depth takes:
 const mostOf = (reach, D) => MOST - (MOST - 0.8) * Math.max(0, Math.min(1, (reach / D - 4.5) / 3));
 const SLOT = 1.45;                // times the usual depth of a slot: deeper than that in full metal it takes layers
 const NIP = 0.05, SHARP = 2;       // and over so short a bit of its way, in diameters, never more than this many times: a slot twice as deep as usual at the usual feed (walk())
+const STEEP = 1.35;               // times what a ball stands, where it goes as slowly as it may already: from there on it goes there in layers first (inSteps())
 const LEAST = 0.1, THIN = 0.02;   // of its feed: slower than that a cutter only rubs. One under 1/16 in breaks before that
 
 /** What goes into a holding, for `standing`: how high it stands over each place (heightsOfPiece()), and up: to what height it is hollow there from below, as where an earlier holding has
@@ -65,7 +66,9 @@ export function easeCuts(plan, o) {
   if (!cuts.length || !plan.now || plan.errors.length) return 0;
   // (several of a part are planned as one: what is eased in it is eased in each. Of a plate that was turned over it is not known here what stands beside each)
   if (plan.copies && plan.copies.way === 'plate' && o.standing) return 0;
-  const { min, max } = plan.now, thin = mills.length ? Math.min(...mills.map((c) => c.tool.diameter)) : 0.5, area = (max[0] - min[0]) * (max[1] - min[1]), cell = Math.max(thin / 48, Math.sqrt(area / 3e6), 0.0015);          // (a thin cutter's slice from the side is a tenth of it: that has to be some squares wide)
+  const { min, max } = plan.now, thin = mills.length ? Math.min(...mills.map((c) => c.tool.diameter)) : 0.5, area = (max[0] - min[0]) * (max[1] - min[1]), slice = Math.min(Infinity, ...mills.filter((c) => c.light).map((c) => c.light.bite));
+  // (a thin cutter's slice from the side is a tenth of it: that has to be some squares wide, in a big block too: two squares are 40 % off now and then)
+  const cell = Math.max(thin / 48, Math.min(Math.sqrt(area / 3e6), Math.max(slice / 4, Math.sqrt(area / 1.2e7))), 0.0015);
   const w = Math.max(1, Math.round((max[0] - min[0]) / cell)), h = Math.max(1, Math.round((max[1] - min[1]) / cell)), v = { nx: w, ny: h, cx: (max[0] - min[0]) / w, cy: (max[1] - min[1]) / h, X0: min[0], Y0: min[1] };
   const map = new Float32Array(w * h).fill(max[2]), was = o.standing && o.standing(), hollow = was && was.up.some((z) => z > -1e8) ? new Float32Array(w * h).fill(-1e9) : null;
   if (was) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = Math.floor((v.X0 + (i + 0.5) * v.cx - was.lo[0]) / was.span[0] * was.w), b = Math.floor((v.Y0 + (j + 0.5) * v.cy - was.lo[1]) / was.span[1] * was.h); map[j * w + i] = a >= 0 && b >= 0 && a < was.w && b < was.h ? Math.min(max[2], was.z[b * was.w + a]) : min[2]; if (hollow && a >= 0 && b >= 0 && a < was.w && b < was.h) hollow[j * w + i] = was.up[b * was.w + a]; }
@@ -101,7 +104,7 @@ export function easeCuts(plan, o) {
       // (and where metal stands in the way of a rapid move all the same, as a cutter before this one left out more than a hair there: over it, and down through it at feed)
       if (first.rapid > 5e-6 || spared.size) { const left = map.slice(), safe = (map.set(before), overIt(c, p, path)); if (safe) { p.path = path = safe; changed += 1; first = walk(map, c, p, path); } else map.set(left); }
       if (work && !p.path.some((q) => q.g)) { p.idle = true; continue; }             // (nothing of it is left)
-      if (first.layers.length) { path = layered(path, first.layers, p, plan.clear, min[2]); map.set(before); const again = walk(map, c, p, path); path = again.path || path; changed += 1; p.path = path; } else if (first.path) { p.path = first.path; changed += 1; }
+      if (first.layers.length) { path = layered(path, first.layers, p, plan.clear, min[2]); map.set(before); const again = walk(map, c, p, path); path = again.path || path; changed += 1; p.path = path; } else if (first.tall.length) { path = inSteps(path, first.tall, p, plan.clear); map.set(before); p.path = walk(map, c, p, path).path || path; changed += 1; } else if (first.path) { p.path = first.path; changed += 1; }
       before = null;
     }
     if (c.at.some((p) => p.idle)) { c.at = c.at.filter((p) => !p.idle); if (!c.at.length) c.none = true; }
@@ -340,7 +343,8 @@ export function easeCuts(plan, o) {
     const shares = c.light ? c.light.shares : SHARES, wavy = c.use === 'rougher', deep1 = o.mat.deep * D * (wavy ? 1.5 : 1), usual = speedsOf(o.mat, 'mill', D, c.tool, o.limit, o.spindle, Math.max(0, max[2] - (p.z ?? min[2]))), stands = deep1 * D * SHARES.slot * (usual.tooth || o.mat.tooth * D) * (wavy ? 1.25 : 1), power = powerAt(o.spindle, c.rpm) * o.mat.power;
     const most = ball ? MOST : mostOf(max[2] - (p.z ?? min[2]), D);
     const pace = Math.max(0.05 * D, 0.7 * Math.min(v.cx, v.cy)), bin = 0.15 * D, nip = Math.max(NIP * D, 2.5 * Math.max(v.cx, v.cy));
-    let peak = 0;                                       // the most it takes, in what a slot of the usual depth takes
+    const tall = [];                                    // where a ball has more beside it than it stands however slowly it goes: {from, to: moves, n: in so many steps, low, top}
+    let highest = -Infinity, peak = 0;                  // how high the metal stands that it takes just now; the most it takes, in what a slot of the usual depth takes
     const out = [], runs = [], cutsAt = [];             // cutsAt: each move at feed with its marks, to be written once all are known
     let at = p.start && p.start.x != null ? [p.start.x, p.start.y, p.start.z ?? null] : [p.x, p.y, null], held = false, run = null, tail = [], rapid = 0;           // tail: what the last bins took, over the ends of moves
     const tops = ball || round ? null : new Tops(w, h);
@@ -384,6 +388,7 @@ export function easeCuts(plan, o) {
           if (ball) low = z + R - Math.sqrt(Math.max(0, R * R - dx * dx - dy * dy)); else if (round) { const s = Math.max(0, Math.sqrt(dx * dx + dy * dy) - R + round); low = z + round - Math.sqrt(Math.max(0, round * round - s * s)); }
           if (low < min[2]) low = min[2];
           const d = map[q] - (hollow && hollow[q] > low ? hollow[q] : low);
+          if (d > 2e-4 && map[q] > highest) highest = map[q];
           if (map[q] > low) map[q] = low;
           if (d > 0) { V += d; W += d * d; }
         }
@@ -400,8 +405,9 @@ export function easeCuts(plan, o) {
       if (level) { if (!run || run.z !== z) { run = { from: no, to: no, z, x: from[0], y: from[1], long: 0, down: 0, here: 0, off: 0 }; runs.push(run); } run.to = no; } else run = null;
       const n = Math.max(1, Math.ceil(way.long / pace)), F = c.feed * (shares[m.f] || 1) * (m.s || 1), bite = F / (c.rpm * teeth), marks = new Array(n).fill(1);
       for (let i = 1; i <= n; i++) {
-        const [V, W] = take(...way.at(i / n)), ds = way.long / n;
-        tail.push(steep ? [0, 0, ds, marks, i - 1, F, bite] : [V, W, ds, marks, i - 1, F, bite]);          // (straight down it cuts with its end, and that is no matter here)
+        highest = -Infinity;
+        const spot = way.at(i / n), [V, W] = take(...spot), ds = way.long / n;
+        tail.push(steep ? [0, 0, ds, marks, i - 1, F, bite, no, spot[2], highest] : [V, W, ds, marks, i - 1, F, bite, no, spot[2], highest]);          // (straight down it cuts with its end, and that is no matter here)
         let [sum, sq, s, k, sum0, sq0, s0] = [0, 0, 0, tail.length, 0, 0, 0];
         // (over just so much of its way, of the oldest bit only the part that is in it: over a third more of it what comes all at once in a corner looked a quarter less than it is)
         while (k > 0 && s < bin - 1e-9) { const q = tail[--k], part = Math.min(1, (bin - s) / q[2]); sum += q[0] * part; sq += q[1] * part; s += q[2] * part; sum0 += q[0]; sq0 += q[1]; s0 += q[2]; }
@@ -418,7 +424,7 @@ export function easeCuts(plan, o) {
           const sharp = V1 / nip / stands / (SHARP * most / MOST);
           if (sharp * tail[tail.length - 1][6] > 1) for (; e < tail.length; e++) { const q = tail[e], load = sharp * q[6]; if (load > 1) q[3][q[4]] = Math.min(q[3][q[4]], Math.max(LEAST, Math.floor(20 / load) / 20)); }
         }
-        if (!steep) for (const q of tail) { const load = Math.max(A * q[6] / stands / most, A * q[5] / power); peak = Math.max(peak, Math.min(1, load) * most); if (load > 1) q[3][q[4]] = Math.min(q[3][q[4]], Math.max(D < 0.0625 ? THIN : LEAST, load > 9 ? 1 / load : Math.floor(20 / load) / 20)); }
+        if (!steep) for (const q of tail) { const load = Math.max(A * q[6] / stands / most, A * q[5] / power); peak = Math.max(peak, Math.min(1, load) * most); if (load > 1) q[3][q[4]] = Math.min(q[3][q[4]], Math.max(D < 0.0625 ? THIN : LEAST, load > 9 ? 1 / load : Math.floor(20 / load) / 20)); if (ball && load * q[3][q[4]] * most > STEEP) tooTall(tall, q, load); }
       }
       cutsAt.push({ m, way, level, n, marks });
     });
@@ -437,8 +443,52 @@ export function easeCuts(plan, o) {
       }
     }
     p.most = peak;
-    return { path: held ? out : null, rapid, layers: runs.filter((r) => r.long > 0.3 * D).map((r) => ({ ...r, n: Math.ceil(r.down / (1.2 * deep1) - 1e-6) })) };
+    return { path: held ? out : null, rapid, tall, layers: runs.filter((r) => r.long > 0.3 * D).map((r) => ({ ...r, n: Math.ceil(r.down / (1.2 * deep1) - 1e-6) })) };
   }
+}
+
+/** one more bit of a ball's way with too much beside it: at the last such stretch, when that is hardly over, or at a new one */
+function tooTall(tall, [, , , , , , , no, z, high], load) {
+  const was = tall[tall.length - 1], l = was && no <= was.to + 3 ? was : { from: no, to: no, low: z, top: -Infinity, load: 0 };
+  if (l !== was) tall.push(l);
+  Object.assign(l, { from: Math.min(l.from, no), to: Math.max(l.to, no), low: Math.min(l.low, z), top: Math.max(l.top, high), load: Math.max(l.load, load) });
+}
+/**
+ * The same path, with these stretches of a ball's way gone along from the top down first, in so many steps that it stands each. What it goes along there is the very same way, only never lower than the
+ * step: so nothing of the part is cut that was not cut before. Seen where a slope ends beside an upright wall that no other cutter got near: 1.3 deep beside a ball of 5/32
+ */
+export function inSteps(path, tall, p, clear) {
+  const out = [], ends = [];
+  let at = p.start && p.start.x != null ? [p.start.x, p.start.y, p.start.z ?? clear] : [p.x, p.y, clear];
+  const start = at;
+  for (const m of path) { at = wayOf(at, m).b; ends.push(at); }
+  const before = (i) => (i ? ends[i - 1] : start), stretches = new Map();
+  for (const l of tall) {
+    // (only what goes at a feed, and from a little before)
+    let [a, b] = [Math.max(0, l.from - 1), Math.min(path.length - 1, l.to + 1)];
+    while (a < l.from && path.slice(a, l.from).some((m) => !m.g)) a += 1;
+    while (b > l.to && path.slice(l.to, b + 1).some((m) => !m.g)) b -= 1;
+    const was = stretches.get([...stretches.keys()].pop());
+    if (path.slice(a, b + 1).some((m) => !m.g) || !(l.top > l.low)) continue;
+    if (was && a <= was.b) { Object.assign(was, { b: Math.max(was.b, b), low: Math.min(was.low, l.low), top: Math.max(was.top, l.top), load: Math.max(was.load, l.load) }); continue; }
+    stretches.set(a, { ...l, a, b });
+  }
+  path.forEach((m, i) => {
+    const l = stretches.get(i);
+    if (l) {
+      const [x, y, z] = before(i), n = Math.min(60, Math.ceil(l.load)), step = (l.top - l.low) / n;
+      let last = l.top + 0.02;
+      for (let k = 1; k < n; k++) {
+        const floor = l.top - k * step, high = (v) => Math.max(v, floor);
+        out.push({ g: 0, z: clear }, { g: 0, x, y }, { g: 0, z: Math.min(clear, Math.max(last, z)) }, { g: 1, z: high(z), f: 'down' });
+        for (let j = l.a; j <= l.b; j++) { const { says: _says, ...same } = path[j]; out.push({ ...same, z: high(ends[j][2]) }); }
+        last = floor + 0.02;
+      }
+      out.push({ g: 0, z: clear }, { g: 0, x, y }, { g: 0, z });
+    }
+    out.push(m);
+  });
+  return out;
 }
 
 const SAME = 5e-4;                // two ways no further apart than this are one

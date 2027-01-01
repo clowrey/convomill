@@ -1,4 +1,4 @@
-(info: dp_helix_bore - continuous helical ramp bore with flat floor cleanup and finish pass)
+(info: dp_helix_bore - helical ramp bore, widened layer by layer, with flat floor cleanup and finish pass)
 o<dp_helix_bore> sub
 #<cx> = #1 (=0 Center X)
 #<cy> = #2 (=0 Center Y)
@@ -69,7 +69,22 @@ o2211 if [#<top> GT #<r1>]
   G0 Z#<r1>
 o2211 endif
 
+(A bore wider than the helix is opened out in layers of at most half the cutter's diameter, not at its whole depth at the end.)
+#<lay> = #<nturns>
+#<nr> = 0
+o2241 if [#<r_rgh> GT [#<r_core> + 0.0005]]
+  #<lay> = FIX[0.5 * #<td> * #<nturns> / [#<r1> - #<z>] + 0.0001]
+  #<nr> = FUP[[#<r_rgh> - #<r_core>] / [0.65 * #<td>] - 0.0001]
+  o2242 if [#<nr> LT 1]
+    #<nr> = 1
+  o2242 endif
+  o2245 if [#<lay> LT 1]
+    #<lay> = 1
+  o2245 endif
+o2241 endif
+
 #<k> = 1
+#<left> = #<lay>
 o2220 while [#<k> LE #<nturns>]
   #<zp> = [#<r1> - [#<r1> - #<z>] * #<k> / #<nturns>]
   o2221 if [#<dir> EQ 0]
@@ -77,33 +92,31 @@ o2220 while [#<k> LE #<nturns>]
   o2221 else
     G2 X[#<cx> + #<r_core>] Y#<cy> Z#<zp> I[0 - #<r_core>] J0 F#<fp>
   o2221 endif
+  #<left> = [#<left> - 1]
+  o2246 if [[#<left> LT 0.5] OR [#<k> EQ #<nturns>]]
+    o2222 if [#<dir> EQ 0]
+      G3 X[#<cx> + #<r_core>] Y#<cy> I[0 - #<r_core>] J0 F#<f>
+    o2222 else
+      G2 X[#<cx> + #<r_core>] Y#<cy> I[0 - #<r_core>] J0 F#<f>
+    o2222 endif
+    #<j> = 1
+    o2243 while [#<j> LE #<nr>]
+      #<rj> = [#<r_core> + [#<r_rgh> - #<r_core>] * #<j> / #<nr>]
+      G1 X[#<cx> + #<rj>] Y#<cy> F#<f>
+      o2244 if [#<dir> EQ 0]
+        G3 X[#<cx> + #<rj>] Y#<cy> I[0 - #<rj>] J0 F#<f>
+      o2244 else
+        G2 X[#<cx> + #<rj>] Y#<cy> I[0 - #<rj>] J0 F#<f>
+      o2244 endif
+      #<j> = [#<j> + 1]
+    o2243 endwhile
+    o2247 if [#<k> LT #<nturns>]
+      G1 X[#<cx> + #<r_core>] Y#<cy> F#<f>
+      #<left> = #<lay>
+    o2247 endif
+  o2246 endif
   #<k> = [#<k> + 1]
 o2220 endwhile
-
-o2222 if [#<dir> EQ 0]
-  G3 X[#<cx> + #<r_core>] Y#<cy> I[0 - #<r_core>] J0 F#<f>
-o2222 else
-  G2 X[#<cx> + #<r_core>] Y#<cy> I[0 - #<r_core>] J0 F#<f>
-o2222 endif
-
-o2241 if [#<r_rgh> GT [#<r_core> + 0.0005]]
-  #<rad_step> = [0.65 * [#<td>]]
-  #<nr> = FUP[[#<r_rgh> - #<r_core>] / #<rad_step> - 0.0001]
-  o2242 if [#<nr> LT 1]
-    #<nr> = 1
-  o2242 endif
-  #<j> = 1
-  o2243 while [#<j> LE #<nr>]
-    #<rj> = [#<r_core> + [#<r_rgh> - #<r_core>] * #<j> / #<nr>]
-    G1 X[#<cx> + #<rj>] Y#<cy> F#<f>
-    o2244 if [#<dir> EQ 0]
-      G3 X[#<cx> + #<rj>] Y#<cy> I[0 - #<rj>] J0 F#<f>
-    o2244 else
-      G2 X[#<cx> + #<rj>] Y#<cy> I[0 - #<rj>] J0 F#<f>
-    o2244 endif
-    #<j> = [#<j> + 1]
-  o2243 endwhile
-o2241 endif
 
 o2230 if [#<fin> GT 0.0001]
   G1 X[#<cx> + #<r_fin>] Y#<cy> F#<ff_eff>

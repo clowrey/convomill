@@ -9,7 +9,9 @@ import * as holes from '../../../planner/holes/part_holes.js';
 import * as cam from '../../../planner/part_cam.js';
 import { parseToolCommentProfile } from '../../../page/tools/tools.js';
 import { makeNeeded } from '../../../planner/sides/part_whole.js';
-import { asDrawn } from '../../../planner/sides/part_sides.js';
+import { asDrawn, hiddenWords } from '../../../planner/sides/part_sides.js';
+import { distance } from '../../../planner/pockets/part_offset.js';
+import { spent } from '../../../planner/part_effort.js';
 import { pieceIn } from '../../../planner/holding/part_hold.js';
 import { heightsOfPiece } from '../../../planner/touch-probe/find_piece.js';
 import { standingOf } from '../../../planner/speeds-and-feeds/part_load.js';
@@ -83,6 +85,60 @@ test('a thin wall far down in a high piece is seen from above, and from below', 
   const turned = pieceIn(res, first, { min: [0, 0, 0], max: [1, 1, 8.5] }, [{ setup: front, lo: [0, 0, -1], span: [1, 9, 1], w, h, z, bottom: -1 }], first), top = heightsOfPiece(turned);
   assert.ok(Math.abs(Math.max(...top.z) - 5.05) < 1e-3, 'the wall is what is seen from above');
   assert.ok(Math.abs(standingOf(turned, heightsOfPiece).up[0] - 5) < 1e-3, 'and it is hollow up to it from below');
+});
+
+test('a spool: round all over, with a hub between two flanges. Each of its sides cuts down to the middle of it, and not on to what holds the piece', () => {
+  const w = allOf('spool'), from = w.holdings.filter((h) => h.ok && /Front|Back|Left|Right/.test(h.side)).map((h) => h.n);
+  assert.equal(new Set(from).size >= 2, true, w.holdings.map((h) => h.side).join());
+  for (const n of from.filter((n) => !w.holdings[n - 1].fixture)) {
+    const own = w.cuts.filter((c) => c.holding === n && c.tool);
+    assert.ok(own.some((c) => /^BALL MILL/.test(c.title)), `${n}: ${own.map((c) => c.title).join()}`);
+    assert.ok(Math.min(...own.map((c) => c.z)) > -1, 'half of it, and a little over that');
+  }
+  assert.ok(w.holdings.some((h) => h.fixture && h.ok && h.minutes < 15), `soft jaws are cut for it, in a time that somebody would take for them: ${w.holdings.map((h) => h.how.words).join(' | ')}`);
+  assert.deepEqual(w.warnings.filter((t) => /Not made/.test(t)), []);
+});
+
+test('a ball on a stalk: what is round it is cleared from the top past its widest place, and its lower half is made from the sides', () => {
+  const w = allOf('knob'), part = PARTS.knob, p = findPockets(part, part.setups[0]).find((q) => q.open), mid = [0, 1].map((a) => (part.bounds.max[a] - part.bounds.min[a]) / 2);
+  assert.ok(Math.abs(Math.min(...p.walls.map((q) => distance([q], ...mid))) - 0.16) < 1e-3, 'the pocket round it ends at the ball, not at the stalk under it');
+  assert.deepEqual(w.warnings.filter((t) => /Not made/.test(t)), []);
+});
+
+test('the foot of a step is rounded with R0.005: what a cutter leaves there is no more than a comparison lets pass, and no reason to call the part unfinished', () => {
+  const w = allOf('tiny_foot');
+  assert.ok(w.warnings.some((t) => /stays uncut/.test(t)), 'it is said all the same');
+});
+
+test('one end slopes down to where the jaws hold it: out of a block that is a little higher all of it is made, and that block is asked for', () => {
+  const w = allOf('sloping_foot'), high = w.block.max[2] - w.block.min[2];
+  assert.ok(high > 0.9 && high < 1, `${high}`);
+  assert.match(w.warnings[0], /^It is cut out of a block 0\.938 in high, 0\.337 in more than the part: take that\./);
+  // with another cutter for one cut, or with a cut left out, it is still that block
+  const other = makeNeeded(PARTS.sloping_foot, { tools: TOOLS, material: 'aluminum', out: 'ngc', few: false, partial: true, over: { [w.list.cuts.find((c) => /^OUTLINE/.test(c.title)).key]: { tool: 11 } } });
+  assert.deepEqual([other.warnings[0], other.list.cuts.find((c) => /^OUTLINE/.test(c.title)).tool], [w.warnings[0], 11]);
+  // what somebody says of the block counts: then it is made of that one, as far as it goes
+  const given = makeNeeded(PARTS.sloping_foot, { tools: TOOLS, material: 'aluminum', out: 'ngc', few: false, block: { min: [-0.1, -0.1, -0.61], max: [1.6, 0.9, 0] } });
+  assert.ok(!given.warnings.some((t) => /out of a block/.test(t)) && Math.abs(given.block.min[2] + 0.61) < 1e-9, `${given.block.min[2]}`);
+});
+
+test('a part with a closed room in it is no work for a mill: that is said at once in a sentence, and what can be made comes only when it is asked for', () => {
+  const t0 = spent(), w = makeNeeded(PARTS.closed_room, { tools: TOOLS, material: 'aluminum', out: 'ngc' });
+  assert.deepEqual([w.ok, w.errors.length, w.program], [false, 1, '']);
+  assert.match(w.errors[0], /^It can't be milled whole: \d+ % of its surface lies inside or under other metal/);
+  assert.ok(spent() - t0 < 5e7, `${spent() - t0}`);
+  const some = makeNeeded(PARTS.closed_room, { tools: TOOLS, material: 'aluminum', out: 'ngc', partial: true });
+  assert.ok(some.ok && some.warnings.some((t) => t === w.errors[0]), some.errors.join());
+  for (const name of Object.keys(PARTS)) assert.equal(hiddenWords(PARTS[name]) === '', name !== 'closed_room', name);
+});
+
+test('a plain block, out of one that is as big: that is said, and how it is cut to size', () => {
+  const verts = [], tris = [], faces = [], size = [2, 1, 0.5];
+  for (const a of [0, 1, 2]) for (const at of [0, 1]) { for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const p = [0, 0, 0]; p[a] = at * size[a]; p[(a + 1) % 3] = u * size[(a + 1) % 3]; p[(a + 2) % 3] = v * size[(a + 2) % 3]; verts.push(...p); } faces.push({ type: 'PLANE', v: 4, t: 2 }); tris.push(...(at ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2])); }
+  const plain = { ...PARTS.closed_room, units: 'inch', bounds: { min: [0, 0, 0], max: size }, verts, tris, faces }, o = { tools: TOOLS, material: 'aluminum', out: 'ngc', few: false }, w = makeNeeded(plain, o);
+  assert.deepEqual([w.ok, w.errors.length], [false, 1]);
+  assert.match(w.errors[0], /^There is nothing to cut: the part is a plain block/);
+  assert.ok(makeNeeded(plain, { ...o, block: { min: [-0.1, -0.1, -0.6], max: [2.1, 1.1, 0.05] } }).ok);
 });
 
 test('a part that lies aslant in its drawing: that is said, with how to go on; one with a slanted face, or a round one, is not meant', () => {

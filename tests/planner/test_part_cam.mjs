@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { findHoles, holesOfSetup } from '../../planner/holes/part_holes.js';
-import { planHoles, edgeOf, powerAt, cleanSpindle, SPINDLE, toolUse, threadIn, shortest, materialOf, speedsOf, MATERIALS } from '../../planner/part_cam.js';
+import { planHoles, SHARES, edgeOf, powerAt, cleanSpindle, SPINDLE, toolUse, threadIn, shortest, materialOf, speedsOf, MATERIALS } from '../../planner/part_cam.js';
 import { writeGcode, writeDp, consoleOnly } from '../../planner/part_post.js';
 import { planPart, cleanCam, stockFor, stockIn, writeProgram, programHtml } from '../../planner/part_program.js';
 import { parseToolCommentProfile } from '../../page/tools/tools.js';
@@ -13,6 +13,7 @@ import { placePart, outsideCells } from '../../planner/part_geom.js';
 import { offsetLoops, at as onPiece } from '../../planner/pockets/part_offset.js';
 import { facePath, faceRegion, overAll } from '../../planner/outside/part_face.js';
 import { follow } from '../../planner/pockets/part_pockets.js';
+import { minutesOf } from '../../planner/pockets/part_adaptive.js';
 import { chamfersOfSetup } from '../../planner/edges/part_chamfer.js';
 
 // ---- a part from pieces of skin, as part_engine gives it
@@ -213,6 +214,24 @@ test('a tap needs room under the thread; without it a thread mill is used', () =
   assert.match(plan(p.res, {}, NO_MILL).errors.join(), /one pitch deeper/);
   p.res.threads[0].method = 'machine_tap';
   assert.match(plan(p.res).errors.join(), /one pitch deeper/);
+});
+
+test('a tap that the spindle can not turn is not run: the thread is milled, or left for tapping by hand', () => {
+  const T12 = { thread: '1/2-13', name: '1/2-13', kind: 'un', major: 0.5, pitch: 1 / 13, drill: 0.4219 }, more = [{ tool: 31, diameter: 0.4219, comment: '27/64 drill' }, { tool: 32, diameter: 0.5, comment: '1/2-13 tap' }].map((t) => ({ ...t, profile: {} }));
+  const hole = (method) => part().through(2, 2, 0.4219).thread({ ...T12, at: [2, 2, 0], ...(method ? { method } : {}) }).res, tools = [...NO_MILL, ...more], made = (o, list = tools, method = null) => plan(hole(method), { material: 'steel', ...o }, list);
+  const last = (p) => p.cuts.filter((c) => /^T(AP|HREAD)/.test(c.title)).map((c) => [c.title, c.rpm])[0];
+  const small = { hp: 1, full: 3000, low: 0 }, stout = { hp: 5, full: 3750, low: 420 };
+  assert.deepEqual(last(made({ spindle: stout })), ['TAP 1/2-13', 190]);
+  const weak = made({ spindle: small });
+  assert.deepEqual([last(weak), weak.errors, weak.handTaps.length, weak.warnings.filter((w) => /too weak/.test(w)).length], [undefined, [], 1, 1]);
+  assert.match(last(made({ spindle: small }, [...TOOLS, ...more]))[0], /^THREAD MILL 1\/2-13/);
+  assert.equal(last(made({ spindle: small, material: 'plastic' }))[0], 'TAP 1/2-13');
+  // what somebody asked for is made, and it is said
+  const asked = made({ spindle: small }, tools, 'machine_tap');
+  assert.equal(last(asked)[0], 'TAP 1/2-13');
+  assert.match([...asked.cuts.find((c) => c.kind === 'tap').notes].join(), /too weak/);
+  // in the low gear where the high one is too weak
+  assert.deepEqual(last(made({ spindle: { hp: 2, full: 3000, low: 150 } })), ['TAP 1/2-13', 150]);
 });
 
 test('a tap keeps its pitch whatever speed is typed, and turns back before it comes out', () => {
@@ -664,6 +683,20 @@ test('a big block is faced only as far as the other cuts reach, a small one all 
   assert.ok(t.gouge < 0.002 && t.left < 0.02, JSON.stringify(t));
 });
 
+test('a wide top goes to the face mill that is done soonest, not to the biggest: that one turns slowly, where the spindle has little strength', () => {
+  const faces = [[21, 1.5, 3], [22, 2, 4], [23, 3, 6]].map(([n, d, z]) => tool(n, d, `${d} in face mill, ${z} inserts`)), plan = (x, y, off, tools, over = {}) => {
+    const q = part('inch', { min: [0, 0, -0.75], max: [x, y, 0] }), r = q.res;
+    r.top();
+    return cutOf(planOf(r, block(-0.1, -0.1, x + 0.1, y + 0.1, -0.75, off), { maxRpm: 3750, spindle: { hp: 5, full: 3750, low: 0 }, material: 'aluminum', over }, r.setups[0], [...MILLS, ...tools]), 'face');
+  };
+  const minutes = (c) => minutesOf(c.at[0].path, c.feed, SHARES, { rapid: 60, accel: 10, change: 2 }), soonest = plan(4.3, 4.3, 0.3, faces), biggest = plan(4.3, 4.3, 0.3, [faces[2]]);
+  assert.equal(biggest.tool.diameter, 3);
+  assert.ok(soonest.tool.diameter < 3 && minutes(soonest) < 0.8 * minutes(biggest), `${soonest.tool.diameter}: ${minutes(soonest)} and ${minutes(biggest)} minutes`);
+  // what one of them takes in one pass it still does, and a tool that somebody has chosen stays
+  assert.equal(plan(4.3, 2, 0.3, faces).tool.diameter, 3);
+  assert.equal(plan(4.3, 4.3, 0.3, faces, { face: { tool: 23 } }).tool.diameter, 3);
+});
+
 test('facing left out: the other cuts start from the stock\'s top', () => {
   const r = FIXTURE('part_outline'), wp = block(-0.16, -0.16, 5.86, 3.16, -0.76, 0.12), p = planOf(r, wp, { over: { face: { skip: true } } });
   assert.deepEqual(p.errors, []);
@@ -811,22 +844,23 @@ test('holes without a drill of their size: a smaller drill first, then an end mi
   assert.equal(deep.cuts.at(-1).kind, 'plunge');
   const steps = [...g.split('G4')[0].matchAll(/^G1 Z(-[\d.]+)/gm)].map((m) => +m[1]);
   assert.ok(steps.length >= 8 && steps.every((z, i) => (steps[i - 1] ?? 0) - z <= 0.5 * 0.25 + 1e-4), steps.join());
+  // (3/16 in winds itself down as soon as 1/8 in, and bends less)
   // no room for the point below, no drill in the table, the drill left out, another tool chosen by hand: as before
-  assert.deepEqual(kinds(plan(0.25, 0.5, { gap: 0.03 })), [['bore', 1]]);
-  assert.deepEqual(kinds(plan(0.25, 0.5, { table: mills })), [['bore', 1]]);
+  assert.deepEqual(kinds(plan(0.25, 0.5, { gap: 0.03 })), [['bore', 2]]);
+  assert.deepEqual(kinds(plan(0.25, 0.5, { table: mills })), [['bore', 2]]);
   assert.match(plan(0.25, 0.5, { table: mills }).warnings.join(), /no 1\/4 .* minutes less/);
   const left = plan(0.25, 0.5, { over: { 'pilot 0.201 0.250': { skip: true } } });
-  assert.deepEqual(left.cuts.map((c) => [c.kind, c.tool.tool, c.skip]), [['drill', 24, true], ['bore', 1, false]]);          // still listed, to be put back
+  assert.deepEqual(left.cuts.map((c) => [c.kind, c.tool.tool, c.skip]), [['drill', 24, true], ['bore', 2, false]]);          // still listed, to be put back
   assert.ok(!left.cuts[1].pilot);
   assert.equal(plan(0.25, 0.5, { gap: 0.03 }).warnings.join(), '');                                  // that drill could not make it either
   // a shallow hole: neither the spot nor the pilot goes through its floor
   for (const c of plan(0.25, 0.05, { end: 'flat' }).cuts) assert.ok(c.at.every((q) => q.z >= -0.05 - 1e-9), c.title);
-  assert.deepEqual(kinds(plan(0.25, 0.5, { over: { 'bore 0.250': { tool: 2 } } })), [['bore', 2]]);
+  assert.deepEqual(kinds(plan(0.25, 0.5, { over: { 'bore 0.250': { tool: 1 } } })), [['bore', 1]]);
   // with the drill itself there is nothing to say; the conversational keeps its own way
   assert.deepEqual([kinds(plan(0.25, 0.5, { table: [...mills, ...drills, spot, tool(33, 0.25, '[DRILL 118] 1/4 drill')] })), plan(0.25, 0.5, { table: [...mills, ...drills, spot, tool(33, 0.25, '[DRILL 118] 1/4 drill')] }).warnings], [[['spot', 22], ['drill', 33]], []]);
   assert.ok(!plan(0.25, 0.5, { quick: false }).cuts.some((c) => c.pilot || c.kind === 'drill'));
   // a wider hole is opened from the pilot by a cutter that fits inside it: it goes straight down only where the drill was
-  const wide = plan(0.5, 0.75), b = wide.cuts.at(-1);
+  const wide = plan(0.45, 0.75), b = wide.cuts.at(-1);          // (into 1/2 in a stouter one winds itself down from the top as soon, without the spot and the drill)
   assert.ok(b.kind === 'bore' && b.pilot === 0.257 && b.tool.diameter <= 0.257 - 0.004, JSON.stringify(kinds(wide)));
   // and layer by layer: no deeper and no wider at a time than makes the metal of a pocket's cut, in any material
   for (const [material, m] of Object.entries(MATERIALS)) for (const [d, deep] of [[0.45, 0.75], [0.5, 0.75], [0.75, 0.5], [0.6, 0.9]]) {

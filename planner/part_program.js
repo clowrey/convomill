@@ -210,7 +210,9 @@ function withoutSlots(res, setup, work, made) {
     if (within(from[c] + 0.01) && within((from[c] + to[c]) / 2) && within(to[c] - 0.01)) { gone[c] = 1; core[c] = 0; from[c] = Infinity; to[c] = -Infinity; some = true; }
   }
   if (!some) return work;
-  return { ...work, core, from, to, ends(p) { let n = 0; for (let c = 0; c < gone.length; c++) if (p.cells[c] && work.core[c]) { if (!gone[c]) return false; n += 1; } return n > 0; } };
+  // (nor does metal stand there: the map of the mouth's side can't say so)
+  const metal = work.metal && work.metal.map((z, c) => (gone[c] ? work.v.height[c] : z));
+  return { ...work, core, from, to, metal, ends(p) { let n = 0; for (let c = 0; c < gone.length; c++) if (p.cells[c] && work.core[c]) { if (!gone[c]) return false; n += 1; } return n > 0; } };
 }
 /** all that a pocket has to cut lies in this bore, and is all of it: other bores that open into it, or a wider one over it, give it walls and a box that are not a circle's */
 const oneBore = (p, h, l) => {

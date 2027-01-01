@@ -9,22 +9,23 @@ export const MATERIALS = {
   // surface speeds in ft/min for plain HSS tools; feeds as a share of the tool's diameter per turn or
   // tooth; pockets are cleared deep × the diameter at a time, stepping over step × the diameter;
   // power: cubic inches a minute that one horsepower takes off
-  aluminum: { name: 'ALUMINUM', drill: 200, mill: 300, tap: 50, turn: 0.018, tooth: 0.008, ramp: 0.05, deep: 0.5, step: 0.4, passes: 2, power: 4 },
-  brass: { name: 'BRASS', drill: 150, mill: 200, tap: 50, turn: 0.016, tooth: 0.007, ramp: 0.05, deep: 0.5, step: 0.4, passes: 2, power: 2.5 },
-  steel: { name: 'MILD STEEL', drill: 80, mill: 80, tap: 25, turn: 0.012, tooth: 0.005, ramp: 0.03, deep: 0.25, step: 0.35, passes: 3, power: 1.2 },
+  // ramp: how steep a way down through metal is at the most, 0.07 is 4 degrees: end mills stand 3 to 10 in soft metals and 1 to 3 in steel, at half the feed (SHARES in part_cam.js)
+  aluminum: { name: 'ALUMINUM', drill: 200, mill: 300, tap: 50, turn: 0.018, tooth: 0.008, ramp: 0.07, deep: 0.5, step: 0.4, passes: 2, power: 4 },
+  brass: { name: 'BRASS', drill: 150, mill: 200, tap: 50, turn: 0.016, tooth: 0.007, ramp: 0.07, deep: 0.5, step: 0.4, passes: 2, power: 2.5 },
+  steel: { name: 'MILD STEEL', drill: 80, mill: 80, tap: 25, turn: 0.012, tooth: 0.005, ramp: 0.04, deep: 0.25, step: 0.35, passes: 3, power: 1.2 },
   stainless: { name: 'STAINLESS', drill: 45, mill: 50, tap: 12, turn: 0.010, tooth: 0.004, ramp: 0.02, deep: 0.2, step: 0.3, passes: 3, power: 0.9 },
-  plastic: { name: 'PLASTIC', drill: 200, mill: 300, tap: 50, turn: 0.016, tooth: 0.010, ramp: 0.05, deep: 0.75, step: 0.45, passes: 1, power: 10 },
+  plastic: { name: 'PLASTIC', drill: 200, mill: 300, tap: 50, turn: 0.016, tooth: 0.010, ramp: 0.07, deep: 0.75, step: 0.45, passes: 1, power: 10 },
   // from here on behind "More" (EVERYDAY). dry: its programs leave the coolant off
-  alloy: { name: 'ALLOY STEEL, ANNEALED', drill: 50, mill: 60, tap: 18, turn: 0.010, tooth: 0.0045, ramp: 0.025, deep: 0.22, step: 0.33, passes: 3, power: 0.8 },
+  alloy: { name: 'ALLOY STEEL, ANNEALED', drill: 50, mill: 60, tap: 18, turn: 0.010, tooth: 0.0045, ramp: 0.03, deep: 0.22, step: 0.33, passes: 3, power: 0.8 },
   prehard: { name: 'PRE-HARD STEEL, 4140 PH', drill: 35, mill: 40, tap: 10, turn: 0.008, tooth: 0.004, ramp: 0.02, deep: 0.18, step: 0.3, passes: 4, power: 0.7 },
   toolsteel: { name: 'TOOL STEEL, ANNEALED', drill: 35, mill: 40, tap: 10, turn: 0.008, tooth: 0.004, ramp: 0.02, deep: 0.18, step: 0.3, passes: 4, power: 0.7 },
-  iron: { name: 'CAST IRON', drill: 50, mill: 60, tap: 25, turn: 0.012, tooth: 0.005, ramp: 0.03, deep: 0.25, step: 0.35, passes: 3, power: 1.3, dry: true },
-  bronze: { name: 'BRONZE', drill: 60, mill: 90, tap: 25, turn: 0.012, tooth: 0.005, ramp: 0.03, deep: 0.3, step: 0.35, passes: 3, power: 1 },
-  copper: { name: 'COPPER', drill: 90, mill: 100, tap: 25, turn: 0.012, tooth: 0.005, ramp: 0.03, deep: 0.3, step: 0.35, passes: 3, power: 0.9 },
+  iron: { name: 'CAST IRON', drill: 50, mill: 60, tap: 25, turn: 0.012, tooth: 0.005, ramp: 0.04, deep: 0.25, step: 0.35, passes: 3, power: 1.3, dry: true },
+  bronze: { name: 'BRONZE', drill: 60, mill: 90, tap: 25, turn: 0.012, tooth: 0.005, ramp: 0.04, deep: 0.3, step: 0.35, passes: 3, power: 1 },
+  copper: { name: 'COPPER', drill: 90, mill: 100, tap: 25, turn: 0.012, tooth: 0.005, ramp: 0.04, deep: 0.3, step: 0.35, passes: 3, power: 0.9 },
   titanium: { name: 'TITANIUM', drill: 20, mill: 30, tap: 8, turn: 0.008, tooth: 0.003, ramp: 0.015, deep: 0.15, step: 0.3, passes: 4, power: 0.6, flood: true },
   acrylic: { name: 'ACRYLIC', drill: 100, mill: 300, tap: 20, turn: 0.012, tooth: 0.012, ramp: 0.05, deep: 0.5, step: 0.4, passes: 2, power: 10 },
-  wood: { name: 'WOOD', drill: 150, mill: 450, tap: 30, turn: 0.016, tooth: 0.012, ramp: 0.05, deep: 0.5, step: 0.4, passes: 1, power: 12, dry: true },
-  board: { name: 'TOOLING BOARD', drill: 200, mill: 450, tap: 30, turn: 0.016, tooth: 0.012, ramp: 0.05, deep: 0.75, step: 0.45, passes: 1, power: 15, dry: true },
+  wood: { name: 'WOOD', drill: 150, mill: 450, tap: 30, turn: 0.016, tooth: 0.012, ramp: 0.07, deep: 0.5, step: 0.4, passes: 1, power: 12, dry: true },
+  board: { name: 'TOOLING BOARD', drill: 200, mill: 450, tap: 30, turn: 0.016, tooth: 0.012, ramp: 0.07, deep: 0.75, step: 0.45, passes: 1, power: 15, dry: true },
   composite: { name: 'G10, CARBON PLATE', drill: 60, mill: 100, tap: 15, turn: 0.010, tooth: 0.005, ramp: 0.03, deep: 0.3, step: 0.35, passes: 3, power: 5, dry: true },
 };
 // the same for solid carbide and inserts, most: the biggest bite of a tooth. Starting values on the careful side, for a

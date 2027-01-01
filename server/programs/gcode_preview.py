@@ -1377,18 +1377,23 @@ def _preview_ext_subroutine(
             segs.append(_seg(cx + r_core, cy, pz, cx + r_core, cy, r1, "rapid", line))
             pz = r1
         px, py = cx + r_core, cy
-        down = len(segs)
+        wide = r_rgh > r_core + 5e-4      # (wider than the helix: opened out in layers of at most half the cutter's diameter)
+        lay = max(1, int(0.5 * eff_td * nt / (r1 - z) + 1e-4)) if wide and r1 > z else nt
+        nr = max(1, math.ceil((r_rgh - r_core) / max(1e-4, 0.65 * eff_td) - 1e-4)) if wide else 0
         for it in range(1, nt + 1):
             zt = r1 - (r1 - z) * it / nt
+            down = len(segs)
             segs.extend(_arc_segments(px, py, pz, px, py, zt, -r_core, 0.0, 0.0, 17, cw, line))
+            _own_feed(segs, down, args, 9)
             pz = zt
-        _own_feed(segs, down, args, 9)
-        px, py = _emit_full_circle(segs, px, py, cx, cy, r_core, pz, cw, line)
-        if r_rgh > r_core + 5e-4:
-            nr = max(1, math.ceil((r_rgh - r_core) / max(1e-4, 0.65 * eff_td) - 1e-4))
+            if it % lay and it < nt:
+                continue
+            px, py = _emit_full_circle(segs, px, py, cx, cy, r_core, pz, cw, line)
             for j in range(1, nr + 1):
-                rj = r_core + (r_rgh - r_core) * j / nr
-                px, py = _emit_full_circle(segs, px, py, cx, cy, rj, pz, cw, line)
+                px, py = _emit_full_circle(segs, px, py, cx, cy, r_core + (r_rgh - r_core) * j / nr, pz, cw, line)
+            if it < nt:
+                segs.append(_seg(px, py, pz, cx + r_core, cy, pz, "feed", line))
+                px, py = cx + r_core, cy
         last = len(segs)
         if fin > 1e-4:
             px, py = _emit_full_circle(segs, px, py, cx, cy, r_fin, pz, cw, line)

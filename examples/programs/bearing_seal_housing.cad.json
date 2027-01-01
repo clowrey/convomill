@@ -144,17 +144,17 @@
     "key": "spot",
     "title": "SPOT",
     "kind": "spot",
-    "n": 8,
-    "z": -0.20000000000000004,
+    "n": 6,
+    "z": -0.10640000000000002,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 2150,
+    "feed": 19.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     2150,
+     19.5
     ],
     "choices": [
      22,
@@ -174,10 +174,10 @@
     ],
     "options": [
      22,
+     221,
+     222,
      223,
-     224,
-     226,
-     227
+     224
     ],
     "notes": [],
     "holding": 1
@@ -280,93 +280,23 @@
     "holding": 1
    },
    {
-    "key": "drill 0.750",
-    "title": "DRILL 0.750",
-    "kind": "drill",
-    "n": 2,
-    "z": -1.0053227321353353,
-    "tool": 347,
-    "rpm": 1000,
-    "feed": 7.8,
-    "skip": false,
-    "must": false,
-    "group": "drill",
-    "plain": true,
-    "plan": [
-     1000,
-     7.8
-    ],
-    "choices": [
-     347,
-     1,
-     2,
-     3,
-     4,
-     5,
-     6,
-     7,
-     8,
-     9,
-     10,
-     11,
-     16,
-     17,
-     18,
-     106,
-     107,
-     108,
-     109,
-     110,
-     111,
-     112,
-     113,
-     114,
-     115,
-     116,
-     138,
-     139,
-     140,
-     141,
-     142,
-     143,
-     144,
-     145,
-     146,
-     147,
-     148,
-     149,
-     150,
-     151,
-     152,
-     153,
-     154
-    ],
-    "options": [
-     347,
-     153,
-     9
-    ],
-    "notes": [],
-    "holding": 1
-   },
-   {
     "key": "bore 1.375",
     "title": "BORE 1.375",
     "kind": "bore",
     "n": 1,
     "z": -0.35,
-    "tool": 6,
+    "tool": 15,
     "size": [
      1.375
     ],
-    "rpm": 3750,
-    "feed": 33,
+    "rpm": 3050,
+    "feed": 35,
     "skip": false,
     "must": false,
     "group": "bore",
     "plan": [
-     3750,
-     33
+     3050,
+     35
     ],
     "choices": [
      1,
@@ -449,18 +379,18 @@
     "kind": "bore",
     "n": 1,
     "z": -0.78,
-    "tool": 6,
+    "tool": 15,
     "size": [
      1.125
     ],
-    "rpm": 3750,
-    "feed": 33,
+    "rpm": 3050,
+    "feed": 35,
     "skip": false,
     "must": false,
     "group": "bore",
     "plan": [
-     3750,
-     33
+     3050,
+     35
     ],
     "choices": [
      1,
@@ -532,6 +462,91 @@
      12,
      19,
      155
+    ],
+    "notes": [],
+    "holding": 1
+   },
+   {
+    "key": "drill 0.750",
+    "title": "BORE 0.750",
+    "kind": "bore",
+    "n": 2,
+    "z": -0.78,
+    "tool": 6,
+    "size": [
+     0.75
+    ],
+    "rpm": 3750,
+    "feed": 33,
+    "skip": false,
+    "must": false,
+    "group": "bore",
+    "plain": true,
+    "plan": [
+     3750,
+     33
+    ],
+    "choices": [
+     347,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     16,
+     17,
+     18,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154
+    ],
+    "options": [
+     18,
+     8,
+     152,
+     7,
+     347
     ],
     "notes": [],
     "holding": 1
@@ -688,15 +703,15 @@
     "kind": "outline",
     "n": 1,
     "z": -0.77,
-    "tool": 152,
-    "rpm": 3750,
-    "feed": 41.5,
+    "tool": 15,
+    "rpm": 3050,
+    "feed": 34.5,
     "skip": false,
     "must": false,
     "group": "clear",
     "plan": [
-     3750,
-     41.5
+     3050,
+     34.5
     ],
     "choices": [
      1,
@@ -781,15 +796,15 @@
     "kind": "edge",
     "n": 1,
     "z": -0.77,
-    "tool": 152,
-    "rpm": 3750,
-    "feed": 41.5,
+    "tool": 15,
+    "rpm": 3050,
+    "feed": 36.5,
     "skip": false,
     "must": false,
     "group": "finish",
     "plan": [
-     3750,
-     41.5
+     3050,
+     36.5
     ],
     "choices": [
      1,
@@ -859,11 +874,11 @@
      157
     ],
     "options": [
-     152,
-     8,
-     18,
-     7,
-     9
+     15,
+     157,
+     14,
+     13,
+     117
     ],
     "notes": [],
     "holding": 1
@@ -874,15 +889,15 @@
     "kind": "face",
     "n": 1,
     "z": 0,
-    "tool": 214,
-    "rpm": 1000,
-    "feed": 16,
+    "tool": 216,
+    "rpm": 1950,
+    "feed": 47,
     "skip": false,
     "must": false,
     "group": "face",
     "plan": [
-     1000,
-     16
+     1950,
+     47
     ],
     "choices": [
      1,
@@ -1022,15 +1037,15 @@
   "tools": [
    {
     "tool": 214,
-    "out": 0.33,
-    "deep": 0.3,
-    "wall": 0.3,
+    "out": 0.08,
+    "deep": 0.05,
+    "wall": 0.05,
     "say": ""
    },
    {
     "tool": 22,
-    "out": 0.23,
-    "deep": 0.25,
+    "out": 0.1364,
+    "deep": 0.1564,
     "wall": 0,
     "say": ""
    },
@@ -1049,17 +1064,17 @@
     "say": ""
    },
    {
-    "tool": 347,
-    "out": 1.0353,
-    "deep": 1.0553,
-    "wall": 1.0053,
+    "tool": 15,
+    "out": 0.85,
+    "deep": 0.83,
+    "wall": 0.77,
     "say": ""
    },
    {
     "tool": 6,
-    "out": 0.81,
+    "out": 0.86,
     "deep": 0.83,
-    "wall": 0.43,
+    "wall": 0.78,
     "say": ""
    },
    {
@@ -1077,10 +1092,10 @@
     "say": ""
    },
    {
-    "tool": 152,
-    "out": 0.85,
-    "deep": 0.82,
-    "wall": 0.77,
+    "tool": 216,
+    "out": 0.33,
+    "deep": 0.3,
+    "wall": 0.1,
     "say": ""
    }
   ],
@@ -1174,18 +1189,17 @@
       4.25,
       1.1
      ],
-     "minutes": 9.488695185805799,
+     "minutes": 9.051469790174986,
      "changes": 9,
      "tools": [
       214,
       22,
       23,
       25,
-      347,
+      15,
       6,
       30,
-      32,
-      152
+      32
      ],
      "ok": true,
      "errors": [],
@@ -1300,10 +1314,10 @@
       4.25,
       1.05
      ],
-     "minutes": 3.5618528186310936,
+     "minutes": 2.3543336949858116,
      "changes": 1,
      "tools": [
-      214
+      216
      ],
      "ok": true,
      "errors": [],
@@ -1317,7 +1331,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 13.050548004436893,
+     "minutes": 11.405803485160797,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1338,7 +1352,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 9.488695185805799,
+     "minutes": 9.051469790174986,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1369,9 +1383,9 @@
    0.266,
    "[DRILL 118] H drill (1/4 clearance), sim tool, length 0"
   ],
-  "347": [
-   0.75,
-   "[DRILL 118] 3/4 drill, sim tool"
+  "15": [
+   1.0,
+   "1 in end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ],
   "6": [
    0.4375,
@@ -1385,12 +1399,12 @@
    0.3125,
    "5/16-18 tap, sim tool, length 0"
   ],
-  "152": [
-   0.55118,
-   "14 mm end mill, carbide, sim tool"
+  "216": [
+   1.5748,
+   "40 mm face mill, 4 inserts, sim tool"
   ]
  },
- "made_text": "091a8b05288596e6cfd9ac83af30d555583c7f6a47ee8a7c6946245382bdf3c0",
+ "made_text": "d2d3a4d27978d24245acc15445743b36a11c8e3df3c52846b4236ab2e5e3d573",
  "title": "A housing for a 1-3/8 ball bearing, 5 x 4 x 3/4 aluminum, sealed by an O-ring under its cover",
  "example": true
 }

@@ -42,18 +42,18 @@
     "kind": "bore",
     "n": 10,
     "z": -0.6,
-    "tool": 153,
+    "tool": 155,
     "size": [
      0.8
     ],
     "rpm": 3750,
-    "feed": 56.5,
+    "feed": 57,
     "skip": false,
     "must": false,
     "group": "bore",
     "plan": [
      3750,
-     56.5
+     57
     ],
     "choices": [
      1,
@@ -118,7 +118,9 @@
      8,
      152
     ],
-    "notes": []
+    "notes": [
+     "plunged: the end mill must cut to its centre"
+    ]
    }
   ],
   "holes": [
@@ -131,7 +133,7 @@
   ],
   "tools": [
    {
-    "tool": 153,
+    "tool": 155,
     "out": 0.63,
     "deep": 0.6,
     "wall": 0.6,
@@ -140,12 +142,12 @@
   ]
  },
  "made_with": {
-  "153": [
-   0.62992,
-   "16 mm end mill, carbide, sim tool"
+  "155": [
+   0.7874,
+   "20 mm end mill, carbide, sim tool"
   ]
  },
- "made_text": "0bf6cd17c47599d86d7bf387aedb4e69e6a74ed337220795aae9e619dc9d2f4c",
+ "made_text": "1f66d076f4bc78c2f2fc9867b1ddc9e93b68ad6c0b605741dcd0e519fd197bc7",
  "title": "Rack for ER collets or end mills: as many rows and columns of pockets as you like",
  "example": true
 }

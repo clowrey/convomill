@@ -299,14 +299,14 @@
     "n": 6,
     "z": -0.20000000000000004,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 1150,
+    "feed": 10.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     1150,
+     10.5
     ],
     "choices": [
      22,
@@ -381,8 +381,8 @@
     ],
     "options": [
      315,
-     140,
-     107
+     2,
+     142
     ],
     "notes": [],
     "holding": 1
@@ -435,8 +435,8 @@
     ],
     "options": [
      25,
-     107,
-     141
+     110,
+     16
     ],
     "notes": [],
     "holding": 1
@@ -507,8 +507,8 @@
     ],
     "options": [
      506,
-     148,
-     115
+     151,
+     116
     ],
     "notes": [],
     "holding": 1
@@ -548,13 +548,13 @@
     "z": -0.008,
     "tool": 248,
     "rpm": 3750,
-    "feed": 3,
+    "feed": 6,
     "skip": false,
     "must": false,
     "group": "engrave",
     "plan": [
      3750,
-     3
+     6
     ],
     "choices": [
      22,
@@ -781,15 +781,15 @@
     "kind": "face",
     "n": 1,
     "z": 0,
-    "tool": 214,
-    "rpm": 1000,
-    "feed": 16.5,
+    "tool": 212,
+    "rpm": 1550,
+    "feed": 37,
     "skip": false,
     "must": false,
     "group": "face",
     "plan": [
-     1000,
-     16.5
+     1550,
+     37
     ],
     "choices": [
      1,
@@ -887,13 +887,13 @@
     "z": -0.09999999999999998,
     "tool": 149,
     "rpm": 3750,
-    "feed": 37,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "light",
     "plan": [
      3750,
-     37
+     30
     ],
     "choices": [
      1,
@@ -969,7 +969,7 @@
      156
     ],
     "notes": [
-     "light, quick cuts: 0.100 deep and 0.079 from the side. Its edges must be that long"
+     "light, quick cuts: 0.100 deep and 0.1575 from the side. Its edges must be that long"
     ],
     "holding": 2
    },
@@ -1288,9 +1288,9 @@
   "tools": [
    {
     "tool": 214,
-    "out": 0.33,
-    "deep": 0.3,
-    "wall": 0.3,
+    "out": 0.08,
+    "deep": 0.05,
+    "wall": 0.05,
     "say": ""
    },
    {
@@ -1350,8 +1350,15 @@
     "say": ""
    },
    {
+    "tool": 212,
+    "out": 0.33,
+    "deep": 0.3,
+    "wall": 0.3,
+    "say": ""
+   },
+   {
     "tool": 149,
-    "out": 0.13,
+    "out": 0.43,
     "deep": 0.4,
     "wall": 0.1,
     "say": ""
@@ -1454,7 +1461,7 @@
       3.25,
       0.7
      ],
-     "minutes": 6.763189011885104,
+     "minutes": 5.498240310705488,
      "changes": 9,
      "tools": [
       214,
@@ -1580,10 +1587,10 @@
       3.25,
       0.65
      ],
-     "minutes": 9.856197362211146,
+     "minutes": 8.147807325877155,
      "changes": 3,
      "tools": [
-      214,
+      212,
       149,
       106
      ],
@@ -1599,7 +1606,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 16.61938637409625,
+     "minutes": 13.646047636582644,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1620,7 +1627,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 6.763189011885104,
+     "minutes": 5.498240310705488,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1671,6 +1678,10 @@
    0.5,
    "1/2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ],
+  "212": [
+   2.0,
+   "2 in face mill, 4 inserts, sim tool"
+  ],
   "149": [
    0.3937,
    "10 mm end mill, carbide, sim tool"
@@ -1680,7 +1691,7 @@
    "7/64 end mill, 2 flute, carbide, sim tool"
   ]
  },
- "made_text": "62930dc74e29f83f3570429f8df24f106af114993b2baf8d60b2092b6b343990",
+ "made_text": "ada4facfb6b27ae5f6438d1fffbd52ea1a24c68f4f9a835d14440d24940f9c71",
  "title": "Lid for the electronics box: a lip, sunk screws, openings for a plug and a cable",
  "example": true
 }

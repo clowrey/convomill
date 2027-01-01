@@ -146,15 +146,15 @@
     "kind": "pocket",
     "n": 1,
     "z": -1.5,
-    "tool": 19,
+    "tool": 9,
     "rpm": 3750,
-    "feed": 54,
+    "feed": 45,
     "skip": false,
     "must": false,
-    "group": "light",
+    "group": "clear",
     "plan": [
      3750,
-     54
+     45
     ],
     "choices": [
      1,
@@ -230,9 +230,7 @@
      117,
      15
     ],
-    "notes": [
-     "light, quick cuts: 1.500 deep and 0.160 from the side. Its edges must be that long"
-    ],
+    "notes": [],
     "holding": 1
    },
    {
@@ -243,13 +241,13 @@
     "z": -1.5,
     "tool": 9,
     "rpm": 3750,
-    "feed": 56.5,
+    "feed": 45,
     "skip": false,
     "must": false,
-    "group": "light",
+    "group": "finish",
     "plan": [
      3750,
-     56.5
+     45
     ],
     "choices": [
      1,
@@ -325,9 +323,7 @@
      152,
      7
     ],
-    "notes": [
-     "light, quick cuts: 0.750 deep and 0.125 from the side. Its edges must be that long"
-    ],
+    "notes": [],
     "holding": 1
    },
    {
@@ -337,14 +333,14 @@
     "n": 1,
     "z": -1.7,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 1150,
+    "feed": 10.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     1150,
+     10.5
     ],
     "choices": [
      22,
@@ -419,7 +415,7 @@
     "kind": "outline",
     "n": 1,
     "z": -2.52,
-    "tool": 9,
+    "tool": 10,
     "rpm": 3750,
     "feed": 56.5,
     "skip": false,
@@ -499,13 +495,11 @@
     "options": [
      10,
      154,
-     11,
-     7,
-     151
+     11
     ],
     "notes": [
      "the bottom 0.980 stays, for the vise: cut it from the other side, in a second setup()",
-     "light, quick cuts: 1.260 deep and 0.1234 from the side. Its edges must be that long"
+     "light, quick cuts: 1.260 deep and 0.1375 from the side. Its edges must be that long"
     ],
     "holding": 1
    },
@@ -515,7 +509,7 @@
     "kind": "edge",
     "n": 1,
     "z": -2.52,
-    "tool": 9,
+    "tool": 10,
     "rpm": 3750,
     "feed": 45,
     "skip": false,
@@ -608,15 +602,15 @@
     "kind": "face",
     "n": 1,
     "z": 0,
-    "tool": 214,
-    "rpm": 1000,
-    "feed": 16.5,
+    "tool": 212,
+    "rpm": 1550,
+    "feed": 37,
     "skip": false,
     "must": false,
     "group": "face",
     "plan": [
-     1000,
-     16.5
+     1550,
+     37
     ],
     "choices": [
      1,
@@ -712,15 +706,15 @@
     "kind": "pocket",
     "n": 1,
     "z": -1.5,
-    "tool": 19,
+    "tool": 9,
     "rpm": 3750,
-    "feed": 54,
+    "feed": 45,
     "skip": false,
     "must": false,
-    "group": "light",
+    "group": "clear",
     "plan": [
      3750,
-     54
+     45
     ],
     "choices": [
      1,
@@ -796,9 +790,7 @@
      117,
      15
     ],
-    "notes": [
-     "light, quick cuts: 1.500 deep and 0.160 from the side. Its edges must be that long"
-    ],
+    "notes": [],
     "holding": 2
    },
    {
@@ -809,13 +801,13 @@
     "z": -1.5,
     "tool": 9,
     "rpm": 3750,
-    "feed": 56.5,
+    "feed": 45,
     "skip": false,
     "must": false,
-    "group": "light",
+    "group": "finish",
     "plan": [
      3750,
-     56.5
+     45
     ],
     "choices": [
      1,
@@ -891,9 +883,7 @@
      152,
      7
     ],
-    "notes": [
-     "light, quick cuts: 0.750 deep and 0.125 from the side. Its edges must be that long"
-    ],
+    "notes": [],
     "holding": 2
    },
    {
@@ -1665,24 +1655,17 @@
   "tools": [
    {
     "tool": 214,
-    "out": 0.33,
-    "deep": 0.3,
-    "wall": 0.3,
-    "say": ""
-   },
-   {
-    "tool": 19,
-    "out": 1.53,
-    "deep": 1.55,
-    "wall": 1.5,
+    "out": 0.08,
+    "deep": 0.05,
+    "wall": 0.05,
     "say": ""
    },
    {
     "tool": 9,
-    "out": 2.55,
-    "deep": 2.57,
-    "wall": 2.52,
-    "say": "it goes 2.52 in down beside a wall: its edges, or a neck no thicker than it, must be that long"
+    "out": 1.53,
+    "deep": 1.55,
+    "wall": 1.5,
+    "say": "it goes 1.5 in down beside a wall: its edges, or a neck no thicker than it, must be that long"
    },
    {
     "tool": 22,
@@ -1696,6 +1679,20 @@
     "out": 2.2102,
     "deep": 2.2302,
     "wall": 0.6802,
+    "say": ""
+   },
+   {
+    "tool": 10,
+    "out": 2.55,
+    "deep": 2.57,
+    "wall": 2.52,
+    "say": "it goes 2.52 in down beside a wall: its edges, or a neck no thicker than it, must be that long"
+   },
+   {
+    "tool": 212,
+    "out": 0.33,
+    "deep": 0.3,
+    "wall": 0.1,
     "say": ""
    },
    {
@@ -1796,14 +1793,14 @@
       3.25,
       3.85
      ],
-     "minutes": 9.977852927683166,
-     "changes": 6,
+     "minutes": 10.458610104891909,
+     "changes": 5,
      "tools": [
       214,
-      19,
       9,
       22,
-      331
+      331,
+      10
      ],
      "ok": true,
      "errors": [],
@@ -1919,11 +1916,10 @@
       3.25,
       3.8
      ],
-     "minutes": 8.379712403216592,
-     "changes": 3,
+     "minutes": 8.741859007728488,
+     "changes": 2,
      "tools": [
-      214,
-      19,
+      212,
       9
      ],
      "ok": true,
@@ -2041,7 +2037,7 @@
       3.5,
       3
      ],
-     "minutes": 2.8155755137234926,
+     "minutes": 2.236513968407356,
      "changes": 1,
      "tools": [
       149
@@ -2155,7 +2151,7 @@
       3,
       3
      ],
-     "minutes": 2.8146853747529943,
+     "minutes": 2.23647005472686,
      "changes": 0,
      "tools": [
       149
@@ -2172,7 +2168,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 23.987826219376245,
+     "minutes": 23.673453135754613,
      "why": "",
      "words": "Begun from its top, turned 3 times, all of it made"
     },
@@ -2182,7 +2178,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 9.977852927683166,
+     "minutes": 10.458610104891909,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2201,10 +2197,6 @@
    3.0,
    "3 in face mill, 6 inserts, sim tool"
   ],
-  "19": [
-   0.8,
-   "0.8 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
-  ],
   "9": [
    0.625,
    "5/8 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
@@ -2217,12 +2209,20 @@
    0.5,
    "[DRILL 118] 1/2 drill, sim tool"
   ],
+  "10": [
+   0.6875,
+   "11/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini"
+  ],
+  "212": [
+   2.0,
+   "2 in face mill, 4 inserts, sim tool"
+  ],
   "149": [
    0.3937,
    "10 mm end mill, carbide, sim tool"
   ]
  },
- "made_text": "64a299002dd92a4dc42906e5be48046d536459f061d32c703b52dc7b1701635a",
+ "made_text": "284d396fe708f6f39448de8f41ff58c5e38543adce6719dd933139e2a798d175",
  "title": "Angle plate with a web: two legs at a right angle, two slots for clamping bolts in each, a hole in the web to hang it by",
  "example": true
 }

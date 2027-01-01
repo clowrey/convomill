@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import json
+import math
 import os
 import subprocess
 import tempfile
@@ -136,6 +137,33 @@ export_step(p, sys.argv[2] + "/0.step")
             self.assertEqual([(r["dia"], [round(v, 3) for v in r["at"]], r["depth"]) for r in made["reams"]], [(6, [80, 60, 0], None)])
             r = subprocess.run([tm.build_python(), "-B", "-c", RUN, str(folders.REPO / "planner/python"), tmp], input=json.dumps([[0, head + 'thread_holes("M6", 5.5)']]), capture_output=True, text=True, env=tm.clean_env(), check=False)
             self.assertIn("The part has no 5.5 hole: its holes are 5, 6", r.stderr)
+
+    def test_a_part_that_leans_in_its_drawing_is_laid_flat(self):
+        """As it was drawn for the machine it goes into: its largest flat face gets square to the axes, turned no further than needed, and the next one beside it, too; one that is meant to slope stays"""
+        draw = """
+import sys
+from build123d import Box, Cylinder, Pos, Rotation, export_step, extrude, make_face, Polyline
+bar = Box(120, 50, 6)
+for x in (-50, 50):
+    bar -= Pos(x, 15, 0) * Cylinder(2.1, 30)
+shapes = [Rotation(20, 0, 0) * bar, Pos(300, 80, -40) * (Rotation(15, 25, 35) * bar), Rotation(0, 12, 0) * Cylinder(40, 8), extrude(make_face(Polyline((0, 0), (60, 0), (60, 12), (0, 40), (0, 0))), 20), bar]
+for i, s in enumerate(shapes):
+    export_step(s, f"{sys.argv[1]}/{i}.step")
+"""
+        head = "from build123d import *\nfrom mill import *\nunits('mm')\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run([tm.build_python(), "-c", draw, tmp], check=True, env=tm.clean_env())
+            got = json.loads(self.python(RUN, [[i, head + "part = step()\n"] for i in range(5)] + [[0, head + "part = step(flat=False)\n"]], tmp))
+        size = [[round(m["bounds"]["max"][a] - m["bounds"]["min"][a], 2) for a in range(3)] for m in got]
+        self.assertEqual(size[0], [120, 50, 6])
+        self.assertEqual(sorted(size[1]), [6, 50, 120])
+        self.assertEqual((size[2][2], size[3], size[4]), (8, [60, 40, 20], [120, 50, 6]))
+        self.assertEqual(size[5][1:], [round(50 * math.cos(math.radians(20)) + 6 * math.sin(math.radians(20)), 2), round(50 * math.sin(math.radians(20)) + 6 * math.cos(math.radians(20)), 2)])
+        said = [[n for n in m["notes"] if "leans by" in n] for m in got]
+        self.assertEqual(said[0], ["It leans by 20 degrees in its drawing: it is laid flat here. step(flat=False) leaves it as drawn"])
+        self.assertEqual([len(q) for q in said], [1, 1, 1, 0, 0, 0])
+        # its holes go straight down now
+        self.assertEqual([[round(abs(v), 6) for v in f["axis"][3:]] for f in got[0]["faces"] if f.get("hole")], [[0, 0, 1]] * 2)
 
     def test_soft_jaws_for_hard_shapes(self):
         c = "align=(Align.CENTER, Align.CENTER, Align.MIN)"

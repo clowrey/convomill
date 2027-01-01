@@ -22,7 +22,9 @@ for (const [what, block] of [['a block of about its size', at(0.1, 0.05)], ['a b
   assert.match(thin.title, /, ONLY NARROW PLACES$/);
   assert.ok(wide(thick.tool) >= 0.25 && wide(thin.tool) <= 0.13, `T${thick.tool} T${thin.tool}`);
   assert.ok(minutes(thin) < 5, `${minutes(thin)} min`);                  // (all the way round it took half an hour)
-  assert.ok(load.cuts.reduce((n, q) => n + q.minutes, 0) < 13);
+  // (with the time for its tool changes: the planner takes a minute more of cutting for two changes less)
+  const changes = (w.program.match(/^T\d+ M6/gm) || []).length;
+  assert.ok(load.cuts.reduce((n, q) => n + q.minutes, 0) + SHOP.machine.change * changes < 23.5, `${changes} tools`);
   assert.deepEqual(load.finds.map(wordsOf), []);
   assert.equal(shape.gouge, 0, `${shape.gougeAt}`);
   assert.ok(shape.rapid < 0.015, `${shape.rapidAt}`);

@@ -343,14 +343,14 @@
     "n": 4,
     "z": -0.08040000000000003,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 2250,
+    "feed": 20.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     2250,
+     20.5
     ],
     "choices": [
      22,
@@ -640,15 +640,15 @@
     "kind": "face",
     "n": 1,
     "z": 0,
-    "tool": 214,
-    "rpm": 1000,
-    "feed": 16.5,
+    "tool": 212,
+    "rpm": 1550,
+    "feed": 37,
     "skip": false,
     "must": false,
     "group": "face",
     "plan": [
-     1000,
-     16.5
+     1550,
+     37
     ],
     "choices": [
      1,
@@ -751,9 +751,9 @@
   "tools": [
    {
     "tool": 214,
-    "out": 0.33,
-    "deep": 0.3,
-    "wall": 0.3,
+    "out": 0.08,
+    "deep": 0.05,
+    "wall": 0.05,
     "say": ""
    },
    {
@@ -789,6 +789,13 @@
     "out": 0.505,
     "deep": 0.525,
     "wall": 0.475,
+    "say": ""
+   },
+   {
+    "tool": 212,
+    "out": 0.33,
+    "deep": 0.3,
+    "wall": 0.3,
     "say": ""
    }
   ],
@@ -882,7 +889,7 @@
       3.25,
       1.35
      ],
-     "minutes": 6.699335269368175,
+     "minutes": 6.175896811583522,
      "changes": 7,
      "tools": [
       214,
@@ -1005,10 +1012,10 @@
       3.25,
       1.3
      ],
-     "minutes": 2.745747348763521,
+     "minutes": 1.8007743837653192,
      "changes": 1,
      "tools": [
-      214
+      212
      ],
      "ok": true,
      "errors": [],
@@ -1022,7 +1029,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 9.445082618131696,
+     "minutes": 7.976671195348841,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1032,7 +1039,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 6.699335269368175,
+     "minutes": 6.175896811583522,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1070,9 +1077,13 @@
   "26": [
    0.25,
    "1/4-20 tap, sim tool, length 0"
+  ],
+  "212": [
+   2.0,
+   "2 in face mill, 4 inserts, sim tool"
   ]
  },
- "made_text": "26bbe9eca75b77fcce853d57e0cac51fb668378df26d0942e428368704e49a8a",
+ "made_text": "ebfc7d27bf06dab0111a2bc69fc2a00d7c6892eef4bf0038bd90c95c96273a08",
  "title": "Small case for a circuit board: a deep pocket, four posts in its corners with threads for the lid",
  "example": true
 }

@@ -43,14 +43,14 @@
     "n": 67,
     "z": -0.13280000000000003,
     "tool": 22,
-    "rpm": 370,
-    "feed": 2.2,
+    "rpm": 700,
+    "feed": 4.2,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     370,
-     2.2
+     700,
+     4.2
     ],
     "choices": [
      22,
@@ -209,8 +209,8 @@
     ],
     "options": [
      434,
-     143,
-     2
+     3,
+     145
     ],
     "notes": []
    },
@@ -220,18 +220,18 @@
     "kind": "bore",
     "n": 1,
     "z": -0.2175,
-    "tool": 18,
+    "tool": 10,
     "size": [
      1.9375
     ],
-    "rpm": 2250,
-    "feed": 16,
+    "rpm": 1950,
+    "feed": 15.5,
     "skip": false,
     "must": false,
     "group": "bore",
     "plan": [
-     2250,
-     16
+     1950,
+     15.5
     ],
     "choices": [
      1,
@@ -300,7 +300,7 @@
      157
     ],
     "options": [
-     18
+     10
     ],
     "notes": []
    },
@@ -364,13 +364,13 @@
     "z": -0.03,
     "tool": 244,
     "rpm": 3750,
-    "feed": 15,
+    "feed": 19,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     15
+     19
     ],
     "choices": [
      22,
@@ -540,7 +540,7 @@
     "say": ""
    },
    {
-    "tool": 18,
+    "tool": 10,
     "out": 0.2475,
     "deep": 0.2175,
     "wall": 0.2175,
@@ -586,9 +586,9 @@
    0.332,
    "[DRILL 118] Q drill, sim tool"
   ],
-  "18": [
-   0.6,
-   "0.6 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  "10": [
+   0.6875,
+   "11/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini"
   ],
   "3": [
    0.25,
@@ -603,7 +603,7 @@
    "1/2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ]
  },
- "made_text": "0181d0c3c9de8f0b06b668e25359083c9d03238abf1fe76619bcd159d2ac2046",
+ "made_text": "5f03ef66ba44c7fd746170f57478b4318853ba2aa2ecf111e5816b98228189f0",
  "title": "Brake disc for a kart, cart or bike, with holes or slots for cooling and marks that show the wear, or the carrier that joins it to its hub",
  "example": true
 }

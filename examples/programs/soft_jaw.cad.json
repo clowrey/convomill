@@ -322,14 +322,14 @@
     "n": 2,
     "z": -0.20000000000000004,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 1150,
+    "feed": 10.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     1150,
+     10.5
     ],
     "choices": [
      22,
@@ -558,7 +558,7 @@
    "[DRILL 118] 17/32 drill, sim tool"
   ]
  },
- "made_text": "a1411ec55103f6a5f170c09c69ecf2c73388f5336ec5808525fbac399d5e269b",
+ "made_text": "058d700db0111b28c9819d049ddf4e62c75dce60136d6c71febbbe8b3d1ad6f1",
  "title": "Soft jaw for a 6 inch vise: two counterbored screw holes and a step that holds thin parts",
  "example": true
 }

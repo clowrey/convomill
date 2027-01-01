@@ -3,10 +3,12 @@
 //
 // The cutter's side has the band's slope, so its centre runs at one distance from the band's lower edge. That
 // distance grows with how far the tip is let down past the edge: away from the tip the cutter cuts better.
+import { skinSeen } from '../sides/part_sides.js';
+import { SIDES } from '../read-files/step_design.js';
 import { at, lengthOf, heading, isArc, withBox, flip, part, nearestOn, offsetLoops, startAt, circle } from '../pockets/part_offset.js';
 import { viewOf, pen, openSide, quarters, follow } from '../pockets/part_pockets.js';
 import { heightsAt } from '../holes/part_holes.js';
-import { outsideCells } from '../part_geom.js';
+import { outsideCells, setupFrame } from '../part_geom.js';
 
 const TAU = 2 * Math.PI;
 const NEAR = 2e-4;
@@ -107,6 +109,15 @@ function roofed(res, setup, index) {
   return under > all / 2;
 }
 
+const HAIR = 0.008;               // inches: what hangs over by less than that hides nothing that is worth a turn of the part
+/** is a good part of this face seen from this side, and from none of those before it? */
+function onlyFrom(res, before, setup) {
+  const bit = (s) => 1 << SIDES.findIndex(([f]) => f === s.face), had = before.reduce((m, s) => m | bit(s), 0), now = bit(setup), all = new Map(), mine = new Map(), k = res.units === 'mm' ? 1 / 25.4 : 1;
+  const from = before.map((s) => ({ tri: viewOf(res, s).tri, ...setupFrame(s, res.bounds) })), nearly = ({ at: p, n }) => from.some(({ tri, rows, zero }) => { const [x, y, z] = rows.map((r, i) => r[0] * (p[0] + HAIR * n[0]) + r[1] * (p[1] + HAIR * n[1]) + r[2] * (p[2] + HAIR * n[2]) - zero[i] * k); return !heightsAt(tri, x, y).some((h) => h > z); });
+  for (const q of skinSeen(res)) { all.set(q.face, (all.get(q.face) || 0) + 1); if (q.see & now && !(q.see & had) && !nearly(q)) mine.set(q.face, (mine.get(q.face) || 0) + 1); }
+  return (i) => (mine.get(i) || 0) > 0.12 * (all.get(i) || Infinity);
+}
+
 /** The slanted faces that are this setup's to make: not those an earlier one sees, nor the outside corners that the
  *  outline cuts. all: also what is seen from here of the rounded sides all round the part, though another setup sees more of them.
  *  -> {bands, other, outside(x, y): beside the part, through(x, y): nothing of it there, cell} */
@@ -123,9 +134,11 @@ export function chamfersOfSetup(res, setups, setup, all = false) {
     // (a wall for another side is cut by that one, but not where something of the part lies over it, as over the ends of a pocket's chamfer in a side)
     const cut = (i) => (walls.get(i) || []).some((q) => !roofed(res, q, i)), made = (i) => done.has(i) || walls.has(i);
     const v = viewOf(res, setup), out = outsideCells(v.height, v.nx, v.ny);
+    // (a hub between two flanges, or a ball on its stalk, from beside: one of the sides before this one has it among its walls or sees the other half of it, and a good part of it is only seen from here)
+    const rest = axis(setup) === axis(setups[0]) ? null : onlyFrom(res, setups.slice(0, setups.indexOf(setup)), setup);
     const inBox = (x, y) => x > v.X0 && x < v.X1 && y > v.Y0 && y < v.Y1;
     const atEdge = (i) => v.faces[i].pts.some(([x, y]) => [[-1.5, 0], [1.5, 0], [0, -1.5], [0, 1.5]].some(([a, b]) => { const [p, q] = [x + a * v.cx, y + b * v.cy]; return !inBox(p, q) || !!out[v.cellAt(p, q)]; }));
-    return { view: v, bands: bands.filter((b) => !done.has(b.index) && !cut(b.index)), other: [...other.filter((i) => !made(i)), ...(all ? [...some, ...other.filter((i) => made(i) && v.faces[i].type !== 'PLANE')].filter(atEdge) : [])], cell: Math.max(v.cx, v.cy),
+    return { view: v, bands: bands.filter((b) => !done.has(b.index) && !cut(b.index)), other: [...other.filter((i) => !made(i) || (rest && v.faces[i].type !== 'PLANE' && rest(i))), ...(all ? [...some, ...other.filter((i) => made(i) && !(rest && rest(i)) && v.faces[i].type !== 'PLANE')].filter(atEdge) : [])], cell: Math.max(v.cx, v.cy),
       outside: (x, y) => !inBox(x, y) || !!out[v.cellAt(x, y)], through: (x, y) => !inBox(x, y) || v.height[v.cellAt(x, y)] === -Infinity, paths: new Map() };
   }
   return null;

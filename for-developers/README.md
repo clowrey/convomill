@@ -18,6 +18,7 @@ Nothing here is needed to use ConvoMill. **To start it:** [run.sh](../run.sh) at
 | [all_parts.py](all_parts.py) | builds the parts for that |
 | [cut_free.mjs](cut_free.mjs) | what is no longer there when a part has been sawn out of its block, for these checks |
 | [side_parts.py](side_parts.py) | parts with work on several sides, for these two |
+| [odd_parts.py](odd_parts.py) | ordinary shapes put together at random, for check_all.mjs: one in twelve found a fault the first time |
 | [dp_moves.py](dp_moves.py) | the moves of a conversational program |
 
 **After a change to the planner or to a maker**, all of it (some 330 parts) in two runs, each under 15 minutes with 10 threads:

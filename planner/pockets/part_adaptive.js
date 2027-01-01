@@ -25,6 +25,7 @@ const TAU = 2 * Math.PI, FULL = 8;            // what a whole square counts unde
  *  are not are held back there */
 const mostLoad = (D, deep) => { const weak = clamp(Math.max((0.25 - D) / 0.05, (deep / D - 4.5) / 3), 0, 1); return weak ? 2.5 - 1.25 * weak : Infinity; };
 const LIFT = 0.01;                            // off the floor on the way back
+const SOME = 0.75;                            // of what a cutter stands in a slot: no wider a bite than that (lightCut())
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 // ---------------------------------------------------------------- how much at a time
@@ -37,7 +38,7 @@ const thin = (w) => (w >= 0.5 ? 1 : 2 * Math.sqrt(w * (1 - w)));
  * Depth, bite, speed and feed for quick roughing: {bite, layer, rpm, feed, shares: of the feed for a path's other moves, quick: how
  * much faster it may go where there is less to cut} or null
  * q: {tool, material, deep: how deep the place is, slot: {rpm, feed, tooth: a tooth's bite, teeth} in a full slot, limit: the highest rpm,
- *     force: how hard the machine may cut (cleanMachine()), full: how deep a slot may be, of the diameter, carbide: is it solid carbide, power(rpm): cubic inches a minute, most: the fastest the machine may cut, inches a minute}
+ *     force: how hard the machine may cut (cleanMachine()), full: how deep a slot may be, of the diameter, step: how far a ring in a pocket is from the next, of the diameter, carbide: is it solid carbide, power(rpm): cubic inches a minute, most: the fastest the machine may cut, inches a minute}
  */
 export function lightCut(q) {
   const D = q.tool.diameter, { slot } = q, MOST = Math.min(90, q.most || 90), m = LIGHT[q.material] || LIGHT.aluminum, flute = 0.95 * fluteOf(q.tool), push = m.push * (q.carbide ? 1 : 0.8) * (q.force || 1);
@@ -50,17 +51,27 @@ export function lightCut(q) {
     if (w >= 0.05 || layer < D) break;
   }
   if (w < 0.03) return null;
-  let rpm = slot.rpm;
-  if (q.carbide && m.quick > 1) { rpm = Math.min(q.limit, rpm * m.quick); rpm = Math.min(q.limit, rpm > 500 ? Math.round(rpm / 50) * 50 : Math.round(rpm / 10) * 10); }
-  // where the spindle is the limit rather a thinner slice than teeth that only rub
-  const free = (v) => Math.min(rpm * slot.teeth * slot.tooth / thin(v), MOST), room = q.power(rpm) / (D * layer);
-  if (0.7 * w * free(w) > room) { let [a, b] = [0.03, w]; for (let i = 0; i < 20; i++) { const v = (a + b) / 2; if (0.7 * v * free(v) > room) b = v; else a = v; } w = a; }
-  // Thin and long cutters: no more metal a tooth than easeCuts() lets stand (part_load.js). Two diameters deep they came to twice that by the rules above, and were held back afterwards only
-  // where the map of the metal there was fine enough to see it. Less from the side first, then slower
-  const top = mostLoad(D, q.deep), load = (v, f) => layer * v * f / (rpm * slot.teeth) / ((q.full || Infinity) * D * 0.6 * slot.tooth), at1 = (v) => Math.min(free(v), room / v);
-  if (load(w, at1(w)) > top && w > 0.06) { let [a, b] = [0.06, w]; for (let i = 0; i < 20; i++) { const v = (a + b) / 2; if (load(v, at1(v)) > top) b = v; else a = v; } w = a; }
-  const feed = at1(w) / Math.max(1, load(w, at1(w)) / top), usual = slot.feed / feed;
-  return { bite: w * D, layer, rpm, feed, shares: { ramp: clamp(0.5 * usual, 0.05, 0.6), down: clamp(0.4 * usual, 0.05, 0.5), slot: Math.min(1, 0.6 * usual), ring: Math.min(1, usual) }, quick: clamp(MOST / feed, 1, 1.5) };
+  const thinly = biteOf(w, true);
+  // A thin slice is for a deep one. Where the place is hardly deeper than a slot may be, it leaves the cutter idle: there up to as wide as a ring would take it, as long as that is SOME of what it
+  // stands in a slot, if more metal is gone in a minute like that (with an edge that is longer in the metal it turns no faster than in a slot. Not with high-speed steel, nor where it is to cut gently)
+  let wide = 0;
+  if (q.step > w && q.full && !(push < m.push)) { const stand = (v) => layer * v / thin(v) / (q.full * D * 0.6); wide = q.step; while (wide > w && stand(wide) > SOME) wide -= 0.01; }
+  const widely = wide > w + 0.02 ? biteOf(wide, false) : null, gone = (c) => c.bite * c.feed;
+  return widely && gone(widely) > 1.1 * gone(thinly) ? widely : thinly;
+
+  function biteOf(w, quick) {
+    let rpm = slot.rpm;
+    if (quick && q.carbide && m.quick > 1) { rpm = Math.min(q.limit, rpm * m.quick); rpm = Math.min(q.limit, rpm > 500 ? Math.round(rpm / 50) * 50 : Math.round(rpm / 10) * 10); }
+    // where the spindle is the limit rather a thinner slice than teeth that only rub
+    const free = (v) => Math.min(rpm * slot.teeth * slot.tooth / thin(v), MOST), room = q.power(rpm) / (D * layer);
+    if (0.7 * w * free(w) > room) { let [a, b] = [0.03, w]; for (let i = 0; i < 20; i++) { const v = (a + b) / 2; if (0.7 * v * free(v) > room) b = v; else a = v; } w = a; }
+    // Thin and long cutters: no more metal a tooth than easeCuts() lets stand (part_load.js). Two diameters deep they came to twice that by the rules above, and were held back afterwards only
+    // where the map of the metal there was fine enough to see it. Less from the side first, then slower
+    const top = mostLoad(D, q.deep), load = (v, f) => layer * v * f / (rpm * slot.teeth) / ((q.full || Infinity) * D * 0.6 * slot.tooth), at1 = (v) => Math.min(free(v), room / v);
+    if (load(w, at1(w)) > top && w > 0.06) { let [a, b] = [0.06, w]; for (let i = 0; i < 20; i++) { const v = (a + b) / 2; if (load(v, at1(v)) > top) b = v; else a = v; } w = a; }
+    const feed = at1(w) / Math.max(1, load(w, at1(w)) / top), usual = slot.feed / feed;
+    return { bite: w * D, layer, rpm, feed, shares: { ramp: clamp(0.5 * usual, 0.05, 0.6), down: clamp(0.4 * usual, 0.05, 0.5), slot: Math.min(1, 0.6 * usual), ring: Math.min(1, usual) }, quick: clamp(MOST / feed, 1, 1.5) };
+  }
 }
 
 // ---------------------------------------------------------------- the way
@@ -849,10 +860,10 @@ export function lightPocket(p, o) {
   // (fence() keeps the ring there 0.001 further off than here: well between the two, or a last bit says whether it goes round in the air once more)
   const beside = off + (p.soft ? 1.2e-3 : 5e-4);
   const last = walls.flatMap((l) => { if (!open) return [l]; const runs = []; let now = null; for (const e of l) { const [x, y] = at(e, 0.5); if (near(x, y, off + 1e-2) < beside) { if (!now) runs.push(now = []); now.push(e); } else now = null; } return runs; });
-  const way = lightWay(g, { R, bite: o.bite, up: o.clear - floorOf(p), rings: last, quick: o.quick, against: o.against });
+  const z = o.floor ?? floorOf(p), way = lightWay(g, { R, bite: o.bite, up: o.clear - z, rings: last, quick: o.quick, against: o.against });
   if (!way) return null;
   setReached(p, off, walls);
-  return lightMoves(way, { from: o.from, z: floorOf(p), layer: o.layer, gap: o.gap, clear: o.clear, ramp: o.ramp, sure: o.sure });
+  return lightMoves(way, { from: o.from, z, layer: o.layer, gap: o.gap, clear: o.clear, ramp: o.ramp, sure: o.sure });
 }
 
 /** the same for what is round a part */

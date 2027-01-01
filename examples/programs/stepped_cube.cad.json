@@ -508,13 +508,13 @@
     "z": -0.09000000000000025,
     "tool": 245,
     "rpm": 3750,
-    "feed": 11,
+    "feed": 21.5,
     "skip": false,
     "must": false,
     "group": "bevel",
     "plan": [
      3750,
-     11
+     21.5
     ],
     "choices": [
      22,
@@ -740,13 +740,13 @@
     "z": -0.30000000000000004,
     "tool": 7,
     "rpm": 3750,
-    "feed": 47,
+    "feed": 37.5,
     "skip": false,
     "must": false,
-    "group": "light",
+    "group": "clear",
     "plan": [
      3750,
-     47
+     37.5
     ],
     "choices": [
      1,
@@ -822,9 +822,7 @@
      152,
      6
     ],
-    "notes": [
-     "light, quick cuts: 0.300 deep and 0.100 from the side. Its edges must be that long"
-    ],
+    "notes": [],
     "holding": 2
    },
    {
@@ -928,13 +926,13 @@
     "z": -0.09000000000000025,
     "tool": 245,
     "rpm": 3750,
-    "feed": 11,
+    "feed": 21.5,
     "skip": false,
     "must": false,
     "group": "bevel",
     "plan": [
      3750,
-     11
+     21.5
     ],
     "choices": [
      22,
@@ -2135,7 +2133,7 @@
       2.25,
       2.25
      ],
-     "minutes": 7.875651777983567,
+     "minutes": 6.224286812204273,
      "changes": 2,
      "tools": [
       7,
@@ -2255,7 +2253,7 @@
       2.25,
       2.25
      ],
-     "minutes": 3.5429014306180187,
+     "minutes": 3.019086663217032,
      "changes": 2,
      "tools": [
       7,
@@ -2375,7 +2373,7 @@
       2.25,
       2.25
      ],
-     "minutes": 5.672702776404441,
+     "minutes": 3.039621310624007,
      "changes": 1,
      "tools": [
       153
@@ -2494,7 +2492,7 @@
       2.25,
       2.25
      ],
-     "minutes": 5.672702776404441,
+     "minutes": 3.039621310624007,
      "changes": 0,
      "tools": [
       153
@@ -2613,7 +2611,7 @@
       2.25,
       2.25
      ],
-     "minutes": 1.4850395994265606,
+     "minutes": 1.409202065272635,
      "changes": 0,
      "tools": [
       153
@@ -2732,7 +2730,7 @@
       2.25,
       2.25
      ],
-     "minutes": 1.4850395994265606,
+     "minutes": 1.409202065272635,
      "changes": 0,
      "tools": [
       153
@@ -2749,7 +2747,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 25.73403796026359,
+     "minutes": 18.141020227214586,
      "why": "",
      "words": "Begun from its top, turned 5 times, all of it made"
     },
@@ -2759,7 +2757,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 7.875651777983567,
+     "minutes": 6.224286812204273,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2787,7 +2785,7 @@
    "16 mm end mill, carbide, sim tool"
   ]
  },
- "made_text": "3b69c023581ebb5737e2744295119431e29a9bc5fb603ae2a86964b547646adb",
+ "made_text": "978c9ce310d0e11ea1172cf810519b42dbd4607f0fcdffd6981fa3e8d56233aa",
  "title": "Stepped cube: the same bores, one in the other, from all six sides until they meet",
  "example": true
 }

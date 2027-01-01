@@ -147,14 +147,14 @@
     "n": 6,
     "z": -0.14173228346456695,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 1600,
+    "feed": 14.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     1600,
+     14.5
     ],
     "choices": [
      22,
@@ -256,8 +256,8 @@
     ],
     "options": [
      491,
-     112,
-     111
+     113,
+     3
     ],
     "notes": [],
     "holding": 1
@@ -562,13 +562,13 @@
     "z": -0.07181102362204725,
     "tool": 22,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -712,13 +712,13 @@
     "z": -0.07181102362204725,
     "tool": 244,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -755,14 +755,14 @@
     "n": 1,
     "z": -0.20000000000000004,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 1150,
+    "feed": 10.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     1150,
+     10.5
     ],
     "choices": [
      22,
@@ -947,13 +947,13 @@
     "z": -0.07181102362204725,
     "tool": 22,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -991,18 +991,18 @@
     "kind": "bore",
     "n": 1,
     "z": -0.984251968503937,
-    "tool": 17,
+    "tool": 152,
     "size": [
      0.7188
     ],
     "rpm": 3750,
-    "feed": 30,
+    "feed": 41.5,
     "skip": false,
     "must": false,
     "group": "bore",
     "plan": [
      3750,
-     30
+     41.5
     ],
     "choices": [
      1,
@@ -1058,7 +1058,7 @@
      154
     ],
     "options": [
-     17
+     152
     ],
     "notes": [],
     "holding": 4
@@ -1109,17 +1109,17 @@
     "key": "+X broken",
     "title": "BREAK SHARP EDGES 0.30",
     "kind": "broken",
-    "n": 3,
-    "z": -1.0417999999999998,
-    "tool": 221,
+    "n": 2,
+    "z": -0.07181102362204725,
+    "tool": 244,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -1146,7 +1146,9 @@
      242,
      223
     ],
-    "notes": [],
+    "notes": [
+     "some stay sharp: what is beside them is not cut"
+    ],
     "holding": 4
    }
   ],
@@ -1273,17 +1275,10 @@
     "say": ""
    },
    {
-    "tool": 17,
+    "tool": 152,
     "out": 1.0143,
     "deep": 0.9843,
     "wall": 0.9843,
-    "say": ""
-   },
-   {
-    "tool": 221,
-    "out": 1.0718,
-    "deep": 1.0418,
-    "wall": 0,
     "say": ""
    }
   ],
@@ -1377,7 +1372,7 @@
       2.12598,
       2.37402
      ],
-     "minutes": 19.438524650492482,
+     "minutes": 19.057274989332196,
      "changes": 8,
      "tools": [
       214,
@@ -1501,7 +1496,7 @@
       2.12598,
       2.32283
      ],
-     "minutes": 4.2311132540743115,
+     "minutes": 4.045268497033673,
      "changes": 2,
      "tools": [
       214,
@@ -1615,7 +1610,7 @@
       1.88976,
       5.62992
      ],
-     "minutes": 6.548498789696674,
+     "minutes": 6.418937624949303,
      "changes": 5,
      "tools": [
       22,
@@ -1728,12 +1723,12 @@
       1.88976,
       5.62992
      ],
-     "minutes": 6.916616447653281,
+     "minutes": 5.831326084096681,
      "changes": 3,
      "tools": [
-      17,
+      152,
       607,
-      221
+      244
      ],
      "ok": true,
      "errors": [],
@@ -1747,7 +1742,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 37.13475314191675,
+     "minutes": 35.35280719541185,
      "why": "",
      "words": "Begun from its top, turned 3 times, all of it made"
     },
@@ -1757,7 +1752,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 19.438524650492482,
+     "minutes": 19.057274989332196,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1816,16 +1811,12 @@
    0.495,
    "[TSLOT H0.1 N0.34] 5/8 and up single-point thread mill, 3 flute, sim tool"
   ],
-  "17": [
-   0.4,
-   "0.4 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
-  ],
-  "221": [
-   0.125,
-   "[CHAMFER 90] 1/8 90-deg spot drill, sim tool"
+  "152": [
+   0.55118,
+   "14 mm end mill, carbide, sim tool"
   ]
  },
- "made_text": "d259f107a38296da124ba46133e07c97441d206942bba28d9d3906c9d36d7627",
+ "made_text": "4756d5cb404635701621575c480a0c62aaa5c479d07c230b884da6a4482bd60e",
  "title": "Manifold block for air or oil: a bore through it, with ports for pipe fittings on top and in front",
  "example": true
 }

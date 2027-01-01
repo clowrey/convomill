@@ -141,6 +141,31 @@ export function endsOf(res, setup, before, after, ends = [], holes = [], not = '
   if (some) {
     const parts = [], of = new Int32Array(nx * ny).fill(-1), now = Float32Array.from(height);          // now: how deep it is cut in each cell
     flood(open, own, (z, mine) => { for (const c of mine) { of[c] = parts.length; now[c] = Math.max(height[c], z); } parts.push({ z, mine }); });
+    // (beside it may be a place where nothing is left for this side at all, as it is gone or another one takes it: round a hub between two flanges, say, outside of the smaller one.
+    // And a row of cells along a wall that seems to go deeper is only the grid. The end goes on over both, or the cut would go right through there to what holds the piece)
+    const deeper = (q, p) => of[q] < 0 && height[q] < p.z - 0.01 && !inHole(q), put = (q, p) => { of[q] = parts.indexOf(p); now[q] = Math.max(height[q], p.z); p.mine.push(q); };
+    /** the cells from this one on that are only a row along a wall, nowhere five wide; none when they are more */
+    const rowFrom = (s, p) => {
+      const row = [s], is = new Set(row), mine = (q) => deeper(q, p) && own[q] < Infinity;
+      for (let n = 0; n < row.length; n++) {
+        const i = row[n] % nx, j = (row[n] - i) / nx;
+        let wide = true;
+        for (let b = -2; b <= 2 && wide; b++) for (let a = -2; a <= 2 && wide; a++) wide = i + a >= 0 && j + b >= 0 && i + a < nx && j + b < ny && mine((j + b) * nx + i + a);
+        if (wide) return [];
+        for (const q of round(row[n])) if (!is.has(q) && mine(q)) { is.add(q); row.push(q); }
+      }
+      return row;
+    };
+    for (const p of parts) {
+      const wide = new Set();
+      for (let i = 0; i < p.mine.length; i++) for (const q of round(p.mine[i])) {
+        if (!deeper(q, p) || wide.has(q)) continue;
+        if (own[q] === Infinity) { put(q, p); continue; }
+        const row = rowFrom(q, p);
+        for (const c of row) put(c, p);
+        if (!row.length) wide.add(q);
+      }
+    }
     // (a few cells in it that look like metal of their own, over the same floor: only where walls cross in them)
     const level = (a, b) => a === b || Math.abs(a - b) < 0.05, seen = new Uint8Array(nx * ny);
     for (const [n, p] of parts.entries()) for (const c of p.mine.slice()) for (const s of round(c)) {

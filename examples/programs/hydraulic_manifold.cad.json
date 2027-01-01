@@ -147,14 +147,14 @@
     "n": 4,
     "z": -0.13760000000000003,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 1650,
+    "feed": 15,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     1650,
+     15
     ],
     "choices": [
      22,
@@ -637,13 +637,13 @@
     "z": -0.14250000000000002,
     "tool": 244,
     "rpm": 3750,
-    "feed": 18,
+    "feed": 22.5,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     18
+     22.5
     ],
     "choices": [
      22,
@@ -679,15 +679,15 @@
     "kind": "face",
     "n": 1,
     "z": 0,
-    "tool": 214,
-    "rpm": 1000,
-    "feed": 16.5,
+    "tool": 212,
+    "rpm": 1550,
+    "feed": 37,
     "skip": false,
     "must": false,
     "group": "face",
     "plan": [
-     1000,
-     16.5
+     1550,
+     37
     ],
     "choices": [
      1,
@@ -785,13 +785,13 @@
     "z": -0.08,
     "tool": 244,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -828,14 +828,14 @@
     "n": 1,
     "z": -0.15000000000000005,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 1550,
+    "feed": 14,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     1550,
+     14
     ],
     "choices": [
      22,
@@ -984,13 +984,13 @@
     "z": -0.005,
     "tool": 252,
     "rpm": 3750,
-    "feed": 3,
+    "feed": 6,
     "skip": false,
     "must": false,
     "group": "engrave",
     "plan": [
      3750,
-     3
+     6
     ],
     "choices": [
      22,
@@ -1088,13 +1088,13 @@
     "z": -0.08,
     "tool": 22,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -1133,14 +1133,14 @@
     "n": 1,
     "z": -0.15000000000000005,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 1550,
+    "feed": 14,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     1550,
+     14
     ],
     "choices": [
      22,
@@ -1299,13 +1299,13 @@
     "z": -0.005,
     "tool": 252,
     "rpm": 3750,
-    "feed": 3,
+    "feed": 6,
     "skip": false,
     "must": false,
     "group": "engrave",
     "plan": [
      3750,
-     3
+     6
     ],
     "choices": [
      22,
@@ -1403,13 +1403,13 @@
     "z": -0.08,
     "tool": 22,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -1448,14 +1448,14 @@
     "n": 1,
     "z": -0.15000000000000005,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 1550,
+    "feed": 14,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     1550,
+     14
     ],
     "choices": [
      22,
@@ -1604,13 +1604,13 @@
     "z": -0.005,
     "tool": 252,
     "rpm": 3750,
-    "feed": 3,
+    "feed": 6,
     "skip": false,
     "must": false,
     "group": "engrave",
     "plan": [
      3750,
-     3
+     6
     ],
     "choices": [
      22,
@@ -1708,13 +1708,13 @@
     "z": -0.08,
     "tool": 22,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -1753,14 +1753,14 @@
     "n": 1,
     "z": -0.15000000000000005,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 1550,
+    "feed": 14,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     1550,
+     14
     ],
     "choices": [
      22,
@@ -1919,13 +1919,13 @@
     "z": -0.005,
     "tool": 252,
     "rpm": 3750,
-    "feed": 3,
+    "feed": 6,
     "skip": false,
     "must": false,
     "group": "engrave",
     "plan": [
      3750,
-     3
+     6
     ],
     "choices": [
      22,
@@ -2023,13 +2023,13 @@
     "z": -0.08,
     "tool": 22,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -2152,9 +2152,9 @@
   "tools": [
    {
     "tool": 214,
-    "out": 0.23,
-    "deep": 0.2,
-    "wall": 0.2,
+    "out": 0.08,
+    "deep": 0.05,
+    "wall": 0.05,
     "say": ""
    },
    {
@@ -2194,9 +2194,16 @@
    },
    {
     "tool": 244,
-    "out": 0.1725,
-    "deep": 0.1925,
+    "out": 0.31,
+    "deep": 0.28,
     "wall": 0,
+    "say": ""
+   },
+   {
+    "tool": 212,
+    "out": 0.23,
+    "deep": 0.2,
+    "wall": 0.2,
     "say": ""
    },
    {
@@ -2321,7 +2328,7 @@
       2.75,
       2.25
      ],
-     "minutes": 16.6881446277123,
+     "minutes": 12.992128560922456,
      "changes": 7,
      "tools": [
       214,
@@ -2445,10 +2452,10 @@
       2.75,
       2.2
      ],
-     "minutes": 2.9192702268723343,
+     "minutes": 1.912952100892144,
      "changes": 2,
      "tools": [
-      214,
+      212,
       244
      ],
      "ok": true,
@@ -2565,7 +2572,7 @@
       2.5,
       4
      ],
-     "minutes": 5.0187326928121125,
+     "minutes": 3.3756288815254427,
      "changes": 6,
      "tools": [
       22,
@@ -2687,7 +2694,7 @@
       2,
       2.5
      ],
-     "minutes": 5.06960588264546,
+     "minutes": 3.3806175377117276,
      "changes": 5,
      "tools": [
       22,
@@ -2810,7 +2817,7 @@
       2.5,
       4
      ],
-     "minutes": 4.983242161730311,
+     "minutes": 3.358182693675978,
      "changes": 5,
      "tools": [
       22,
@@ -2932,7 +2939,7 @@
       2,
       2.5
      ],
-     "minutes": 5.144623888379637,
+     "minutes": 3.4320891799552817,
      "changes": 5,
      "tools": [
       22,
@@ -2953,7 +2960,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 39.82361948015215,
+     "minutes": 28.45159895468303,
      "why": "",
      "words": "Begun from its top, turned 5 times, all of it made"
     },
@@ -2963,7 +2970,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 16.6881446277123,
+     "minutes": 12.992128560922456,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -3006,6 +3013,10 @@
    0.375,
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ],
+  "212": [
+   2.0,
+   "2 in face mill, 4 inserts, sim tool"
+  ],
   "323": [
    0.375,
    "[DRILL 118] 3/8 drill, sim tool"
@@ -3023,7 +3034,7 @@
    "[TSLOT H0.08 N0.25] 1/2 and up single-point thread mill, 3 flute, sim tool"
   ]
  },
- "made_text": "b39f916ad710b1b61a5caceb28c1d69e826cd4123f6b59e4496af5fc5005ae57",
+ "made_text": "603067037f9f9ac5a2243d6d148696b417f8bb3315ac7d40b895f590d82ab8c5",
  "title": "Hydraulic manifold: a valve cavity on top, crossing bores, and a threaded port in each of its four sides",
  "example": true
 }

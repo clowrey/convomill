@@ -106,7 +106,8 @@
      113
     ],
     "notes": [
-     "light, quick cuts: 0.750 deep and 0.052 from the side. Its edges must be that long"
+     "light, quick cuts: 0.750 deep and 0.052 from the side. Its edges must be that long",
+     "its floor comes last, in a light pass of 0.010"
     ],
     "holding": 1
    },
@@ -190,13 +191,13 @@
     "z": -0.075,
     "tool": 244,
     "rpm": 3420,
-    "feed": 13.5,
+    "feed": 17,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3420,
-     13.5
+     17
     ],
     "choices": [
      22,
@@ -234,13 +235,13 @@
     "z": -0.25000000000000044,
     "tool": 19,
     "rpm": 1650,
-    "feed": 13,
+    "feed": 14,
     "skip": false,
     "must": false,
-    "group": "clear",
+    "group": "light",
     "plan": [
      1650,
-     13
+     14
     ],
     "choices": [
      1,
@@ -305,7 +306,9 @@
      151,
      116
     ],
-    "notes": [],
+    "notes": [
+     "light, quick cuts: 0.250 deep and 0.272 from the side. Its edges must be that long"
+    ],
     "holding": 2
    },
    {
@@ -428,13 +431,13 @@
     "z": -0.075,
     "tool": 244,
     "rpm": 3420,
-    "feed": 13.5,
+    "feed": 17,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3420,
-     13.5
+     17
     ],
     "choices": [
      22,
@@ -471,14 +474,14 @@
     "n": 5,
     "z": -0.10280000000000002,
     "tool": 22,
-    "rpm": 370,
-    "feed": 2.2,
+    "rpm": 900,
+    "feed": 5.4,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     370,
-     2.2
+     900,
+     5.4
     ],
     "choices": [
      22,
@@ -653,13 +656,13 @@
     "z": -0.075,
     "tool": 244,
     "rpm": 3420,
-    "feed": 13.5,
+    "feed": 17,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3420,
-     13.5
+     17
     ],
     "choices": [
      22,
@@ -863,7 +866,7 @@
       1.5,
       1.75
      ],
-     "minutes": 7.178391196190815,
+     "minutes": 7.172536606884824,
      "changes": 2,
      "tools": [
       150,
@@ -982,7 +985,7 @@
       1.5,
       1.75
      ],
-     "minutes": 13.376625112661825,
+     "minutes": 12.560960021455738,
      "changes": 3,
      "tools": [
       19,
@@ -1102,7 +1105,7 @@
       1.75,
       1.5
      ],
-     "minutes": 4.307609416822782,
+     "minutes": 3.7413567770485403,
      "changes": 6,
      "tools": [
       22,
@@ -1124,7 +1127,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 24.86262572567542,
+     "minutes": 23.4748534053891,
      "why": "",
      "words": "Begun from its top, turned 2 times, all of it made"
     },
@@ -1134,7 +1137,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 7.178391196190815,
+     "minutes": 7.172536606884824,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1186,7 +1189,7 @@
    "1/4-20 tap, sim tool, length 0"
   ]
  },
- "made_text": "60667d4eff98f9556e75f991790e6da7f6d4e3767f9f8dd0cf4df4517b6674ab",
+ "made_text": "826f5f5b16c75a3ec0288fcb9c1f8ab6f54ed39b77ee2625dc196eaf6a5051da",
  "title": "Tool holder for a lathe's quick change post: four set screws, a dovetail behind",
  "example": true
 }

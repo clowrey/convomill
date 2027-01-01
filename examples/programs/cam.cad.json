@@ -146,15 +146,15 @@
     "kind": "pocket",
     "n": 1,
     "z": -0.5000001,
-    "tool": 13,
-    "rpm": 1950,
-    "feed": 24,
+    "tool": 18,
+    "rpm": 2800,
+    "feed": 31,
     "skip": false,
     "must": false,
     "group": "light",
     "plan": [
-     1950,
-     24
+     2800,
+     31
     ],
     "choices": [
      1,
@@ -231,8 +231,88 @@
      14
     ],
     "notes": [
-     "light, quick cuts: 0.500 deep and 0.105 from the side. Its edges must be that long"
+     "light, quick cuts: 0.500 deep and 0.072 from the side. Its edges must be that long",
+     "its floor comes last, in a light pass of 0.010"
     ],
+    "holding": 1
+   },
+   {
+    "key": "pocket 0.2689 0.250 0.875",
+    "title": "WINDOW 0.719 \u00d7 0.618, ITS WIDE PLACES",
+    "kind": "pocket",
+    "n": 1,
+    "z": -0.8950001,
+    "tool": 18,
+    "size": [
+     0.71875,
+     0.61776
+    ],
+    "rpm": 2250,
+    "feed": 16,
+    "skip": false,
+    "must": false,
+    "group": "clear",
+    "plan": [
+     2250,
+     16
+    ],
+    "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     16,
+     17,
+     18,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152
+    ],
+    "options": [
+     150,
+     115,
+     17,
+     149,
+     5
+    ],
+    "notes": [],
     "holding": 1
    },
    {
@@ -241,15 +321,15 @@
     "kind": "walls",
     "n": 1,
     "z": -0.5000001,
-    "tool": 13,
-    "rpm": 1550,
-    "feed": 12.5,
+    "tool": 18,
+    "rpm": 2250,
+    "feed": 16,
     "skip": false,
     "must": false,
     "group": "finish",
     "plan": [
-     1550,
-     12.5
+     2250,
+     16
     ],
     "choices": [
      1,
@@ -326,87 +406,6 @@
      15
     ],
     "notes": [],
-    "holding": 1
-   },
-   {
-    "key": "pocket 0.2689 0.250 0.875",
-    "title": "WINDOW 0.719 \u00d7 0.618, ITS WIDE PLACES",
-    "kind": "pocket",
-    "n": 1,
-    "z": -0.8950001,
-    "tool": 115,
-    "size": [
-     0.71875,
-     0.61776
-    ],
-    "rpm": 3750,
-    "feed": 31.5,
-    "skip": false,
-    "must": false,
-    "group": "light",
-    "plan": [
-     3750,
-     31.5
-    ],
-    "choices": [
-     1,
-     2,
-     3,
-     4,
-     5,
-     6,
-     7,
-     8,
-     16,
-     17,
-     18,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
-     110,
-     111,
-     112,
-     113,
-     114,
-     115,
-     116,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
-     143,
-     144,
-     145,
-     146,
-     147,
-     148,
-     149,
-     150,
-     151,
-     152
-    ],
-    "options": [
-     150,
-     115,
-     17,
-     149,
-     5
-    ],
-    "notes": [
-     "light, quick cuts: 0.895 deep and 0.037 from the side. Its edges must be that long"
-    ],
     "holding": 1
    },
    {
@@ -498,15 +497,15 @@
     "kind": "outline",
     "n": 1,
     "z": -0.8950001999999999,
-    "tool": 7,
-    "rpm": 3300,
-    "feed": 30.5,
+    "tool": 18,
+    "rpm": 2800,
+    "feed": 31,
     "skip": false,
     "must": false,
     "group": "light",
     "plan": [
-     3300,
-     30.5
+     2800,
+     31
     ],
     "choices": [
      1,
@@ -583,7 +582,7 @@
      6
     ],
     "notes": [
-     "light, quick cuts: 0.895 deep and 0.060 from the side. Its edges must be that long"
+     "light, quick cuts: 0.895 deep and 0.072 from the side. Its edges must be that long"
     ],
     "holding": 1
    },
@@ -593,14 +592,14 @@
     "kind": "edge",
     "n": 1,
     "z": -0.8950001999999999,
-    "tool": 7,
-    "rpm": 2650,
+    "tool": 18,
+    "rpm": 2250,
     "feed": 16,
     "skip": false,
     "must": false,
     "group": "finish",
     "plan": [
-     2650,
+     2250,
      16
     ],
     "choices": [
@@ -671,11 +670,11 @@
      157
     ],
     "options": [
-     7,
-     151,
-     116,
-     152,
-     6
+     18,
+     9,
+     153,
+     8,
+     152
     ],
     "notes": [],
     "holding": 1
@@ -732,13 +731,13 @@
     "z": -0.5575,
     "tool": 221,
     "rpm": 3750,
-    "feed": 15,
+    "feed": 19,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     15
+     19
     ],
     "choices": [
      22,
@@ -785,8 +784,6 @@
      33
     ],
     "choices": [
-     1,
-     2,
      3,
      4,
      5,
@@ -805,15 +802,6 @@
      18,
      19,
      20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
      110,
      111,
      112,
@@ -825,16 +813,6 @@
      118,
      119,
      120,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
      143,
      144,
      145,
@@ -878,7 +856,7 @@
     "kind": "bore",
     "n": 1,
     "z": -0.8750001,
-    "tool": 18,
+    "tool": 11,
     "size": [
      1.25231
     ],
@@ -892,8 +870,6 @@
      45
     ],
     "choices": [
-     1,
-     2,
      3,
      4,
      5,
@@ -912,15 +888,6 @@
      18,
      19,
      20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
      110,
      111,
      112,
@@ -930,16 +897,6 @@
      116,
      117,
      118,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
      143,
      144,
      145,
@@ -957,7 +914,7 @@
      157
     ],
     "options": [
-     18
+     11
     ],
     "notes": [],
     "holding": 2
@@ -1074,13 +1031,13 @@
     "z": -0.06999999999999999,
     "tool": 244,
     "rpm": 3670,
-    "feed": 14.5,
+    "feed": 18.5,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3670,
-     14.5
+     18.5
     ],
     "choices": [
      22,
@@ -1117,14 +1074,14 @@
     "n": 1,
     "z": -0.12043414737582207,
     "tool": 22,
-    "rpm": 370,
-    "feed": 2.2,
+    "rpm": 1450,
+    "feed": 8.7,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     370,
-     2.2
+     1450,
+     8.7
     ],
     "choices": [
      22,
@@ -1240,14 +1197,7 @@
     "say": ""
    },
    {
-    "tool": 13,
-    "out": 0.53,
-    "deep": 0.55,
-    "wall": 0.5,
-    "say": ""
-   },
-   {
-    "tool": 115,
+    "tool": 18,
     "out": 0.925,
     "deep": 0.945,
     "wall": 0.895,
@@ -1264,7 +1214,7 @@
     "tool": 7,
     "out": 0.935,
     "deep": 0.955,
-    "wall": 0.895,
+    "wall": 0.805,
     "say": ""
    },
    {
@@ -1275,7 +1225,7 @@
     "say": ""
    },
    {
-    "tool": 18,
+    "tool": 11,
     "out": 0.4675,
     "deep": 0.4875,
     "wall": 0.4375,
@@ -1436,12 +1386,11 @@
       2.075,
       1.225
      ],
-     "minutes": 19.092278214799784,
+     "minutes": 16.309928772938427,
      "changes": 7,
      "tools": [
       214,
-      13,
-      115,
+      18,
       1,
       7,
       221
@@ -1461,12 +1410,12 @@
       "bottom": -2.3875001,
       "jaws": "Y",
       "at": [
-       -0.43754576436055825,
-       1.8124542356394417
+       -0.43754579136405813,
+       1.8124542086359419
       ],
       "along": [
-       -0.11842739398378388,
-       2.381572606016216
+       -0.11842735197361609,
+       2.381572648026384
       ],
       "bar": [
        2.5,
@@ -1485,15 +1434,16 @@
          "sw": -4.9918119
         },
         {
-         "cx": 1.1315776,
+         "cx": 1.1315777,
          "cy": 0.6874471,
-         "r": 0.6261532,
-         "a0": -1.9908928,
-         "sw": -1.2913738
+         "r": 0.6261534,
+         "a0": -1.9908929,
+         "sw": -1.2913736
         }
        ]
       ],
       "corners": [],
+      "holes": [],
       "r": 0.16
      },
      "needs": "two aluminum bars, each 2.5 in long, 2 in high and 1 in thick, and a spacer 0.25 in wide and no higher than 1.25 in",
@@ -1509,12 +1459,12 @@
       "jaws": "Y",
       "grip": 1.75,
       "at": [
-       -0.43754576436055825,
-       1.8124542356394417
+       -0.43754579136405813,
+       1.8124542086359419
       ],
       "long": 2.5,
-      "from": -0.11842739398378388,
-      "to": 2.381572606016216,
+      "from": -0.11842735197361609,
+      "to": 2.381572648026384,
       "open": 2.25,
       "lies": {
        "z": -2.3875001,
@@ -1524,8 +1474,8 @@
       "parallels": 0,
       "touch": {
        "at": [
-        -0.11842739398378388,
-        1.8124542356394417,
+        -0.11842735197361609,
+        1.8124542086359419,
         -2.3875001
        ],
        "flat": [
@@ -1571,8 +1521,8 @@
        "G55"
       ],
       "add": [
-       -0.8910849207655387,
-       -0.7749543877840503,
+       -0.8910849627757065,
+       -0.7749543607805505,
        -0.2875000999999999
       ],
       "sure": {
@@ -1585,13 +1535,13 @@
      "times": 1,
      "box": {
       "min": [
-       -0.11842739398378388,
-       -0.43754576436055825,
+       -0.11842735197361609,
+       -0.43754579136405813,
        -2.3875001
       ],
       "max": [
-       2.381572606016216,
-       1.8124542356394417,
+       2.381572648026384,
+       1.8124542086359419,
        -0.38750009999999996
       ]
      },
@@ -1600,11 +1550,11 @@
       2.25,
       2
      ],
-     "minutes": 1.1179738769927856,
+     "minutes": 0.9119967546326695,
      "changes": 2,
      "tools": [
       214,
-      18
+      11
      ],
      "ok": true,
      "errors": [],
@@ -1661,8 +1611,8 @@
        "G56"
       ],
       "add": [
-       -0.8910849207655387,
-       -0.7749543877840503,
+       -0.8910849627757065,
+       -0.7749543607805505,
        -0.2875000999999999
       ],
       "sure": {
@@ -1690,7 +1640,7 @@
       2.075,
       1.175
      ],
-     "minutes": 2.640996551041711,
+     "minutes": 2.517385394012976,
      "changes": 2,
      "tools": [
       214,
@@ -1805,7 +1755,7 @@
       1.875,
       1.81902
      ],
-     "minutes": 0.4713141098409472,
+     "minutes": 0.4172261178520932,
      "changes": 3,
      "tools": [
       22,
@@ -1824,7 +1774,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 23.322562752675225,
+     "minutes": 20.156537039436163,
      "why": "",
      "words": "Begun from its top, turned 2 times, all of it made"
     },
@@ -1834,7 +1784,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 19.092278214799784,
+     "minutes": 16.309928772938427,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1853,13 +1803,9 @@
    3.0,
    "3 in face mill, 6 inserts, sim tool"
   ],
-  "13": [
-   0.875,
-   "7/8 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
-  ],
-  "115": [
-   0.40625,
-   "13/32 end mill, 2 flute, carbide, sim tool"
+  "18": [
+   0.6,
+   "0.6 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ],
   "1": [
    0.125,
@@ -1873,9 +1819,9 @@
    0.125,
    "[CHAMFER 90] 1/8 90-deg spot drill, sim tool"
   ],
-  "18": [
-   0.6,
-   "0.6 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  "11": [
+   0.75,
+   "3/4 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ],
   "244": [
    0.375,
@@ -1894,7 +1840,7 @@
    "#10-24 tap for a #25 hole, sim tool"
   ]
  },
- "made_text": "82610ebe254b05e492a03345823317fd6f5f6f8896e58df5c91c517145fd768f",
+ "made_text": "7bec31ee76a7e2dc6b559fd95d45edae873d01b7124b7c6e0168658f4a0a1426",
  "title": "Plate cam for a roller: lift, angles and curve are chosen, or typed as a table, and it says how steeply the roller is pushed",
  "example": true
 }

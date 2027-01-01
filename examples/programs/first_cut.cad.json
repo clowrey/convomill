@@ -304,14 +304,14 @@
     "n": 4,
     "z": -0.08040000000000003,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 1500,
+    "feed": 13.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     1500,
+     13.5
     ],
     "choices": [
      22
@@ -392,7 +392,7 @@
    "[DRILL 118] #7 drill (1/4-20 tap drill), sim tool, length 0"
   ]
  },
- "made_text": "330ac8939365c2abbdf35636bf6582c81df1251ff78235d7f1ced5981c5aef0e",
+ "made_text": "1f94cccc1394795114ce4f081ace137e634dd729fb268837015e2f551ffb5ddf",
  "title": "First cut: a small plate that shows how your mill cuts, and is then measured",
  "example": true
 }

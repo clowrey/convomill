@@ -145,19 +145,19 @@
     "kind": "bore",
     "n": 1,
     "z": -0.53,
-    "tool": 145,
+    "tool": 4,
     "size": [
      0.397
     ],
     "rpm": 3750,
-    "feed": 17.5,
+    "feed": 23.5,
     "skip": false,
     "must": false,
     "group": "bore",
     "plain": true,
     "plan": [
      3750,
-     17.5
+     23.5
     ],
     "choices": [
      441,
@@ -200,7 +200,7 @@
      149
     ],
     "options": [
-     145,
+     4,
      441
     ],
     "notes": []
@@ -213,13 +213,13 @@
     "z": -0.03,
     "tool": 244,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -354,7 +354,7 @@
     "say": ""
    },
    {
-    "tool": 145,
+    "tool": 4,
     "out": 0.56,
     "deep": 0.58,
     "wall": 0.53,
@@ -381,9 +381,9 @@
    3.0,
    "3 in face mill, 6 inserts, sim tool"
   ],
-  "145": [
-   0.23622,
-   "6 mm end mill, carbide, sim tool"
+  "4": [
+   0.3125,
+   "5/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ],
   "244": [
    0.375,
@@ -394,7 +394,7 @@
    "1/2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ]
  },
- "made_text": "485c888e5ea0568e7064a97896a610c2c7cd21a48ea21fa85d4237444d3e9879",
+ "made_text": "f4f946662e84756914e3b2495c1990717f8acb8ec98ac7ebe771546c72c78bd4",
  "title": "Spacer, washer, shim, bushing or standoff for any screw or shaft, inch or metric; several come out of one plate",
  "example": true
 }

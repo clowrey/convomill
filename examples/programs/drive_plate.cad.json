@@ -42,19 +42,19 @@
     "kind": "pocket",
     "n": 1,
     "z": -0.395,
-    "tool": 113,
+    "tool": 147,
     "size": [
      0.53483,
      0.53483
     ],
     "rpm": 3750,
-    "feed": 19.5,
+    "feed": 22,
     "skip": false,
     "must": false,
     "group": "light",
     "plan": [
      3750,
-     19.5
+     22
     ],
     "choices": [
      1,
@@ -110,7 +110,7 @@
      146
     ],
     "notes": [
-     "light, quick cuts: 0.395 deep and 0.034 from the side. Its edges must be that long"
+     "light, quick cuts: 0.395 deep and 0.038 from the side. Its edges must be that long"
     ]
    },
    {
@@ -195,13 +195,13 @@
     "z": -0.03,
     "tool": 244,
     "rpm": 3750,
-    "feed": 15,
+    "feed": 19,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     15
+     19
     ],
     "choices": [
      22,
@@ -322,7 +322,7 @@
   "holes": [],
   "tools": [
    {
-    "tool": 113,
+    "tool": 147,
     "out": 0.425,
     "deep": 0.395,
     "wall": 0.395,
@@ -352,9 +352,9 @@
   ]
  },
  "made_with": {
-  "113": [
-   0.28125,
-   "9/32 end mill, 2 flute, carbide, sim tool"
+  "147": [
+   0.31496,
+   "8 mm end mill, carbide, sim tool"
   ],
   "138": [
    0.09843,
@@ -369,7 +369,7 @@
    "1/2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ]
  },
- "made_text": "3d245454c98addca3aa38fcc677993665fff60970b309ad38c2b93c16ba60644",
+ "made_text": "cb4170674dc8eb79cdb964bbb9360d5407f54be7ba75293a1499ee6980d62308",
  "title": "Plate with a square, hexagon or spline hole for a drive, a shaft or a nut, its corners cleared for a round cutter; to weld or screw in, or as a loose insert",
  "example": true
 }

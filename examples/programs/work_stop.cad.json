@@ -114,7 +114,8 @@
      150
     ],
     "notes": [
-     "light, quick cuts: 0.469 deep and 0.075 from the side. Its edges must be that long"
+     "light, quick cuts: 0.469 deep and 0.075 from the side. Its edges must be that long",
+     "its floor comes last, in a light pass of 0.010"
     ],
     "holding": 1
    },
@@ -205,14 +206,14 @@
     "n": 2,
     "z": -0.08040000000000003,
     "tool": 22,
-    "rpm": 370,
-    "feed": 2.2,
+    "rpm": 1150,
+    "feed": 6.9,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     370,
-     2.2
+     1150,
+     6.9
     ],
     "choices": [
      22,
@@ -506,13 +507,13 @@
     "z": -0.5443,
     "tool": 244,
     "rpm": 3420,
-    "feed": 13.5,
+    "feed": 17,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3420,
-     13.5
+     17
     ],
     "choices": [
      22,
@@ -622,7 +623,8 @@
      150
     ],
     "notes": [
-     "light, quick cuts: 0.469 deep and 0.085 from the side. Its edges must be that long"
+     "light, quick cuts: 0.469 deep and 0.085 from the side. Its edges must be that long",
+     "its floor comes last, in a light pass of 0.010"
     ],
     "holding": 2
    },
@@ -902,13 +904,13 @@
     "z": -0.075,
     "tool": 244,
     "rpm": 3420,
-    "feed": 13.5,
+    "feed": 17,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3420,
-     13.5
+     17
     ],
     "choices": [
      22,
@@ -1101,13 +1103,13 @@
     "z": -0.2575,
     "tool": 221,
     "rpm": 3750,
-    "feed": 15,
+    "feed": 19,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     15
+     19
     ],
     "choices": [
      22,
@@ -1147,14 +1149,14 @@
     "n": 2,
     "z": -0.05000010000000118,
     "tool": 221,
-    "rpm": 1450,
-    "feed": 2.2,
+    "rpm": 1850,
+    "feed": 2.8,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     1450,
-     2.2
+     1850,
+     2.8
     ],
     "choices": [
      22,
@@ -1267,13 +1269,13 @@
     "z": -0.075,
     "tool": 244,
     "rpm": 3420,
-    "feed": 13.5,
+    "feed": 17,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3420,
-     13.5
+     17
     ],
     "choices": [
      22,
@@ -1484,7 +1486,7 @@
       3.1,
       1.5
      ],
-     "minutes": 13.086738327945499,
+     "minutes": 12.595723311621336,
      "changes": 6,
      "tools": [
       9,
@@ -1607,7 +1609,7 @@
       3.1,
       1.5
      ],
-     "minutes": 5.854408464837478,
+     "minutes": 6.326243978499455,
      "changes": 3,
      "tools": [
       154,
@@ -1729,7 +1731,7 @@
       1.5,
       2.75
      ],
-     "minutes": 6.489095891523058,
+     "minutes": 4.89915402378257,
      "changes": 2,
      "tools": [
       7,
@@ -1845,7 +1847,7 @@
       1.5,
       3.25
      ],
-     "minutes": 3.9370252927803717,
+     "minutes": 3.7205486023983023,
      "changes": 3,
      "tools": [
       221,
@@ -1865,7 +1867,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 29.367267977086406,
+     "minutes": 27.541669916301665,
      "why": "",
      "words": "Begun from its back, turned 3 times, all of it made"
     },
@@ -1875,7 +1877,7 @@
      "done": true,
      "taken": false,
      "planned": true,
-     "minutes": 39.40283868521159,
+     "minutes": 37.50347003304481,
      "why": "",
      "words": "Begun from its top, turned 3 times, all of it made"
     },
@@ -1885,7 +1887,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 13.086738327945499,
+     "minutes": 12.595723311621336,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1941,7 +1943,7 @@
    "1/2 reamer, sim tool"
   ]
  },
- "made_text": "3be4a81e2f4b9f400fd1285bb043a6289a829bfb7ff43574e6a5b58cda914077",
+ "made_text": "7ea8e137896ea36c7988eac81aa95ab2934eaf9203bca374baafe929e08f5919",
  "title": "Work stop for the mill table: a tongue for its slot, and a 1/2 rod at two heights",
  "example": true
 }

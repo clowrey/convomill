@@ -147,14 +147,14 @@
     "n": 1,
     "z": -0.15640000000000004,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 1450,
+    "feed": 13,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     1450,
+     13
     ],
     "choices": [
      22,
@@ -230,8 +230,8 @@
     ],
     "options": [
      324,
-     111,
-     145
+     113,
+     146
     ],
     "notes": [],
     "holding": 1
@@ -485,8 +485,6 @@
      33
     ],
     "choices": [
-     1,
-     2,
      3,
      4,
      5,
@@ -505,15 +503,6 @@
      18,
      19,
      20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
      110,
      111,
      112,
@@ -525,16 +514,6 @@
      118,
      119,
      120,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
      143,
      144,
      145,
@@ -584,17 +563,15 @@
      3.00238
     ],
     "rpm": 3750,
-    "feed": 30,
+    "feed": 31.5,
     "skip": false,
     "must": false,
-    "group": "clear",
+    "group": "light",
     "plan": [
      3750,
-     30
+     31.5
     ],
     "choices": [
-     1,
-     2,
      3,
      4,
      5,
@@ -613,15 +590,6 @@
      18,
      19,
      20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
      110,
      111,
      112,
@@ -633,16 +601,6 @@
      118,
      119,
      120,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
      143,
      144,
      145,
@@ -666,7 +624,10 @@
      15,
      157
     ],
-    "notes": [],
+    "notes": [
+     "light, quick cuts: 0.250 deep and 0.136 from the side. Its edges must be that long",
+     "its floor comes last, in a light pass of 0.010"
+    ],
     "holding": 2
    },
    {
@@ -690,8 +651,6 @@
      30
     ],
     "choices": [
-     1,
-     2,
      3,
      4,
      5,
@@ -710,15 +669,6 @@
      18,
      19,
      20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
      110,
      111,
      112,
@@ -730,16 +680,6 @@
      118,
      119,
      120,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
      143,
      144,
      145,
@@ -772,15 +712,15 @@
     "kind": "face",
     "n": 1,
     "z": 0,
-    "tool": 214,
-    "rpm": 1000,
-    "feed": 16.5,
+    "tool": 216,
+    "rpm": 1950,
+    "feed": 47,
     "skip": false,
     "must": false,
     "group": "face",
     "plan": [
-     1000,
-     16.5
+     1950,
+     47
     ],
     "choices": [
      1,
@@ -891,9 +831,9 @@
   "tools": [
    {
     "tool": 214,
-    "out": 0.33,
-    "deep": 0.3,
-    "wall": 0.3,
+    "out": 0.08,
+    "deep": 0.05,
+    "wall": 0.05,
     "say": ""
    },
    {
@@ -929,6 +869,13 @@
     "out": 0.28,
     "deep": 0.3,
     "wall": 0.25,
+    "say": ""
+   },
+   {
+    "tool": 216,
+    "out": 0.33,
+    "deep": 0.3,
+    "wall": 0.1,
     "say": ""
    }
   ],
@@ -1022,7 +969,7 @@
       3.3,
       1.1
      ],
-     "minutes": 4.453438778750412,
+     "minutes": 4.379507763768387,
      "changes": 5,
      "tools": [
       214,
@@ -1254,6 +1201,7 @@
        ]
       ],
       "corners": [],
+      "holes": [],
       "r": 0.16
      },
      "needs": "two aluminum bars, each 4 in long, 2 in high and 1.5 in thick, and a spacer 0.875 in wide and no higher than 1.375 in",
@@ -1360,7 +1308,7 @@
       3.875,
       2
      ],
-     "minutes": 3.3754555527831687,
+     "minutes": 4.492013669909966,
      "changes": 2,
      "tools": [
       214,
@@ -1450,10 +1398,10 @@
       3.3,
       1.05
      ],
-     "minutes": 2.2365151876044895,
+     "minutes": 1.2604059638037155,
      "changes": 1,
      "tools": [
-      214
+      216
      ],
      "ok": true,
      "errors": [],
@@ -1467,7 +1415,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 10.06540951913807,
+     "minutes": 10.13192739748207,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1477,7 +1425,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 4.453438778750412,
+     "minutes": 4.379507763768387,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1515,9 +1463,13 @@
   "17": [
    0.4,
    "0.4 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  ],
+  "216": [
+   1.5748,
+   "40 mm face mill, 4 inserts, sim tool"
   ]
  },
- "made_text": "5c317eede9da42e0ea86823b48069ac9f7a7ce180a7c4e801e5e40112b139b0e",
+ "made_text": "97e6477f0f85be82b9648d0f66673fc7299f019b0c35a539b0b187421a6a78b4",
  "title": "Star knob: lobes round the rim, a rounded top edge, a counterbore and a hole for a 3/8 screw",
  "example": true
 }

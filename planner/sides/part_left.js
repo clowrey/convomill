@@ -150,7 +150,9 @@ export function checked(r, way, res, own, mm, leave = []) {
     left.push({ text: `${p.under ? `${len(p.size[2])} is left on it` : `${p.size.map(len).join(' × ')} is left`} at X${len(p.at[0])} Y${len(p.at[1])} Z${len(p.at[2])}: ${why}`, at: p.at, size: p.size, side });
   }
   // (thinner than a cell: the last of the two that go round the part has looked at both)
-  const end = holdings[holdings.length - 1], thin = !left.length && end && end.made.ok && end.opposite && end.made.warnings.find((w) => /stays uncut/.test(w));
+  // (but not for what COMPARE lets pass: the foot of a wall that is rounded with R0.005, say, where no ball is so small)
+  const more = (made) => !(made.uncut || []).length || made.uncut.some((q) => (q.much || q.by) > SEEN + 1e-4);
+  const end = holdings[holdings.length - 1], thin = !left.length && end && end.made.ok && end.opposite && more(end.made) && end.made.warnings.find((w) => /stays uncut/.test(w));
   if (thin) left.push({ text: thin, at: null, size: null, side: end.side });
   // (a strip along a wall that is thinner than a cell: the side that left it has seen it, and none of the others has taken it)
   if (!left.length && r.stands) for (const h of holdings) for (const q of (h.made.ok && h.made.uncut) || []) {

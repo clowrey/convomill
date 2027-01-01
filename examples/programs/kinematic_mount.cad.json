@@ -391,14 +391,14 @@
     "n": 2,
     "z": -0.08520000000000001,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 2250,
+    "feed": 20.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     2250,
+     20.5
     ],
     "choices": [
      22,
@@ -921,13 +921,13 @@
     "z": -0.06999999999999999,
     "tool": 22,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -965,15 +965,15 @@
     "kind": "face",
     "n": 1,
     "z": 0,
-    "tool": 214,
-    "rpm": 1000,
-    "feed": 16.5,
+    "tool": 212,
+    "rpm": 1550,
+    "feed": 37,
     "skip": false,
     "must": false,
     "group": "face",
     "plan": [
-     1000,
-     16.5
+     1550,
+     37
     ],
     "choices": [
      1,
@@ -1157,13 +1157,13 @@
     "z": -0.06999999999999999,
     "tool": 244,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -1200,14 +1200,14 @@
     "n": 1,
     "z": -0.05440010000000118,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 2250,
+    "feed": 20.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     2250,
+     20.5
     ],
     "choices": [
      22,
@@ -1302,13 +1302,13 @@
     "z": -0.06999999999999999,
     "tool": 244,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -1387,9 +1387,9 @@
   "tools": [
    {
     "tool": 214,
-    "out": 0.33,
-    "deep": 0.3,
-    "wall": 0.3,
+    "out": 0.08,
+    "deep": 0.05,
+    "wall": 0.05,
     "say": ""
    },
    {
@@ -1435,6 +1435,13 @@
     "say": ""
    },
    {
+    "tool": 212,
+    "out": 0.33,
+    "deep": 0.3,
+    "wall": 0.3,
+    "say": ""
+   },
+   {
     "tool": 138,
     "out": 0.23,
     "deep": 0.5,
@@ -1450,7 +1457,7 @@
    },
    {
     "tool": 244,
-    "out": 0.1,
+    "out": 0.4,
     "deep": 0.37,
     "wall": 0,
     "say": ""
@@ -1560,7 +1567,7 @@
       2.75,
       0.85
      ],
-     "minutes": 6.868913085094763,
+     "minutes": 5.4772171862931565,
      "changes": 9,
      "tools": [
       214,
@@ -1685,10 +1692,10 @@
       2.75,
       0.8
      ],
-     "minutes": 6.83464481037913,
+     "minutes": 3.49037589194653,
      "changes": 4,
      "tools": [
-      214,
+      212,
       138,
       222,
       244
@@ -1800,7 +1807,7 @@
       2.5,
       2.5
      ],
-     "minutes": 0.712433471384566,
+     "minutes": 0.6460847363439866,
      "changes": 4,
      "tools": [
       22,
@@ -1820,7 +1827,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 14.415991366858458,
+     "minutes": 9.613677814583674,
      "why": "",
      "words": "Begun from its top, turned 2 times, all of it made"
     },
@@ -1841,7 +1848,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 6.868913085094763,
+     "minutes": 5.4772171862931565,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1884,6 +1891,10 @@
    0.25,
    "1/4-28 tap for a #3 hole, sim tool"
   ],
+  "212": [
+   2.0,
+   "2 in face mill, 4 inserts, sim tool"
+  ],
   "138": [
    0.09843,
    "2.5 mm end mill, carbide, sim tool"
@@ -1905,7 +1916,7 @@
    "#8-32 tap for a #29 hole, sim tool"
   ]
  },
- "made_text": "9c0a839bebc098a5c59c69bb8cac023457dc495b80e4ab5678fa14422be37cc2",
+ "made_text": "9031abf81266db34e9fd7800747369a9327d4f7004c3960adda64fd1dcd5aa60",
  "title": "Mirror mount for a 1 in mirror: two fine threads to tilt it, a ball seat to turn on, two springs",
  "example": true
 }

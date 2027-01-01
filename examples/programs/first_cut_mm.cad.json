@@ -304,14 +304,14 @@
     "n": 4,
     "z": -0.07874015748031497,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 1500,
+    "feed": 13.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     1500,
+     13.5
     ],
     "choices": [
      22
@@ -392,7 +392,7 @@
    "[DRILL 118] 5 mm drill, sim tool"
   ]
  },
- "made_text": "ab524e5021bc2e9a3f997b2fb637085f78ff4a761a122094550632f47c6a8518",
+ "made_text": "124ef0ef211d33b7b950c0b4d708b6cb13cee05701f14fd5f5cdaaddc844174e",
  "title": "First cut in millimetres: a small plate to cut first, and then to measure",
  "example": true
 }

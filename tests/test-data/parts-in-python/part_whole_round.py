@@ -8,7 +8,7 @@ HEAD = """from build123d import *
 from mill import *
 import math
 units("inch")
-TOP = (Align.CENTER, Align.CENTER, Align.MAX)
+TOP, LOW = (Align.CENTER, Align.CENTER, Align.MAX), (Align.CENTER, Align.CENTER, Align.MIN)
 """
 PARTS = {
     # thin and round, with work on both sides: jaws deeper than the first side has cut round it leave a web of the block all round
@@ -44,6 +44,27 @@ part = Box(2.5, 2, 0.6, align=TOP) - Pos(0, 0, 0) * Box(2.5, 2, 0.4, align=TOP) 
     # a thin plate with sharp inside corners at its outline: what the cutter leaves there is no metal that was forgotten
     "thin_with_corners": """
 part = Box(3, 2, 0.2, align=TOP) - Pos(1.2, 0.8, 0) * Box(0.6, 0.6, 0.2, align=TOP) - Pos(-1.2, -0.8, 0) * Box(0.6, 0.6, 0.2, align=TOP) - Pos(0, 0, -0.2) * Box(0.6, 0.5, 0.08, align=(Align.CENTER, Align.CENTER, Align.MIN))
+""",
+    # two round flanges with a hub between them: round all over, and the hub is for the sides, half for each
+    "spool": """
+part = Cylinder(0.6, 0.15, align=LOW) + Cylinder(0.35, 0.8, align=LOW) + Pos(0, 0, 0.7) * Cylinder(0.56, 0.1, align=LOW) - Cylinder(0.2, 0.8, align=LOW)
+""",
+    # a ball on a stalk in the middle of a disc: it is widest between its two ends, and its lower half is for the sides
+    "knob": """
+part = Cylinder(0.45, 0.18, align=LOW) + Cylinder(0.1, 0.5, align=LOW) + Pos(0, 0, 0.5) * Sphere(0.16) - Cylinder(0.3, 0.08, align=LOW)
+""",
+    # a step underneath whose foot is rounded with less than any ball has: five thousandths
+    "tiny_foot": """
+part = Cylinder(0.15, 0.6, align=TOP) + Pos(0, 0, -0.6) * Cylinder(0.11, 0.1, align=TOP)
+part = fillet(part.edges().filter_by(GeomType.CIRCLE).filter_by(lambda e: abs(e.radius - 0.11) < 1e-6 and abs(e.center().Z + 0.6) < 1e-6), 0.005) - Cylinder(0.08, 0.5, align=TOP)
+""",
+    # one end slopes all the way down, beside what the jaws hold: out of a block of its own height nobody gets to the foot of that
+    "sloping_foot": """
+part = Box(1, 0.8, 0.6, align=LOW) + Pos(0.6, 0, 0) * Cone(0.37, 0.2, 0.6, align=LOW) - Pos(0, 0, 0) * Box(0.5, 0.4, 0.1, align=LOW)
+""",
+    # a room with no way in, as in a part that is two in one
+    "closed_room": """
+part = Box(1.5, 1, 0.8, align=TOP) - Pos(0, 0, -0.2) * Box(1.1, 0.6, 0.4, align=TOP) - Pos(0, 0, 0) * Box(0.5, 1, 0.1, align=TOP)
 """,
 }
 

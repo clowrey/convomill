@@ -32,6 +32,9 @@ test('jaws for a part with five sides: straight sides are held, its corners are 
   const setup = { name: 'bottom', face: '-Z', origin: 'corner' }, res = geom.freshPart({ ...FIVE, setups: [...FIVE.setups, setup] }), vise = cleanVise({}), { shape: s, why } = planJaws(res, setup, null, { vise });
   assert.equal(why, undefined);
   assert.equal(s.corners.length, 5);
+  // (the round hole that opens a corner stands a little in from it: right on it, its mouth would be only 0.7 of its width, and no stout cutter gets through that)
+  const o = outlineBox(s), from = (p) => Math.hypot(p[0] - (o.min[0] + o.max[0]) / 2, p[1] - (o.min[1] + o.max[1]) / 2);
+  s.holes.forEach((h, i) => { assert.ok(Math.abs(Math.hypot(h[0] - s.corners[i][0], h[1] - s.corners[i][1]) - 0.8 * s.r) < 1e-3, `${i}`); assert.ok(Math.abs(from(s.corners[i]) - from(h) - 0.8 * s.r) < 0.01, `${i}: ${from(h)}, and the corner ${from(s.corners[i])}`); });
   assert.ok(s.deep >= 0.125 && s.deep <= 0.3 && Math.abs(s.top - s.floor - s.deep) < 1e-9 && s.raw > s.top);
   assert.ok(s.at[1] - s.at[0] <= vise.open && Math.abs(2 * s.bar[2] + s.gap - (s.at[1] - s.at[0])) < 1e-6);
   assert.ok(s.top - s.bottom > vise.high + 0.15, 'their top stands over the jaws of the vise');

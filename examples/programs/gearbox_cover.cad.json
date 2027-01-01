@@ -42,7 +42,7 @@
     "kind": "pocket",
     "n": 1,
     "z": -0.625,
-    "tool": 18,
+    "tool": 9,
     "size": [
      2.38811,
      1.66502
@@ -137,7 +137,7 @@
     "kind": "pocket",
     "n": 1,
     "z": -0.625,
-    "tool": 18,
+    "tool": 9,
     "size": [
      1.74891,
      1.48287
@@ -231,7 +231,7 @@
     "kind": "pocket",
     "n": 1,
     "z": -0.625,
-    "tool": 18,
+    "tool": 9,
     "size": [
      1.50725,
      2.47332
@@ -326,7 +326,7 @@
     "kind": "pocket",
     "n": 1,
     "z": -0.625,
-    "tool": 18,
+    "tool": 9,
     "size": [
      2.38811,
      1.66502
@@ -421,7 +421,7 @@
     "kind": "pocket",
     "n": 1,
     "z": -0.625,
-    "tool": 18,
+    "tool": 9,
     "size": [
      1.74891,
      1.48287
@@ -1052,14 +1052,14 @@
     "n": 11,
     "z": -0.20000000000000004,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 1150,
+    "feed": 10.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     1150,
+     10.5
     ],
     "choices": [
      22,
@@ -1255,7 +1255,7 @@
     "kind": "bore",
     "n": 1,
     "z": -0.4,
-    "tool": 10,
+    "tool": 9,
     "size": [
      1.375
     ],
@@ -1334,7 +1334,7 @@
      157
     ],
     "options": [
-     10
+     9
     ],
     "notes": [],
     "holding": 1
@@ -1345,7 +1345,7 @@
     "kind": "bore",
     "n": 1,
     "z": -0.3125,
-    "tool": 10,
+    "tool": 9,
     "size": [
      0.875
     ],
@@ -1418,7 +1418,7 @@
      156
     ],
     "options": [
-     10
+     9
     ],
     "notes": [],
     "holding": 1
@@ -1454,7 +1454,7 @@
     "kind": "outline",
     "n": 1,
     "z": -0.72,
-    "tool": 10,
+    "tool": 9,
     "rpm": 3750,
     "feed": 56.5,
     "skip": false,
@@ -1540,17 +1540,17 @@
     ],
     "notes": [
      "the bottom 0.155 stays, for the vise: cut it from the other side, in a second setup()",
-     "light, quick cuts: 0.720 deep and 0.1375 from the side. Its edges must be that long"
+     "light, quick cuts: 0.720 deep and 0.125 from the side. Its edges must be that long"
     ],
     "holding": 1
    },
    {
-    "key": "edge wide",
+    "key": "edge",
     "title": "FINISH THE OUTLINE 6.500 \u00d7 6.500",
     "kind": "edge",
     "n": 1,
     "z": -0.72,
-    "tool": 10,
+    "tool": 9,
     "rpm": 3750,
     "feed": 45,
     "skip": false,
@@ -1561,16 +1561,78 @@
      45
     ],
     "choices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
      9,
      10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
      18,
-     153
+     19,
+     20,
+     101,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     117,
+     118,
+     119,
+     120,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141,
+     142,
+     143,
+     144,
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155,
+     156,
+     157
     ],
     "options": [
-     10,
-     153,
-     9,
-     18
+     7,
+     151,
+     116,
+     152,
+     6
     ],
     "notes": [],
     "holding": 1
@@ -1583,13 +1645,13 @@
     "z": -0.47500000000000003,
     "tool": 244,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -1625,7 +1687,7 @@
     "kind": "bore",
     "n": 1,
     "z": -0.25,
-    "tool": 10,
+    "tool": 12,
     "size": [
      1.25
     ],
@@ -1704,7 +1766,7 @@
      157
     ],
     "options": [
-     10
+     12
     ],
     "notes": [],
     "holding": 2
@@ -1715,7 +1777,7 @@
     "kind": "outline",
     "n": 1,
     "z": -0.1749999713897705,
-    "tool": 10,
+    "tool": 12,
     "rpm": 3750,
     "feed": 45,
     "skip": false,
@@ -1808,7 +1870,7 @@
     "kind": "edge",
     "n": 1,
     "z": -0.1749999713897705,
-    "tool": 10,
+    "tool": 12,
     "rpm": 3750,
     "feed": 45,
     "skip": false,
@@ -1886,11 +1948,11 @@
      157
     ],
     "options": [
-     7,
-     151,
-     116,
-     152,
-     6
+     12,
+     19,
+     155,
+     156,
+     11
     ],
     "notes": [],
     "holding": 2
@@ -1903,13 +1965,13 @@
     "z": -0.0575,
     "tool": 221,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -1983,10 +2045,10 @@
   ],
   "tools": [
    {
-    "tool": 18,
-    "out": 0.655,
-    "deep": 0.625,
-    "wall": 0.625,
+    "tool": 9,
+    "out": 0.75,
+    "deep": 0.72,
+    "wall": 0.72,
     "say": ""
    },
    {
@@ -2032,13 +2094,6 @@
     "say": ""
    },
    {
-    "tool": 10,
-    "out": 0.75,
-    "deep": 0.72,
-    "wall": 0.72,
-    "say": ""
-   },
-   {
     "tool": 629,
     "out": 0.995,
     "deep": 0.965,
@@ -2050,6 +2105,13 @@
     "out": 0.505,
     "deep": 0.475,
     "wall": 0,
+    "say": ""
+   },
+   {
+    "tool": 12,
+    "out": 0.455,
+    "deep": 0.25,
+    "wall": 0.425,
     "say": ""
    },
    {
@@ -2126,17 +2188,16 @@
       6.8,
       0.875
      ],
-     "minutes": 31.01403161407349,
+     "minutes": 26.659259501859584,
      "changes": 11,
      "tools": [
-      18,
+      9,
       2,
       4,
       22,
       422,
       25,
       351,
-      10,
       629,
       244
      ],
@@ -2383,10 +2444,10 @@
       6.8,
       0.875
      ],
-     "minutes": 6.577766459029377,
+     "minutes": 5.130335367886678,
      "changes": 2,
      "tools": [
-      10,
+      12,
       221
      ],
      "ok": true,
@@ -2401,7 +2462,7 @@
      "done": true,
      "taken": false,
      "planned": true,
-     "minutes": 41.78344525801342,
+     "minutes": 33.96283341855667,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -2411,7 +2472,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 37.591798073102865,
+     "minutes": 31.78959486974626,
      "why": "",
      "words": "Its other side on a plate, bolted down, turned once, all of it made",
      "may": true
@@ -2422,7 +2483,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 31.01403161407349,
+     "minutes": 26.659259501859584,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2437,9 +2498,9 @@
   }
  },
  "made_with": {
-  "18": [
-   0.6,
-   "0.6 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  "9": [
+   0.625,
+   "5/8 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ],
   "2": [
    0.1875,
@@ -2465,10 +2526,6 @@
    0.875,
    "[DRILL 118] 7/8 drill, sim tool"
   ],
-  "10": [
-   0.6875,
-   "11/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini"
-  ],
   "629": [
    0.2505,
    "1/4 reamer, 0.0005 over for a slip fit, sim tool"
@@ -2477,12 +2534,16 @@
    0.375,
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ],
+  "12": [
+   0.8125,
+   "13/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini"
+  ],
   "221": [
    0.125,
    "[CHAMFER 90] 1/8 90-deg spot drill, sim tool"
   ]
  },
- "made_text": "9f8f29ac1c6369a61e55dcf93642dc42d9706f8f84ff7ee2e33a3a8d90286bce",
+ "made_text": "9a33196a383dafbb3b57e8a66a353680f01b24bf9b09eec89d8818418caca2a1",
  "title": "Gearbox cover: a bearing seat in the middle and one beside it, ribs between hub and rim, an O-ring groove, a bolt circle and two dowel holes",
  "example": true
 }

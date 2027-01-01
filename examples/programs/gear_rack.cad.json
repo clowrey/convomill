@@ -147,14 +147,14 @@
     "n": 2,
     "z": -0.08040000000000003,
     "tool": 22,
-    "rpm": 370,
-    "feed": 2.2,
+    "rpm": 1150,
+    "feed": 6.9,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     370,
-     2.2
+     1150,
+     6.9
     ],
     "choices": [
      22,
@@ -224,8 +224,8 @@
     ],
     "options": [
      24,
-     106,
-     139
+     107,
+     140
     ],
     "notes": [],
     "holding": 1
@@ -984,7 +984,7 @@
       1.075,
       0.725
      ],
-     "minutes": 37.92821331478509,
+     "minutes": 36.60659600258773,
      "changes": 8,
      "tools": [
       211,
@@ -1109,7 +1109,7 @@
       1.075,
       0.675
      ],
-     "minutes": 3.7019684330457423,
+     "minutes": 3.7153017663790764,
      "changes": 1,
      "tools": [
       211
@@ -1126,7 +1126,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 41.63018174783083,
+     "minutes": 40.32189776896681,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1136,7 +1136,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 37.92821331478509,
+     "minutes": 36.60659600258773,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1184,7 +1184,7 @@
    "2.5 mm end mill, carbide, sim tool"
   ]
  },
- "made_text": "cc8b4d735adbcc05cc9f90227b3e9add1092fe27a9b594ce2384a0d9b7efc938",
+ "made_text": "47902ca7935f1d4b1a93def2c864be873c3195e198f2fdc530916a37bae18aad",
  "title": "Gear rack with holes to screw it on; its ends meet the next rack tooth for tooth",
  "example": true
 }

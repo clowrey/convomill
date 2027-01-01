@@ -541,14 +541,14 @@
     "n": 2,
     "z": -0.051968503937007866,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 2250,
+    "feed": 20.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     2250,
+     20.5
     ],
     "choices": [
      22,
@@ -789,7 +789,7 @@
       1.5748,
       0.82677
      ],
-     "minutes": 4.254081653685379,
+     "minutes": 4.177831407291442,
      "changes": 3,
      "tools": [
       218,
@@ -905,7 +905,7 @@
       1.5748,
       0.7874
      ],
-     "minutes": 3.2941043562396066,
+     "minutes": 3.2869130393661945,
      "changes": 2,
      "tools": [
       218,
@@ -1020,7 +1020,7 @@
       0.47244,
       1.25984
      ],
-     "minutes": 0.7559841073628907,
+     "minutes": 0.720327298460351,
      "changes": 3,
      "tools": [
       22,
@@ -1039,7 +1039,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 8.304170117287876,
+     "minutes": 8.185071745117988,
      "why": "",
      "words": "Begun from its top, turned 2 times, all of it made"
     },
@@ -1049,7 +1049,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 4.254081653685379,
+     "minutes": 4.177831407291442,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1093,7 +1093,7 @@
    "M4x0.7 tap for a 3.3 mm hole, sim tool"
   ]
  },
- "made_text": "f176c41ca6f3f882a8da2ec091342d1486b68b50b35af877fd2ece462db61c06",
+ "made_text": "5eeeffaca6e562d5b234f0c47c7b1929c0ddf910b3a5938d149e9bba496e172a",
  "title": "Drawer pull with a bowed grip: rounded along its edges, two M4 threads in its feet",
  "example": true
 }

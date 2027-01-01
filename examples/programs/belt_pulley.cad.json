@@ -296,14 +296,14 @@
     "n": 3,
     "z": -0.03937007874015749,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 2250,
+    "feed": 20.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     2250,
+     20.5
     ],
     "choices": [
      22,
@@ -323,14 +323,12 @@
     ],
     "options": [
      22,
+     221,
      222,
      223,
-     224,
-     225
+     224
     ],
-    "notes": [
-     "a hole gets no spot: T22 is too wide to go down beside the walls there"
-    ],
+    "notes": [],
     "holding": 1
    },
    {
@@ -637,8 +635,6 @@
      33
     ],
     "choices": [
-     1,
-     2,
      3,
      4,
      5,
@@ -657,15 +653,6 @@
      18,
      19,
      20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
      110,
      111,
      112,
@@ -677,16 +664,6 @@
      118,
      119,
      120,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
      143,
      144,
      145,
@@ -730,22 +707,20 @@
     "kind": "bore",
     "n": 1,
     "z": -0.4133858267716535,
-    "tool": 156,
+    "tool": 11,
     "size": [
      1.96246
     ],
-    "rpm": 3550,
-    "feed": 42.5,
+    "rpm": 3750,
+    "feed": 45,
     "skip": false,
     "must": false,
     "group": "bore",
     "plan": [
-     3550,
-     42.5
+     3750,
+     45
     ],
     "choices": [
-     1,
-     2,
      3,
      4,
      5,
@@ -764,15 +739,6 @@
      18,
      19,
      20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
      110,
      111,
      112,
@@ -783,16 +749,6 @@
      117,
      118,
      119,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
      143,
      144,
      145,
@@ -810,7 +766,7 @@
      157
     ],
     "options": [
-     156
+     11
     ],
     "notes": [],
     "holding": 2
@@ -992,13 +948,6 @@
     "deep": 0.5512,
     "wall": 0.4921,
     "say": ""
-   },
-   {
-    "tool": 156,
-    "out": 0.1481,
-    "deep": 0.1681,
-    "wall": 0.1181,
-    "say": ""
    }
   ],
   "tight": {
@@ -1127,7 +1076,7 @@
       2.15691,
       0.7874
      ],
-     "minutes": 19.692839206468975,
+     "minutes": 19.225537634833856,
      "changes": 10,
      "tools": [
       214,
@@ -2069,6 +2018,7 @@
        ]
       ],
       "corners": [],
+      "holes": [],
       "r": 0.16
      },
      "needs": "two aluminum bars, each 80 mm long, 60 mm high and 30 mm thick, and a spacer 15 mm wide and no higher than 45 mm",
@@ -2175,11 +2125,11 @@
       2.95276,
       2.3622
      ],
-     "minutes": 1.0536434474408205,
+     "minutes": 1.037906712798747,
      "changes": 2,
      "tools": [
       214,
-      156
+      11
      ],
      "ok": true,
      "errors": [],
@@ -2265,7 +2215,7 @@
       2.15691,
       0.72835
      ],
-     "minutes": 1.605585764688847,
+     "minutes": 1.619417785686222,
      "changes": 1,
      "tools": [
       214
@@ -2282,7 +2232,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 22.35206841859864,
+     "minutes": 21.882862133318824,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -2303,7 +2253,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 19.692839206468975,
+     "minutes": 19.225537634833856,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -2349,13 +2299,9 @@
   "553": [
    0.11811,
    "M3x0.5 tap for a 2.5 mm hole, sim tool"
-  ],
-  "156": [
-   0.86614,
-   "22 mm end mill, carbide, sim tool"
   ]
  },
- "made_text": "9c357b5b5e826c138062a2f1cf62e47025800b22cb53cb32202ae7652ee331ad",
+ "made_text": "58bf4a1e7e9b2cb570bdff66e9c5dbb5963f7b1f66b07d345e3dceb4b6a830a2",
  "title": "Toothed belt pulley: GT2, HTD, T5, T10, XL and L, any number of teeth, with screws for its flanges",
  "example": true
 }

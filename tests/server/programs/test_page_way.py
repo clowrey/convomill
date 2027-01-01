@@ -83,6 +83,8 @@ class PageWay(unittest.TestCase):
             self.same(f"o<dp_circle> call [1] [1] [{dia}] [-.2] [.1] [.4] [{kind}] [0] [10] [3] [.05] [{fin}] [0] [{step}] [{helix}]", 138)
         for dia, fin in ((.13, 0), (.12, .004), (.105, 0), (.1006, .004), (.2, .01)):
             self.same(f"o<dp_helix_bore> call [1] [1] [{dia}] [-.3] [.1] [.5] [.03] [{fin}] [12] [6] [8] [0]", 138)
+        for dia, z, pitch, fin, way in ((1, -.5, .08, .01, 1), (.688, -.55, .03, .01, 0), (.9, -.3, .3, 0, 0)):          # wider than the helix: opened out layer by layer
+            self.same(f"o<dp_helix_bore> call [1] [1] [{dia}] [{z}] [.1] [.5] [{pitch}] [{fin}] [12] [6] [8] [{way}]", 3)
         self.same("o<dp_circle> call [25] [25] [3.2] [-5] [2.5] [10] [3] [0] [60] [30] [1] [.2] [0] [0] [1]", 138, mm=True)
 
     def test_frames_hardly_wider_than_the_cutter(self):

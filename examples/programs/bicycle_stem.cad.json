@@ -301,14 +301,14 @@
     "n": 2,
     "z": -0.08661417322834648,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 2250,
+    "feed": 20.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     2250,
+     20.5
     ],
     "choices": [
      22,
@@ -636,15 +636,15 @@
     "kind": "face",
     "n": 1,
     "z": 0,
-    "tool": 214,
-    "rpm": 1000,
-    "feed": 16.5,
+    "tool": 212,
+    "rpm": 1550,
+    "feed": 37,
     "skip": false,
     "must": false,
     "group": "face",
     "plan": [
-     1000,
-     16.5
+     1550,
+     37
     ],
     "choices": [
      1,
@@ -741,14 +741,14 @@
     "n": 2,
     "z": -0.0661417322834646,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 2250,
+    "feed": 20.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     2250,
+     20.5
     ],
     "choices": [
      22,
@@ -843,14 +843,14 @@
     "n": 4,
     "z": -0.0661417322834646,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 2250,
+    "feed": 20.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     2250,
+     20.5
     ],
     "choices": [
      22,
@@ -988,7 +988,8 @@
      109
     ],
     "notes": [
-     "light, quick cuts: 6.61 deep and 0.67 from the side. Its edges must be that long"
+     "light, quick cuts: 6.61 deep and 0.67 from the side. Its edges must be that long",
+     "its floor comes last, in a light pass of 0.20"
     ],
     "holding": 4
    },
@@ -1048,7 +1049,7 @@
     "kind": "pocket",
     "n": 1,
     "z": -2.145984251968504,
-    "tool": 18,
+    "tool": 155,
     "rpm": 3750,
     "feed": 45,
     "skip": false,
@@ -1138,7 +1139,7 @@
     "kind": "walls",
     "n": 1,
     "z": -2.145984251968504,
-    "tool": 18,
+    "tool": 155,
     "rpm": 3750,
     "feed": 45,
     "skip": false,
@@ -1215,7 +1216,9 @@
     "options": [
      152,
      8,
-     18
+     18,
+     9,
+     153
     ],
     "notes": [
      "the ball end mill goes into its corners"
@@ -1264,9 +1267,9 @@
   "tools": [
    {
     "tool": 214,
-    "out": 0.2662,
-    "deep": 0.2362,
-    "wall": 0.2362,
+    "out": 0.0694,
+    "deep": 0.0394,
+    "wall": 0.0394,
     "say": ""
    },
    {
@@ -1305,6 +1308,13 @@
     "say": ""
    },
    {
+    "tool": 212,
+    "out": 0.2662,
+    "deep": 0.2362,
+    "wall": 0.1,
+    "say": ""
+   },
+   {
     "tool": 471,
     "out": 0.9261,
     "deep": 1.1324,
@@ -1326,7 +1336,7 @@
     "say": "it goes 13.2 mm down beside a wall: its edges, or a neck no thicker than it, must be that long"
    },
    {
-    "tool": 18,
+    "tool": 155,
     "out": 2.176,
     "deep": 2.146,
     "wall": 2.146,
@@ -1426,7 +1436,7 @@
       2.3622,
       1.85039
      ],
-     "minutes": 9.55775774358006,
+     "minutes": 7.866768254226843,
      "changes": 6,
      "tools": [
       214,
@@ -1549,10 +1559,10 @@
       2.3622,
       1.81102
      ],
-     "minutes": 2.935339671173381,
+     "minutes": 2.0778097820431793,
      "changes": 4,
      "tools": [
-      214,
+      212,
       22,
       471,
       555
@@ -1665,7 +1675,7 @@
       2.12598,
       3.39764
      ],
-     "minutes": 1.2518396666888563,
+     "minutes": 1.1818267937699898,
      "changes": 3,
      "tools": [
       22,
@@ -1777,7 +1787,7 @@
       2.12598,
       3.39764
      ],
-     "minutes": 7.994972922263218,
+     "minutes": 8.620281019287463,
      "changes": 1,
      "tools": [
       108
@@ -1889,10 +1899,10 @@
       1.5748,
       2.12598
      ],
-     "minutes": 2.98898293941065,
+     "minutes": 1.9191063864391464,
      "changes": 1,
      "tools": [
-      18
+      155
      ],
      "ok": true,
      "errors": [],
@@ -1906,7 +1916,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 24.728892943116165,
+     "minutes": 21.66579223576662,
      "why": "",
      "words": "Begun from its top, turned 4 times, all of it made"
     },
@@ -1916,7 +1926,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 9.55775774358006,
+     "minutes": 7.866768254226843,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1955,6 +1965,10 @@
    0.9375,
    "15/16 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini"
   ],
+  "212": [
+   2.0,
+   "2 in face mill, 4 inserts, sim tool"
+  ],
   "471": [
    0.16535,
    "[DRILL 118] 4.2 mm drill, sim tool"
@@ -1967,12 +1981,12 @@
    0.15625,
    "5/32 end mill, 2 flute, carbide, sim tool"
   ],
-  "18": [
-   0.6,
-   "0.6 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  "155": [
+   0.7874,
+   "20 mm end mill, carbide, sim tool"
   ]
  },
- "made_text": "f6854a9c077849b0a3718fe0b24696d730b73f575541cf926ca9699e1c403b89",
+ "made_text": "2611ff92e2b3b1d0a2035082ce7b29697f3b9361ac70ae20a44215f05a3198ed",
  "title": "Bicycle stem, made lying on its side: a clamp with a split and two screws for the steerer tube, a half round seat for the handlebar, a window that saves weight",
  "example": true
 }

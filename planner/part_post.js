@@ -25,6 +25,33 @@ function run(plan) {
 const feedOf = (c, m) => c.feed * ((c.light ? c.light.shares : SHARES)[m.f] || 1) * (m.s || 1);
 /** a tool's number as the conversational T word has it: over 99 twice, as T355 would be tool 3 (split_tool() in the translator) */
 export const toolWord = (n) => (n > 99 ? String(n).repeat(2) : n);
+/** how high the metal stands where a hole begins. gap: so far over it the feed starts, where that is not GAP (part_travel.js) */
+const metalUnder = (p) => p.metal ?? p.from - (p.gap ?? GAP);
+/** the furthest that a wall's way goes down from one time round to the next. Where it goes round once only, all of its height from `top`, unless that is more than a wall is ever cut at once (`most`):
+ *  then something has been there before. (So it is over the first of several, as in narrow places that a thicker cutter has opened) */
+function furthestDown(path, top, most) {
+  const levels = new Set();
+  let z = null;
+  for (const m of path) { if (m.g && z !== null && m.x !== undefined && (m.z === undefined || m.z === z)) levels.add(z); z = m.z ?? z; }
+  const all = [...levels].filter((v) => v <= top).sort((a, b) => b - a);
+  return all.length === 1 ? (top - all[0] <= most ? top - all[0] : 0) : Math.max(0, ...all.slice(1).map((v, i) => all[i] - v));
+}
+/** how deep a cut goes at once at the most: a light one, a wall, and the last way round a bore, as high as boreWay() takes it */
+function deepAtOnce(c) {
+  if (c.kind === 'bore') {
+    const high = Math.max(0, ...c.at.filter((p) => !p.path).map((p) => metalUnder(p) - p.z));
+    return high && c.high ? high / Math.ceil(high / c.high - 1e-6) : high;
+  }
+  const wall = c.kind === 'walls' || c.kind === 'edge', step = wall || ['outline', 'trim', 'rest', 'pocket'].includes(c.kind) ? c.layer || 0 : 0;
+  return Math.max(c.light ? c.light.layer : 0, ...c.at.map((p) => Math.max(c.light ? 0 : Math.min(step, p.from - p.z || 0), wall && p.path && !c.light ? furthestDown(p.path, p.from, 3 * c.tool.diameter) : 0)));
+}
+/** The tools whose edges have to be long, for the program's head: [[tool, how deep it cuts at once in any of its cuts]]. Those with light cuts, which are deep on purpose, and those that go deeper than the
+ *  edges of a usual end mill are long, 2 1/2 times its diameter */
+function longEdges(cuts) {
+  const deep = new Map();
+  for (const c of cuts) if (c.use === 'mill') deep.set(c.tool, Math.max(deep.get(c.tool) || 0, deepAtOnce(c)));
+  return [...deep].filter(([t, d]) => d > 2.5 * t.diameter + 1e-6 || cuts.some((c) => c.light && c.tool === t));
+}
 /** which gear a speed is for, where the spindle has two */
 const gearOf = (info, c) => { const s = info.spindle; return s && s.low ? (c.rpm <= s.low ? `LOW GEAR, ${c.rpm} RPM` : `HIGH GEAR, ${c.rpm} RPM`) : ''; };
 /** the tool in words; CARBIDE: these speeds are for that, whatever is in the holder. (Which hole a tap is for is not said: the program has its own hole, and that may be another drill's) */
@@ -38,19 +65,31 @@ export function boreWay(c, p, against = false) {
   let [x, y] = [0, 0];                              // from the bore's middle
   const G0 = (q) => moves.push({ g: 0, ...q }), to = (dx, dy, F, z) => { moves.push({ g: 1, x: p.x + dx, y: p.y + over * dy, ...(z === undefined ? {} : { z }), s: F / F0 }); [x, y] = [dx, dy]; };
   const down = (z, F) => moves.push({ g: 1, z, s: F / F0 }), round = (dx, dy, i, j, F, z) => { moves.push({ g: left, x: p.x + dx, y: p.y + over * dy, ...(z === undefined ? {} : { z }), cx: p.x + x + i, cy: p.y + over * (y + j), s: F / F0, ...(dx === x && dy === y ? { full: true } : {}) }); [x, y] = [dx, dy]; };
-  /** on and off the wall along a quarter circle */
-  const wall = (side, rf, F) => { const a = Math.min(rf * 0.5, 0.1); to(side * (rf - a), -side * a, F); round(side * rf, 0, 0, side * a, F); round(side * rf, 0, -side * rf, 0, F); round(side * (rf - a), side * a, -side * a, 0, F); };
+  /** on and off the wall along a quarter circle, and a little over its beginning before it comes off: where both are at one place a mark stays (lapped() in part_pockets.js) */
+  const wall = (side, rf, F) => {
+    const a = Math.min(rf * 0.5, 0.1), w = Math.min(0.06, 0.5 * tr, 0.5 * rf) / rf, [u, v] = [side * Math.cos(w), side * Math.sin(w)];
+    to(side * (rf - a), -side * a, F); round(side * rf, 0, 0, side * a, F); round(side * rf, 0, -side * rf, 0, F);
+    round(rf * u, rf * v, -side * rf, 0, F);
+    round((rf - a) * u - a * v, (rf - a) * v + a * u, -a * u, -a * v, F);
+  };
+  /** ... from the top down where all of its height at once is too much for so thin a cutter (c.high) */
+  const walls = (side, rf, F, metal) => {
+    const n = c.high ? Math.max(1, Math.ceil((metal - p.z) / c.high - 1e-6)) : 1;
+    if (n > 1) { to(0, 0, c.feed); moves.push({ g: 0, z: Math.min(p.from, metal + 0.02) }); }
+    for (let i = 1; i <= n; i++) { if (n > 1) { if (i > 1) to(0, 0, c.feed); down(metal + (p.z - metal) * i / n, c.feed); } wall(side, rf, F); }
+  };
   if (c.open) {
     // a drilled hole opened by a smaller end mill: down inside it, out to the wall, a layer at a time; the wall last
-    const { r0, rr, rf, fin, halves, layer } = c.open, at = (r) => Math.max(c.feed * r / (r + tr), 0.1 * c.feed), metal = p.metal ?? p.from - GAP, count = Math.max(1, Math.ceil((metal - p.z) / layer - 1e-6));
+    const { r0, rr, rf, fin, halves, layer } = c.open, at = (r) => Math.max(c.feed * r / (r + tr), 0.1 * c.feed), metal = metalUnder(p), count = Math.max(1, Math.ceil((metal - p.z) / layer - 1e-6));
     G0({ x: p.x, y: p.y }); G0({ z: p.from });
     for (let i = 1; i <= count; i++) {
       down(metal + (p.z - metal) * i / count, c.plunge);        // slowly: at the bottom the drill's point left some
-      to(r0, 0, c.feed);
+      // (and out to the side no faster there: the cone that the drill left stands all round the cutter)
+      to(r0, 0, i === count ? Math.min(at(r0), c.plunge) : c.feed);
       let r = r0, side = 1;
       for (let k = 1; k <= halves; k++) { const e = r0 + (rr - r0) * k / halves; round(-side * e, 0, -side * (r + e) / 2, 0, at((r + e) / 2)); r = e; side = -side; }
       round(side * r, 0, -side * r, 0, at(r));
-      if (i === count && fin) wall(side, rf, at(rf)); else to(0, 0, c.feed);
+      if (i === count && fin) walls(side, rf, at(rf), metal); else to(0, 0, c.feed);
     }
     return moves;
   }
@@ -67,7 +106,7 @@ export function boreWay(c, p, against = false) {
   let r = rc, side = 1;
   for (let i = 1; i <= halves; i++) { const e = rc + (rr - rc) * i / halves; round(-side * e, 0, -side * (r + e) / 2, 0, at(e)); r = e; side = -side; }
   if (halves) round(side * r, 0, -side * r, 0, at(r));
-  if (fin) wall(side, rf, at(rf)); else to(0, 0, moves[moves.length - 1].s * F0);
+  if (fin) walls(side, rf, at(rf), metalUnder(p)); else to(0, 0, moves[moves.length - 1].s * F0);
   return moves;
 }
 /** A pipe thread's cycle has one feed, for the cutter's middle, all the way: its teeth go so much further round the wall, and most of all at the bottom, where the hole is narrowest */
@@ -98,8 +137,7 @@ function gcodeOf(plan, info) {
   if (boardUnder(plan, info.mm)) note(boardUnder(plan, info.mm));
   for (const [i, c] of cuts.entries()) if (!i || cuts[i - 1].tool !== c.tool) { const q = (plan.sticks || []).find((t) => t.tool === c.tool.tool); note(toolLine(c, info.mm) + (q ? `, sticks out ${stickOut(q.out, info.mm)} or more` : '')); }
   for (const t of loadLines(plan.load)) note(t);
-  // the light, quick cuts go deep at once: what a tool needs for that
-  for (const t of new Set(cuts.filter((c) => c.light).map((c) => c.tool))) note(`T${t.tool} cuts ${n(Math.max(...cuts.filter((c) => c.light && c.tool === t).map((c) => c.light.layer)))} deep at once: its edges must be that long`);
+  for (const [t, deep] of longEdges(cuts)) note(`T${t.tool} cuts ${n(deep)} deep at once: its edges must be that long`);
   const copies = plan.copies || null, [[dx0, dy0]] = placesOf(copies);
   for (const t of plan.handTaps) note(`tap by hand: ${t.name} at X${n(t.x + dx0)} Y${n(t.y + dy0)}${copies ? ', and so in every part' : ''}`);
   g('G17 G40 G49 G80 G90 G91.1 G94');
@@ -178,7 +216,7 @@ function gcodeOf(plan, info) {
     for (const p of c.at) {
       if (c.kind !== 'bore' || p.path) g(`G0 X${n(p.x)} Y${n(p.y)}`);
       (p.path ? path : { face: path, pocket: path, walls: path, outline: path, edge: path, chamfer: path, bevel: path, broken: path, spot: point, drill, sink: dwell, plunge: dwell, bore, ream, tap, thread, npt }[c.kind])(c, p);
-      g('G0', 'Z' + n(c.clear ?? plan.clear));               // (a counterbore's pilot hangs under it)
+      g('G0', 'Z' + n(p.clear ?? c.clear ?? plan.clear));               // (a counterbore's pilot hangs under it)
     }
     if (c.kind === 'tap') g('M48');
     if (c.close) g('G64', 'P' + n(0.001));
@@ -214,7 +252,7 @@ function gcodeOf(plan, info) {
   function point(c, p) { g('G0', 'Z' + n(p.from)); g(`G1 Z${n(p.z)} F${f(c.feed)}`); }
   function dwell(c, p) {
     // an end mill after its pilot: even steps, and out for the chips each time
-    const metal = p.metal ?? p.from - GAP, count = c.peck ? Math.max(1, Math.ceil((metal - p.z) / c.peck - 1e-6)) : 1;
+    const metal = metalUnder(p), count = c.peck ? Math.max(1, Math.ceil((metal - p.z) / c.peck - 1e-6)) : 1;
     g('G0', 'Z' + n(p.from));
     for (let i = 1; i <= count; i++) {
       if (i > 1) { g('G0', 'Z' + n(p.from)); g('G0', 'Z' + n(metal + (p.z - metal) * (i - 1) / count + 0.02)); }
@@ -224,7 +262,7 @@ function gcodeOf(plan, info) {
   }
   function drill(c, p) {
     // the first bite is deeper, then a diameter at a time, cleared to the top each time
-    const metal = p.from - 0.1;
+    const metal = p.from - (p.gap ?? GAP);
     g('G0', 'Z' + n(p.from));
     let z = metal - p.z <= 3 * c.tool.diameter ? p.z : metal - 2 * c.tool.diameter;
     for (;;) {
@@ -312,8 +350,7 @@ export function writeDp(plan, info) {
   for (const t of heldWords(plan, info.mm, 60)) text(t);
   if (boardUnder(plan, info.mm)) text(boardUnder(plan, info.mm));
   for (const t of loadLines(plan.load)) text(t);
-  // (they go deep at once: what a tool needs for that)
-  for (const t of new Set(cuts.filter((c) => c.light).map((c) => c.tool))) text(`T${t.tool} CUTS ${n(Math.max(...cuts.filter((c) => c.light && c.tool === t).map((c) => c.light.layer))).replace(/\.$/, '')} DEEP AT ONCE: ITS EDGES MUST BE THAT LONG`);
+  for (const [t, deep] of longEdges(cuts)) text(`T${t.tool} CUTS ${n(deep).replace(/\.$/, '')} DEEP AT ONCE: ITS EDGES MUST BE THAT LONG`);
   for (const t of plan.handTaps) text(`TAP BY HAND${copies ? ' IN EVERY PART' : ''}: ${t.name} X${n(t.x + dx0)} Y${n(t.y + dy0)}`);
   e('9', 'E1');
   let tool = null, vise = 0;
@@ -394,16 +431,16 @@ export function writeDp(plan, info) {
         // the control's own pocket, short of the walls by what the next cut takes
         const q = c.rect, s = c.fin;
         e('0', `X${n(q.x + s)}Y${n(q.y + s)}`);
-        e('3', `${frame(q.w - 2 * s, q.h - 2 * s, q.r - s)}Z${z}W${n(p.from + 0.1)}${o}${IN}K${n(c.layer)}J${n(c.step)}F${f(c.feed)}P${f(c.feed * 0.4)}G7`);
+        e('3', `${frame(q.w - 2 * s, q.h - 2 * s, q.r - s)}Z${z}W${n(p.from + 0.1)}${o}${IN}K${n(c.cycle ?? c.layer)}J${n(c.step)}F${f(c.feed)}P${f(c.down ?? c.feed * 0.4)}G7`);
       } else if (c.kind === 'walls' && c.rect && !c.light) {
         const q = c.rect;
         e('0', `X${n(q.x)}Y${n(q.y)}`);
-        e('3', `${frame(q.w, q.h, q.r)}Z${z}W${n(p.from + 0.1)}${o}${IN}K${n(c.layer)}F${f(c.feed)}P${f(c.feed * 0.4)}G0`);
+        e('3', `${frame(q.w, q.h, q.r)}Z${z}W${n(p.from + 0.1)}${o}${IN}K${n(c.layer)}F${f(c.feed)}P${f(c.down ?? c.feed * 0.4)}G0`);
       } else if ((c.kind === 'outline' || c.kind === 'edge') && c.rect && !c.light) {
         // outside, clockwise: the control's frame with the cutter on the left
         const q = c.rect, s = c.kind === 'outline' ? c.fin : 0;
         e('0', `X${n(q.x - s)}Y${n(q.y - s)}`);
-        e('3', `${frame(q.w + 2 * s, q.h + 2 * s, q.r + s)}Z${z}W${n(p.from + 0.1)}${o}${OUT}K${n(c.layer)}F${f(c.feed)}P${f(c.feed * 0.4)}G0`);
+        e('3', `${frame(q.w + 2 * s, q.h + 2 * s, q.r + s)}Z${z}W${n(p.from + 0.1)}${o}${OUT}K${n(c.layer)}F${f(c.feed)}P${f(c.down ?? c.feed * 0.4)}G0`);
       } else if (p.path) {
         let [px, py, pz] = ['', '', ''];
         for (const m of p.path) {
@@ -421,8 +458,10 @@ export function writeDp(plan, info) {
         // (the cycle goes back to where the tool was when it was called: without this, to the first hole after each one)
         if (!(out.findLast((l) => !/\(T\)/.test(l)) || '').includes(`(0)X${x}Y${y}`)) e('0', `X${x}Y${y}`);
         // (in a hole hardly wider than the cutter its middle goes round a tiny circle, and its edge far quicker than that)
+        // (its last way round takes all of the height at once: so much less from the side where that is too much for so thin a cutter)
+        const least = 0.008 * Math.min(1, (c.high || Infinity) / Math.max(1e-3, metalUnder(p) - p.z));
         const tiny = 1 - c.tool.diameter / c.d, round1 = tiny < 0.3 ? 1.5 * tiny : 1;
-        e('4', `X${x}Y${y}R${n(c.d / 2)}Z${z}W${w}${o}${IN}K${n(0.25 * c.tool.diameter)}J${n(0.5 * c.tool.diameter)}L${n(0.008)}F${f(c.feed * round1)}P${f(c.plunge)}G7`);
+        e('4', `X${x}Y${y}R${n(c.d / 2)}Z${z}W${w}${o}${IN}K${n(c.cycle ?? 0.25 * c.tool.diameter)}J${n(0.5 * c.tool.diameter)}L${n(least)}F${f(c.feed * round1)}P${f(c.plunge)}G7`);
       } else if (c.kind === 'thread') {
         const r = c.major / 2 - c.tool.diameter / 2;
         e('X', `G14X${x}Y${y}L${n(c.major)}K${(c.pitch * k).toFixed(5)}Z${z}R${w}W${n(plan.clear)}M0D0S${c.passes}F${f(c.feed * r / (c.major / 2))}Q${f(12)}`);

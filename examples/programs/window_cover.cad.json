@@ -42,15 +42,15 @@
     "kind": "face",
     "n": 1,
     "z": 0,
-    "tool": 214,
-    "rpm": 1000,
-    "feed": 22,
+    "tool": 217,
+    "rpm": 1550,
+    "feed": 46.5,
     "skip": false,
     "must": false,
     "group": "face",
     "plan": [
-     1000,
-     22
+     1550,
+     46.5
     ],
     "choices": [
      1,
@@ -251,14 +251,14 @@
     "n": 6,
     "z": -0.10640000000000002,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 2150,
+    "feed": 19.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     2150,
+     19.5
     ],
     "choices": [
      22,
@@ -697,13 +697,13 @@
     "z": -0.06999999999999999,
     "tool": 22,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -752,8 +752,6 @@
      33
     ],
     "choices": [
-     1,
-     2,
      3,
      4,
      5,
@@ -772,15 +770,6 @@
      18,
      19,
      20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
      110,
      111,
      112,
@@ -792,16 +781,6 @@
      118,
      119,
      120,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
      143,
      144,
      145,
@@ -859,8 +838,6 @@
      10
     ],
     "choices": [
-     1,
-     2,
      3,
      4,
      5,
@@ -879,15 +856,6 @@
      18,
      19,
      20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
      110,
      111,
      112,
@@ -899,16 +867,6 @@
      118,
      119,
      120,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
      143,
      144,
      145,
@@ -1233,13 +1191,13 @@
     "z": -0.06999999999999999,
     "tool": 244,
     "rpm": 3750,
-    "feed": 22.5,
+    "feed": 30,
     "skip": false,
     "must": false,
     "group": "broken",
     "plan": [
      3750,
-     22.5
+     30
     ],
     "choices": [
      22,
@@ -1296,7 +1254,7 @@
   ],
   "tools": [
    {
-    "tool": 214,
+    "tool": 217,
     "out": 0.105,
     "deep": 0.075,
     "wall": 0.075,
@@ -1325,7 +1283,7 @@
    },
    {
     "tool": 6,
-    "out": 0.56,
+    "out": 0.635,
     "deep": 0.605,
     "wall": 0.53,
     "say": ""
@@ -1335,6 +1293,13 @@
     "out": 0.425,
     "deep": 0.47,
     "wall": 0.395,
+    "say": ""
+   },
+   {
+    "tool": 214,
+    "out": 0.08,
+    "deep": 0.05,
+    "wall": 0.05,
     "say": ""
    },
    {
@@ -1499,10 +1464,10 @@
       5.5,
       0.625
      ],
-     "minutes": 14.33097977752252,
+     "minutes": 12.59471152458328,
      "changes": 7,
      "tools": [
-      214,
+      217,
       142,
       22,
       25,
@@ -1550,6 +1515,7 @@
        ]
       ],
       "corners": [],
+      "holes": [],
       "r": 0.16
      },
      "needs": "two aluminum bars, each 6.5 in long, 2 in high and 2 in thick, and a spacer 1.875 in wide and no higher than 1.375 in",
@@ -1656,7 +1622,7 @@
       5.875,
       2
      ],
-     "minutes": 8.873499334698653,
+     "minutes": 8.883496778798024,
      "changes": 2,
      "tools": [
       214,
@@ -1746,7 +1712,7 @@
       5.5,
       0.55
      ],
-     "minutes": 4.88900103372547,
+     "minutes": 4.3730339826469615,
      "changes": 3,
      "tools": [
       214,
@@ -1765,7 +1731,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 28.093480145946643,
+     "minutes": 25.851242286028267,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1786,7 +1752,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 14.33097977752252,
+     "minutes": 12.59471152458328,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1801,9 +1767,9 @@
   }
  },
  "made_with": {
-  "214": [
-   3.0,
-   "3 in face mill, 6 inserts, sim tool"
+  "217": [
+   1.9685,
+   "50 mm face mill, 5 inserts, sim tool"
   ],
   "142": [
    0.17717,
@@ -1825,6 +1791,10 @@
    0.86614,
    "22 mm end mill, carbide, sim tool"
   ],
+  "214": [
+   3.0,
+   "3 in face mill, 6 inserts, sim tool"
+  ],
   "120": [
    2.0,
    "2 in end mill, 4 flute, carbide, sim tool"
@@ -1838,7 +1808,7 @@
    "[CHAMFER 90] 3/8 90-deg chamfer mill, sim tool"
   ]
  },
- "made_text": "99848af290acf4eb9465b99896f5b0a5a07c7686068920d7413c08291465aa2e",
+ "made_text": "3d4739ff521d8178abc4493006d6ddae46abd4752f089f44fce3f5d5a05ae7ea",
  "title": "Round cover with a window, put together with Ready-made: an O-ring groove goes round the window, and six sunk screws hold it",
  "example": true
 }

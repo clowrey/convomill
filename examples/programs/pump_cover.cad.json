@@ -200,14 +200,14 @@
     "n": 8,
     "z": -0.08040000000000003,
     "tool": 22,
-    "rpm": 900,
-    "feed": 8.1,
+    "rpm": 2250,
+    "feed": 20.5,
     "skip": false,
     "must": true,
     "group": "spot",
     "plan": [
-     900,
-     8.1
+     2250,
+     20.5
     ],
     "choices": [
      22,
@@ -275,7 +275,7 @@
     ],
     "options": [
      24,
-     1,
+     107,
      140
     ],
     "notes": [],
@@ -287,18 +287,18 @@
     "kind": "bore",
     "n": 1,
     "z": -0.25,
-    "tool": 11,
+    "tool": 7,
     "size": [
      2
     ],
     "rpm": 3750,
-    "feed": 45,
+    "feed": 37.5,
     "skip": false,
     "must": false,
     "group": "bore",
     "plan": [
      3750,
-     45
+     37.5
     ],
     "choices": [
      1,
@@ -368,7 +368,7 @@
      157
     ],
     "options": [
-     11
+     7
     ],
     "notes": [],
     "holding": 1
@@ -379,15 +379,15 @@
     "kind": "outline",
     "n": 1,
     "z": -0.52,
-    "tool": 11,
+    "tool": 7,
     "rpm": 3750,
-    "feed": 45,
+    "feed": 47,
     "skip": false,
     "must": false,
-    "group": "clear",
+    "group": "light",
     "plan": [
      3750,
-     45
+     47
     ],
     "choices": [
      1,
@@ -463,7 +463,9 @@
      152,
      6
     ],
-    "notes": [],
+    "notes": [
+     "light, quick cuts: 0.520 deep and 0.100 from the side. Its edges must be that long"
+    ],
     "holding": 1
    },
    {
@@ -472,15 +474,15 @@
     "kind": "edge",
     "n": 1,
     "z": -0.52,
-    "tool": 11,
+    "tool": 7,
     "rpm": 3750,
-    "feed": 45,
+    "feed": 37.5,
     "skip": false,
     "must": false,
     "group": "finish",
     "plan": [
      3750,
-     45
+     37.5
     ],
     "choices": [
      1,
@@ -576,8 +578,6 @@
      33
     ],
     "choices": [
-     1,
-     2,
      3,
      4,
      5,
@@ -596,15 +596,6 @@
      18,
      19,
      20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
      110,
      111,
      112,
@@ -616,16 +607,6 @@
      118,
      119,
      120,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
      143,
      144,
      145,
@@ -683,8 +664,6 @@
      45
     ],
     "choices": [
-     1,
-     2,
      3,
      4,
      5,
@@ -703,15 +682,6 @@
      18,
      19,
      20,
-     101,
-     102,
-     103,
-     104,
-     105,
-     106,
-     107,
-     108,
-     109,
      110,
      111,
      112,
@@ -723,16 +693,6 @@
      118,
      119,
      120,
-     133,
-     134,
-     135,
-     136,
-     137,
-     138,
-     139,
-     140,
-     141,
-     142,
      143,
      144,
      145,
@@ -761,15 +721,15 @@
     "kind": "face",
     "n": 1,
     "z": 0,
-    "tool": 214,
-    "rpm": 1000,
-    "feed": 16.5,
+    "tool": 216,
+    "rpm": 1950,
+    "feed": 47,
     "skip": false,
     "must": false,
     "group": "face",
     "plan": [
-     1000,
-     16.5
+     1950,
+     47
     ],
     "choices": [
      1,
@@ -879,9 +839,9 @@
   "tools": [
    {
     "tool": 214,
-    "out": 0.33,
-    "deep": 0.3,
-    "wall": 0.3,
+    "out": 0.08,
+    "deep": 0.05,
+    "wall": 0.05,
     "say": ""
    },
    {
@@ -906,7 +866,7 @@
     "say": ""
    },
    {
-    "tool": 11,
+    "tool": 7,
     "out": 0.55,
     "deep": 0.57,
     "wall": 0.52,
@@ -917,6 +877,13 @@
     "out": 0.33,
     "deep": 0.3,
     "wall": 0.25,
+    "say": ""
+   },
+   {
+    "tool": 216,
+    "out": 0.33,
+    "deep": 0.3,
+    "wall": 0.3,
     "say": ""
    }
   ],
@@ -1010,14 +977,14 @@
       4.8,
       0.85
      ],
-     "minutes": 8.049896467767045,
+     "minutes": 9.206616744259644,
      "changes": 5,
      "tools": [
       214,
       2,
       22,
       24,
-      11
+      7
      ],
      "ok": true,
      "errors": [],
@@ -1067,6 +1034,7 @@
        ]
       ],
       "corners": [],
+      "holes": [],
       "r": 0.16
      },
      "needs": "two aluminum bars, each 6 in long, 2 in high and 2 in thick, and a spacer 1.375 in wide and no higher than 1.375 in",
@@ -1173,7 +1141,7 @@
       5.375,
       2
      ],
-     "minutes": 2.9079393510103486,
+     "minutes": 2.8232402184080447,
      "changes": 2,
      "tools": [
       214,
@@ -1263,10 +1231,10 @@
       4.8,
       0.8
      ],
-     "minutes": 4.032795427350886,
+     "minutes": 2.540143406872451,
      "changes": 1,
      "tools": [
-      214
+      216
      ],
      "ok": true,
      "errors": [],
@@ -1280,7 +1248,7 @@
      "done": true,
      "taken": true,
      "planned": true,
-     "minutes": 14.990631246128281,
+     "minutes": 14.570000369540141,
      "why": "",
      "words": "Begun from its top, turned once, all of it made"
     },
@@ -1301,7 +1269,7 @@
      "done": false,
      "taken": false,
      "planned": false,
-     "minutes": 8.049896467767045,
+     "minutes": 9.206616744259644,
      "words": "Only from its top, held once",
      "why": "What is cut from the other sides stays as it is"
     }
@@ -1332,16 +1300,20 @@
    0.201,
    "[DRILL 118] #7 drill (1/4-20 tap drill), sim tool, length 0"
   ],
-  "11": [
-   0.75,
-   "3/4 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
+  "7": [
+   0.5,
+   "1/2 end mill, carbide, sim tool, length 0 (see TOOL_TABLE in convomill-sim.ini)"
   ],
   "155": [
    0.7874,
    "20 mm end mill, carbide, sim tool"
+  ],
+  "216": [
+   1.5748,
+   "40 mm face mill, 4 inserts, sim tool"
   ]
  },
- "made_text": "4a0438b259318791eb6f2431c86276e3a50ebf57568074214fe8d924172bb1e8",
+ "made_text": "d14c5c9e6f30617bf44055f6d36af4f543e4b4a447ca771634740aa35489ad9d",
  "title": "Pump cover: O-ring groove round a shallow chamber, and screw holes on a circle",
  "example": true
 }
