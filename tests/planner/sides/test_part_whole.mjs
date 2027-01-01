@@ -15,6 +15,8 @@ import { joinPrograms } from '../../../planner/sides/part_whole_text.js';
 import { turnBetween } from '../../../planner/sides/part_sides.js';
 import { waysOf } from '../../../planner/other-ways/part_ways.js';
 import { makeNeeded, heldAs } from '../../../planner/sides/part_whole.js';
+import { clampOf } from '../../../planner/other-ways/part_cost.js';
+import { cleanMachine } from '../../../planner/speeds-and-feeds/machine_time.js';
 import { cutAll, eachMove } from '../../../for-developers/check_sides.mjs';
 
 const TOOLS = [[1, 0.125, '1/8 end mill'], [3, 0.25, '1/4 end mill'], [5, 0.375, '3/8 end mill'], [7, 0.5, '1/2 end mill'], [8, 0.0625, '1/16 end mill'], [22, 0.5, '[CHAMFER 90] spot drill'], [24, 0.201, '[DRILL 118] #7'], [23, 0.257, '[DRILL 118] F'],
@@ -23,6 +25,14 @@ const TOOLS = [[1, 0.125, '1/8 end mill'], [3, 0.25, '1/4 end mill'], [5, 0.375,
 const PARTS = JSON.parse(fs.readFileSync(new URL('../../test-data/parts/part_sides.json', import.meta.url), 'utf8')), mods = { ...make, ...geom, ...holes, ...cam };
 const made = new Map(), whole = (name, o = {}) => { const k = JSON.stringify([name, o]); if (!made.has(k)) made.set(k, makeWhole(PARTS[name].part, { ...PARTS[name].options, tools: TOOLS, partial: true, few: false, ...o })); return made.get(k); };
 const near = (a, b, e = 1e-4) => assert.ok(a.every((v, i) => Math.abs(v - b[i]) < e), `${a} is not ${b}`);
+
+test('what one more clamping counts for, as the shop says it', () => {
+  // (the block with a V: four times in the vise, or twice and much more cutting)
+  const sides = (o = {}) => whole('vee_block', o).holdings.map((h) => h.side), few = sides({ machine: { change: 2, clamp: { again: 60, loose: 10 } } });
+  assert.ok(few.length < sides().length, `${few} against ${sides()}`);
+  assert.deepEqual([clampOf(null), clampOf({}, { kind: 'soft' }), clampOf({ clamp: { again: 25, loose: 0 } }, { kind: 'loose' })], [10, 20, 25]);
+  assert.deepEqual([cleanMachine({}).clamp, cleanMachine({ clamp: { again: 25, loose: -1 } }).clamp, cleanMachine({ clamp: 'x' }).clamp], [undefined, { again: 25, loose: 10 }, undefined]);
+});
 
 test('the one text cuts every side, and nothing out of the part', () => {
   for (const [name, sides] of [['under_and_front', ['Top', 'Bottom', 'Front']], ['crossing', null], ['thread_far_side', null], ['vee_block', null], ['wide_plate', null]]) {

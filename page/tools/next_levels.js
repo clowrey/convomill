@@ -3,6 +3,7 @@
 // job" on the card of a part, and "Load these tools" under Get ready. What the levels are: tool_levels.js; who keeps them: tool_levels.py.
 import { FETCH, levelsIn, placeOf, cleanJob, jobNow, loadNow, loadWords } from '../../planner/tools/tool_levels.js';
 import { toolUse } from '../../planner/part_cam.js';
+import { CLAMP } from '../../planner/other-ways/part_cost.js';
 import { parseToolCommentProfile } from '../../planner/tools/tool_comment.js';
 
 export const ROWS = 300;            // of the long list, at a time: more than that nobody reads, and the page gets slow
@@ -133,15 +134,16 @@ export function createToolList(at, ctx) {
 }
 
 /**
- * What fetching costs, how many tools the changer holds, and which place holds which. at: {holds, fetch, places, says, into}: the label with the number of places,
- * the row with the two times, the fold with the table, what its first line says, and where its rows go. ctx: {el, tools(), send, say, name(T)}
+ * What fetching and one more clamping cost, how many tools the changer holds, and which place holds which. at: {holds, fetch, clamp, places, says, into}: the label with the number of places,
+ * the row with the two times, the one with what a clamping counts for, the fold with the table, what its first line says, and where its rows go. ctx: {el, tools(), send, say, name(T)}
  */
 export function createPlaces(at, ctx) {
-  const { el } = ctx, held = at.holds.querySelector('input'), [reserve, rest] = at.fetch.querySelectorAll('input');
+  const { el } = ctx, held = at.holds.querySelector('input'), [reserve, rest] = at.fetch.querySelectorAll('input'), [again, loose] = at.clamp.querySelectorAll('input');
   let cells = [];
   const num = (v) => { const s = String(v).trim().replace(',', '.'); return s && Number.isFinite(Number(s)) ? Number(s) : NaN; }, put = (q, v) => { if (q !== q.ownerDocument.activeElement && q.value !== String(v)) q.value = String(v); };
   held.onchange = async () => { const n = held.value.trim() ? num(held.value) : 0; if (!Number.isInteger(n) || n < 0) { ctx.say('How many tools the changer holds: type a number, such as 21'); return; } await ctx.send({ action: 'places', count: n }); };
   for (const [q, k] of [[reserve, 'reserve'], [rest, 'rest']]) q.onchange = async () => { const n = num(q.value); if (!(n >= 0)) { ctx.say('How long fetching a tool takes: type minutes, such as 5'); return; } await ctx.send({ action: 'fetch', [k]: n }); };
+  for (const [q, k] of [[again, 'again'], [loose, 'loose']]) q.onchange = async () => { const n = q.value.trim() ? num(q.value) : CLAMP[k]; if (!(n >= 0)) { ctx.say('What one more clamping counts as: type minutes, such as 10'); return; } await ctx.send({ action: 'clamp', [k]: n }); };
   async function typed(place) {
     const cell = cells[place - 1], text = cell.input.value.trim(), m = /^t?\s*(\d{1,3})$/i.exec(text), t = ctx.tools(), n = m ? Number(m[1]) : 0;
     cell.input.classList.toggle('bad', !!text && !t.tools.some((q) => q.tool === n));
@@ -158,6 +160,7 @@ export function createPlaces(at, ctx) {
       at.fetch.hidden = !(t.levels || count || (t.library || {}).count);
       put(reserve, fetch.reserve);
       put(rest, fetch.rest);
+      { const clamp = m.clamp || CLAMP; put(again, clamp.again); put(loose, clamp.loose); }
       at.places.hidden = !count;
       if (!count) { cells = []; at.into.replaceChildren(); return; }
       if (cells.length !== count) {
@@ -169,7 +172,7 @@ export function createPlaces(at, ctx) {
       if (at.says.textContent !== says) at.says.textContent = says;
     },
     /** what the head of the shop's settings says of it */
-    words() { const t = ctx.tools(), n = (t.places || {}).count || 0, f = (t.machine || {}).fetch || FETCH; return [n ? `${n} places` : '', at.fetch.hidden ? '' : `fetching ${f.reserve} or ${f.rest} min`].filter(Boolean); },
+    words() { const t = ctx.tools(), n = (t.places || {}).count || 0, f = (t.machine || {}).fetch || FETCH, c = (t.machine || {}).clamp; return [n ? `${n} places` : '', at.fetch.hidden ? '' : `fetching ${f.reserve} or ${f.rest} min`, c && c.again !== CLAMP.again ? `a clamping counts as ${c.again} min` : ''].filter(Boolean); },
   };
 }
 

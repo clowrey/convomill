@@ -33,7 +33,8 @@ PLACES = 400                # of a changer, at the most
 LONGEST = 600               # minutes to fetch a tool
 WORDS = 200                 # letters that say what a tool is
 LEVELS = ("here", "reserve", "rest")
-ACTIONS = frozenset({"level", "places", "fetch", "library"})
+ACTIONS = frozenset({"level", "places", "fetch", "clamp", "library"})
+USUAL = {"fetch": {"reserve": 5.0, "rest": 20.0}, "clamp": {"again": 10.0, "loose": 10.0}}       # minutes, as long as nobody has said it (part_cost.js)
 
 
 def _whole(v, least: int, most: int) -> bool:
@@ -62,8 +63,9 @@ def read_places(raw, have=None) -> dict:
     return {"count": count, "in": some}
 
 
-def read_fetch(raw) -> dict | None:
-    return {k: float(raw[k]) for k in ("reserve", "rest")} if isinstance(raw, dict) and all(_number(raw.get(k), LONGEST) for k in ("reserve", "rest")) else None
+def read_minutes(of: str, raw) -> dict | None:
+    """What fetching a tool, or one clamping more, counts for; None: nobody has said anything, or nothing that can be used"""
+    return {k: float(raw[k]) for k in USUAL[of]} if isinstance(raw, dict) and all(_number(raw.get(k), LONGEST) for k in USUAL[of]) else None
 
 
 def words_of(v) -> str:
@@ -286,9 +288,9 @@ class ToolLevels:
         return {"levels": read_levels(self.app._shop("levels"), have), "places": read_places(self.app._shop("places"), have), "library": self.library.says()}
 
     def machine(self) -> dict:
-        """for the planner: {fetch, places}, each where it was said"""
-        fetch, count = read_fetch(self.app._shop("fetch")), read_places(self.app._shop("places"))["count"]
-        return {**({"fetch": fetch} if fetch else {}), **({"places": count} if count else {})}
+        """for the planner: {fetch, clamp, places}, each where it was said"""
+        said, count = {of: read_minutes(of, self.app._shop(of)) for of in USUAL}, read_places(self.app._shop("places"))["count"]
+        return {**{of: v for of, v in said.items() if v}, **({"places": count} if count else {})}
 
     def _keep(self, here: set[int], reserve: set[int], places: dict, ticked=()) -> None:
         self.app._set_tools_out(self.app.tools_out() - set(ticked), levels={"here": sorted(here), "reserve": sorted(reserve - here)}, places=places)
@@ -316,11 +318,11 @@ class ToolLevels:
                 return self._level(req.get("tools"), req.get("level"))
             if act == "places":
                 return *self._places(req), False
-            if act == "fetch":
-                now = {**{"reserve": 5.0, "rest": 20.0}, **(read_fetch(self.app._shop("fetch")) or {}), **{k: req[k] for k in ("reserve", "rest") if k in req}}
-                if read_fetch(now) is None:
-                    return False, f"Fetching a tool takes 0 to {LONGEST} minutes", False
-                self.app._set_tools_out(self.app.tools_out(), fetch=read_fetch(now))
+            if act in USUAL:
+                now = {**USUAL[act], **(read_minutes(act, self.app._shop(act)) or {}), **{k: req[k] for k in USUAL[act] if k in req}}
+                if read_minutes(act, now) is None:
+                    return False, f"{'Fetching a tool takes' if act == 'fetch' else 'One more clamping counts as'} 0 to {LONGEST} minutes", False
+                self.app._set_tools_out(self.app.tools_out(), **{act: read_minutes(act, now)})
                 return True, "", False
             if "drop" in req:
                 ok, msg = self.library.drop(req["drop"])

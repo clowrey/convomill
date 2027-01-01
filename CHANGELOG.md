@@ -2,6 +2,10 @@
 
 The number of a version stands in the menu under *About ConvoMill*, and near the top of each G-code file that is saved.
 
+## Since then
+
+- **What a clamping counts for** can be set: in the menu, *This shop*, *Clamping it again*. With more minutes programs clamp the part less often, with fewer they rather cut quicker. It is 10 minutes until you say something else, as it was before.
+
 ## 0.1.0-test.4
 
 The programs are other ones. **Make programs of an older version again before you cut with them:** some of them could break a cutter.

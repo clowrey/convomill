@@ -42,13 +42,13 @@ import { viewOf } from '../pockets/part_pockets.js';
 import { heightsAt } from '../holes/part_holes.js';
 import { onSide } from '../part_tally.js';
 import { standingOf } from '../speeds-and-feeds/part_load.js';
+import { clampOf } from '../other-ways/part_cost.js';
 
 export { leftOfWhole, checked };
 
 const NOTHING = 'There is nothing to cut from this side', RIM = 0.5625;          // RIM: so much bigger all round a block has to be that a 3/8 cutter leaves a rim of it (outline() in part_cam.js)
 const HELD = 0.06;                 // a part with nothing to spare under it is held by no less than this from each side: of a plate of 5 mm the two ways round it still meet
 const JAWS = 45;                   // minutes: what soft jaws may take to cut
-const TURN = 10;                   // minutes: what one holding more may cost, for turning the part and all that can go wrong with it
 /** a cut's key in the whole program: that of the first holding stays as it is, so that choices made for a program of one side go on */
 export const keyIn = (first, face, key) => (face === first ? key : `${face} ${key}`);
 /** the choices for the cuts of one holding, out of those for the whole */
@@ -423,7 +423,7 @@ export function makeWhole(part, { planned, ...o } = {}, say = () => {}) {
   // (when there is another one with fewer, both are planned: a turn saved is no gain when the cutting takes much longer for it, or an ordinary vise can't hold it that way)
   let best = null;
   const tried = new Map(), most = o.begin || ways.length < 2 ? 1 : 2, change = (o.machine && Number(o.machine.change)) || 2;
-  const held = (p) => p.holdings.reduce((s, h) => s + TURN + (h.how.kind === 'loose' || h.how.kind === 'soft' ? TURN : 0) + (h.made.clock ? h.made.clock.minutes : 0), change * changesIn(p.holdings));
+  const held = (p) => p.holdings.reduce((s, h) => s + clampOf(o.machine, h.how) + (h.made.clock ? h.made.clock.minutes : 0), change * changesIn(p.holdings));
   const good = (p) => p.holdings.length > 0 && p.holdings.every((h) => h.made.ok), worth = (p) => (good(p) ? 0 : 1e6) + (p.check.done ? 0 : 1e5) + held(p);
   if (most > 1) order.splice(0, order.length, ways[0], ways.find((w) => w.id === (ways[0].id === 'own' ? ways[1].id : 'own')), ...ways.slice(1).filter((w) => w.id !== 'own'));
   const shelf = planned || new Planned(), leave = o.begin === 'one' ? SIDES.map(([f]) => f).filter((f) => f !== own.face) : o.without || [], two = order.slice(0, most), about = new Map();
@@ -678,7 +678,7 @@ function twice(part, o, made, say, edges) {
   const free = made.ok && !loose && !stuck && made.cuts.some((c) => [...(c.notes || [])].some((t) => /tabs |A skin of|a skin of/.test(t)));
   if (!(loose || stuck || (made.ok && edges && !free))) return null;
   const { cutBy, ...w } = makeWhole(part, { ...o, ...TWICE, edges }, say);
-  if (!w.ok || !w.check.done || w.holdings.length < 2 || !inVises(w) || w.warnings.some((t) => /^Not made: /.test(t)) || (stuck && !(made.clock && w.clock.minutes + TURN < made.clock.minutes))) return null;
+  if (!w.ok || !w.check.done || w.holdings.length < 2 || !inVises(w) || w.warnings.some((t) => /^Not made: /.test(t)) || (stuck && !(made.clock && w.clock.minutes + clampOf(o.machine) < made.clock.minutes))) return null;
   return whyTwice(w);
 }
 

@@ -4138,7 +4138,7 @@ async function sendLevels(body) {
 const toolList = createToolList({ find: $('tl-find'), kinds: $('tl-kinds'), info: $('tl-info'), list: $('tl-list'), all: $('tl-all'), none: $('tl-none') }, {
   el, ask, tools: () => tools, books: () => shelfOf(library), name: nameOf, made: (t) => edgeOf({ ...t, edge: tools.mills }) === 'carbide', send: sendLevels, have: (some, on) => haveTools(some, on),
   open: (n) => { toolOpen = toolOpen === n ? null : n; keepScroll(renderTools); }, form: (t) => (toolOpen === t.tool ? toolFormOf(t) : null), wear: (t) => [...(toolMoney.quick ? [] : wear.row(t)), ...toolMoney.row(t)] });
-const places = createPlaces({ holds: $('tl-holds'), fetch: $('tl-fetch'), places: $('tl-places'), says: $('tl-places-says'), into: $('tl-places-in') }, { el, say, tools: () => tools, send: sendLevels, name: toolInfo });
+const places = createPlaces({ holds: $('tl-holds'), fetch: $('tl-fetch'), clamp: $('tl-clamp'), places: $('tl-places'), says: $('tl-places-says'), into: $('tl-places-in') }, { el, say, tools: () => tools, send: sendLevels, name: toolInfo });
 /** the tools named for the open program: what was changed of them on its card, else what is kept with it */
 const jobLoaded = () => jobTools.of({ key: `made ${(program || {}).title}`, job: part.cam.job }), jobOf = (d) => (d.job !== undefined ? d.job : d.name || d.own ? jobLoaded() : null);
 const remakeJob = () => (lieChanged() ? makeAgain(lying) : sizes.dirty ? sizes.make() : sizes.again(null));
@@ -4343,7 +4343,7 @@ function keepTools(some, gone = 0) {
 /** ... and so are the lists: what is at hand, the changer's places, the library */
 function keepLevels(t, all = false) {
   if (!state || state.backend !== 'mock' || !toldTools) return;
-  keep.set('tools-levels', JSON.stringify({ levels: t.levels, places: t.places, fetch: (t.machine || {}).fetch }));
+  keep.set('tools-levels', JSON.stringify({ levels: t.levels, places: t.places, fetch: (t.machine || {}).fetch, clamp: (t.machine || {}).clamp }));
   if (all || (t.library || {}).rev !== keptRev) { keptRev = (t.library || {}).rev; libraryOf(t, undefined, true).then((lib) => { const text = lib ? JSON.stringify({ next: lib.next, taken: lib.taken, tools: lib.tools }) : ''; keep.set('tools-library', text.length < 2e6 ? text : ''); }).catch(() => {}); }
   // (rows that a program has given to tools of the library)
   const had = new Set(broughtBefore().map((q) => q.tool)), took = t.tools.filter((q) => !stood.has(q.tool) && !had.has(q.tool));
@@ -4354,7 +4354,7 @@ async function bringLevels() {
   const read = (k) => { try { return JSON.parse(keep.get(k, '') || 'null'); } catch { return null; } }, tell = async (body) => { const r = await post('/api/tools', body); if (r.tools) tools = r.tools; };
   const shelf = read('tools-library'), said = read('tools-levels') || {};
   if (shelf && !(tools.library || {}).rev) await tell({ action: 'library', back: shelf });          // (with its ids: programs name tools by them)
-  if (said.fetch) await tell({ action: 'fetch', ...said.fetch });
+  for (const of of ['fetch', 'clamp']) if (said[of]) await tell({ action: of, ...said[of] });
   if (tools.levels || (tools.places || {}).count || (!said.levels && !(said.places || {}).count)) return;          // (a demo that somebody else has said it to)
   if ((said.places || {}).count) { await tell({ action: 'places', count: said.places.count }); await tell({ action: 'places', in: Object.fromEntries(Object.entries(said.places.in || {}).filter(([, n]) => tools.tools.some((t) => t.tool === n))), loaded: true }); }
   for (const l of ['reserve', 'here']) { const some = ((said.levels || {})[l] || []).filter((n) => tools.tools.some((t) => t.tool === n)); if (some.length) await tell({ action: 'level', tools: some, level: l }); }

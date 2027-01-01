@@ -7,6 +7,10 @@ import { MACHINE } from '../speeds-and-feeds/machine_time.js';
 
 /** minutes to fetch a tool and set it up, as long as nobody has said it (machine.fetch) */
 export const FETCH = { reserve: 5, rest: 20 };
+/** minutes one clamping more counts for, for turning the part and all that can go wrong with it, and how many more it counts for where it is held loosely or in soft jaws: as long as nobody has said it (machine.clamp) */
+export const CLAMP = { again: 10, loose: 10 };
+/** what a holding counts for, in minutes, beside its cutting. how: its kind of hold (part_whole.js) */
+export const clampOf = (machine, how = null) => { const c = { ...CLAMP, ...((machine || {}).clamp || {}) }; return c.again + (how && (how.kind === 'loose' || how.kind === 'soft') ? c.loose : 0); };
 /** numbers from here on stand for tools of the library while a program is planned: none of them ever gets into one */
 export const NO_NUMBER = 10000;
 const ORDER = { here: 0, reserve: 1, rest: 2 };

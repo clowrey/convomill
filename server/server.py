@@ -52,7 +52,7 @@ ConvoMill logic as the GTK console (ConsoleCore over lcnc_backend) and talks to 
   GET  /api/tools           tool table rows, path, units, spindle tool, loaded-program tools; levels, places, library: what is at hand (tool_levels.py)
   GET  /api/tools/library?rev=   the tools without a number, for a page that keeps them by their rev
   POST /api/tools           {"action": update|add|delete|load, ...} | {"action": "level", tools, level: here|reserve|rest} | {"action": "places", count, in} |
-                            {"action": "fetch", reserve, rest: minutes} | {"action": "library", add: [{diameter, comment}] or drop: [ids] or "all" or
+                            {"action": "fetch", reserve, rest: minutes} | {"action": "clamp", again, loose: minutes} | {"action": "library", add: [{diameter, comment}] or drop: [ids] or "all" or
                             back: what GET .../library said, where there is none}
   POST /api/workpiece       {"min": [x,y,z], "max": [x,y,z], "material"} or {"clear": true}, optional "name" (a catalog
                             file; else the loaded program): its stock block

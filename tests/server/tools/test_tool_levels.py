@@ -142,6 +142,15 @@ class Levels(Shop):
             self.assertFalse(self.act("fetch", reserve=bad)["ok"], bad)
         self.assertEqual(self.app.tools_dict()["machine"]["fetch"], {"reserve": 3.0, "rest": 30.0})
 
+    def test_what_a_clamping_counts_for(self):
+        self.assertNotIn("clamp", self.app.tools_dict()["machine"])            # nobody has said anything: the planner's own 10 and 10
+        self.assertEqual(self.act("clamp", again=25)["tools"]["machine"]["clamp"], {"again": 25.0, "loose": 10.0})
+        self.assertEqual(self.act("clamp", loose=0)["tools"]["machine"]["clamp"], {"again": 25.0, "loose": 0.0})
+        self.assertEqual(self.app.part_dict()["machine"]["clamp"], {"again": 25.0, "loose": 0.0})
+        for bad in (-1, 601, "x", None, True, float("nan")):
+            self.assertFalse(self.act("clamp", again=bad)["ok"], bad)
+        self.assertEqual(self.act("fetch", rest=30)["tools"]["machine"]["clamp"], {"again": 25.0, "loose": 0.0})
+
     def test_settings_that_make_no_sense_are_nothing(self):
         self.out.parent.mkdir(parents=True, exist_ok=True)
         at = str(self.tbl.resolve())

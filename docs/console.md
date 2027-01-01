@@ -583,7 +583,7 @@ the catalog with the part and its stock block, loads it and shows COMPARE. Two k
   every 5 in, on a small part on two sides only) hold the part. Where the block is 0.57 in or more bigger all round only cutters are taken that leave such a rim, though a wider one may be quicker (the search for fewer tools keeps to that, too: `lessMade()` in `part_fewer.js`).
   Otherwise nothing holds it at the end, and the page says so, with the block that would leave a rim. On the page (`makeNeeded()`) such a part is held twice instead, when the vise holds it both ways: what the
   jaws have in the first holding is cut away in the second (`twice()` in `part_whole.js`), but not where they would get hold of a high part by a boss of 1/8 in only (`barely()`). The same goes for a ring in a rim too narrow for clamps, where only a thin cutter fits, when the vise is done sooner,
-  10 minutes for the turn counted in (a plate of 6.9 x 4 x 0.6 in, the block 1/4 in bigger all round: 114 minutes with a ring by a 7/64 cutter, 12 in the vise). Where only the ring is left, its warning says how many minutes a bigger block saves.
+  10 minutes for the turn counted in (or what *Clamping it again* says under This shop) (a plate of 6.9 x 4 x 0.6 in, the block 1/4 in bigger all round: 114 minutes with a ring by a 7/64 cutter, 12 in the vise). Where only the ring is left, its warning says how many minutes a bigger block saves.
   *Cut free by a ring* (`planner/holding/part_free.js`): a part that no vise holds (no two flat sides for the jaws, a thin plate, wider than the vise, or somebody chose clamps) and that is cut
   from one side alone. Then only a ring is cut round it, 1.2 of its cutter wide, as the last cut of all: holes, pockets, letters and the chamfers of its outside edge come before it
   (those as a V in full metal), and the metal outside of it stays for the clamps. The ring goes down in layers, the wall is cut to size while the metal under it still holds, and the last
@@ -707,7 +707,7 @@ the catalog with the part and its stock block, loads it and shows COMPARE. Two k
 **One program for the whole part** (`part_whole.js`, `part_hold.js`, `part_whole_text.js`, `turned_zero.py`): `makeWhole(part, options)` plans everything that is
 to be cut, from every side that is needed, and writes it as one program that stops at each turn. The page asks for it through `makeNeeded()`: a part that one holding does gets `makeProgram()`'s program, as ever.
 - *The holdings*: the sides are found and planned as above, each from the piece as the ones before it leave it. When it can begin from another side and then takes fewer
-  holdings, both ways are planned: one turn less is worth 10 minutes. `ways` lists them, `way` takes one, `without` leaves sides out.
+  holdings, both ways are planned: one turn less is worth 10 minutes, and a loose hold or soft jaws count 10 more, or what *Clamping it again* says under This shop (`machine.clamp`, `clampOf()` in `part_cost.js`). `ways` lists them, `way` takes one, `without` leaves sides out.
 - *How deep a cut goes through a wall* (`part_ends.js`): a slot, a pocket or a window whose wall has a room behind it ends 0.02 to 0.04 in out of the wall when another side makes that room, and not at
   the room's far side. A holding before it has made the room when its program went there. One that comes later (`after`) gets what is behind the wall only where it has metal of its own to cut in the same pocket;
   if something stays all the same, the part is planned again with every cut as deep as it can go. A side that is left out makes no room. Two walls one behind the other, with a gap that was cut before: a drill goes through
@@ -1127,6 +1127,8 @@ where that is worth fetching it. The Tools page of the new interface says which 
 - **Reserve** marks what is in the shop but has to be fetched and set up. What is neither on the short list nor in reserve is the long list.
 - **What fetching costs** stands under *This shop* (in the menu), below *A tool change*: 5 minutes from the reserve and 20 from the long list until somebody says something else, counted once for each
   program and tool. The planner gets each tool with its level and these minutes, and picks by all of the time: cutting, changes, fetching.
+- **What a clamping counts for** stands there, too: *Clamping it again*, 10 minutes, and 10 more where the part is held loosely or in soft jaws. Where a part can be begun in two ways, more minutes here
+  give the one with fewer clampings, fewer minutes the one that cuts quicker. It only weighs: the times and prices that the page shows don't change with it. An empty field is 10 again.
 - **With a tool changer** (*A changer does it*, and how many tools it holds) there is a list of its places: type `T5` beside place 3. What is typed there is on the short list as well.
   Typed into another place, the tool has moved. T is always the tool's number, never its place, and P in LinuxCNC's tool table is not touched: the list is for the page only.
   Without a changer nothing about places is shown.

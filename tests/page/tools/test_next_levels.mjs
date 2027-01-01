@@ -142,7 +142,7 @@ test('the step under Get ready', async () => {
 
 /** a page with the list, the shop's settings and the job box; the service keeps what it is told */
 function page(t, lib = null) {
-  const { document } = createPage(`<html><body><input id="find"><div id="kinds"></div><span id="info"></span><button id="all"></button><button id="none"></button><div id="list"></div><label id="holds"><input> tools</label><div id="fetch"><input><input></div><details id="places"><summary><span id="says"></span></summary><div id="into"></div></details><div id="job"></div></body></html>`);
+  const { document } = createPage(`<html><body><input id="find"><div id="kinds"></div><span id="info"></span><button id="all"></button><button id="none"></button><div id="list"></div><label id="holds"><input> tools</label><div id="fetch"><input><input></div><div id="clamp"><input><input></div><details id="places"><summary><span id="says"></span></summary><div id="into"></div></details><div id="job"></div></body></html>`);
   const el = (tag, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== '') e.textContent = text; return e; }, $ = (id) => document.getElementById(id), s = { t, lib, sent: [], said: [], yes: true };
   const nameOf = (q) => String(q.comment).replace(/\[[^\]]*\]/g, '').split(',')[0].trim();
   const send = async (b) => {
@@ -151,12 +151,13 @@ function page(t, lib = null) {
     if (b.action === 'level') { for (const k of ['here', 'reserve']) l[k] = l[k].filter((n) => !b.tools.includes(n)); if (b.level !== 'rest') l[b.level] = [...l[b.level], ...b.tools].sort((x, y) => x - y); s.t = { ...s.t, levels: l.here.length || l.reserve.length ? l : null }; }
     if (b.action === 'places') s.t = { ...s.t, places: { count: b.count ?? s.t.places.count, in: b.in || s.t.places.in } };
     if (b.action === 'fetch') s.t = { ...s.t, machine: { ...s.t.machine, fetch: { reserve: 5, rest: 20, ...(s.t.machine.fetch || {}), ...Object.fromEntries(Object.entries(b).filter(([k]) => k !== 'action')) } } };
+    if (b.action === 'clamp') s.t = { ...s.t, machine: { ...s.t.machine, clamp: { again: 10, loose: 10, ...(s.t.machine.clamp || {}), ...Object.fromEntries(Object.entries(b).filter(([k]) => k !== 'action')) } } };
     s.list.draw();
     s.places.draw();
     return true;
   };
   s.list = createToolList({ find: $('find'), kinds: $('kinds'), info: $('info'), list: $('list'), all: $('all'), none: $('none') }, { el, tools: () => s.t, books: () => shelfOf(s.lib), name: nameOf, made: (q) => /carbide/.test(q.comment), send, have: (...a) => s.sent.push(a), ask: async (q) => { s.said.push(q); return s.yes; }, open: (n) => { s.open = s.open === n ? null : n; s.list.draw(); }, form: (q) => (s.open === q.tool ? el('form', '', 'its form') : null), wear: () => [] });
-  s.places = createPlaces({ holds: $('holds'), fetch: $('fetch'), places: $('places'), says: $('says'), into: $('into') }, { el, tools: () => s.t, send, say: (x) => s.said.push(x), name: (n) => nameOf(s.t.tools.find((q) => q.tool === n) || { comment: '' }) });
+  s.places = createPlaces({ holds: $('holds'), fetch: $('fetch'), clamp: $('clamp'), places: $('places'), says: $('says'), into: $('into') }, { el, tools: () => s.t, send, say: (x) => s.said.push(x), name: (n) => nameOf(s.t.tools.find((q) => q.tool === n) || { comment: '' }) });
   const rows = () => $('list').children.filter((q) => q.classList.contains('row')).map((q) => q.querySelector('b').textContent), press = (n, cls) => $('list').children.find((q) => q.classList.contains('row') && q.querySelector('b').textContent === n).querySelector(`.${cls}`).click();
   return Object.assign(s, { $, el, rows, press, nameOf, document, find: (text) => { $('find').value = text; s.list.draw(); }, chip: (text) => $('kinds').children.find((q) => q.textContent.startsWith(text) && !q.hidden) });
 }
@@ -258,6 +259,20 @@ test('the changer: what is in which place, typed in', async () => {
   await type(b, '12,5');
   await type(a, '-1');
   assert.deepEqual([s.sent.at(-1), s.said.pop()], [{ action: 'fetch', rest: 12.5 }, 'How long fetching a tool takes: type minutes, such as 5']);
+});
+
+test('what one more clamping counts for', async () => {
+  const s = page({ tools: SHOP, levels: null, places: { count: 0, in: {} }, machine: { change: 2 } }), [a, b] = s.$('clamp').querySelectorAll('input'), type = async (q, text) => { q.value = text; await q.onchange(); };
+  s.places.draw();
+  assert.deepEqual([a.value, b.value, s.places.words()], ['10', '10', []]);           // the usual ones stand there, and nothing is said of them
+  await type(a, '25');
+  await type(b, '2,5');
+  assert.deepEqual([s.sent.slice(-2), s.places.words()], [[{ action: 'clamp', again: 25 }, { action: 'clamp', loose: 2.5 }], ['a clamping counts as 25 min']]);
+  const n = s.sent.length;
+  await type(a, 'often');
+  assert.deepEqual([s.sent.length, s.said.pop()], [n, 'What one more clamping counts as: type minutes, such as 10']);
+  await type(a, '');
+  assert.deepEqual([s.sent.at(-1), a.value, s.places.words()], [{ action: 'clamp', again: 10 }, '10', []]);          // emptied: the usual one again
 });
 
 test('what is meant by what is typed', () => {
