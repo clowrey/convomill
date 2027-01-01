@@ -71,9 +71,9 @@ test('a sliver that the cutter of a low floor leaves beside a slope is the ball\
 });
 
 test('the bigger radius that a stouter ball leaves on purpose is told, and the part is made all the same', () => {
-  const r = whole('slopes_into_corner', [0.09375, 0.25]), all = ballsOf({ made: r });
+  const r = whole('slopes_into_corner', [0.0625, 0.25]), all = ballsOf({ made: r });
   assert.ok(r.ok, r.errors.join());
   assert.deepEqual(all.map((c) => c.d), [0.25]);
-  assert.match(all[0].notes.join(), /a radius of 0\.125 stays in the deep inside corners: a ball of 0\.094 would have to reach 16 times its diameter down there/);
+  assert.match(all[0].notes.join(), /a radius of 0\.125 stays in the deep inside corners: a ball of 0\.0625 would have to reach 2\d times its diameter down there/);
   assert.ok(!r.warnings.some((w) => /stays uncut/.test(w)), r.warnings.join());
 });

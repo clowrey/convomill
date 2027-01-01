@@ -24,8 +24,7 @@ import { carveCuts } from './letters/part_carve.js';
 import { insertOf, comesFlat, asInsert, limitsOf, layerFor, insertSpeeds, insertDrill, slopeOn, windPath, checkMiddle } from './tools/part_inserts.js';
 import { roundCuts, nearOnly } from './edges/part_forms.js';
 import { formUse, pilotIn } from './tools/tool_forms.js';
-import { tapSpeed } from './tools/tap_force.js';
-import { MATERIALS, CARBIDE, materialOf } from './speeds-and-feeds/part_materials.js';
+import { MATERIALS, CARBIDE, materialOf, tapSpeed } from './speeds-and-feeds/part_materials.js';
 import { clearBy } from './speeds-and-feeds/part_quicken.js';
 import { openAbove } from './grooves/part_vee.js';
 import { boreHook, reamsFor, widestHeld } from './tight-sizes/part_tight.js';
@@ -2003,11 +2002,10 @@ export function planHoles(found, tools, opts) {
       const first = pick(() => true), long = first.ways.find((t) => t && !stout(r, t));
       if (!long) return first;
       const left = leftIn(r), missed = (w) => (w.ways[0] ? left(w.ways[w.ways.length - 1]) : 2), least = missed(first), o = { tool: long, deep: tooFar(r, long) };
-      const again = pick((t) => stout(r, t));
-      if (missed(again) <= least + AS_WELL) return { ...again, long: o };
-      const bends = pick((t) => stout(r, t) || tooFar(r, t) < 1.5 * THIN * t.diameter), thin = missed(bends) < missed(again) - 0.03 ? bends : again;
+      // (one that only bends gets to what is beside a deep wall, and goes there in steps that it stands: part_load.js. A stouter one left strips there, out of reach of its passes)
+      const bends = pick((t) => tooFar(r, t) < 1.5 * THIN * t.diameter);
       // (nothing gets as far that doesn't break: what gets to most of it)
-      return missed(thin) <= Math.max(least + AS_WELL, 0.5) ? { ...thin, long: o, ...(thin === bends ? { bends: true } : {}) } : { ways: [null], time: 0, far: Infinity, long: o };
+      return missed(bends) <= Math.max(least + AS_WELL, 0.5) ? { ...bends, long: o, bends: true } : { ways: [null], time: 0, far: Infinity, long: o };
     }
     /** how low a cutter may go */
     // (round a part that is turned over the first side has cut all that is under this side's way round it: a cutter goes on down there, as far as the jaws let it)

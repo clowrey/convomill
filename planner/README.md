@@ -12,7 +12,6 @@ Finds what has to be cut, chooses the tools, and writes the program. Nothing her
 | [part_program.js](part_program.js) | one side of a part: looks for everything that is to be cut there |
 | [part_cam.js](part_cam.js) | holes, threads and all else become a list of cuts: which tool, how deep, how fast, in which order. **How deep a drill or a tap goes: `planHoles()`** |
 | [part_post.js](part_post.js) | writes the list of cuts as G-code or as a conversational program |
-| [part_noted.js](part_noted.js) | puts the material's needs into the program's notes |
 | [part_says.js](part_says.js) | what a part's own Python says of it: sizes to check, notes |
 
 ## What all of it uses

@@ -24,14 +24,14 @@ import { sticksOf } from './tools/part_reach.js';
 import { otherTools, shortWords, thinWords, tooShort } from './tools/part_holder.js';
 import { makeNest } from './several-parts/part_nest_make.js';
 import { holeWays } from './holes/part_bored.js';
-import { noted } from './part_noted.js';
 import { leftOfWhole, checked } from './sides/part_left.js';
 import { tightOf, toolsWanted, splitCuts } from './tight-sizes/part_tight.js';
 import { easeCuts } from './speeds-and-feeds/part_load.js';
 import { quickenCuts } from './speeds-and-feeds/part_quicken.js';
 import { shortWays, lowWays } from './speeds-and-feeds/part_travel.js';
 import { slowInTime } from './speeds-and-feeds/slow_in_time.js';
-import { MATERIALS, forced, finerCuts } from './part_cam.js';
+import { MATERIALS, edgeOf, finerCuts, forced, toolUse } from './part_cam.js';
+import { materialNotes } from './speeds-and-feeds/part_materials.js';
 
 /** a try with fewer tools that takes too much working out */
 class TooMuch extends Error {}
@@ -419,4 +419,14 @@ export function makeAll(part, o = {}, say = () => {}) {
   const maps = done.filter((p) => p.ok && p.heights).map((p) => ({ ...p.heights, setup: all.setups.find((s) => s.name === p.setup) })), check = checked(ok ? leftOfWhole(all, first, block, maps) : { places: [], cell: 0 }, way, all, first, part.units === 'mm');
   if (ok && check.left.length && !programs.some((p) => p.warnings.some((w) => /^Not made: |stays uncut|leaves its radius/.test(w)))) programs[programs.length - 1].warnings.push(`Not all of it is made: ${check.left[0].text}`);
   return { ok, programs, never: words, block: { min: block.min, max: block.max }, check };
+}
+
+/** What the material needs goes into the notes of a program that was made: once, whichever way it was made. out: what makeProgram() gives; o: what it was asked with. The materials without a line of their own change nothing */
+function noted(out, o) {
+  const used = new Set((out.cuts || []).map((c) => c.tool));
+  const tools = (o.tools || []).filter((t) => used.has(t.tool)).map((t) => ({ ...t, comment: t.comment || '', profile: t.profile || parseToolCommentProfile(t.comment, t.diameter) }));
+  const notes = used.size ? materialNotes(o.material, tools.map((t) => ({ tool: t.tool, use: toolUse(t), hss: edgeOf(t) === 'hss' })), (o.machine || {}).coolant) : [];
+  // (of several at once the first two lines say how many and how they are held)
+  if (notes.length) out.warnings.splice(out.copies || out.nest ? 2 : 0, 0, ...notes);
+  return out;
 }
